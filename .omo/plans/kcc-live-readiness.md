@@ -399,7 +399,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(domain,testkit): read the real Wi-Fi station list
   Recommended task executor category: deep-low - decoder and simulator change
 
-- [ ] 15. Mesh shows real member details
+- [x] 15. Mesh shows real member details
   What to do / Must NOT do (procedure; capture items `show-mws-member`, `show-mws-associations`):
   - `Member` (`crates/kcc-domain/src/mesh.rs:22-38`): `id` alias `cid`, `name` alias `known-host` (when absent after decoding, take `model`); new `model`, `mode`, `ip`, `fw` (`Option<String>`), `associations: Option<u32>`, `internet_available: Option<bool>` (alias `internet-available`); `online` stays an `Option` (absent on 5.1.10; no derivation is invented, so `keenetic_mesh_member_up` keeps being emitted only when a router reports it, which todo 26 documents in `docs/METRICS.md`).
   - `read_associations` (`mesh.rs:130-131`): accept `{}` (none), a bare array, or an object with exactly one array member.

@@ -99,3 +99,7 @@ Reference only: no code is copied and no dependency is added. Local copy of its 
 
 ## 2026-11-28 Verifier lesson (todo 14 round 1)
 - The fake-router projection of a real shape (plan procedure step 4 / IS-11) was changed by the worker but pinned by no test (mutant: projection back to the old shape survived every suite). Every decoder todo of wave W4 (13, 15, 16, 17) must have a test that reads the fake's DEFAULT answer raw for every model/firmware profile and asserts the captured envelope/keys. Verifiers of 13, 15, 16, 17: mutate the fake projection and require a named test red.
+
+## [2026-11-28] Todo 16 fix round: clippy lessons
+- Run `clippy --keep-going` so every crate reports in one pass: a lib error in one crate hides the test-target errors of the next.
+- Strict lints hit in tests: `too_long_first_doc_paragraph` (keep the first doc paragraph to one sentence, put details in a second paragraph), struct destructuring with `{ .. }` (bind the field and compare it), `assert!(x.is_err())` (use `assert_eq!(x.ok(), None)`), `shadow_reuse`/`shadow_unrelated` (rename re-bound `answer`/`rows`/match-arm bindings), `ok_or(format!(..))` (use `ok_or_else`).

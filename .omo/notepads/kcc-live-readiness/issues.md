@@ -101,3 +101,20 @@ FIX_D18
 
 ## 2026-11-28 Todo 17 verifier round 1: needs-fix (bg_c2dc37dc) -> fix worker
 - Product correct. Blockers: M9c survives (no test with an exact multiple of 200 rows: Next link rule follows total); stale crates/kcc-web/DESIGN.md:1055,1078-1079 ("router pages of 200"). Recommended: CLI/MCP assertion on `total` (M11).
+
+## 2026-11-28 Todo 15 verifier round 1: needs-fix (bg_371a03b6) -> fix worker
+- B1 CONFIRMED and owned by todo 15 (the earlier "todo 25" idea refuted: 25 is DNS/VPN only, 29 lists its planners without mesh): `mws acquire` read-back = VerificationSpec::collection(show mws member, {"id": candidate}) on RAW rows (workflow_verify.rs); real 5.1.10 rows carry `cid` -> VerificationFailed after a real acquire. The fake still appends acquired members in the old shape ({id, online:true}), which is why tests were green.
+- B2: no test pins the fake's `show mws associations` `{}` (M12b survives). Notes: N5 projection.rs at 253 code lines; N6 `cid`/`known-host` now fold into id/name in output (plan-mandated, record for F1); N7 whether 5.1.10 accepts a cid as the `mws member` argument is for todo 23/25 hardware QA.
+
+## 2026-11-28 CI flake on 3d5ec6f5 (todo 14 push), pre-existing test race, not caused by todo 14
+- `kcc server_listeners::tests::dedicated::a_mixed_save_tightens_an_open_session` failed once on ubuntu CI with `Bind { port: 39071, AddrInUse }` (1 of 164 in `-p kcc --lib`; macOS and Windows green; every other job green).
+- Cause: `crates/kcc/src/server_listeners/tests/fixture.rs::free_port()` binds port 0 and drops the listener, so another parallel test (or process) can take the port before the supervisor binds it (TOCTOU). 14 call sites use it.
+- Action: failed job re-run on the same run id (no new push). Follow-up for a later worker (before F1): make the dedicated-listener tests not depend on a dropped free port (hold the listener and pass it, or retry the bind in the fixture) with a test that proves the race is closed. Do not fix inside a decoder todo.
+
+## 2026-11-28 Todo 13 verifier round 1: needs-fix (bg_3f28c03b) -> fix worker
+- Product correct (18/18 domain mutants killed, privacy rule pinned). Blockers are tests: B1 the Web name-join assertions match the row id `host-N` (dhcp_table.rs:123 writes id="host-{index}") so W1-W4 survive; B2 fake default answers not pinned raw (T5 rxbytes, T8 rc dhcp host key, T9 seed infinity lease, T10 ARP name).
+- Notes: N3 never-expiring sort untested; N4 fixture copies "region": "EU"; N5 module sizes (synthetic.rs 262, dhcp_rows.rs 263, clients.rs 254, lib.rs 297); N6 lease::expires duplicates lenient number parsing; N7 client write read-back now only reads /host (previous bare-list shape was the simulator's invention); N8 todo 29 owns count_clients/management/new-device alerts (fake dashboard count is now 1); N10 registration_name now uses the DHCP host name for unnamed clients (follows from plan: empty name takes hostname).
+- Worker used a forbidden `pkill -f` that ended only its own gate script.
+
+## 2026-11-28 Todo 17 worker finding (MCP truncation), follow-up for the F1 sweep
+- `kcc_nat_read` op `sessions`: a full 200-row page answer is truncated by the MCP result shaping to `{request_id, truncated}` (`kcc-mcp` truncate.rs `bulkiest_array` looks only at top-level arrays; the rows sit under `value`; the call has no cursor). Pre-existing (the old 200-row page truncated the same way); the todo 17 MCP test reads offset 440 on purpose. Product choice (cursor or per-page size), not part of a decoder todo: decide at the owner checkpoint or in F1.
