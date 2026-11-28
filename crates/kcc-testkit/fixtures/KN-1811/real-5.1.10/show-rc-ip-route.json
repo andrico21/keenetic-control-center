@@ -1,0 +1,24 @@
+{
+  "ip": {
+    "route": [
+      {
+        "auto": false,
+        "comment": "route-1",
+        "gateway": "192.0.2.254",
+        "index": "0",
+        "interface": "Bridge0",
+        "mask": "255.255.255.0",
+        "network": "203.0.113.0",
+        "reject": false
+      },
+      {
+        "auto": true,
+        "comment": "route-2",
+        "host": "198.51.100.7",
+        "index": "1",
+        "interface": "ISP",
+        "reject": false
+      }
+    ]
+  }
+}

@@ -1,11 +1,13 @@
 //! The connection policies of the policies view.
 //!
 //! The router's `show ip policy` answer and the configured `ip policy` lines of `show rc`
-//! are joined by name, each policy with its permitted interfaces in order and multipath.
+//! are joined by name, each policy with its permitted interfaces in order and multipath. A
+//! policy whose configured entry cannot be read is still listed, marked unreadable, so one
+//! such entry hides neither the other policies nor their actions.
 
 use kcc_domain::{
     DomainError, RouterCtx,
-    policies::{model::PolicyState, read},
+    policies::{configured::lines as policy_lines, model::PolicyState, read},
 };
 use serde_json::{Value, json};
 
@@ -17,6 +19,9 @@ use crate::{
         rows::{Row, SortKey},
     },
 };
+
+/// The configured lines of one policy, or why its entry could not be read.
+pub(crate) type Configured = Result<Vec<Vec<String>>, DomainError>;
 
 /// One interface a policy may use, and its order.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +55,9 @@ pub(crate) struct Policy {
     permits: Vec<Permit>,
     /// Whether multipath is on.
     multipath: bool,
+    /// Whether its configured entry could be read; an unreadable policy lists no
+    /// interfaces and takes no change.
+    readable: bool,
 }
 
 impl Policy {
@@ -73,6 +81,11 @@ impl Policy {
         self.multipath
     }
 
+    /// Whether its configured entry could be read.
+    pub(crate) const fn readable(&self) -> bool {
+        self.readable
+    }
+
     /// The order of `interface` in the policy, when it is permitted.
     pub(crate) fn permit(&self, interface: &str) -> Option<&Permit> {
         self.permits
@@ -80,8 +93,11 @@ impl Policy {
             .find(|permit| permit.interface == interface)
     }
 
-    /// The policy `name` from its runtime state and configured `lines`.
-    fn joined(name: String, state: Option<&PolicyState>, lines: &[Vec<String>]) -> Self {
+    /// The policy `name` from its runtime state and configured lines `entry`, or from its
+    /// state alone, marked unreadable, when its configured entry could not be read.
+    fn joined(name: String, state: Option<&PolicyState>, entry: Option<&[Vec<String>]>) -> Self {
+        let readable = entry.is_some();
+        let lines = entry.unwrap_or_default();
         let configured = lines.iter().find_map(|words| match words.as_slice() {
             [keyword, text] if keyword == "description" => Some(text.clone()),
             _ => None,
@@ -111,6 +127,7 @@ impl Policy {
                 || state.is_some_and(|found| found.multipath == Some(true)),
             permits,
             name,
+            readable,
         }
     }
 }
@@ -171,50 +188,37 @@ pub(crate) async fn read_policies(domain: &RouterCtx) -> Result<Vec<Policy>, Rea
             let state = states
                 .iter()
                 .find(|found| found.name.as_deref() == Some(name.as_str()));
-            let lines = configured
-                .iter()
-                .find(|(found, _)| *found == name)
-                .map_or(&[][..], |(_, lines)| lines.as_slice());
+            let lines = match configured.iter().find(|(found, _)| *found == name) {
+                None => Some(&[][..]),
+                Some((_, Ok(lines))) => Some(lines.as_slice()),
+                Some((_, Err(error))) => {
+                    tracing::warn!(%error, "routing page: a configured policy is unreadable");
+                    None
+                }
+            };
             Policy::joined(name, state, lines)
         })
         .collect())
 }
 
-/// The configured lines of every policy, from `show rc ip policy`.
+/// The configured lines of every policy, from `show rc ip policy`: each policy's rows of
+/// command words, or its object, read through [`policy_lines`], or why that policy's
+/// entry could not be read.
 ///
 /// # Errors
 ///
-/// Returns the router error, or the domain's invalid-response error for another shape.
+/// Returns the router error.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
 pub(crate) async fn configured(
     domain: &RouterCtx,
-) -> Result<Vec<(String, Vec<Vec<String>>)>, DomainError> {
+) -> Result<Vec<(String, Configured)>, DomainError> {
     let response = domain.client.show_rc(json!({"ip": {"policy": {}}})).await?;
     let Some(Value::Object(policies)) = response.configuration_tree().pointer("/ip/policy") else {
         return Ok(Vec::new());
     };
     Ok(policies
         .iter()
-        .map(|(name, rows)| (name.clone(), words(rows)))
+        .map(|(name, entry)| (name.clone(), policy_lines(entry)))
         .collect())
-}
-
-/// The command words of the configured rows `rows`: arrays of words or `{command}`.
-fn words(rows: &Value) -> Vec<Vec<String>> {
-    let text = |list: &Vec<Value>| -> Vec<String> {
-        list.iter()
-            .filter_map(Value::as_str)
-            .map(str::to_owned)
-            .collect()
-    };
-    rows.as_array().map_or_default(|list| {
-        list.iter()
-            .filter_map(|row| match row {
-                Value::Array(found) => Some(text(found)),
-                Value::Object(fields) => fields.get("command").and_then(Value::as_array).map(text),
-                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => None,
-            })
-            .collect()
-    })
 }

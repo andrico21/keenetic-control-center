@@ -15,7 +15,7 @@ mod tests {
         FaultInjection,
         model::{Firmware, Model, Profile},
     };
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use crate::support::{TestResult, json, spawned};
 
@@ -148,6 +148,68 @@ mod tests {
         let missing = client.get(&path, &()).await;
         assert!(matches!(missing, Err(kcc_rci::RciError::NotFound)));
         handle.shutdown().await?;
+        Ok(())
+    }
+
+    /// Todo 16: every profile answers the routes and policies in the captured shapes.
+    ///
+    /// `show ipv6 route` is the `route6` envelope, `show ip policy` an object keyed by
+    /// policy name whose entries carry no `name`, and `show rc ip policy` an object per
+    /// policy (`description`, `permit` rows, `rate-limit` rows).
+    #[tokio::test]
+    async fn default_routes_and_policies_keep_the_captured_shapes() -> TestResult {
+        let profiles = Model::ALL.into_iter().flat_map(|model| {
+            model
+                .firmware_lines()
+                .iter()
+                .filter_map(move |firmware| Profile::new(model, *firmware).ok())
+        });
+        for profile in profiles {
+            let (handle, client) = spawned(profile, FaultInjection::default()).await?;
+            let routes = RciPath::from_segments(["show", "ipv6", "route"])?;
+            let route_answer = json(client.show(&routes, &()).await?)?;
+            let rows = route_answer.get("route6").and_then(Value::as_array);
+            assert!(
+                rows.is_some_and(|found| !found.is_empty()),
+                "{profile:?}: {route_answer}"
+            );
+            let policies = RciPath::from_segments(["show", "ip", "policy"])?;
+            let policy_answer = json(client.show(&policies, &()).await?)?;
+            let entries = policy_answer
+                .as_object()
+                .ok_or_else(|| format!("{profile:?}: {policy_answer}"))?;
+            assert!(!entries.is_empty(), "{profile:?}: {policy_answer}");
+            assert!(
+                entries.values().all(|entry| entry
+                    .as_object()
+                    .is_some_and(|row| !row.contains_key("name"))),
+                "{profile:?}: {policy_answer}"
+            );
+            for line in [
+                "ip policy Policy0",
+                "ip policy Policy0 description policy-0",
+                "ip policy Policy0 permit global ISP",
+                "ip policy Policy0 rate-limit ISP input 1024",
+            ] {
+                drop(client.parse(line).await?);
+            }
+            let configured = client.show_rc(json!({"ip":{"policy":{}}})).await?;
+            let policy = configured
+                .configuration_tree()
+                .pointer("/ip/policy/Policy0")
+                .and_then(Value::as_object)
+                .ok_or_else(|| format!("{profile:?}: an object per policy"))?;
+            assert_eq!(policy.get("description"), Some(&json!("policy-0")));
+            assert_eq!(
+                policy.get("permit"),
+                Some(&json!([{"enabled": true, "interface": "ISP", "no": false}]))
+            );
+            assert_eq!(
+                policy.get("rate-limit"),
+                Some(&json!([{"interface": "ISP", "input": {"rate": "1024"}}]))
+            );
+            handle.shutdown().await?;
+        }
         Ok(())
     }
 }

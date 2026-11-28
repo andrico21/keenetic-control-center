@@ -23,7 +23,7 @@ use kcc_app::{
     },
     settings::Config,
 };
-use kcc_testkit::{FakeRouter, model::Profile};
+use kcc_testkit::{FakeRouter, FakeRouterBuilder, model::Profile};
 use kcc_web::{
     admin::{AdminServices, ServerFacts},
     admin_scheduled::ScheduleControl,
@@ -69,10 +69,17 @@ impl Scheduled {
     /// Write and `ManageSchedules`, no `Destructive`).
     // NOT cancel-safe: setup starts the fake router and the fleet's tasks.
     pub(crate) async fn build(control: Option<Arc<Stub>>) -> TestResult<Self> {
+        Self::over(control, FakeRouter::builder(Profile::default())).await
+    }
+
+    /// As [`Scheduled::build`], over a router built from `builder`.
+    // NOT cancel-safe: as `Scheduled::build`.
+    pub(crate) async fn over(
+        control: Option<Arc<Stub>>,
+        builder: FakeRouterBuilder,
+    ) -> TestResult<Self> {
         let every = || vec!["*".to_owned()];
-        let fake = FakeRouter::builder(Profile::default())
-            .reached_directly()
-            .build()?;
+        let fake = builder.reached_directly().build()?;
         let mut setup = Setup {
             routers: vec![("home", fake)],
             ..Setup::default()

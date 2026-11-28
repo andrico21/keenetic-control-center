@@ -4,7 +4,7 @@
 use axum::http::HeaderMap;
 use kcc_app::workflow::WorkflowError;
 use kcc_domain::{
-    ChangeOp, RouterCtx,
+    ChangeOp, DomainError, RouterCtx,
     policies::{change::apply, descriptor::DESCRIPTOR},
 };
 use kcc_i18n::locale::Locale;
@@ -24,7 +24,7 @@ use crate::{
         confirm::Resubmit,
         gate::Controls,
         outcome::Failure,
-        read_failure::ReadProblem,
+        read_failure::{ReadProblem, domain_problem},
         request::{Params, rendered, shown_query},
         submit::{Form, Planned, Submission},
     },
@@ -49,14 +49,19 @@ impl NameQuery {
 ///
 /// # Errors
 ///
-/// Returns the message saying the router's policies could not be read.
+/// Returns the message saying the router's policies, or the configured entry of this
+/// policy, could not be read: no dialog or change works on a policy kcc cannot read back.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
 pub(crate) async fn find(domain: &RouterCtx, name: &str) -> Result<Option<Policy>, ReadProblem> {
-    Ok(read_policies(domain)
+    match read_policies(domain)
         .await?
         .into_iter()
-        .find(|policy| policy.name() == name))
+        .find(|policy| policy.name() == name)
+    {
+        Some(policy) if !policy.readable() => Err(domain_problem(&DomainError::InvalidResponse)),
+        found => Ok(found),
+    }
 }
 
 /// The policy `name` of the router.

@@ -1,0 +1,110 @@
+{
+  "Policy0": {
+    "description": "policy-0",
+    "mark": "ffffaa0",
+    "route4": {
+      "route": [
+        {
+          "destination": "0.0.0.0/0",
+          "flags": "U",
+          "floating": false,
+          "gateway": "198.51.100.1",
+          "interface": "ISP",
+          "metric": 0,
+          "proto": "boot",
+          "rejecting": false,
+          "static": false
+        }
+      ]
+    },
+    "route6": {
+      "route6": [
+        {
+          "destination": "::/0",
+          "flags": "U",
+          "floating": false,
+          "gateway": "2001:db8::1",
+          "interface": "ISP",
+          "metric": 1024,
+          "proto": "boot",
+          "rejecting": false,
+          "static": false
+        }
+      ]
+    },
+    "table4": 42,
+    "table6": 42
+  },
+  "Policy1": {
+    "description": "policy-1",
+    "mark": "ffffaa1",
+    "route4": {
+      "route": [
+        {
+          "destination": "0.0.0.0/0",
+          "flags": "U",
+          "floating": false,
+          "gateway": "198.51.100.1",
+          "interface": "ISP",
+          "metric": 0,
+          "proto": "boot",
+          "rejecting": false,
+          "static": false
+        }
+      ]
+    },
+    "route6": {
+      "route6": [
+        {
+          "destination": "::/0",
+          "flags": "U",
+          "floating": false,
+          "gateway": "2001:db8::1",
+          "interface": "ISP",
+          "metric": 1024,
+          "proto": "boot",
+          "rejecting": false,
+          "static": false
+        }
+      ]
+    },
+    "table4": 43,
+    "table6": 43
+  },
+  "Policy2": {
+    "description": "policy-2",
+    "mark": "ffffaa2",
+    "route4": {
+      "route": [
+        {
+          "destination": "0.0.0.0/0",
+          "flags": "U",
+          "floating": false,
+          "gateway": "198.51.100.1",
+          "interface": "ISP",
+          "metric": 0,
+          "proto": "boot",
+          "rejecting": false,
+          "static": false
+        }
+      ]
+    },
+    "route6": {
+      "route6": [
+        {
+          "destination": "::/0",
+          "flags": "U",
+          "floating": false,
+          "gateway": "2001:db8::1",
+          "interface": "ISP",
+          "metric": 1024,
+          "proto": "boot",
+          "rejecting": false,
+          "static": false
+        }
+      ]
+    },
+    "table4": 44,
+    "table6": 44
+  }
+}

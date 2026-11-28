@@ -8,6 +8,10 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "policies/readback.rs"]
+mod readback;
+#[path = "policies/real_shape.rs"]
+mod real_shape;
 mod support;
 
 use kcc_domain::{

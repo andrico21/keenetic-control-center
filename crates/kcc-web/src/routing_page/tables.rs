@@ -135,12 +135,16 @@ fn permit_label(locale: Locale, permit: &Permit) -> String {
 }
 
 /// The interfaces cell of `policy`, row `item`: the interfaces in order, each with Remove
-/// when `controls` allow it.
+/// when `controls` allow it, or that the policy could not be read.
 fn permits_cell(
     router: &str,
     (policy, item): (&Policy, usize),
     (controls, locale): (&Controls, Locale),
 ) -> Cell {
+    if !policy.readable() {
+        let unreadable = Act::note(said(locale, keys::WEB_KIT_UNREADABLE));
+        return Cell::acts(Layout::Block, vec![unreadable], String::new());
+    }
     if policy.permits().is_empty() {
         let none = Act::note(said(locale, keys::WEB_ROUTING_POLICY_NO_INTERFACES));
         return Cell::acts(Layout::Block, vec![none], String::new());
@@ -247,11 +251,12 @@ pub(crate) fn policies_view(
             Cell::of(vec![multipath]),
         ];
         if editable {
-            let menu = policy_menu(router, (policy, item), (controls, locale));
-            cells.push(
-                Cell::acts(Layout::Block, vec![menu], format!("policy-{item}"))
-                    .class("lan-actions"),
-            );
+            cells.push(if policy.readable() {
+                let menu = policy_menu(router, (policy, item), (controls, locale));
+                Cell::acts(Layout::Block, vec![menu], format!("policy-{item}")).class("lan-actions")
+            } else {
+                Cell::of(Vec::new())
+            });
         }
         view = view.row(cells);
     }

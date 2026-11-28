@@ -79,6 +79,26 @@ fn is_removal(request: &ValidatedRequest) -> bool {
     request.value().get("no") == Some(&Value::Bool(true))
 }
 
+/// How many leading words of the positive leaf of `request` name its setting.
+///
+/// They name it whatever value the router keeps: a description or a flag by its keyword,
+/// a permit or a rate limit by its interface (and direction), a route without its metric.
+///
+/// # Errors
+///
+/// Returns [`DomainError::InvalidResponse`] for another request, or a route missing a
+/// field it renders.
+pub(super) fn key_length(request: &ValidatedRequest) -> Result<usize> {
+    Ok(match request.path.as_str() {
+        "ip policy description" | "ip policy multipath" | "ip policy standalone" => 1,
+        "ip policy permit" | "ip policy rate-limit input" | "ip policy rate-limit output" => 3,
+        "ip policy route" => route_tokens(request)?
+            .len()
+            .saturating_sub(usize::from(number(request, "metric").is_some())),
+        _ => return Err(DomainError::InvalidResponse),
+    })
+}
+
 /// The `ip policy <name>` context line, or its removal.
 fn context_line(request: &ValidatedRequest, name: &str) -> String {
     if is_removal(request) {

@@ -176,6 +176,36 @@ mod tests {
         lab.stop().await
     }
 
+    /// Todo 16: the policies read tool reports each policy's mark and table numbers.
+    #[tokio::test]
+    async fn policies_read_reports_the_mark_and_table_numbers() -> TestResult {
+        let fake = FakeRouter::builder(Profile::default()).build()?;
+        let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;
+
+        let reply = lab
+            .call(
+                "kcc_policies_read",
+                json!({"host":"lab-1","op":"list"}),
+                false,
+            )
+            .await?;
+
+        let policy = reply.value()?.pointer("/value/0").cloned();
+        for (field, expected) in [
+            ("name", json!("Policy0")),
+            ("mark", json!("ffffaa0")),
+            ("table4", json!(42_u32)),
+            ("table6", json!(42_u32)),
+        ] {
+            assert_eq!(
+                policy.as_ref().and_then(|found| found.get(field)),
+                Some(&expected),
+                "{field}: {reply:?}"
+            );
+        }
+        lab.stop().await
+    }
+
     /// `docs/MCP_TOOLS.md` is the output of `cargo xtask gen-tool-docs`.
     #[test]
     fn committed_tool_reference_matches_the_registry() -> TestResult {

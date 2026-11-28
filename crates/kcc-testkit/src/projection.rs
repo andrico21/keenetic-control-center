@@ -7,6 +7,7 @@ mod interface;
 mod management;
 mod mesh;
 mod ntp;
+mod policy;
 mod remote;
 mod schedule;
 mod system;
@@ -49,7 +50,7 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     insert_path(
         &mut root,
         &["ip", "policy"],
-        grouped_rows(&command_lines, &["ip", "policy"]),
+        policy::project(&command_lines),
     );
     insert_path(&mut root, &["dns-proxy"], dns_proxy(&command_lines));
     entware::extend(&mut root, &command_lines);
@@ -84,10 +85,10 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
         "ip/hotspot" => Some(hotspot(&command_lines, fixture)),
         "ip/dhcp/bindings" => Some(append_rows(fixture, dhcp_hosts(&command_lines))),
         "ip/route" => Some(append_rows(fixture, route_rows(&command_lines))),
-        "ipv6/route" => Some(append_rows(
-            fixture,
+        "ipv6/route" => Some(json!({"route6": append_rows(
+            fixture.map(|found| found.get("route6").unwrap_or(found)),
             route_rows_for(&command_lines, &["ipv6", "route"]),
-        )),
+        )})),
         "dns-proxy" => Some(overlay(
             fixture.cloned().unwrap_or_else(empty_object),
             dns_proxy(&command_lines),

@@ -22,7 +22,8 @@ use kcc_migrate::{
     presets::model::{CaptureRequest, PresetSource, PresetSourceKind},
 };
 use kcc_testkit::{
-    DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, log_capture, migration, model::Profile,
+    DEFAULT_PASSWORD, FakeRouter, FakeRouterBuilder, FaultInjection, Handle, log_capture,
+    migration, model::Profile,
 };
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -88,13 +89,17 @@ impl Bench {
 
     /// Serves the routers, `home` with `faults`, and builds the actions.
     async fn start_with(faults: FaultInjection) -> TestResult<Self> {
+        Self::start_over(FakeRouter::builder(Profile::default()).faults(faults)).await
+    }
+
+    /// Serves the routers, `home` built from `builder`, and builds the actions.
+    async fn start_over(builder: FakeRouterBuilder) -> TestResult<Self> {
         let directory = TempDir::new()?;
         let state = StateStore::open(&directory.path().join("state"))?;
         let local = SocketAddr::from(([127, 0, 0, 1], 0));
         let mut scenario = migration::Fixture::default();
         scenario.mode = Some("router".to_owned());
-        let (address, home) = FakeRouter::builder(Profile::default())
-            .faults(faults)
+        let (address, home) = builder
             .build()?
             .with_migration(scenario)
             .serve(local)
@@ -215,6 +220,34 @@ async fn a_policy_switch_needs_a_registered_client_and_a_known_policy() -> TestR
         Err("policy_unknown")
     );
     assert_eq!(bench.commands(), sent, "the check sends no line");
+    Ok(())
+}
+
+/// Todo 16: a policy of the router's name-keyed `show ip policy` answer (the real
+/// 5.1.10 shape) is known to a policy switch; a name the answer lacks is not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_policy_of_a_name_keyed_answer_is_known() -> TestResult {
+    let answer: Value = serde_json::from_str(include_str!(
+        "../../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-ip-policy.json"
+    ))?;
+    let bench = Bench::start_over(
+        FakeRouter::builder(Profile::default()).show_fixture("ip/policy", answer),
+    )
+    .await?;
+    bench.register_phone().await?;
+
+    let known = bench
+        .check(&admin(), (ROUTER, &switch(PHONE, "Policy2")?))
+        .await;
+    let unknown = bench
+        .check(&admin(), (ROUTER, &switch(PHONE, "Policy9")?))
+        .await;
+
+    assert_eq!(known, Ok(None));
+    assert_eq!(
+        unknown.map_err(ScheduleRefusal::code),
+        Err("policy_unknown")
+    );
     Ok(())
 }
 

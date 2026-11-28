@@ -18,11 +18,11 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
         ("interface/stat", interface_stats()),
         (
             "ip/policy",
-            json!([{"name":"Policy0","description":"Default fixture policy","permit":true}]),
+            json!({"Policy0":{"description":"Default fixture policy","mark":"ffffaa0","table4":42_u8,"table6":42_u8,"route4":{"route":[]},"route6":{"route6":[]}}}),
         ),
         (
             "ipv6/route",
-            json!([{"destination":"2001:db8:1::/48","gateway":"2001:db8::1","interface":"ISP","metric":10_u8}]),
+            json!({"route6":[{"destination":"2001:db8:1::/48","gateway":"2001:db8::1","interface":"ISP","metric":10_u8}]}),
         ),
         ("ip/nat", nat_rows()),
         (

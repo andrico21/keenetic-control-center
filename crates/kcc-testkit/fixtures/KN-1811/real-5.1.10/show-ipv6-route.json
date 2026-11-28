@@ -1,0 +1,37 @@
+{
+  "route6": [
+    {
+      "destination": "2001:db8:1::/64",
+      "flags": "U",
+      "floating": false,
+      "gateway": "::",
+      "interface": "Bridge0",
+      "metric": 256,
+      "proto": "kernel",
+      "rejecting": false,
+      "static": false
+    },
+    {
+      "destination": "::/0",
+      "flags": "U",
+      "floating": false,
+      "gateway": "2001:db8::1",
+      "interface": "ISP",
+      "metric": 1024,
+      "proto": "boot",
+      "rejecting": false,
+      "static": false
+    },
+    {
+      "destination": "2001:db8:2::/64",
+      "flags": "U",
+      "floating": false,
+      "gateway": "::",
+      "interface": "Bridge0",
+      "metric": 256,
+      "proto": "kernel",
+      "rejecting": false,
+      "static": false
+    }
+  ]
+}

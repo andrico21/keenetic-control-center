@@ -1,0 +1,70 @@
+{
+  "ip": {
+    "policy": {
+      "Policy0": {
+        "description": "policy-0",
+        "permit": [
+          {
+            "enabled": true,
+            "interface": "ISP",
+            "no": false
+          },
+          {
+            "enabled": true,
+            "interface": "Bridge0"
+          }
+        ],
+        "rate-limit": [
+          {
+            "input": {
+              "auto": true
+            },
+            "interface": "ISP",
+            "output": {
+              "auto": true
+            }
+          }
+        ]
+      },
+      "Policy1": {
+        "description": "policy-1",
+        "permit": [
+          {
+            "enabled": true,
+            "interface": "ISP",
+            "no": true
+          },
+          {
+            "enabled": false,
+            "interface": "Bridge0"
+          }
+        ]
+      },
+      "Policy2": {
+        "description": "policy-2",
+        "permit": [
+          {
+            "enabled": true,
+            "interface": "ISP",
+            "no": false
+          },
+          {
+            "enabled": true,
+            "interface": "Bridge0"
+          }
+        ],
+        "rate-limit": [
+          {
+            "input": {
+              "rate": "1024"
+            },
+            "interface": "ISP",
+            "output": {
+              "rate": "2048"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

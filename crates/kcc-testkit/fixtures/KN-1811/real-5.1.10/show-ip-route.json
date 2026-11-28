@@ -1,0 +1,35 @@
+[
+  {
+    "destination": "0.0.0.0/0",
+    "flags": "U",
+    "floating": false,
+    "gateway": "198.51.100.1",
+    "interface": "ISP",
+    "metric": 0,
+    "proto": "boot",
+    "rejecting": false,
+    "static": false
+  },
+  {
+    "destination": "192.0.2.0/24",
+    "flags": "U",
+    "floating": false,
+    "gateway": "0.0.0.0",
+    "interface": "Bridge0",
+    "metric": 0,
+    "proto": "kernel",
+    "rejecting": false,
+    "static": false
+  },
+  {
+    "destination": "203.0.113.0/24",
+    "flags": "U",
+    "floating": false,
+    "gateway": "192.0.2.254",
+    "interface": "Bridge0",
+    "metric": 0,
+    "proto": "static",
+    "rejecting": false,
+    "static": true
+  }
+]

@@ -2,8 +2,13 @@
 
 use alloc::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize, Deserializer, Serialize,
+    de::{Error as _, Unexpected},
+};
 use serde_json::Value;
+
+use crate::lenient;
 
 /// One connection policy returned by `show ip policy`.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
@@ -20,9 +25,39 @@ pub struct PolicyState {
     pub multipath: Option<bool>,
     /// Whether the policy operates independently.
     pub standalone: Option<bool>,
+    /// The firewall mark of the policy's traffic, as the router reports it.
+    #[serde(deserialize_with = "lenient::opt_text")]
+    pub mark: Option<String>,
+    /// The number of the policy's IPv4 routing table.
+    #[serde(deserialize_with = "table")]
+    pub table4: Option<u32>,
+    /// The number of the policy's IPv6 routing table.
+    #[serde(deserialize_with = "table")]
+    pub table6: Option<u32>,
     /// Unmodelled router fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
+}
+
+/// A routing table number: a number or its decimal text that fits `u32`; `null` is `None`.
+///
+/// # Errors
+///
+/// Returns a value-free `invalid_type` or `invalid_value`.
+fn table<'de, D>(deserializer: D) -> Result<Option<u32>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    lenient::opt_number(deserializer)?
+        .map(|number| {
+            u32::try_from(number).map_err(|_overflow| {
+                D::Error::invalid_value(
+                    Unexpected::Other("a number of another form"),
+                    &"a routing table number",
+                )
+            })
+        })
+        .transpose()
 }
 
 /// One permitted interface and its optional ordering weight.

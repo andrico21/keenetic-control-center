@@ -239,6 +239,16 @@ async fn policy_settings_are_written_and_read_back() -> TestResult {
     assert!(running.contains("description uplink"), "{running}");
     assert!(running.contains("permit global ISP order 7"), "{running}");
     assert!(running.contains("rate-limit ISP output auto"), "{running}");
+    let listed = lab.json(&["policies", "list"])?;
+    let fixture_policy = listed
+        .as_array()
+        .ok_or("policies list is not an array")?
+        .iter()
+        .find(|row| row.get("name") == Some(&json!("Policy0")))
+        .ok_or("the fixture policy is listed by its key")?;
+    assert_eq!(fixture_policy.get("mark"), Some(&json!("ffffaa0")));
+    assert_eq!(fixture_policy.get("table4"), Some(&json!(42_u32)));
+    assert_eq!(fixture_policy.get("table6"), Some(&json!(42_u32)));
     lab.shutdown().await
 }
 

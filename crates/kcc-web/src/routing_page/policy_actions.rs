@@ -162,12 +162,13 @@ fn unpermitted(op: ChangeOp, name: String, interface: String) -> Planned {
                 .await
                 .map_err(WorkflowError::from)?;
             let lines = configured(context).await.map_err(WorkflowError::from)?;
-            let still = lines.iter().any(|(found, rows)| {
-                *found == name
-                    && rows.iter().any(|words| {
-                        matches!(words.as_slice(), [permit, global, named, ..]
-                            if permit == "permit" && global == "global" && *named == interface)
-                    })
+            let rows = match lines.into_iter().find(|(found, _)| *found == name) {
+                Some((_, rows)) => rows.map_err(WorkflowError::from)?,
+                None => Vec::new(),
+            };
+            let still = rows.iter().any(|words| {
+                matches!(words.as_slice(), [permit, global, named, ..]
+                    if permit == "permit" && global == "global" && *named == interface)
             });
             if still {
                 return Err(WorkflowError::VerificationFailed {

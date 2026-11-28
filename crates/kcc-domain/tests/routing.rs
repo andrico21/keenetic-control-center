@@ -8,6 +8,8 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "routing/real_shape.rs"]
+mod real_shape;
 mod support;
 
 use kcc_app::{

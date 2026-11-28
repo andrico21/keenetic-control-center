@@ -125,6 +125,10 @@ and older-firmware removals. The baseline is **assumed** and contains:
 - `show rc interface <name>` projects `ip access-group <acl> in|out` bindings from the
   mutable configuration. **assumed**
 - 480 synthetic `show ip nat` rows whose compact JSON exceeds 100 KiB for pagination tests.
+- `show ipv6 route` answers `{"route6": [...]}` (the fixture rows, then the running static
+  routes) and `show ip policy` an object keyed by policy name whose entries hold
+  `description`, `mark`, `route4.route`, `route6.route6`, `table4` and `table6`; `show ip
+  route` stays a bare list. **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**
 
 `show interface bands` and `show system mode` remain absent and return 404. Dynamic AST
 projections for hotspot, DHCP bindings, routes, DNS proxy and interfaces layer over these
@@ -172,8 +176,12 @@ captured); `show mws associations` answers `{}` when there are none.
   from hardware; added for task 67 fresh read-back verification.
 - The JSON settings tree and CLI configuration ASTs are deliberately independent stores.
   A write to one does not propagate to the other. Tests must not infer propagation.
-- `show rc ip policy` projects policy contexts and their child commands from the running
-  configuration AST for curated-domain write verification. **assumed**
+- `show rc ip policy` projects each policy context of the running configuration AST as one
+  object keyed by policy name: `description`, `permit` rows `{enabled, interface, no}` and
+  `rate-limit` rows `{interface, input|output: {auto}|{rate}}`. **captured: KN-1811 5.1.10;
+  assumed: other models, 4.3, 5.0**. A permit's `order` member, `multipath`/`standalone`
+  as `true` and `route` rows in the field names of `show rc ip route` are **assumed** (not
+  in the capture).
 - `access-list <name> rule <index> disable|description <text>|schedule <name>` stores one
   line per rule and property (the `no` form removes that property only), and `access-list
   <name> rule <index> order <new-index>` moves the rule among the list's permit and deny
