@@ -5,6 +5,7 @@ mod hosts;
 mod hotspot_policy;
 mod interface;
 mod management;
+mod mesh;
 mod ntp;
 mod remote;
 mod schedule;
@@ -78,15 +79,7 @@ pub(super) fn configuration(ast: &Ast) -> Value {
 pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Value> {
     let command_lines = lines(ast);
     match path {
-        "mws/member" => Some(append_rows(
-            fixture,
-            Value::Array(
-                matching(&command_lines, &["mws", "acquire"])
-                    .filter_map(|words| words.first())
-                    .map(|candidate| json!({"id":candidate,"online":true}))
-                    .collect(),
-            ),
-        )),
+        "mws/member" => Some(mesh::members(&command_lines, fixture)),
         "schedule" => Some(append_rows(fixture, schedule::rows(&command_lines))),
         "ip/hotspot" => Some(hotspot(&command_lines, fixture)),
         "ip/dhcp/bindings" => Some(append_rows(fixture, dhcp_hosts(&command_lines))),

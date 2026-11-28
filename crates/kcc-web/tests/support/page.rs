@@ -187,3 +187,20 @@ pub(crate) fn row_headers(html: &str) -> Vec<String> {
         .map(|(_, text)| text)
         .collect()
 }
+
+/// The cell texts of every body row of `html`'s tables, in order.
+///
+/// Row headers and data cells count, read without their tags.
+pub(crate) fn body_rows(html: &str) -> Vec<Vec<String>> {
+    html.split("<tbody>")
+        .skip(1)
+        .filter_map(|rest| rest.split_once("</tbody>"))
+        .flat_map(|(body, _)| body.split("<tr>").skip(1))
+        .map(|row| {
+            elements(row, ("<t", "</t"))
+                .into_iter()
+                .map(|(_, text)| text)
+                .collect()
+        })
+        .collect()
+}

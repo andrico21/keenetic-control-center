@@ -294,6 +294,21 @@ async fn scrapes_never_reach_the_router_and_polling_keeps_its_cadence() -> TestR
     Ok(())
 }
 
+/// Todo 15: members in the captured 5.1.10 shape do not report `online`.
+///
+/// So `keenetic_mesh_member_up` is not emitted; no online state is derived.
+#[tokio::test(start_paused = true)]
+async fn mesh_members_without_online_emit_no_member_up() -> TestResult {
+    let rig = rig(Firmware::V5_1, "").await?;
+    let text = scrape(&rig.registry)?;
+    assert!(
+        samples(&text, "keenetic_mesh_member_up").is_empty(),
+        "{text}"
+    );
+    rig.handle.shutdown().await?;
+    Ok(())
+}
+
 /// After the router stops, data older than 3 intervals is dropped and `keenetic_up` is 0.
 #[tokio::test(start_paused = true)]
 async fn stale_cache_drops_series_and_reports_down() -> TestResult {

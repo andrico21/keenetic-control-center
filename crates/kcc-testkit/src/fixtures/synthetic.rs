@@ -51,8 +51,9 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
         ),
         (
             "mws/member",
-            json!([{"id":"Extender0","name":"fixture-extender","mac":"02:00:00:00:20:01","online":true}]),
+            json!([{"cid":"Extender0","known-host":"fixture-extender","mac":"02:00:00:00:20:01","model":"model-1","hw_id":"model-1","mode":"extender","ip":"192.0.2.20","fw":"5.1.10","associations":2_u32,"internet-available":true,"cloud-agent-state":"ACTIVE"}]),
         ),
+        ("mws/associations", json!({})),
         (
             "upnp/redirect",
             json!([{"protocol":"tcp","external-port":40000_u16,"internal-address":"192.0.2.40","internal-port":40000_u16,"description":"fixture redirect"}]),

@@ -183,6 +183,7 @@ mod net_internet_edit;
 mod net_internet_order;
 mod net_internet_settings;
 mod net_mesh;
+mod net_mesh_table;
 mod net_pages;
 mod net_settings;
 mod net_tables;

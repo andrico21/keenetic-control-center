@@ -824,11 +824,16 @@ web-mesh-title = Mesh Wi-Fi-сістэма
 web-mesh-text = Удзельнікі пашыраюць Wi-Fi роўтара. Абнаўленне або перазагрузка ўдзельніка адключае яго прылады на некалькі хвілін.
 web-mesh-none = Роўтар не паведамляе ніводнага ўдзельніка mesh-сістэмы.
 web-mesh-member = Удзельнік
-web-mesh-id = Ідэнтыфікатар
 web-mesh-status = Стан
 web-mesh-check = Праверыць абнаўленні
 web-mesh-update = Абнавіць прашыўку
 web-mesh-restart = Перазагрузіць
+web-mesh-model = Мадэль
+web-mesh-mode = Рэжым
+web-mesh-ip = IP-адрас
+web-mesh-firmware = Прашыўка
+web-mesh-clients = Кліенты
+web-mesh-internet = Інтэрнэт
 # DNS and VPN pages
 web-dns-tab-servers = DNS-серверы
 web-dns-tab-filtering = Фільтрацыя

@@ -1,0 +1,201 @@
+[
+  {
+    "associations": 3,
+    "backhaul": {
+      "bridge": "Bridge0",
+      "cost": 1,
+      "duplex": "full",
+      "port-label": "0",
+      "root": "Bridge0",
+      "speed": "1000",
+      "uplink": "GigabitEthernet0"
+    },
+    "capabilities": {
+      "acme": true,
+      "auth-token": true,
+      "auto-ap-shutdown": true,
+      "backhaul-bss": true,
+      "cloud": true,
+      "comp-status": true,
+      "controller": true,
+      "country-code": true,
+      "dual-band": true,
+      "embedded-modem": true,
+      "mac-band": true,
+      "mode-hw": true,
+      "mws-assoc": true,
+      "mws-wlan": true,
+      "new-commit": true,
+      "new-password-api": true,
+      "notify": true,
+      "owe": true,
+      "security-level": {
+        "cloud-control2": true,
+        "interface": true
+      },
+      "seg-band-steering": true,
+      "sta-mask": true,
+      "stp-encapsulation": true,
+      "vht40": true,
+      "wind": true,
+      "wpa-eap": true,
+      "wpa3": true
+    },
+    "cid": "00000000-0000-0000-0000-000000000001",
+    "cloud-agent-state": "ACTIVE",
+    "fqdn": "host-1.example.invalid",
+    "fqdn-certificate-valid": false,
+    "fw": "5.1.10",
+    "fw-available": "5.1.10",
+    "fw-checking": false,
+    "fw-release": "5.1.10",
+    "fw-release-available": "5.1.10",
+    "fw-update-sandbox": "stable",
+    "fw-update-sandboxes": [
+      {
+        "name": "stable",
+        "version": "5.1.10"
+      },
+      {
+        "name": "preview",
+        "version": "5.1.10"
+      }
+    ],
+    "hw_id": "model-1",
+    "hw_type": "extender",
+    "internet-available": true,
+    "ip": "192.0.2.21",
+    "known-host": "host-1",
+    "license": "00000000000000000000",
+    "mac": "02:00:00:00:15:01",
+    "mode": "extender",
+    "model": "model-1",
+    "port": [
+      {
+        "appearance": "port-0",
+        "duplex": "full",
+        "label": "0",
+        "link": "up",
+        "speed": "1000"
+      }
+    ],
+    "rci": {
+      "errors": 0
+    },
+    "region": "EU",
+    "system": {
+      "cpuload": 3,
+      "memory": "51200/131072",
+      "uptime": "3600"
+    },
+    "wireless": {
+      "band": [
+        {
+          "index": "0"
+        },
+        {
+          "index": "1"
+        }
+      ]
+    }
+  },
+  {
+    "associations": 1,
+    "backhaul": {
+      "bridge": "Bridge0",
+      "cost": 2,
+      "duplex": "full",
+      "port-label": "0",
+      "root": "Bridge0",
+      "speed": "1000",
+      "uplink": "GigabitEthernet0"
+    },
+    "capabilities": {
+      "acme": false,
+      "auth-token": false,
+      "auto-ap-shutdown": false,
+      "backhaul-bss": false,
+      "cloud": false,
+      "comp-status": false,
+      "controller": false,
+      "country-code": false,
+      "dual-band": false,
+      "embedded-modem": false,
+      "mac-band": false,
+      "mode-hw": false,
+      "mws-assoc": false,
+      "mws-wlan": false,
+      "new-commit": false,
+      "new-password-api": false,
+      "notify": false,
+      "owe": false,
+      "security-level": {
+        "cloud-control2": false,
+        "interface": false
+      },
+      "seg-band-steering": false,
+      "sta-mask": false,
+      "stp-encapsulation": false,
+      "vht40": false,
+      "wind": false,
+      "wpa-eap": false,
+      "wpa3": false
+    },
+    "cid": "00000000-0000-0000-0000-000000000002",
+    "cloud-agent-state": "ACTIVE",
+    "fqdn": "host-2.example.invalid",
+    "fqdn-certificate-valid": false,
+    "fw": "5.1.10",
+    "fw-available": "5.1.10",
+    "fw-release": "5.1.10",
+    "fw-release-available": "5.1.10",
+    "fw-update-sandbox": "stable",
+    "fw-update-sandboxes": [
+      {
+        "name": "stable",
+        "version": "5.1.10"
+      },
+      {
+        "name": "preview",
+        "version": "5.1.10"
+      }
+    ],
+    "hw_id": "model-2",
+    "hw_type": "extender",
+    "internet-available": false,
+    "ip": "192.0.2.22",
+    "known-host": "host-2",
+    "license": "00000000000000000000",
+    "mac": "02:00:00:00:15:02",
+    "mode": "extender",
+    "model": "model-2",
+    "port": [
+      {
+        "appearance": "port-0",
+        "duplex": "full",
+        "label": "0",
+        "link": "up",
+        "speed": "1000"
+      }
+    ],
+    "rci": {
+      "errors": 0
+    },
+    "region": "EU",
+    "system": {
+      "cpuload": 4,
+      "memory": "51200/131072",
+      "uptime": "7200"
+    },
+    "wireless": {
+      "band": [
+        {
+          "index": "0"
+        },
+        {
+          "index": "1"
+        }
+      ]
+    }
+  }
+]

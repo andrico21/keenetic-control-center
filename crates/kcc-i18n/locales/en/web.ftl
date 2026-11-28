@@ -814,11 +814,16 @@ web-mesh-title = Mesh Wi-Fi system
 web-mesh-text = Members extend the router's Wi-Fi. Updating or restarting a member disconnects its devices for a few minutes.
 web-mesh-none = The router reports no mesh members.
 web-mesh-member = Member
-web-mesh-id = Identifier
 web-mesh-status = Status
 web-mesh-check = Check for updates
 web-mesh-update = Update firmware
 web-mesh-restart = Restart
+web-mesh-model = Model
+web-mesh-mode = Mode
+web-mesh-ip = IP address
+web-mesh-firmware = Firmware
+web-mesh-clients = Clients
+web-mesh-internet = Internet
 # DNS and VPN pages
 web-dns-tab-servers = DNS servers
 web-dns-tab-filtering = Filtering

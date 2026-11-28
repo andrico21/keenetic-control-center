@@ -1,10 +1,8 @@
 //! The views of the network tables: the interfaces, the internet connections in priority
-//! order, the ping-check profiles and the mesh members, each with the actions the role
-//! may run.
+//! order and the ping-check profiles, each with the actions the role may run.
 
 use core::iter;
 
-use kcc_domain::mesh::Member;
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     keys,
@@ -182,64 +180,6 @@ pub(crate) fn connections_view(
             Cell::reported(locale, link.kind_text(locale)),
             Cell::reported(locale, link.state_text(locale)),
             Cell::optional(link.address_text(locale)).class("mono"),
-            Cell::acts(Layout::Wrapped("admin-actions"), acts, id),
-        ]);
-    }
-    view
-}
-
-/// The mesh `members` on `router` with the member actions `controls` allow.
-pub(crate) fn mesh_view(
-    router: &str,
-    members: &[Member],
-    (controls, locale): (&Controls, Locale),
-) -> TableView {
-    let mut view = TableView::new(CLASS);
-    if members.is_empty() {
-        return view.blank("panel__note", said(locale, keys::WEB_MESH_NONE));
-    }
-    for key in [
-        keys::WEB_MESH_MEMBER,
-        keys::WEB_MESH_ID,
-        keys::WEB_NETWORK_MAC,
-        keys::WEB_MESH_STATUS,
-    ] {
-        view = view.head(Head::plain(said(locale, key)));
-    }
-    view = view.head(Head::hidden(said(locale, keys::WEB_ADMIN_ACTIONS)));
-    for (index, member) in members.iter().enumerate() {
-        let id = format!("member-{}", index.saturating_add(1));
-        let (value, key) = match member.online {
-            Some(true) => ("online", keys::WEB_ROUTER_ONLINE),
-            Some(false) => ("offline", keys::WEB_ROUTER_OFFLINE),
-            None => ("unknown", keys::WEB_ROUTER_UNKNOWN),
-        };
-        let status = Piece::span("status", said(locale, key)).attr("data-status", value.to_owned());
-        let acts = member.id.as_deref().map_or_else(Vec::new, |name| {
-            [
-                ("update_check", "check", keys::WEB_MESH_CHECK, false),
-                ("update_start", "update", keys::WEB_MESH_UPDATE, false),
-                ("member_reboot", "restart", keys::WEB_MESH_RESTART, true),
-            ]
-            .into_iter()
-            .filter(|(operation, _, _, _)| controls.allows(operation))
-            .map(|(_, action, label, destructive)| {
-                let href = with_query(
-                    &format!("/ui/r/{router}/mesh/action"),
-                    &[("name", name), ("do", action)],
-                );
-                let act = Act::sends(said(locale, label), href);
-                if destructive { act.danger() } else { act }
-            })
-            .collect()
-        });
-        view = view.row(vec![
-            Cell::reported(locale, member.name.clone())
-                .attr("id", id.clone())
-                .head(),
-            Cell::optional(member.id.clone()).class("mono"),
-            Cell::optional(member.mac.clone()).class("mono"),
-            Cell::of(vec![status]),
             Cell::acts(Layout::Wrapped("admin-actions"), acts, id),
         ]);
     }

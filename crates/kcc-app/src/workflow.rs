@@ -138,6 +138,10 @@ pub enum PresencePredicate {
     Absent,
     /// The selected collection contains the expected non-secret fields.
     Contains,
+    /// The selected collection has a row containing the non-secret fields of at least one
+    /// object in the expected array, for a resource whose firmware lines name the same
+    /// field differently.
+    ContainsAny,
     /// The readable collection contains no row matching the expected non-secret fields.
     Excludes,
     /// The pointer exists and is not null.
@@ -180,6 +184,24 @@ impl VerificationSpec {
             } else {
                 PresencePredicate::Excludes
             }),
+        }
+    }
+
+    /// Matches a non-secret row that contains the fields of at least one of `alternatives`,
+    /// independently of row order.
+    #[inline]
+    #[must_use]
+    pub const fn collection_any(
+        path: Vec<String>,
+        field: String,
+        alternatives: Vec<Value>,
+    ) -> Self {
+        Self {
+            row: None,
+            path,
+            field,
+            expected: Value::Array(alternatives),
+            predicate: Some(PresencePredicate::ContainsAny),
         }
     }
 

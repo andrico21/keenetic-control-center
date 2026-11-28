@@ -221,7 +221,7 @@ impl Fixture {
     }
 
     /// Starts one configured fake-router builder and connects the domain context.
-    async fn spawn_builder(
+    pub(crate) async fn spawn_builder(
         builder: kcc_testkit::FakeRouterBuilder,
         clock: Option<Arc<MockClock>>,
     ) -> TestResult<Self> {

@@ -130,6 +130,13 @@ and older-firmware removals. The baseline is **assumed** and contains:
 projections for hotspot, DHCP bindings, routes, DNS proxy and interfaces layer over these
 fixtures; fixture values remain the baseline for unmodified rows and fields.
 
+Mesh answers (captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0): `show mws member`
+answers a bare list whose rows carry the captured keys (`cid`, `known-host`, `mac`, `model`,
+`hw_id`, `mode`, `ip`, `fw`, `associations`, `internet-available`, `cloud-agent-state`; no
+`online`), and `{}` when there is no member, the answer of a router without extenders;
+`mws acquire <candidate>` adds such a row whose `cid` is the candidate (assumed, not
+captured); `show mws associations` answers `{}` when there are none.
+
 ## CLI configuration files and parser
 
 - A silent-no-op entry equal to a full CLI command intercepts special handlers

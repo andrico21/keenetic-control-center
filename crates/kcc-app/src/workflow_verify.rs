@@ -37,6 +37,10 @@ pub(super) async fn verify(
             .await?
             .rows()
             .is_some_and(|rows| rows.iter().any(|row| contains(row, &spec.expected))),
+        Some(PresencePredicate::ContainsAny) => Readback::fetch(client, spec)
+            .await?
+            .rows()
+            .is_some_and(|rows| rows.iter().any(|row| contains_any(row, &spec.expected))),
         Some(PresencePredicate::Excludes) => Readback::fetch(client, spec)
             .await?
             .rows()
@@ -246,6 +250,13 @@ fn contains(actual: &Value, expected: &Value) -> bool {
     }
 }
 
+/// Whether `actual` contains at least one of the `alternatives` objects.
+fn contains_any(actual: &Value, alternatives: &Value) -> bool {
+    alternatives
+        .as_array()
+        .is_some_and(|wanted| wanted.iter().any(|expected| contains(actual, expected)))
+}
+
 #[cfg(test)]
 #[expect(
     clippy::missing_panics_doc,
@@ -254,7 +265,7 @@ fn contains(actual: &Value, expected: &Value) -> bool {
 mod tests {
     use serde_json::json;
 
-    use super::contains;
+    use super::{contains, contains_any};
 
     /// Matching must compare each intended field rather than merely find a row.
     #[test]
@@ -264,5 +275,28 @@ mod tests {
         assert!(!contains(&actual, &json!({"name":"ssh","enabled":true})));
         assert!(!contains(&actual, &json!({"name":"http","enabled":false})));
         assert!(!contains(&actual, &json!({"security-level":"private"})));
+    }
+
+    /// Todo 15: a row matches when it holds the fields of any one alternative, and only then.
+    #[test]
+    fn a_row_matches_when_it_holds_any_one_alternative() {
+        let alternatives = json!([{"cid":"member-1"}, {"id":"member-1"}]);
+        assert!(contains_any(
+            &json!({"cid":"member-1","model":"model-1"}),
+            &alternatives
+        ));
+        assert!(contains_any(
+            &json!({"id":"member-1","online":true}),
+            &alternatives
+        ));
+        assert!(!contains_any(
+            &json!({"cid":"member-2","id":"member-2"}),
+            &alternatives
+        ));
+        assert!(!contains_any(&json!({"id":"member-1"}), &json!([])));
+        assert!(!contains_any(
+            &json!({"id":"member-1"}),
+            &json!({"id":"member-1"})
+        ));
     }
 }

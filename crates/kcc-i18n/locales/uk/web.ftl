@@ -824,11 +824,16 @@ web-mesh-title = Mesh Wi-Fi-система
 web-mesh-text = Учасники розширюють Wi-Fi роутера. Оновлення або перезавантаження учасника вимикає його пристрої на кілька хвилин.
 web-mesh-none = Роутер не повідомляє жодного учасника mesh-системи.
 web-mesh-member = Учасник
-web-mesh-id = Ідентифікатор
 web-mesh-status = Стан
 web-mesh-check = Перевірити оновлення
 web-mesh-update = Оновити прошивку
 web-mesh-restart = Перезавантажити
+web-mesh-model = Модель
+web-mesh-mode = Режим
+web-mesh-ip = IP-адреса
+web-mesh-firmware = Прошивка
+web-mesh-clients = Клієнти
+web-mesh-internet = Інтернет
 # DNS and VPN pages
 web-dns-tab-servers = DNS-сервери
 web-dns-tab-filtering = Фільтрація

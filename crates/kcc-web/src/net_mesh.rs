@@ -1,7 +1,8 @@
 //! The mesh page at `/ui/r/{router}/mesh`.
 //!
-//! The members of the router's mesh Wi-Fi system with their name, identifier, MAC address
-//! and status. Check for updates and Update firmware are ordinary changes. Restart is
+//! The members of the router's mesh Wi-Fi system with their name, model, mode, address,
+//! firmware, clients and internet reachability, and their status when the router reports
+//! it. Check for updates and Update firmware are ordinary changes. Restart is
 //! destructive: it needs the router name typed, then runs the mesh domain's terminal
 //! member restart, whose own confirmation is satisfied by the one the user gave here.
 
@@ -22,8 +23,8 @@ use crate::{
     authz::{CurrentSession, CurrentUser},
     errors,
     markup::Rendered,
+    net_mesh_table::mesh_view,
     net_pages::{Call, Tab, Tabs, Viewer},
-    net_tables::mesh_view,
     page::{Localize as _, Shell},
     page_kit::{
         action::Operation,

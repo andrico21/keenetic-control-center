@@ -3918,9 +3918,6 @@ pub const WEB_MESH_NONE: MessageKey = MessageKey::new("web-mesh-none");
 /// `web-mesh-member` in `web.ftl`.
 pub const WEB_MESH_MEMBER: MessageKey = MessageKey::new("web-mesh-member");
 
-/// `web-mesh-id` in `web.ftl`.
-pub const WEB_MESH_ID: MessageKey = MessageKey::new("web-mesh-id");
-
 /// `web-mesh-status` in `web.ftl`.
 pub const WEB_MESH_STATUS: MessageKey = MessageKey::new("web-mesh-status");
 
@@ -3932,6 +3929,24 @@ pub const WEB_MESH_UPDATE: MessageKey = MessageKey::new("web-mesh-update");
 
 /// `web-mesh-restart` in `web.ftl`.
 pub const WEB_MESH_RESTART: MessageKey = MessageKey::new("web-mesh-restart");
+
+/// `web-mesh-model` in `web.ftl`.
+pub const WEB_MESH_MODEL: MessageKey = MessageKey::new("web-mesh-model");
+
+/// `web-mesh-mode` in `web.ftl`.
+pub const WEB_MESH_MODE: MessageKey = MessageKey::new("web-mesh-mode");
+
+/// `web-mesh-ip` in `web.ftl`.
+pub const WEB_MESH_IP: MessageKey = MessageKey::new("web-mesh-ip");
+
+/// `web-mesh-firmware` in `web.ftl`.
+pub const WEB_MESH_FIRMWARE: MessageKey = MessageKey::new("web-mesh-firmware");
+
+/// `web-mesh-clients` in `web.ftl`.
+pub const WEB_MESH_CLIENTS: MessageKey = MessageKey::new("web-mesh-clients");
+
+/// `web-mesh-internet` in `web.ftl`.
+pub const WEB_MESH_INTERNET: MessageKey = MessageKey::new("web-mesh-internet");
 
 /// `web-dns-tab-servers` in `web.ftl`.
 pub const WEB_DNS_TAB_SERVERS: MessageKey = MessageKey::new("web-dns-tab-servers");
@@ -9611,7 +9626,7 @@ pub const WEB_ROUTER_NAME_HELP: MessageKey = MessageKey::new("web-router-name-he
 pub const WEB_ROUTER_ERROR_NAME: MessageKey = MessageKey::new("web-router-error-name");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 2958] = [
+pub static ALL: [MessageKey; 2963] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10868,11 +10883,16 @@ pub static ALL: [MessageKey; 2958] = [
     WEB_MESH_TEXT,
     WEB_MESH_NONE,
     WEB_MESH_MEMBER,
-    WEB_MESH_ID,
     WEB_MESH_STATUS,
     WEB_MESH_CHECK,
     WEB_MESH_UPDATE,
     WEB_MESH_RESTART,
+    WEB_MESH_MODEL,
+    WEB_MESH_MODE,
+    WEB_MESH_IP,
+    WEB_MESH_FIRMWARE,
+    WEB_MESH_CLIENTS,
+    WEB_MESH_INTERNET,
     WEB_DNS_TAB_SERVERS,
     WEB_DNS_TAB_FILTERING,
     WEB_DNS_TAB_RECORDS,

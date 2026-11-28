@@ -1,6 +1,6 @@
 //! Mesh member inventory and maintenance actions.
 
-use alloc::{collections::BTreeMap, vec};
+use alloc::vec;
 use core::result::Result as CoreResult;
 
 use kcc_app::{
@@ -11,47 +11,21 @@ use kcc_app::{
     },
 };
 use kcc_catalog::Risk;
-use serde::{Deserialize, Serialize};
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, descriptor, planning::validate, read_show,
+    cli_token, decode, descriptor, planning::validate, read_show,
 };
 
-/// Tolerant mesh member.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
-#[serde(default)]
-#[non_exhaustive]
-pub struct Member {
-    /// Stable member id.
-    pub id: Option<String>,
-    /// Operator-visible name.
-    pub name: Option<String>,
-    /// Member MAC address.
-    pub mac: Option<String>,
-    /// Whether the member is online.
-    pub online: Option<bool>,
-    /// Unmodelled member fields.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, Value>,
-}
+/// Tolerant mesh response models.
+pub mod models;
 
-/// Tolerant mesh association.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
-#[serde(default)]
-#[non_exhaustive]
-pub struct Association {
-    /// Mesh member id.
-    pub member: Option<String>,
-    /// Associated client MAC address.
-    pub mac: Option<String>,
-    /// Connected interface.
-    pub interface: Option<String>,
-    /// Unmodelled association fields.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, Value>,
-}
+/// Mesh member view.
+pub type Member = models::Member;
+/// Mesh association view.
+pub type Association = models::Association;
 
 /// Mesh reboot failures.
 #[derive(Debug, thiserror::Error)]
@@ -107,28 +81,62 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 
 /// Reads mesh members.
 ///
+/// The answer is a list, `{}` when there is none, or one list in an object. A member
+/// without a name is named by its model.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_members(router: &RouterCtx) -> Result<Vec<Member>> {
-    read_show(&router.client, &["show", "mws", "member"]).await
+    let members: Vec<Member> = read_list(router, &["show", "mws", "member"]).await?;
+    Ok(members
+        .into_iter()
+        .map(|mut member| {
+            if member.name.is_none() {
+                member.name.clone_from(&member.model);
+            }
+            member
+        })
+        .collect())
 }
 
 /// Reads mesh associations.
 ///
+/// The answer is a list, `{}` when there is none, or one list in an object.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_associations(router: &RouterCtx) -> Result<Vec<Association>> {
-    read_show(&router.client, &["show", "mws", "associations"]).await
+    read_list(router, &["show", "mws", "associations"]).await
+}
+
+/// Reads the mesh list at `segments` and decodes its rows.
+///
+/// # Errors
+///
+/// Returns an error when a router request fails or its rows do not decode
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]).
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a single read request; cancellation changes nothing on the router.
+async fn read_list<T>(router: &RouterCtx, segments: &[&str]) -> Result<Vec<T>>
+where
+    T: DeserializeOwned,
+{
+    let answer: Value = read_show(&router.client, segments).await?;
+    decode::value(
+        router.client.log_id(),
+        &segments.join(" "),
+        &models::listed(&answer),
+    )
 }
 
 /// Plans acquisition of a mesh candidate.
@@ -258,11 +266,14 @@ fn plan(router: &RouterCtx, path: &str, body: &Value) -> Result<ChangeOp> {
     Ok(ChangeOp::new(
         vec![validated],
         if path == "mws acquire" {
-            vec![VerificationSpec::collection(
+            let candidate = body.get("candidate").ok_or(DomainError::InvalidResponse)?;
+            // The raw rows name the member `cid` on 5.1.10 and `id` on the shape read
+            // before it. That the acquired member's `cid` equals the candidate is assumed:
+            // the capture holds no acquisition.
+            vec![VerificationSpec::collection_any(
                 vec!["show".to_owned(), "mws".to_owned(), "member".to_owned()],
                 String::new(),
-                json!({"id":body.get("candidate").ok_or(DomainError::InvalidResponse)?}),
-                true,
+                vec![json!({"cid": candidate}), json!({"id": candidate})],
             )]
         } else {
             Vec::new()

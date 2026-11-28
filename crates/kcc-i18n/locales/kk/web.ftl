@@ -814,11 +814,16 @@ web-mesh-title = Mesh Wi-Fi жүйесі
 web-mesh-text = Қатысушылар роутердің Wi-Fi желісін кеңейтеді. Қатысушыны жаңарту немесе қайта іске қосу оның құрылғыларын бірнеше минутқа ажыратады.
 web-mesh-none = Роутер ешбір mesh қатысушысы туралы хабарламайды.
 web-mesh-member = Қатысушы
-web-mesh-id = Идентификатор
 web-mesh-status = Күйі
 web-mesh-check = Жаңартуларды тексеру
 web-mesh-update = Микробағдарламаны жаңарту
 web-mesh-restart = Қайта іске қосу
+web-mesh-model = Модель
+web-mesh-mode = Режим
+web-mesh-ip = IP мекенжайы
+web-mesh-firmware = Микробағдарлама
+web-mesh-clients = Клиенттер
+web-mesh-internet = Интернет
 # DNS and VPN pages
 web-dns-tab-servers = DNS серверлері
 web-dns-tab-filtering = Сүзгілеу
