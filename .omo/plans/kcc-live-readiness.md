@@ -370,7 +370,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | test(testkit,domain): replay a captured router offline against kcc's reads
   Recommended task executor category: unspecified-low - tooling and a read-only run under a fixed protocol
 
-- [ ] 13. Clients and DHCP read the real answers; device names come back
+- [x] 13. Clients and DHCP read the real answers; device names come back
   What to do / Must NOT do (apply the "Compatibility fix procedure"; capture items `show-ip-hotspot`, `show-ip-dhcp-bindings`, `show-ip-arp`, `show-rc-ip-dhcp-host`):
   - `clients::read_clients` (`crates/kcc-domain/src/clients.rs:112-127`): accept `{"host":[...]}` and a bare array (F3); expose the envelope and interface handling as `pub fn hotspot_rows(value: &Value) -> Result<Vec<Client>, Box<DecodeDetail>>` so todo 29's consumers (management detection, alerts, the dashboard count) reuse it. `Client` (`clients.rs:19-54`): `interface` accepts a string or an object `{id, name, description}` and keeps the `id` (F1 helper); new `interface_name: Option<String>`; `rx` alias `rxbytes`, `tx` alias `txbytes` (F2); new `hostname: Option<String>` and `active: Option<bool>`; after decoding, an empty `name` takes `hostname`.
   - `dhcp::read_bindings` (`crates/kcc-domain/src/dhcp.rs:89-90`): accept `{"lease":[...]}` and a bare array; `Binding.expires` (`dhcp/model.rs:51-69`) accepts a number or the string `infinity` (`None`), new `expires_never: bool` true for `infinity`, new `name` and `hostname` options.
@@ -413,7 +413,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(domain,web): read real mesh members and show what the router reports
   Recommended task executor category: visual-engineering - decoder plus visible column changes
 
-- [ ] 16. Routing reads the real IPv6 table and connection policies
+- [x] 16. Routing reads the real IPv6 table and connection policies
   What to do / Must NOT do (procedure; capture items `show-ipv6-route`, `show-ip-route`, `show-ip-policy`, `show-rc-ip-policy`, `show-rc-ip-route`):
   - `routing::read::ipv6_table` (`crates/kcc-domain/src/routing/read.rs:28-29`): accept `{"route6":[...]}` and a bare array; `ipv4_table` stays.
   - `policies::read::policies` (`crates/kcc-domain/src/policies/read.rs:15-16`): accept the captured object keyed by policy name (F4: key -> `PolicyState.name`) and the bare array; new `mark: Option<String>`, `table4: Option<u32>`, `table6: Option<u32>`.
@@ -427,7 +427,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(domain,testkit): read the real IPv6 table and policy list
   Recommended task executor category: deep-low - two decoders with scheduler and planner consumers
 
-- [ ] 17. Active connections: read every row, page locally, show the real fields
+- [x] 17. Active connections: read every row, page locally, show the real fields
   What to do / Must NOT do (procedure; capture item `show-ip-nat`):
   - `nat::read::sessions_page` (`crates/kcc-domain/src/nat/read.rs:64-91`): send no query (the 5.1 catalog has no `offset`/`limit`; the router ignores them), decode all rows through `decode_value`, keep at most the response cap, and return the page `offset..offset+PAGE_SIZE` plus a new `NatPage.total: usize`; remove the `rows.len() > PAGE_SIZE` error.
   - Session rows (`crates/kcc-web/src/nat_page/session_rows.rs:38-56`): source from `src`/`sport`, destination from `dst`/`dport`, translated from `src-out`/`sport-out` when they differ from `dst`/`dport`, else from `dst-out`/`dport-out` when they differ from `src`/`sport`, else none; sent = `bytes`, received = `bytes-out`; the old field names stay as fallbacks. Pagination links (`nat_page/sessions.rs:87-140`) use `total`.

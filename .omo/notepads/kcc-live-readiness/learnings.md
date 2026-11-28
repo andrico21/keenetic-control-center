@@ -103,3 +103,14 @@ Reference only: no code is copied and no dependency is added. Local copy of its 
 ## [2026-11-28] Todo 16 fix round: clippy lessons
 - Run `clippy --keep-going` so every crate reports in one pass: a lib error in one crate hides the test-target errors of the next.
 - Strict lints hit in tests: `too_long_first_doc_paragraph` (keep the first doc paragraph to one sentence, put details in a second paragraph), struct destructuring with `{ .. }` (bind the field and compare it), `assert!(x.is_err())` (use `assert_eq!(x.ok(), None)`), `shadow_reuse`/`shadow_unrelated` (rename re-bound `answer`/`rows`/match-arm bindings), `ok_or(format!(..))` (use `ok_or_else`).
+
+## [2026-11-28] Todo 13 round 2 (verifier B1/B2 fixes)
+- Web DHCP tables write `id="host-{index}"` on each row header, so a `row.contains("host-N")` name check is vacuous. Assert the device cell itself: `real_shape.rs::device(row)` extracts the trimmed text of `<th scope="row" ...>...</th>`; use candidate names that name their source (`client-name-a`, `lease-name-b`, `lease-host-c`, `arp-name-d`).
+- `SortKey::Missing` sorts last ascending AND first descending, the same place as `u64::MAX`; a sort test for the `infinity` lease needs a lease without `expires` listed first in the input to tell them apart (stable sort).
+- Raw default pinning of the fake: `crates/kcc-testkit/tests/real_shape_defaults.rs` loops `Model::ALL` x `firmware_lines()`; `show_rc(json!({...}))?.configuration_tree()` is the `/show/rc` subtree (pointer `/ip/dhcp/host`). The default config has no static hosts, so the test parses `ip dhcp host ...` first.
+- `lease::expires` now wraps `lenient::opt_number` after the `infinity` check (`D::Error::custom` of the value-free serde_json error).
+
+## [2026-11-28] Todo 16 fix round 3 learnings
+- `cargo test` takes one TESTNAME before `--`; several filters go after `--` (`cargo test -p x --test t -- a b c`).
+- clippy nursery `too_long_first_doc_paragraph` fires on a 3-line first doc paragraph; `shadow_reuse` fires on `let operation = operation(router)?;` in tests too.
+- In the policy write path the generic `verification::complete` spec (running-config text, `command_present` prefix match) runs inside `apply_cli` before the domain `show rc` read-back; its absence check matches by exact words, so a removal with another value passes it, which is why the domain read-back has to verify removals by the setting's key.
