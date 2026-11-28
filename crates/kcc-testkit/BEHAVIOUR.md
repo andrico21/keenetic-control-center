@@ -131,6 +131,16 @@ and older-firmware removals. The baseline is **assumed** and contains:
   access points, and numeric `show interface stat` counters keyed by interface id;
 - policy, IPv4/IPv6 route, DNS proxy, media, USB, schedule, KeenDNS, mesh-member and UPnP
   redirect answers;
+- storage answers (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**): `show
+  media` is an object keyed by medium name (`Media0`) whose fields (`bus`, `ejectable`,
+  `removable`, `state`, `size` as decimal text, `initialize-supported`, ...) hold a
+  `partition` object keyed by partition id (`Partition1`: `id`, `label`, `uuid`, `fstype`,
+  `state`, `total` and `free` as decimal text, ...); `show usb` answers `{"device": {<id>:
+  {...}}}` with the router's upper-case `DEVICE`/`DEVPATH` and `port`, `power-control`,
+  `subsystem`, `usb-version` (no `id`, `connected` or vendor); `show upnp redirect`
+  answers `{}` when nothing is redirected. After `media <name> initialize <preset>` the
+  medium lists no partition for two `show media` reads and then its partitions with the
+  new `fstype` (an old-style list fixture keeps its `filesystem` field instead);
 - `show rc interface <name>` projects `ip access-group <acl> in|out` bindings from the
   mutable configuration. **assumed**
 - 450 synthetic `show ip nat` rows (more than two pages of 200) in the router's row shape

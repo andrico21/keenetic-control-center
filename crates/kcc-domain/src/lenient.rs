@@ -387,6 +387,23 @@ pub fn unwrap_envelope(value: &Value, field: &str) -> Value {
     }
 }
 
+/// The rows of a list answer whose envelope name is not known in advance.
+///
+/// A bare list stays, `{}` (none) becomes an empty list and an object whose only member
+/// is a list becomes that list. Anything else is returned unchanged for the decoder to
+/// refuse.
+#[inline]
+#[must_use]
+pub fn listed(value: &Value) -> Value {
+    let envelope = value
+        .as_object()
+        .filter(|members| members.len() == 1)
+        .and_then(|members| members.iter().next())
+        .filter(|(_, inner)| inner.is_array())
+        .map_or("", |(field, _)| field.as_str());
+    unwrap_envelope(value, envelope)
+}
+
 #[cfg(test)]
 #[expect(
     clippy::missing_panics_doc,
@@ -742,5 +759,17 @@ mod tests {
         let scalar = json!({"host": 5_u64});
         assert_eq!(unwrap_envelope(&scalar, "host"), scalar);
         assert_eq!(unwrap_envelope(&json!("x"), "host"), json!("x"));
+    }
+
+    #[test]
+    fn lists_come_bare_empty_or_in_one_envelope() {
+        let rows = json!([{"cid": "a"}]);
+        assert_eq!(listed(&rows), rows);
+        assert_eq!(listed(&json!({})), json!([]));
+        assert_eq!(listed(&json!({"station": rows.clone()})), rows);
+        let two = json!({"station": [], "other": []});
+        assert_eq!(listed(&two), two);
+        let one_object = json!({"station": {"cid": "a"}});
+        assert_eq!(listed(&one_object), one_object);
     }
 }

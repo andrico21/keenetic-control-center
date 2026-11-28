@@ -15,25 +15,35 @@ use tokio::time::{sleep, timeout};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token::validate as validate_token, descriptor, planning::validate, read_show,
+    cli_token::validate as validate_token, decode, descriptor, lenient, planning::validate,
+    read_show,
 };
 
-/// One mounted media volume.
+mod shape;
+
+/// One volume of a medium: a partition, or a medium without partitions.
+///
+/// A medium with several partitions gives several volumes with the same `id`.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 #[non_exhaustive]
 pub struct MediaVolume {
-    /// Router media identifier.
+    /// Router media identifier, the name the medium's commands take.
     pub id: Option<String>,
     /// Volume label.
     pub label: Option<String>,
     /// Filesystem type.
     pub filesystem: Option<String>,
     /// Total bytes.
+    #[serde(deserialize_with = "lenient::opt_number")]
     pub size: Option<u64>,
     /// Free bytes.
+    #[serde(deserialize_with = "lenient::opt_number")]
     pub free: Option<u64>,
-    /// Unmodelled router fields.
+    /// The partition's id; none for a medium without partitions.
+    pub partition: Option<String>,
+    /// Unmodelled router fields, the medium's `initialize-supported`, `bus`, `removable`,
+    /// `ejectable` and `state` included (a partition field of the same name wins).
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }
@@ -92,30 +102,37 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     required_components: &["usb", "storage"],
 };
 
-/// Reads mounted media volumes.
+/// Reads the media volumes: one per partition of each medium, each with the medium's name
+/// as `id`, and one for a medium without partitions.
 ///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_media(router: &RouterCtx) -> Result<Vec<MediaVolume>> {
-    read_show(&router.client, &["show", "media"]).await
+    let answer: Value = read_show(&router.client, &["show", "media"]).await?;
+    decode::value(
+        router.client.log_id(),
+        "show media",
+        &shape::volumes(&answer),
+    )
 }
 
-/// Reads attached USB devices.
+/// Reads attached USB devices; every device the router lists is connected.
 ///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_usb(router: &RouterCtx) -> Result<Vec<UsbDevice>> {
-    read_show(&router.client, &["show", "usb"]).await
+    let answer: Value = read_show(&router.client, &["show", "usb"]).await?;
+    decode::value(router.client.log_id(), "show usb", &shape::devices(&answer))
 }
 
 /// Plans a confirmed destructive media eject.
@@ -189,7 +206,7 @@ pub fn plan_initialize(
     Ok(destructive(vec![validated]))
 }
 
-/// Waits until `show media` reports `media` with an ext4 filesystem, reading it every
+/// Waits until `show media` reports an ext4 volume of `media`, reading it every
 /// [`INITIALIZE_POLL`] for at most [`INITIALIZE_LIMIT`].
 ///
 /// # Errors

@@ -4,7 +4,8 @@
 use kcc_i18n::{keys, locale::Locale};
 
 use super::{
-    storage::{Device, Medium},
+    storage::Device,
+    storage_media::{Medium, Part},
     tables::{Viewer, headed, name_cell, said},
 };
 use crate::{
@@ -13,7 +14,7 @@ use crate::{
         acts::Act,
         cells::{Cell, Layout, Pill},
         head::Head,
-        piece::Piece,
+        piece::{Line, Piece},
         rows::Table,
         view::TableView,
     },
@@ -38,17 +39,8 @@ pub(super) fn media(
     let mut view = headed((table, empty), &columns, (actions, locale)).nested();
     for (index, row) in table.rows().iter().enumerate() {
         let id = format!("medium-{}", index.saturating_add(1));
-        let owned = |value: Option<&str>| value.map(str::to_owned);
-        let filesystem = row
-            .filesystem()
-            .map(|filesystem| Piece::span("mono", filesystem.to_owned()));
-        let mut cells = vec![
-            name_cell(row.id(), id.clone(), None),
-            Cell::reported(locale, owned(row.label())),
-            Cell::of(filesystem.into_iter().collect()),
-            Cell::optional(owned(row.size_text())).class("numeric"),
-            Cell::optional(owned(row.free_text())).class("numeric"),
-        ];
+        let mut cells = vec![name_cell(row.id(), id.clone(), None)];
+        cells.extend(partition_cells(row.parts(), locale));
         if actions {
             let url = |slug: &str| {
                 with_query(
@@ -70,6 +62,38 @@ pub(super) fn media(
         view = view.row(cells);
     }
     view
+}
+
+/// The label, filesystem, size and free space cells of a medium with `parts`: the values
+/// of its one partition, or each partition's on its own line.
+fn partition_cells(parts: &[Part], locale: Locale) -> [Cell; 4] {
+    let owned = |value: Option<&str>| value.map(str::to_owned);
+    if let [part] = parts {
+        let filesystem = part
+            .filesystem()
+            .map(|filesystem| Piece::span("mono", filesystem.to_owned()));
+        return [
+            Cell::reported(locale, owned(part.label())),
+            Cell::of(filesystem.into_iter().collect()),
+            Cell::optional(owned(part.size_text())).class("numeric"),
+            Cell::optional(owned(part.free_text())).class("numeric"),
+        ];
+    }
+    let lines = |piece: &dyn Fn(&Part) -> Piece| {
+        Cell::stack(parts.iter().map(|part| Line::Piece(piece(part))).collect())
+    };
+    let text = |value: Option<&str>| Piece::text(value.unwrap_or_default().to_owned());
+    [
+        lines(&|part| {
+            part.label().map_or_else(
+                || Piece::span("muted", said(locale, keys::WEB_KIT_NOT_REPORTED)),
+                |label| Piece::text(label.to_owned()),
+            )
+        }),
+        lines(&|part| Piece::span("mono", part.filesystem().unwrap_or_default().to_owned())),
+        lines(&|part| text(part.size_text())).class("numeric"),
+        lines(&|part| text(part.free_text())).class("numeric"),
+    ]
 }
 
 /// The USB devices, or a note in their place.

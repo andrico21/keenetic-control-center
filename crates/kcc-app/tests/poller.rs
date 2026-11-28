@@ -257,8 +257,12 @@ async fn metrics_subscription_keeps_one_poller_at_its_own_cadence() -> Result<()
             "the dashboard's WAN counters stay WAN-only"
         );
         assert!(
-            latest.media.is_array() && latest.mesh_members.is_array(),
-            "heavy metrics items"
+            latest
+                .media
+                .get("Media0")
+                .is_some_and(serde_json::Value::is_object)
+                && latest.mesh_members.is_array(),
+            "heavy metrics items, `show media` keyed by medium name"
         );
         assert_eq!(
             latest

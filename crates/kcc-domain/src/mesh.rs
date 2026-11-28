@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, decode, descriptor, planning::validate, read_show,
+    cli_token, decode, descriptor, lenient, planning::validate, read_show,
 };
 
 /// Tolerant mesh response models.
@@ -135,7 +135,7 @@ where
     decode::value(
         router.client.log_id(),
         &segments.join(" "),
-        &models::listed(&answer),
+        &lenient::listed(&answer),
     )
 }
 

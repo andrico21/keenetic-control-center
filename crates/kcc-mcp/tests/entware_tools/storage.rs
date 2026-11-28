@@ -8,7 +8,7 @@
     reason = "acceptance tests assert refusals and the request log"
 )]
 mod tests {
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use crate::{
         helpers::{every, lab_on, lines, refused_quietly},
@@ -69,5 +69,39 @@ mod tests {
         let on = lab_on(every(true), admin()).await?;
         refused_quietly(&on, (STORAGE, call), "confirm_required").await?;
         on.stop().await
+    }
+
+    /// Todo 18: on the captured storage shapes `kcc_system_read` keeps every key a volume
+    /// and a USB device had, and a volume gains the id of its partition.
+    #[tokio::test]
+    async fn storage_reads_keep_their_keys_and_gain_the_partition() -> TestResult {
+        let lab = lab_on(every(true), admin()).await?;
+        let read = async |op: &str| -> TestResult<Option<Value>> {
+            let call = json!({"host": "lab-1", "op": op});
+            let reply = lab.call("kcc_system_read", call, false).await?;
+            Ok(reply.value()?.pointer("/value/0").cloned())
+        };
+        let volume = read("storage_media").await?.ok_or("a volume")?;
+        let device = read("storage_usb").await?.ok_or("a device")?;
+        lab.stop().await?;
+
+        for (key, value) in [
+            ("id", json!("Media0")),
+            ("label", json!("fixture-media")),
+            ("filesystem", json!("ext4")),
+            ("size", json!(8_000_000_000_u64)),
+            ("free", json!(6_000_000_000_u64)),
+            ("uuid", json!("0f1e2d3c-4b5a-4978-8796-a5b4c3d2e1f0")),
+            ("initialize-supported", json!(["default", "ext4", "ntfs"])),
+            ("partition", json!("Partition1")),
+        ] {
+            assert_eq!(volume.get(key), Some(&value), "{key}: {volume}");
+        }
+        for key in ["vendor", "product"] {
+            assert!(device.get(key).is_some(), "{key}: {device}");
+        }
+        assert_eq!(device.get("id"), Some(&json!("Usb0")), "{device}");
+        assert_eq!(device.get("connected"), Some(&json!(true)), "{device}");
+        Ok(())
     }
 }

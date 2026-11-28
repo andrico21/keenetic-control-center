@@ -1,0 +1,27 @@
+{
+  "FlashStorage": {
+    "bus": "mtd",
+    "ejectable": false,
+    "initialize-supported": [],
+    "manufacturer": "vendor-1",
+    "partition": {
+      "Partition1": {
+        "check-supported": false,
+        "format-supported": [],
+        "free": "1048576",
+        "fstype": "ubifs",
+        "id": "Partition1",
+        "label": "volume-1",
+        "state": "MOUNTED",
+        "total": "4194304",
+        "used-by": [],
+        "uuid": "00000000-0000-0000-0000-000000000001"
+      }
+    },
+    "product": "product-1",
+    "removable": false,
+    "serial": "0000000000",
+    "size": "8388608",
+    "state": "ACTIVE"
+  }
+}

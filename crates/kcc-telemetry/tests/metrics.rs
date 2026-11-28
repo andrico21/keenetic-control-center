@@ -309,6 +309,28 @@ async fn mesh_members_without_online_emit_no_member_up() -> TestResult {
     Ok(())
 }
 
+/// Todo 18: the partitions of the captured `show media` shape (media keyed by name, each
+/// with a `partition` map and sizes as decimal text) give one storage series per label.
+#[tokio::test(start_paused = true)]
+async fn storage_partitions_of_the_captured_media_shape_are_reported() -> TestResult {
+    let rig = rig(Firmware::V5_1, "").await?;
+    let text = scrape(&rig.registry)?;
+    rig.handle.shutdown().await?;
+
+    for (name, bytes) in [
+        ("keenetic_storage_total_bytes", 8_000_000_000_f64),
+        ("keenetic_storage_free_bytes", 6_000_000_000_f64),
+    ] {
+        let found = samples(&text, name);
+        assert_eq!(found.len(), 1, "{name}: {text}");
+        let sample = found.first().ok_or(name)?;
+        assert!(sample.contains("label=\"fixture-media\""), "{sample}");
+        let value: f64 = sample.rsplit(' ').next().ok_or(name)?.parse()?;
+        assert!((value - bytes).abs() < 1.0_f64, "{sample}");
+    }
+    Ok(())
+}
+
 /// After the router stops, data older than 3 intervals is dropped and `keenetic_up` is 0.
 #[tokio::test(start_paused = true)]
 async fn stale_cache_drops_series_and_reports_down() -> TestResult {

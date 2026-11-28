@@ -25,12 +25,7 @@ async fn each_role_sees_the_media_and_only_the_actions_the_catalog_has() -> Test
         let response = fixture.get(PAGE, &browser).await?;
         assert_eq!(response.status(), StatusCode::OK, "{account}");
         let page = text(response).await?;
-        for shown in [
-            ">Media0<",
-            "fixture-media",
-            ">ext4<",
-            "fixture-vendor fixture-storage",
-        ] {
+        for shown in [">Media0<", "fixture-media", ">ext4<", ">Usb0<"] {
             assert!(page.contains(shown), "{account} misses {shown}");
         }
         assert_eq!(page.contains(eject), ejects, "{account} eject");

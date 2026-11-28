@@ -1064,12 +1064,7 @@ impl Shared {
     fn media_listed(&self, name: &str) -> bool {
         self.show
             .get("media")
-            .and_then(Value::as_array)
-            .is_some_and(|media| {
-                media
-                    .iter()
-                    .any(|volume| volume.get("id").and_then(Value::as_str) == Some(name))
-            })
+            .is_some_and(|media| media_init::listed(media, name))
     }
 
     /// Applies the configuration line `line` without a request; whether it was accepted.

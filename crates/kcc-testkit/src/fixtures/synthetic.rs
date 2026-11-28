@@ -35,11 +35,11 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
         ),
         (
             "media",
-            json!([{"id":"Media0","label":"fixture-media","uuid":"0f1e2d3c-4b5a-4978-8796-a5b4c3d2e1f0","filesystem":"ext4","size":8_000_000_000_u64,"free":6_000_000_000_u64,"initialize-supported":["default","ext4","ntfs"]}]),
+            json!({"Media0":{"bus":"usb","ejectable":true,"removable":true,"state":"ACTIVE","manufacturer":"fixture-vendor","product":"fixture-storage","serial":"0000000000","size":"8000000000","initialize-supported":["default","ext4","ntfs"],"partition":{"Partition1":{"id":"Partition1","label":"fixture-media","uuid":"0f1e2d3c-4b5a-4978-8796-a5b4c3d2e1f0","fstype":"ext4","state":"MOUNTED","total":"8000000000","free":"6000000000","check-supported":true,"format-supported":["ext4"],"used-by":[]}}}}),
         ),
         (
             "usb",
-            json!([{"id":"Usb0","vendor":"fixture-vendor","product":"fixture-storage","connected":true}]),
+            json!({"device":{"Usb0":{"DEVICE":"/devices/platform/usb/1-1","DEVPATH":"/devices/platform/usb/1-1/1-1:1.0","port":"1","power-control":"yes","subsystem":"storage","usb-version":"2.00"}}}),
         ),
         (
             "schedule",
@@ -54,10 +54,7 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
             json!([{"cid":"Extender0","known-host":"fixture-extender","mac":"02:00:00:00:20:01","model":"model-1","hw_id":"model-1","mode":"extender","ip":"192.0.2.20","fw":"5.1.10","associations":2_u32,"internet-available":true,"cloud-agent-state":"ACTIVE"}]),
         ),
         ("mws/associations", json!({})),
-        (
-            "upnp/redirect",
-            json!([{"protocol":"tcp","external-port":40000_u16,"internal-address":"192.0.2.40","internal-port":40000_u16,"description":"fixture redirect"}]),
-        ),
+        ("upnp/redirect", json!({})),
     ];
     for (key, value) in fixtures {
         drop(root.insert(key.to_owned(), value));

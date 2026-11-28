@@ -79,6 +79,7 @@ pub(crate) mod shared;
 mod storage;
 mod storage_actions;
 mod storage_guard;
+mod storage_media;
 mod storage_tables;
 mod tables;
 pub(crate) mod tabs;

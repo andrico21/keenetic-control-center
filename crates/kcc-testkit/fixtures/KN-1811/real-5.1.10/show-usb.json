@@ -1,0 +1,12 @@
+{
+  "device": {
+    "1-1": {
+      "DEVICE": "/devices/platform/usb/1-1",
+      "DEVPATH": "/devices/platform/usb/1-1/1-1:1.0",
+      "port": "1",
+      "power-control": "yes",
+      "subsystem": "storage",
+      "usb-version": "2.00"
+    }
+  }
+}

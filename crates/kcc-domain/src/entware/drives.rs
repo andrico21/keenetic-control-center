@@ -43,9 +43,11 @@ pub(super) fn eligible(media: &[MediaVolume]) -> Vec<EligibleDrive> {
         .collect()
 }
 
-/// The media whose `initialize-supported` list contains `ext4`.
+/// The media whose `initialize-supported` list contains `ext4`, each once, in the order
+/// `show media` lists them (a medium's partitions are volumes of the same id).
 pub(super) fn initializable(media: &[MediaVolume]) -> Vec<String> {
-    media
+    let mut ids = Vec::<String>::new();
+    for id in media
         .iter()
         .filter(|volume| {
             volume
@@ -54,8 +56,13 @@ pub(super) fn initializable(media: &[MediaVolume]) -> Vec<String> {
                 .and_then(Value::as_array)
                 .is_some_and(|kinds| kinds.iter().any(|kind| kind.as_str() == Some("ext4")))
         })
-        .filter_map(|volume| volume.id.clone())
-        .collect()
+        .filter_map(|volume| volume.id.as_ref())
+    {
+        if !ids.contains(id) {
+            ids.push(id.clone());
+        }
+    }
+    ids
 }
 
 /// The id of the one medium `device` (the part of an `opkg disk` argument before `:`)

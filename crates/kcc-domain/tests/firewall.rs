@@ -22,6 +22,7 @@ use kcc_domain::{
     },
 };
 use kcc_testkit::model::Firmware;
+use serde_json::json;
 
 use crate::support::{Fixture, PROFILES, TestResult};
 
@@ -52,13 +53,21 @@ async fn access_list_rule_is_catalog_validated_and_visible_in_fresh_configuratio
     Ok(())
 }
 
+/// The router's redirects are read: none from the default `{}` (the captured answer of a
+/// router without redirects), and the row of a router that lists one.
 #[tokio::test]
 async fn upnp_redirects_are_read_from_the_router() -> TestResult {
+    let listed = json!([{"protocol":"tcp","external-port":40000_u16,"internal-address":"192.0.2.40","internal-port":40000_u16,"description":"fixture redirect"}]);
     for firmware in PROFILES {
-        let fixture = Fixture::spawn(firmware).await?;
+        let captured = Fixture::spawn(firmware).await?;
+        let none = read::upnp_redirects(captured.context()).await?;
+        captured.shutdown().await?;
+        let fixture =
+            Fixture::spawn_with_show(firmware, [("upnp/redirect", listed.clone())]).await?;
 
         let redirects = read::upnp_redirects(fixture.context()).await?;
 
+        assert_eq!(none, []);
         assert_eq!(redirects.len(), 1);
         let redirect = redirects.first().ok_or("missing fixture redirect")?;
         assert_eq!(redirect.external_port, Some(40_000));

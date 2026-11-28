@@ -15,7 +15,7 @@ use super::{
     model::{Direction, UpnpRedirect},
     rule_list::{ListedRule, parse_list},
 };
-use crate::{DomainError, Result, RouterCtx, pointer, read_show};
+use crate::{DomainError, Result, RouterCtx, decode, lenient, pointer, read_show};
 
 /// Reads named IPv4 access lists from the running configuration.
 ///
@@ -128,15 +128,23 @@ pub(crate) async fn has_binding(
 
 /// Reads UPnP-created redirects.
 ///
+/// The router answers `{}` when nothing is redirected; a bare list and an object whose
+/// only member is a list are read as the redirects.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn upnp_redirects(router: &RouterCtx) -> Result<Vec<UpnpRedirect>> {
-    read_show(&router.client, &["show", "upnp", "redirect"]).await
+    let answer: Value = read_show(&router.client, &["show", "upnp", "redirect"]).await?;
+    decode::value(
+        router.client.log_id(),
+        "show upnp redirect",
+        &lenient::listed(&answer),
+    )
 }
 
 /// Returns whether this router catalog exposes IPv6 access lists.

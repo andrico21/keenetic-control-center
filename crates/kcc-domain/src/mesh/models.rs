@@ -5,8 +5,6 @@ use alloc::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::lenient;
-
 /// Tolerant mesh member.
 ///
 /// The 5.1 routers name the identifier `cid` and the name `known-host`; both read into
@@ -57,42 +55,4 @@ pub struct Association {
     /// Unmodelled association fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
-}
-
-/// The rows of a mesh list answer.
-///
-/// A bare list stays, `{}` (none) becomes an empty list and an object whose only member
-/// is a list becomes that list. Anything else is returned unchanged for the decoder to
-/// refuse.
-pub(crate) fn listed(answer: &Value) -> Value {
-    let envelope = answer
-        .as_object()
-        .filter(|members| members.len() == 1)
-        .and_then(|members| members.iter().next())
-        .filter(|(_, inner)| inner.is_array())
-        .map_or("", |(field, _)| field.as_str());
-    lenient::unwrap_envelope(answer, envelope)
-}
-
-#[cfg(test)]
-#[expect(
-    clippy::missing_panics_doc,
-    reason = "test code is not rendered API documentation"
-)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    #[test]
-    fn lists_come_bare_empty_or_in_one_envelope() {
-        let rows = json!([{"cid": "a"}]);
-        assert_eq!(listed(&rows), rows);
-        assert_eq!(listed(&json!({})), json!([]));
-        assert_eq!(listed(&json!({"station": rows.clone()})), rows);
-        let two = json!({"station": [], "other": []});
-        assert_eq!(listed(&two), two);
-        let one_object = json!({"station": {"cid": "a"}});
-        assert_eq!(listed(&one_object), one_object);
-    }
 }

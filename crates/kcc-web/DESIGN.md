@@ -627,7 +627,8 @@ with the unsaved badge, one validation failure that sends nothing, one router er
   firmware or "Not reported", the queue or its empty note, the commit text, the table with
   name, state (Installed, Available, To install, To remove) and Install/Remove, the commit
   job panel with its phases.
-- Storage. Primary action: none. Priorities: 1 media (name, label, filesystem, size, free),
+- Storage. Primary action: none. Priorities: 1 media, one row per medium (name, then the
+  label, filesystem, size and free space of each partition, one partition per line),
   2 their actions, 3 USB devices. Required content: Eject, Check and Format only where the
   catalog has them (Check and Format are hidden until a catalog does), Prepare for Entware
   for a medium the router can initialize with ext4 (5.1 catalogs), the second dialog

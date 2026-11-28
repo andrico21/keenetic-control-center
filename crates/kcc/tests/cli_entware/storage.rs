@@ -87,3 +87,36 @@ async fn initialize_needs_the_router_id() -> TestResult {
     assert_eq!(lab.commands(), Vec::<String>::new());
     lab.shutdown().await
 }
+
+/// Todo 18: on the captured storage shapes `kcc --json storage media` and `storage usb`
+/// keep every key a volume and a USB device had, and a volume gains its partition's id.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn storage_lists_keep_their_keys_and_gain_the_partition() -> TestResult {
+    let lab = Lab::spawn("admin").await?;
+    let media = lab.json(&["storage", "media"])?;
+    let usb = lab.json(&["storage", "usb"])?;
+    lab.shutdown().await?;
+
+    let volume = media.pointer("/0").ok_or("a volume")?;
+    for (key, value) in [
+        ("id", Value::from("Media0")),
+        ("label", Value::from("fixture-media")),
+        ("filesystem", Value::from("ext4")),
+        ("size", Value::from(8_000_000_000_u64)),
+        ("free", Value::from(6_000_000_000_u64)),
+        ("partition", Value::from("Partition1")),
+    ] {
+        assert_eq!(volume.get(key), Some(&value), "{key}: {volume}");
+    }
+    let device = usb.pointer("/0").ok_or("a device")?;
+    for key in ["vendor", "product"] {
+        assert!(device.get(key).is_some(), "{key}: {device}");
+    }
+    assert_eq!(device.get("id"), Some(&Value::from("Usb0")), "{device}");
+    assert_eq!(
+        device.get("connected"),
+        Some(&Value::Bool(true)),
+        "{device}"
+    );
+    Ok(())
+}
