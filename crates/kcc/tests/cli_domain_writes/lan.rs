@@ -277,7 +277,7 @@ async fn hostile_reported_client_name_is_registered_as_one_word() -> TestResult 
     let mac = "02:00:00:00:10:07";
     let lab = Lab::with_show(
         "ip/hotspot",
-        json!([{"mac":mac,"ip":"192.0.2.27","name":"evil 02:00:00:00:10:08","interface":"Bridge0","registered":false,"access":"permit","link":"up"}]),
+        json!({"host":[{"mac":mac,"ip":"192.0.2.27","name":"evil 02:00:00:00:10:08","interface":{"id":"Bridge0","name":"Home","description":""},"registered":false,"access":"permit","link":"up"}]}),
     )
     .await?;
     let run = lab.run(&["clients", "access", "--mac", mac, "off"])?;

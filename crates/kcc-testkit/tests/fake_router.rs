@@ -521,13 +521,15 @@ mod tests {
         .json()?;
         assert!(
             hotspot
-                .as_array()
+                .pointer("/host")
+                .and_then(Value::as_array)
                 .is_some_and(|rows| rows.iter().any(|row| {
                     row.get("mac") == Some(&json!("02:00:00:00:00:99"))
                         && row.get("name") == Some(&json!("blocked"))
                         && row.get("registered") == Some(&json!(true))
                         && row.get("access") == Some(&json!("deny"))
                         && row.get("policy") == Some(&json!("Policy9"))
+                        && row.get("interface").is_none()
                 }))
         );
         let bindings = send(
@@ -539,7 +541,16 @@ mod tests {
         )
         .await?
         .json()?;
-        assert!(bindings.to_string().contains("192.0.2.98"));
+        assert!(
+            bindings
+                .pointer("/lease")
+                .and_then(Value::as_array)
+                .is_some_and(|rows| rows.iter().any(|row| {
+                    row.get("ip") == Some(&json!("192.0.2.98"))
+                        && row.get("expires") == Some(&json!("infinity"))
+                })),
+            "a static lease never expires: {bindings}"
+        );
         let routes = send(
             &app,
             Method::GET,

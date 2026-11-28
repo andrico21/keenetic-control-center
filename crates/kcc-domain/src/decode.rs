@@ -1,5 +1,6 @@
 //! Decoding of router answers, with one value-free warning per failure.
 
+use core::result::Result as CoreResult;
 use std::{
     sync::{LazyLock, Mutex, PoisonError},
     time::Instant,
@@ -36,13 +37,27 @@ pub(crate) fn body<T>(router: &str, resource: &str, body: &RciBody) -> Result<T>
 where
     T: DeserializeOwned,
 {
+    body_with(router, resource, body, decode_value)
+}
+
+/// Reads a JSON `body` with `read`, which gets `resource` and the answer; a text body is
+/// not JSON.
+///
+/// # Errors
+///
+/// Returns [`DomainError::UnreadableAnswer`] for a text body or a detail from `read`,
+/// and [`DomainError::InvalidResponse`] for a body kind kcc does not know.
+pub(crate) fn body_with<T, F>(router: &str, resource: &str, body: &RciBody, read: F) -> Result<T>
+where
+    F: FnOnce(&str, &Value) -> CoreResult<T, Box<DecodeDetail>>,
+{
     if let RciBody::Text(text) = body {
         return Err(unreadable(router, not_json(resource, text.as_bytes())));
     }
     let RciBody::Json(response) = body else {
         return Err(DomainError::InvalidResponse);
     };
-    value(router, resource, &response.value)
+    read(resource, &response.value).map_err(|detail| unreadable(router, detail))
 }
 
 /// Logs `detail` once per window and wraps it.

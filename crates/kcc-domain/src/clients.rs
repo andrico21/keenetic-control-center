@@ -1,19 +1,20 @@
 //! Connected-client inventory and hotspot controls.
 
 mod command;
+mod hotspot;
 
 use alloc::{collections::BTreeMap, vec};
 use core::result::Result as CoreResult;
 
 use kcc_app::workflow::{ChangeSet, CliChangeResult, WorkflowError};
 use kcc_catalog::Risk;
-use kcc_rci::Mac;
+use kcc_rci::{DecodeDetail, Mac, decode_value};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    descriptor, read_show,
+    descriptor, lenient, read_show_with,
 };
 
 /// Tolerant `show ip hotspot` row.
@@ -26,10 +27,14 @@ pub struct Client {
     /// Current IP address.
     #[serde(alias = "address")]
     pub ip: Option<String>,
-    /// Registered host name.
+    /// Registered host name; the DHCP host name when the router reports none.
     pub name: Option<String>,
-    /// Serving bridge or access point.
+    /// Serving bridge or access point: the id of the router's `interface` object, or the
+    /// plain id an older answer gives.
+    #[serde(deserialize_with = "hotspot::interface_id")]
     pub interface: Option<String>,
+    /// Name of the serving interface, from the router's `interface` object.
+    pub interface_name: Option<String>,
     /// Whether this MAC is a known host.
     pub registered: Option<bool>,
     /// Current permit or deny override.
@@ -39,8 +44,10 @@ pub struct Client {
     /// Assigned schedule.
     pub schedule: Option<String>,
     /// Received byte counter.
+    #[serde(alias = "rxbytes")]
     pub rx: Option<u64>,
     /// Transmitted byte counter.
+    #[serde(alias = "txbytes")]
     pub tx: Option<u64>,
     /// Link state.
     pub link: Option<String>,
@@ -48,6 +55,10 @@ pub struct Client {
     pub rssi: Option<i16>,
     /// Host priority from 1 through 7.
     pub priority: Option<u8>,
+    /// Host name the client sent with its DHCP request.
+    pub hostname: Option<String>,
+    /// Whether the router currently sees the client on the network.
+    pub active: Option<bool>,
     /// Unmodelled router fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
@@ -115,7 +126,7 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
@@ -124,7 +135,33 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     reason = "the read is named after the router list it returns, like the reads of the other domain modules"
 )]
 pub async fn read_clients(router: &RouterCtx) -> Result<Vec<Client>> {
-    read_show(&router.client, &["show", "ip", "hotspot"]).await
+    read_show_with(
+        &router.client,
+        &["show", "ip", "hotspot"],
+        |_resource, value| hotspot_rows(value),
+    )
+    .await
+}
+
+/// The clients of a `show ip hotspot` answer: its `host` rows, or a bare list.
+///
+/// A connected host's `interface` object gives [`Client::interface`] its id and
+/// [`Client::interface_name`] its name, and an absent or empty name takes the host name.
+///
+/// # Errors
+///
+/// Returns the value-free detail of the first row that does not decode.
+#[inline]
+pub fn hotspot_rows(value: &Value) -> CoreResult<Vec<Client>, Box<DecodeDetail>> {
+    let rows = lenient::unwrap_envelope(value, "host");
+    let mut clients: Vec<Client> = decode_value("show ip hotspot", &rows)?;
+    for (client, row) in clients
+        .iter_mut()
+        .zip(rows.as_array().into_iter().flatten())
+    {
+        hotspot::complete(client, row);
+    }
+    Ok(clients)
 }
 
 /// Reads one client by MAC address.

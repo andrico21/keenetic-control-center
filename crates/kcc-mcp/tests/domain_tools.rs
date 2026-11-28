@@ -245,6 +245,52 @@ mod tests {
         lab.stop().await
     }
 
+    /// Todo 13: the clients read keeps every key a client had and adds the interface name,
+    /// the host name and the active flag of the router's real answer.
+    #[tokio::test]
+    async fn clients_read_keeps_its_keys_and_adds_the_real_fields() -> TestResult {
+        let fake = FakeRouter::builder(Profile::default()).build()?;
+        let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;
+        let reply = lab
+            .call(
+                "kcc_clients_read",
+                json!({"host":"lab-1","op":"list"}),
+                false,
+            )
+            .await?;
+        let value = reply.value()?;
+        let first = value
+            .pointer("/value/0")
+            .and_then(serde_json::Value::as_object)
+            .ok_or("a client")?;
+        for key in [
+            "mac",
+            "ip",
+            "name",
+            "interface",
+            "registered",
+            "access",
+            "policy",
+            "schedule",
+            "rx",
+            "tx",
+            "link",
+            "rssi",
+            "priority",
+            "interface_name",
+            "hostname",
+            "active",
+        ] {
+            assert!(first.contains_key(key), "{key} in {first:?}");
+        }
+        assert_eq!(
+            value.pointer("/value/0/active"),
+            Some(&json!(true)),
+            "{reply:?}"
+        );
+        lab.stop().await
+    }
+
     /// `docs/MCP_TOOLS.md` is the output of `cargo xtask gen-tool-docs`.
     #[test]
     fn committed_tool_reference_matches_the_registry() -> TestResult {

@@ -1,6 +1,7 @@
 //! DHCP pools, static leases, bindings, and ARP neighbours.
 
 mod command;
+mod lease;
 pub mod model;
 
 use core::{
@@ -19,7 +20,7 @@ use serde_json::{Value, json};
 use self::model::{Binding, Neighbour, Pool, PoolConfig, StaticLease};
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, decode, descriptor, read_show,
+    cli_token, decode, descriptor, read_show, read_show_with,
 };
 
 /// DHCP read inventory.
@@ -87,7 +88,12 @@ pub async fn read_static_leases(router: &RouterCtx) -> Result<Vec<StaticLease>> 
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_bindings(router: &RouterCtx) -> Result<Vec<Binding>> {
-    read_show(&router.client, &["show", "ip", "dhcp", "bindings"]).await
+    read_show_with(
+        &router.client,
+        &["show", "ip", "dhcp", "bindings"],
+        lease::rows,
+    )
+    .await
 }
 
 /// Reads current ARP neighbours.

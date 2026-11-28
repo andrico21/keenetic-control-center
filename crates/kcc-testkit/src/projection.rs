@@ -17,7 +17,7 @@ use kcc_config::config_text::{Ast, Token, flatten};
 use serde_json::{Map, Value, json};
 
 use self::{
-    hosts::{hotspot, users},
+    hosts::{hotspot, leases, users},
     interface::interfaces,
     system::{clock_show, system, system_show},
 };
@@ -83,7 +83,7 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
         "mws/member" => Some(mesh::members(&command_lines, fixture)),
         "schedule" => Some(append_rows(fixture, schedule::rows(&command_lines))),
         "ip/hotspot" => Some(hotspot(&command_lines, fixture)),
-        "ip/dhcp/bindings" => Some(append_rows(fixture, dhcp_hosts(&command_lines))),
+        "ip/dhcp/bindings" => Some(leases(&command_lines, fixture)),
         "ip/route" => Some(append_rows(fixture, route_rows(&command_lines))),
         "ipv6/route" => Some(json!({"route6": append_rows(
             fixture.map(|found| found.get("route6").unwrap_or(found)),
@@ -126,12 +126,12 @@ fn lines(ast: &Ast) -> Vec<Vec<String>> {
         .collect()
 }
 
-/// Projects static leases.
+/// Projects static leases as the router's `show rc ip dhcp host` rows.
 fn dhcp_hosts(command_lines: &[Vec<String>]) -> Value {
     Value::Array(
         matching(command_lines, &["ip", "dhcp", "host"])
             .filter_map(|words| match words {
-                [mac, address] => Some(json!({"mac":mac,"address":address})),
+                [mac, address] => Some(json!({"mac":mac,"ip":address})),
                 _ => None,
             })
             .collect(),

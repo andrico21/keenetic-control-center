@@ -56,7 +56,7 @@ pub(super) fn request(operation: &ChangeOp) -> Result<CliChangeRequest> {
 }
 
 /// The `show ip hotspot` row each host-affecting request leaves behind, its MAC address in
-/// the lower case the router reports.
+/// the lower case the router reports, looked up in the answer's `host` list.
 ///
 /// # Errors
 ///
@@ -77,7 +77,7 @@ fn host_specs(operation: &ChangeOp) -> Result<Vec<VerificationSpec>> {
         }
         specs.push(VerificationSpec::collection(
             ["show", "ip", "hotspot"].map(str::to_owned).to_vec(),
-            String::new(),
+            "/host".to_owned(),
             expected,
             present,
         ));

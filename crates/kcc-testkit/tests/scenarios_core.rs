@@ -33,7 +33,8 @@ mod tests {
         let hotspot = json(client.show(&hotspot_path, &()).await?)?;
         assert!(
             hotspot
-                .as_array()
+                .pointer("/host")
+                .and_then(Value::as_array)
                 .is_some_and(|rows| rows.iter().any(|row| {
                     row.get("mac") == Some(&json!(mac))
                         && row.get("name") == Some(&json!("blocked"))

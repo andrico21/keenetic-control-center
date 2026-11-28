@@ -56,8 +56,9 @@ use kcc_app::{
     workflow::{CliCommand, SecretCommandError, VerificationSpec, WorkflowError},
 };
 use kcc_catalog::{Catalog, Risk, ValidatedRequest, ValidationIssue};
-use kcc_rci::{RciClient, RciError, RciPath};
+use kcc_rci::{DecodeDetail, RciClient, RciError, RciPath, decode_value};
 use serde::de::DeserializeOwned;
+use serde_json::Value;
 use thiserror::Error;
 
 /// Router execution context for typed domain reads and planning.
@@ -292,7 +293,7 @@ pub enum DomainError {
     /// The router's answer could not be read: the command, the field path and the JSON
     /// kinds, never a value of the answer.
     #[error("the router's answer could not be read: {0}")]
-    UnreadableAnswer(Box<kcc_rci::DecodeDetail>),
+    UnreadableAnswer(Box<DecodeDetail>),
     /// Catalog validation rejected a planned operation.
     #[error("domain operation is unavailable or invalid")]
     Validation {
@@ -367,9 +368,28 @@ pub(crate) async fn read_show<T>(client: &RciClient, segments: &[&str]) -> Resul
 where
     T: DeserializeOwned,
 {
+    read_show_with(client, segments, decode_value).await
+}
+
+/// Reads one show resource and turns its JSON answer into `T` with `read`, which gets the
+/// resource name and the answer.
+///
+/// # Errors
+///
+/// As [`read_show`], with `read`'s detail as [`DomainError::UnreadableAnswer`].
+// NOT cancel-safe: it only sends one `show` read, but it may sign in first, and a sign-in dropped
+// mid-way can leave an orphaned router session.
+pub(crate) async fn read_show_with<T, F>(
+    client: &RciClient,
+    segments: &[&str],
+    read: F,
+) -> Result<T>
+where
+    F: FnOnce(&str, &Value) -> CoreResult<T, Box<DecodeDetail>>,
+{
     let path = RciPath::from_segments(segments).map_err(|_error| DomainError::InvalidResponse)?;
     let body = client.show(&path, &()).await?;
-    decode::body(client.log_id(), &segments.join(" "), &body)
+    decode::body_with(client.log_id(), &segments.join(" "), &body, read)
 }
 
 /// Returns the complete domain registry.

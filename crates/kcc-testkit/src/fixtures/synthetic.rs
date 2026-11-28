@@ -12,8 +12,8 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
     enrich_interfaces(root, model);
     let fixtures = [
         ("ip/hotspot", hotspot()),
-        ("ip/dhcp/bindings", client_rows("bound")),
-        ("ip/arp", client_rows("reachable")),
+        ("ip/dhcp/bindings", leases()),
+        ("ip/arp", neighbours()),
         ("associations", associations()),
         ("interface/stat", interface_stats()),
         (
@@ -113,28 +113,158 @@ fn access_point(id: &str, index: usize, ssid: &str) -> Value {
     json!({"id":id,"index":index,"interface-name":id,"type":"AccessPoint","description":"Fixture Wi-Fi","traits":["Wireless"],"link":"up","state":"up","mtu":1500_u16,"admin-only":false,"ssid":ssid})
 }
 
-/// Builds six wired and wireless hotspot clients.
-fn hotspot() -> Value {
-    json!([
-        {"mac":"02:00:00:00:10:01","ip":"192.0.2.21","name":"wired-registered","interface":"Bridge0","registered":true,"access":"permit","policy":"Policy0","schedule":"Schedule0","rx":12000_u64,"tx":8000_u64,"link":"up"},
-        {"mac":"02:00:00:00:10:02","ip":"192.0.2.22","name":"wired-unregistered","interface":"Bridge0","registered":false,"access":"permit","policy":"Policy0","schedule":"","rx":3000_u64,"tx":2000_u64,"link":"up"},
-        {"mac":"02:00:00:00:10:03","ip":"192.0.2.23","name":"phone-registered","interface":"WifiMaster0/AccessPoint0","registered":true,"access":"permit","policy":"Policy0","schedule":"Schedule0","rx":45000_u64,"tx":21000_u64,"link":"up","rssi":-42_i8},
-        {"mac":"02:00:00:00:10:04","ip":"192.0.2.24","name":"tablet-unregistered","interface":"WifiMaster0/AccessPoint1","registered":false,"access":"deny","policy":"Policy0","schedule":"","rx":9000_u64,"tx":4000_u64,"link":"up","rssi":-58_i8},
-        {"mac":"02:00:00:00:10:05","ip":"192.0.2.25","name":"laptop-registered","interface":"WifiMaster1/AccessPoint0","registered":true,"access":"permit","policy":"Policy0","schedule":"Schedule0","rx":98000_u64,"tx":76000_u64,"link":"up","rssi":-37_i8},
-        {"mac":"02:00:00:00:10:06","ip":"192.0.2.26","name":"guest-unregistered","interface":"WifiMaster1/AccessPoint0","registered":false,"access":"permit","policy":"Policy0","schedule":"","rx":7000_u64,"tx":5000_u64,"link":"up","rssi":-66_i8}
-    ])
+/// One fixture client.
+struct Host {
+    /// Last byte of the MAC address; the IPv4 address ends in 20 more.
+    suffix: u8,
+    /// The name it is registered under, or the DHCP host name it sends.
+    name: &'static str,
+    /// The interface it is seen on.
+    interface: &'static str,
+    /// Whether it is a registered host.
+    registered: bool,
+    /// Its access decision.
+    access: &'static str,
+    /// Received and sent bytes.
+    traffic: (u32, u32),
+    /// The signal of a wireless client.
+    rssi: Option<i8>,
 }
 
-/// Builds client-address rows with safe synthetic identities.
-fn client_rows(state: &str) -> Value {
+/// Builds one fixture client.
+const fn client(
+    suffix: u8,
+    name: &'static str,
+    interface: &'static str,
+    (registered, access): (bool, &'static str),
+    traffic: (u32, u32),
+    rssi: Option<i8>,
+) -> Host {
+    Host {
+        suffix,
+        name,
+        interface,
+        registered,
+        access,
+        traffic,
+        rssi,
+    }
+}
+
+/// The six fixture clients, wired and wireless.
+const CLIENTS: [Host; 6] = [
+    client(
+        1,
+        "wired-registered",
+        "Bridge0",
+        (true, "permit"),
+        (12000, 8000),
+        None,
+    ),
+    client(
+        2,
+        "wired-unregistered",
+        "Bridge0",
+        (false, "permit"),
+        (3000, 2000),
+        None,
+    ),
+    client(
+        3,
+        "phone-registered",
+        "WifiMaster0/AccessPoint0",
+        (true, "permit"),
+        (45000, 21000),
+        Some(-42),
+    ),
+    client(
+        4,
+        "tablet-unregistered",
+        "WifiMaster0/AccessPoint1",
+        (false, "deny"),
+        (9000, 4000),
+        Some(-58),
+    ),
+    client(
+        5,
+        "laptop-registered",
+        "WifiMaster1/AccessPoint0",
+        (true, "permit"),
+        (98000, 76000),
+        Some(-37),
+    ),
+    client(
+        6,
+        "guest-unregistered",
+        "WifiMaster1/AccessPoint0",
+        (false, "permit"),
+        (7000, 5000),
+        Some(-66),
+    ),
+];
+
+/// The MAC address and IPv4 address of `client`.
+fn identity(client: &Host) -> (String, String) {
+    (
+        format!("02:00:00:00:10:{:02x}", client.suffix),
+        format!("192.0.2.{}", client.suffix.saturating_add(20)),
+    )
+}
+
+/// Builds the six connected clients in the router's `{"host":[...]}` shape: registered
+/// clients carry their name, the others only a DHCP host name.
+fn hotspot() -> Value {
+    let hosts = CLIENTS.each_ref().map(|client| {
+        let (mac, ip) = identity(client);
+        let (rx, tx) = client.traffic;
+        let name = client.name;
+        let mut row = json!({
+            "mac":mac,"via":mac,"ip":ip,"ip6":[],"hostname":name,
+            "name":if client.registered { name } else { "" },
+            "interface":{"id":client.interface,"name":"Home","description":"Fixture segment"},
+            "registered":client.registered,"access":client.access,"policy":"Policy0",
+            "schedule":if client.registered { "Schedule0" } else { "" },
+            "priority":6_u8,"active":true,"rxbytes":rx,"txbytes":tx,"uptime":600_u16,
+            "link":"up","mws-backhaul":false,
+            "traffic-shape":{"rx":0_u8,"tx":0_u8,"mode":"mac","schedule":""}
+        });
+        if let (Some(signal), Some(fields)) = (client.rssi, row.as_object_mut()) {
+            drop(fields.insert("rssi".to_owned(), json!(signal)));
+            drop(fields.insert("ap".to_owned(), json!(client.interface)));
+        }
+        row
+    });
+    json!({"host":hosts})
+}
+
+/// Builds the clients' DHCP leases in the router's `{"lease":[...]}` shape; the last
+/// never expires.
+fn leases() -> Value {
+    let rows = CLIENTS.each_ref().map(|client| {
+        let (mac, ip) = identity(client);
+        let mut row =
+            json!({"ip":ip,"mac":mac,"via":mac,"hostname":client.name,"expires":3600_u16});
+        if let Some(fields) = row.as_object_mut() {
+            if client.registered {
+                drop(fields.insert("name".to_owned(), json!(client.name)));
+            }
+            if client.suffix == 6 {
+                drop(fields.insert("expires".to_owned(), json!("infinity")));
+            }
+        }
+        row
+    });
+    json!({"lease":rows})
+}
+
+/// Builds the clients' ARP rows, named as the router names them.
+fn neighbours() -> Value {
     Value::Array(
-        (1_u8..=6_u8)
-            .map(|host| {
-                json!({
-                    "mac":format!("02:00:00:00:10:{host:02x}"),
-                    "address":format!("192.0.2.{}", host.saturating_add(20)),
-                    "interface":"Bridge0","state":state,"expires":3600_u16
-                })
+        CLIENTS
+            .iter()
+            .map(|client| {
+                let (mac, ip) = identity(client);
+                json!({"ip":ip,"mac":mac,"name":client.name,"interface":"Bridge0","state":"REACHABLE"})
             })
             .collect(),
     )

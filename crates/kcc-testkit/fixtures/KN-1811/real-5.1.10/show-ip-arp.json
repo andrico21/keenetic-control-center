@@ -1,0 +1,4 @@
+[
+  {"ip": "192.0.2.31", "mac": "02:00:00:00:13:01", "name": "host-1", "interface": "Bridge0", "state": "REACHABLE"},
+  {"ip": "192.0.2.32", "mac": "02:00:00:00:13:02", "name": "", "interface": "Bridge0", "state": "REACHABLE"}
+]

@@ -242,30 +242,49 @@ impl HostRow {
         })
     }
 
+    /// This row named `own` when the client list has no name for it.
+    fn or_named<const N: usize>(mut self, own: [Option<String>; N]) -> Self {
+        if self.device.is_none() {
+            self.device = own.into_iter().flatten().find(|name| !name.is_empty());
+        }
+        self
+    }
+
     /// The row of a static lease.
     pub(crate) fn lease(lease: StaticLease, names: &Names) -> Option<Self> {
         Self::named(lease.mac, lease.address, names)
     }
 
-    /// The row of an active lease in `locale`.
+    /// The row of an active lease in `locale`, named by the client list, else by the
+    /// lease; a lease that never expires sorts last and reads "never".
     pub(crate) fn binding(binding: Binding, names: &Names, locale: Locale) -> Option<Self> {
+        let expires_text = if binding.expires_never {
+            Some(tr(locale, keys::WEB_ADMIN_KEY_NEVER, None))
+        } else {
+            binding
+                .expires
+                .map(|seconds| format::duration(locale, seconds))
+        };
         Some(Self {
             interface: binding.interface,
             state: binding.state,
-            expires: binding.expires,
-            expires_text: binding
-                .expires
-                .map(|seconds| format::duration(locale, seconds)),
+            expires: if binding.expires_never {
+                Some(u64::MAX)
+            } else {
+                binding.expires
+            },
+            expires_text,
             ..Self::named(binding.mac, binding.address, names)?
+                .or_named([binding.name, binding.hostname])
         })
     }
 
-    /// The row of an ARP neighbour.
+    /// The row of an ARP neighbour, named by the client list, else by the ARP table.
     pub(crate) fn neighbour(neighbour: Neighbour, names: &Names) -> Option<Self> {
         Some(Self {
             interface: neighbour.interface,
             state: neighbour.state,
-            ..Self::named(neighbour.mac, neighbour.address, names)?
+            ..Self::named(neighbour.mac, neighbour.address, names)?.or_named([neighbour.name])
         })
     }
 

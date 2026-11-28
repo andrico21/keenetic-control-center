@@ -143,6 +143,47 @@ async fn clients_list_prints_russian_headers() -> TestResult {
     Ok(())
 }
 
+/// Todo 13: `--json clients list` keeps every key a client had and adds the interface
+/// name, the host name and the active flag of the router's real answer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clients_list_json_keeps_its_keys_and_adds_the_real_fields() -> TestResult {
+    let (env, handle) = lab().await?;
+    let run = env.kcc(&["--json", "clients", "list"])?;
+    assert_eq!(run.code, 0_i32, "{run:?}");
+    let listed: Value = serde_json::from_str(&run.stdout)?;
+    let first = listed
+        .pointer("/clients/0")
+        .and_then(Value::as_object)
+        .ok_or("a client")?;
+    for key in [
+        "mac",
+        "ip",
+        "name",
+        "interface",
+        "registered",
+        "access",
+        "policy",
+        "schedule",
+        "rx",
+        "tx",
+        "link",
+        "rssi",
+        "priority",
+        "interface_name",
+        "hostname",
+        "active",
+    ] {
+        assert!(first.contains_key(key), "{key} in {first:?}");
+    }
+    assert_eq!(
+        listed.pointer("/clients/0/interface_name"),
+        Some(&json!("Home")),
+        "the interface object's name"
+    );
+    handle.shutdown().await?;
+    Ok(())
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn rci_post_of_the_incident_payload_exits_4_unsent() -> TestResult {
     let (env, handle) = lab().await?;

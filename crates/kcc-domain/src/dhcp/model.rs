@@ -61,8 +61,15 @@ pub struct Binding {
     pub interface: Option<String>,
     /// Binding state.
     pub state: Option<String>,
-    /// Remaining lease seconds.
+    /// Remaining lease seconds; `None` for a lease that never expires.
+    #[serde(deserialize_with = "super::lease::expires")]
     pub expires: Option<u64>,
+    /// Whether the router reports the lease as never expiring (`infinity`).
+    pub expires_never: bool,
+    /// Registered name of the host.
+    pub name: Option<String>,
+    /// Host name the client sent with its DHCP request.
+    pub hostname: Option<String>,
     /// Unmodelled router fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
@@ -82,6 +89,8 @@ pub struct Neighbour {
     pub interface: Option<String>,
     /// Reachability state.
     pub state: Option<String>,
+    /// Name of the host, when the router knows one.
+    pub name: Option<String>,
     /// Unmodelled router fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,

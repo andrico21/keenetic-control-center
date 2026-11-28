@@ -6,7 +6,6 @@ use core::{net::Ipv4Addr, str::FromStr as _};
 use fluent_bundle::FluentArgs;
 use kcc_domain::clients::Client;
 use kcc_i18n::{bundle::tr, format, keys, locale::Locale};
-use serde_json::Value;
 
 use crate::table::{
     Direction, Sort,
@@ -67,8 +66,7 @@ pub(crate) struct ClientRow {
 impl ClientRow {
     /// The row of `client` in `locale`; `None` for a client without a MAC address.
     pub(crate) fn new(client: Client, locale: Locale) -> Option<Self> {
-        let online = client.link.as_deref() == Some("up")
-            || client.extra.get("active").and_then(Value::as_bool) == Some(true);
+        let online = client.link.as_deref() == Some("up") || client.active == Some(true);
         let wireless = client.rssi.is_some()
             || client.extra.contains_key("ssid")
             || client

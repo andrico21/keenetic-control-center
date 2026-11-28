@@ -1,0 +1,7 @@
+{
+  "lease": [
+    {"ip": "192.0.2.31", "mac": "02:00:00:00:13:01", "via": "02:00:00:00:13:01", "expires": 3600, "hostname": "host-1", "name": "host-1"},
+    {"ip": "192.0.2.32", "mac": "02:00:00:00:13:02", "via": "02:00:00:00:13:02", "expires": "infinity", "hostname": "host-2"},
+    {"ip": "192.0.2.33", "mac": "02:00:00:00:13:03", "via": "02:00:00:00:13:04", "expires": 1800, "hostname": "host-3", "name": "host-3", "mode": "extender", "device": "device-1"}
+  ]
+}

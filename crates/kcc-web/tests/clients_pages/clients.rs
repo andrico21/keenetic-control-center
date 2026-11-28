@@ -168,7 +168,8 @@ async fn blocking_a_client_reads_the_row_back_blocked() -> TestResult {
     };
     let access = hotspot
         .value
-        .as_array()
+        .pointer("/host")
+        .and_then(Value::as_array)
         .and_then(|rows| {
             rows.iter()
                 .find(|entry| entry.get("mac").and_then(Value::as_str) == Some(UNREGISTERED))

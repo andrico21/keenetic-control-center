@@ -118,6 +118,15 @@ and older-firmware removals. The baseline is **assumed** and contains:
   answers `{"station": [...]}` with the router's field names (`ap`, `rxrate`, `txrate`,
   `rxbytes`, `txbytes`, `uptime`, ...) and no per-station SSID. **captured: KN-1811 5.1.10;
   assumed: other models, 4.3, 5.0**;
+- clients, DHCP bindings, ARP and `show rc ip dhcp host` answer in the router's own shape
+  (captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0): `show ip hotspot` is
+  `{"host":[...]}` with `rxbytes`/`txbytes`, `hostname`, `active` and an `interface`
+  object `{id, name, description}` on connected hosts only (a registration of an unseen
+  MAC adds an offline host without one); `show ip dhcp bindings` is `{"lease":[...]}`
+  with `ip`, `name`, `hostname`, `via` and `expires` in seconds or `infinity` (one seed
+  lease and every static `ip dhcp host` lease); `show ip arp` is a bare list whose rows
+  carry `name` and `state` `REACHABLE`; `show rc ip dhcp host` rows are `{mac, ip}`. A
+  test fixture given as a bare list is served as a bare list;
 - `Bridge0` with `192.0.2.1`, Internet-facing `ISP`, 2.4/5 GHz `WifiMaster0`/`WifiMaster1`,
   access points, and numeric `show interface stat` counters keyed by interface id;
 - policy, IPv4/IPv6 route, DNS proxy, media, USB, schedule, KeenDNS, mesh-member and UPnP

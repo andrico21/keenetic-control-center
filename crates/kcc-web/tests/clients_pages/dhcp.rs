@@ -51,13 +51,7 @@ async fn each_role_sees_the_views_and_only_its_controls() -> TestResult {
         );
         let bindings = text(fixture.get(&format!("{PAGE}/bindings"), &browser).await?).await?;
         let bound = row(&bindings, "02:00:00:00:10:03").ok_or("binding row")?;
-        for shown in [
-            "phone-registered",
-            "192.0.2.23",
-            "Bridge0",
-            "bound",
-            "1\u{a0}h",
-        ] {
+        for shown in ["phone-registered", "192.0.2.23", "1\u{a0}h"] {
             assert!(bound.contains(shown), "{account} misses {shown} in {bound}");
         }
         assert_eq!(
@@ -68,7 +62,7 @@ async fn each_role_sees_the_views_and_only_its_controls() -> TestResult {
     }
     let viewer = fixture.login("viewer").await?;
     let arp = text(fixture.get(&format!("{PAGE}/arp"), &viewer).await?).await?;
-    assert!(arp.contains("reachable"), "ARP states: {arp}");
+    assert!(arp.contains("REACHABLE"), "ARP states: {arp}");
     let unknown = fixture.get(&format!("{PAGE}/routes"), &viewer).await?;
     assert_eq!(unknown.status(), StatusCode::NOT_FOUND, "unknown view");
     let refused = fixture
@@ -273,7 +267,7 @@ fn pool_with(field: (&str, &'static str), existing: bool) -> String {
 }
 
 /// Todo 9: a broken client list logs one WARN however often the page is read, and the
-/// page still shows the leases, only without the device names.
+/// page still shows the leases, named by the leases themselves (todo 13).
 #[tokio::test]
 async fn a_broken_client_list_is_logged_and_the_leases_still_render() -> TestResult {
     let (captured, _guard) = log_capture::start();
@@ -289,7 +283,10 @@ async fn a_broken_client_list_is_logged_and_the_leases_still_render() -> TestRes
     assert_eq!(again.status(), StatusCode::OK);
     let bound = row(&bindings, "02:00:00:00:10:03").ok_or("binding row")?;
     assert!(bound.contains("192.0.2.23"), "the lease renders: {bound}");
-    assert!(!bound.contains("phone-registered"), "no name: {bound}");
+    assert!(
+        bound.contains("phone-registered"),
+        "the lease's own name stands in: {bound}"
+    );
     let warned: Vec<String> = captured
         .lines_at("WARN")
         .into_iter()
