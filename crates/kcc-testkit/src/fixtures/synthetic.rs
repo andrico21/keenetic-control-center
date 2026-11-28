@@ -161,14 +161,30 @@ fn interface_stats() -> Value {
     })
 }
 
-/// Builds a large synthetic NAT table for pagination tests.
+/// Builds a large synthetic NAT table in the captured row shape: outbound connections
+/// whose reply goes to the translated address `198.51.100.200`.
 fn nat_rows() -> Value {
-    Value::Array((0_u16..480_u16).map(|index| json!({
-        "id":index,"protocol":if index.is_multiple_of(2) {"tcp"} else {"udp"},
-        "source":format!("192.0.2.{}", index.checked_rem(200).unwrap_or_default().saturating_add(20)),"source-port":10000_u16.saturating_add(index),
-        "destination":"203.0.113.200","destination-port":20000_u16.saturating_add(index),
-        "translated-address":"198.51.100.200","translated-port":30000_u16.saturating_add(index),
-        "interface":"ISP","state":"established","rxbytes":u64::from(index).saturating_mul(1000),
-        "txbytes":u64::from(index).saturating_mul(700)
-    })).collect())
+    Value::Array(
+        (0_u16..450_u16)
+            .map(|index| {
+                let source = format!(
+                    "192.0.2.{}",
+                    index
+                        .checked_rem(200)
+                        .unwrap_or_default()
+                        .saturating_add(20)
+                );
+                let sport = 10000_u16.saturating_add(index);
+                let dport = 20000_u16.saturating_add(index);
+                json!({
+                    "protocol":if index.is_multiple_of(2) {"tcp"} else {"udp"},
+                    "src":source,"sport":sport,"dst":"203.0.113.200","dport":dport,
+                    "src-out":"203.0.113.200","sport-out":dport,
+                    "dst-out":"198.51.100.200","dport-out":30000_u16.saturating_add(index),
+                    "bytes":u64::from(index).saturating_mul(700),"packets":u64::from(index),
+                    "bytes-out":u64::from(index).saturating_mul(1000),"packets-out":u64::from(index)
+                })
+            })
+            .collect(),
+    )
 }

@@ -1052,9 +1052,9 @@ Tokens: `--routing-table-min` (40rem) is the narrowest a table of these pages ge
   the ends of the list), then the row's Actions menu (Enable or Disable, Description,
   Schedule, Remove in the danger tone); every control is described by the list and the rule's
   position.
-- Active connections pager: Previous and Next by the router's pages of 200 and "Connections
-  201 to 400"; the filter form keeps the page, and the note under it says that sorting and the
-  filter apply to the page shown.
+- Active connections pager: Previous and Next over kcc's own pages of 200 (the router answers the
+  whole table) and "Connections 201 to 400"; the filter form keeps the page, and the note under
+  it says that sorting and the filter apply to the page shown.
 
 Page briefs (routing):
 
@@ -1075,8 +1075,8 @@ Page briefs (routing):
   none for active connections. Required content: rules (external ports, protocol, incoming
   interface, forward to, target port, Remove or the command explorer note for rules the NAT
   domain cannot express), translated interfaces with Remove, active connections (source,
-  destination, translated address, protocol, interface, state, received, sent) in router
-  pages of 200 with Previous and Next.
+  destination, translated address, protocol, interface, state, received, sent) shown 200 a
+  page by kcc, which pages the whole table itself, with Previous and Next.
 - Firewall. Primary action: Add rule (`Write`; a change to a list applied to the interface kcc
   reaches the router through asks first and runs inside the fail-safe timer, which needs
   `Destructive`). Priorities: 1 each list's rules in order, 2 where the list applies, 3 the IPv6

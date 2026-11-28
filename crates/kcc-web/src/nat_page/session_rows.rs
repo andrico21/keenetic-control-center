@@ -4,7 +4,6 @@
 use core::net::Ipv4Addr;
 
 use kcc_domain::nat::model::NatSession;
-use serde_json::Value;
 
 use crate::{
     net_change::scalar,
@@ -37,21 +36,41 @@ pub(crate) struct Session {
 
 impl Session {
     /// The connection of one `show ip nat` row.
+    ///
+    /// The router names the original direction `src`/`sport` to `dst`/`dport` and the
+    /// reply direction `src-out`/`sport-out` to `dst-out`/`dport-out`. A reply that comes
+    /// from another endpoint than the destination shows where a port forward sent the
+    /// connection; otherwise a reply that goes to another endpoint than the source shows
+    /// the address the connection left with. `bytes` were sent, `bytes-out` received. The
+    /// older field names (`source`, `translated-address`, `rxbytes`, ...) still read.
     pub(crate) fn from_row(row: &NatSession) -> Self {
         let field = |name: &str| scalar(row.fields.get(name));
         let endpoint = |address: &str, port: &str| {
             let host = field(address)?;
             Some(field(port).map_or_else(|| host.clone(), |number| format!("{host}:{number}")))
         };
+        let count = |names: [&str; 2]| {
+            names
+                .into_iter()
+                .find_map(|name| field(name)?.parse::<u64>().ok())
+        };
+        let source = endpoint("src", "sport");
+        let destination = endpoint("dst", "dport");
+        let translated = endpoint("src-out", "sport-out")
+            .filter(|reply| destination.as_ref() != Some(reply))
+            .or_else(|| {
+                endpoint("dst-out", "dport-out").filter(|reply| source.as_ref() != Some(reply))
+            })
+            .or_else(|| endpoint("translated-address", "translated-port"));
         Self {
             protocol: field("protocol"),
-            source: endpoint("source", "source-port"),
-            destination: endpoint("destination", "destination-port"),
-            translated: endpoint("translated-address", "translated-port"),
+            source: source.or_else(|| endpoint("source", "source-port")),
+            destination: destination.or_else(|| endpoint("destination", "destination-port")),
+            translated,
             interface: field("interface"),
             state: field("state"),
-            received: row.fields.get("rxbytes").and_then(Value::as_u64),
-            sent: row.fields.get("txbytes").and_then(Value::as_u64),
+            received: count(["bytes-out", "rxbytes"]),
+            sent: count(["bytes", "txbytes"]),
         }
     }
 

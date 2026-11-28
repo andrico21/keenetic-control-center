@@ -19,7 +19,8 @@ mod tests {
 
     use crate::support::{TestResult, json, spawned};
 
-    /// Routes change by one, route wipe is visible, static forwards project, and NAT is large.
+    /// Routes change by one, route wipe is visible, static forwards project, and NAT is large:
+    /// `show ip nat` answers all 450 rows and ignores `offset` and `limit` (todo 17).
     #[tokio::test]
     async fn routes_static_and_nat_support_safety_checks() -> TestResult {
         let (handle, client) = spawned(Profile::default(), FaultInjection::default()).await?;
@@ -49,12 +50,15 @@ mod tests {
         let forwards = client.show_rc(json!({"ip":{"static":{}}})).await?;
         assert!(forwards.configuration_tree().to_string().contains("8443"));
         let nat_path = RciPath::from_segments(["show", "ip", "nat"])?;
-        assert_eq!(
-            json(client.show(&nat_path, &()).await?)?
-                .as_array()
-                .map(Vec::len),
-            Some(480)
-        );
+        for query in [json!({}), json!({"offset": 400_u16, "limit": 200_u16})] {
+            assert_eq!(
+                json(client.show(&nat_path, &query).await?)?
+                    .as_array()
+                    .map(Vec::len),
+                Some(450),
+                "every row, whatever the query"
+            );
+        }
         handle.shutdown().await?;
 
         let faults = FaultInjection::default().route_wipe_on_remove(true);

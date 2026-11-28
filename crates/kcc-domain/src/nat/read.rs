@@ -1,13 +1,12 @@
 //! NAT configuration and paginated runtime reads.
 
 use kcc_rci::RciPath;
-use serde::Serialize;
 use serde_json::json;
 
 use super::model::{ConfiguredRule, NatPage, NatSession};
 use crate::{DomainError, Result, RouterCtx, decode};
 
-/// Maximum number of runtime NAT rows requested from the router at once.
+/// Maximum number of runtime NAT rows of one page.
 pub const PAGE_SIZE: usize = 200;
 
 /// Reads running `ip static` forwarding rules.
@@ -52,38 +51,30 @@ pub async fn interfaces(router: &RouterCtx) -> Result<Vec<ConfiguredRule>> {
     configuration(router, false, "nat").await
 }
 
-/// Reads one bounded page from `show ip nat`.
+/// Reads the page of `show ip nat` that starts at row `offset`, at most [`PAGE_SIZE`] rows.
+///
+/// The router ignores `offset` and `limit` and answers every connection at once, so the
+/// request carries no query and the page is cut here; [`NatPage::total`] counts every row.
+/// The client's response cap bounds the answer: a larger one is
+/// [`kcc_rci::RciError::BodyTooLarge`]. An offset past the last row gives an empty page.
 ///
 /// # Errors
 ///
-/// Returns an error when a reply or a plan does not have the expected shape
-/// ([`DomainError::InvalidResponse`]).
+/// Returns [`DomainError::Rci`] when the request fails, and
+/// [`DomainError::UnreadableAnswer`] when the answer is not a list of rows.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn sessions_page(router: &RouterCtx, offset: usize) -> Result<NatPage> {
-    #[derive(Serialize)]
-    struct Query {
-        offset: usize,
-        limit: usize,
-    }
     let path = RciPath::from_segments(["show", "ip", "nat"])
         .map_err(|_error| DomainError::InvalidResponse)?;
-    let body = router
-        .client
-        .show(
-            &path,
-            &Query {
-                offset,
-                limit: PAGE_SIZE,
-            },
-        )
-        .await?;
-    let rows: Vec<NatSession> = decode::body(router.client.log_id(), "show ip nat", &body)?;
-    if rows.len() > PAGE_SIZE {
-        return Err(DomainError::InvalidResponse);
-    }
-    Ok(NatPage { offset, rows })
+    let body = router.client.show(&path, &()).await?;
+    let table: Vec<NatSession> = decode::body(router.client.log_id(), "show ip nat", &body)?;
+    Ok(NatPage {
+        offset,
+        total: table.len(),
+        rows: table.into_iter().skip(offset).take(PAGE_SIZE).collect(),
+    })
 }
 
 /// Reads one IP configuration collection from running or startup state.

@@ -124,7 +124,10 @@ and older-firmware removals. The baseline is **assumed** and contains:
   redirect answers;
 - `show rc interface <name>` projects `ip access-group <acl> in|out` bindings from the
   mutable configuration. **assumed**
-- 480 synthetic `show ip nat` rows whose compact JSON exceeds 100 KiB for pagination tests.
+- 450 synthetic `show ip nat` rows (more than two pages of 200) in the router's row shape
+  (`protocol`, `src`, `sport`, `dst`, `dport`, `src-out`, `sport-out`, `dst-out`, `dport-out`,
+  `bytes`, `packets`, `bytes-out`, `packets-out`); `show ip nat` ignores `offset` and `limit`
+  and answers every row. **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**
 - `show ipv6 route` answers `{"route6": [...]}` (the fixture rows, then the running static
   routes) and `show ip policy` an object keyed by policy name whose entries hold
   `description`, `mark`, `route4.route`, `route6.route6`, `table4` and `table6`; `show ip

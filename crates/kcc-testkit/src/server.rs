@@ -1504,37 +1504,10 @@ fn read(shared: &Shared, login: &str, path: &str, query: &BTreeMap<String, Strin
             .map(|account| serde_json::json!({"name": account.login, "tags": account.tags})),
         None => tree::get(&lock(&shared.settings), &segments(path), selector),
     };
-    let paged = found.map(|value| paginate_show(path, query, value));
-    paged.map_or_else(
+    found.map_or_else(
         || empty(StatusCode::NOT_FOUND),
         |value| Json(value).into_response(),
     )
-}
-
-/// Applies the documented `offset`/`limit` window to large show arrays.
-fn paginate_show(path: &str, query: &BTreeMap<String, String>, answer: Value) -> Value {
-    if path.trim_end_matches('/') != "show/ip/nat"
-        || (!query.contains_key("offset") && !query.contains_key("limit"))
-    {
-        return answer;
-    }
-    let offset = query
-        .get("offset")
-        .and_then(|text| text.parse::<usize>().ok())
-        .unwrap_or(0);
-    let limit = query
-        .get("limit")
-        .and_then(|text| text.parse::<usize>().ok())
-        .unwrap_or(200)
-        .min(200);
-    match answer {
-        Value::Array(rows) => Value::Array(rows.into_iter().skip(offset).take(limit).collect()),
-        other @ (Value::Null
-        | Value::Bool(_)
-        | Value::Number(_)
-        | Value::String(_)
-        | Value::Object(_)) => other,
-    }
 }
 
 /// `GET /rci/`: the whole settings tree.

@@ -142,7 +142,8 @@ pub(crate) async fn nat(ctx: &Ctx, command: NatCommand) -> Outcome {
         NatCommand::Sessions { offset } => {
             let page = nat::read::sessions_page(router, offset).await?;
             let rows = page.rows.iter().map(|row| &row.fields).collect::<Vec<_>>();
-            return session.show(&json!({ "offset": page.offset, "rows": rows }));
+            return session
+                .show(&json!({ "offset": page.offset, "total": page.total, "rows": rows }));
         }
         NatCommand::AddForward(rule) => nat::change::plan_add_forward(router, &forward(&rule))?,
         NatCommand::RemoveForward(rule) => {

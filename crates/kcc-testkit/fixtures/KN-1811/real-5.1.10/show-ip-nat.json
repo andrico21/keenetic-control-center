@@ -1,0 +1,47 @@
+[
+  {
+    "protocol": "tcp",
+    "src": "192.0.2.21",
+    "sport": 40001,
+    "dst": "203.0.113.10",
+    "dport": 443,
+    "src-out": "203.0.113.10",
+    "sport-out": 443,
+    "dst-out": "198.51.100.2",
+    "dport-out": 40001,
+    "bytes": 1200,
+    "packets": 12,
+    "bytes-out": 5400,
+    "packets-out": 9
+  },
+  {
+    "protocol": "udp",
+    "src": "192.0.2.22",
+    "sport": 40002,
+    "dst": "203.0.113.11",
+    "dport": 53,
+    "src-out": "203.0.113.11",
+    "sport-out": 53,
+    "dst-out": "198.51.100.2",
+    "dport-out": 40002,
+    "bytes": 70,
+    "packets": 1,
+    "bytes-out": 130,
+    "packets-out": 1
+  },
+  {
+    "protocol": "tcp",
+    "src": "203.0.113.12",
+    "sport": 50003,
+    "dst": "198.51.100.2",
+    "dport": 8443,
+    "src-out": "192.0.2.23",
+    "sport-out": 443,
+    "dst-out": "203.0.113.12",
+    "dport-out": 50003,
+    "bytes": 800,
+    "packets": 8,
+    "bytes-out": 3200,
+    "packets-out": 6
+  }
+]

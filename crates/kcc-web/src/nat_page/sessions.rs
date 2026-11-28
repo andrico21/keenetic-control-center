@@ -1,8 +1,8 @@
 //! The active connections of the port forwarding page.
 //!
-//! The router sends at most 200 rows a page (`show ip nat` with an offset and a limit);
-//! the page shows one of them, sorted and filtered within it, with links to the previous
-//! page and, when the router sent a full page, the next one.
+//! The router answers every connection at once; kcc shows them 200 a page, sorted and
+//! filtered within the page, with links to the previous page and, when rows follow, the
+//! next one.
 
 use askama::Template;
 use axum::{
@@ -12,7 +12,7 @@ use axum::{
 };
 use fluent_bundle::FluentArgs;
 use kcc_domain::nat::{
-    model::NatSession,
+    model::NatPage,
     read::{PAGE_SIZE, sessions_page},
 };
 use kcc_i18n::{bundle::tr, format, keys, locale::Locale};
@@ -60,7 +60,7 @@ pub(crate) struct SessionsQuery {
     page: Option<String>,
 }
 
-/// One router page of connections, sorted and filtered within it
+/// One page of connections, sorted and filtered within it
 /// (`partials/nat_sessions.html`).
 #[derive(Template)]
 #[template(path = "partials/nat_sessions.html")]
@@ -69,13 +69,15 @@ struct SessionsRegion {
     shell: Shell,
     /// The rows shown.
     rows: Vec<Session>,
-    /// Rows the router sent for the page.
+    /// Rows of the page before the filter.
     sent: usize,
+    /// Rows of the router's whole table.
+    total: usize,
     /// The sort order.
     sort: Sort,
     /// The filter text; empty for none.
     filter: String,
-    /// The router page, from 1.
+    /// The page, from 1.
     page: usize,
     /// Path of the view.
     base: String,
@@ -94,7 +96,7 @@ impl SessionsRegion {
         self.sort.header_keeping(&self.base, column, &keep)
     }
 
-    /// The link to router page `page`, keeping the filter and the sort.
+    /// The link to page `page`, keeping the filter and the sort.
     fn page_link(&self, page: usize) -> String {
         let number = page.to_string();
         let mut pairs = vec![
@@ -121,7 +123,7 @@ impl SessionsRegion {
 
     /// Whether there is another page either way.
     const fn multiple(&self) -> bool {
-        self.page > 1 || self.sent >= PAGE_SIZE
+        self.page > 1 || self.total > PAGE_SIZE
     }
 
     /// The previous page's link.
@@ -129,15 +131,20 @@ impl SessionsRegion {
         (self.page > 1).then(|| self.page_link(self.page.saturating_sub(1)))
     }
 
-    /// The next page's link, when the router sent a full page.
+    /// The next page's link, when rows follow the shown page.
     fn next(&self) -> Option<String> {
-        (self.sent >= PAGE_SIZE && self.page < LAST_PAGE)
+        (self.first().saturating_add(self.sent) < self.total && self.page < LAST_PAGE)
             .then(|| self.page_link(self.page.saturating_add(1)))
+    }
+
+    /// Rows before the shown page.
+    const fn first(&self) -> usize {
+        self.page.saturating_sub(1).saturating_mul(PAGE_SIZE)
     }
 
     /// "Connections 201 to 400" in `locale`.
     fn status(&self, locale: Locale) -> String {
-        let first = self.page.saturating_sub(1).saturating_mul(PAGE_SIZE);
+        let first = self.first();
         let mut args = FluentArgs::new();
         args.set("first", first.saturating_add(1).to_string());
         args.set("last", first.saturating_add(self.sent).to_string());
@@ -190,7 +197,7 @@ impl SessionsRegion {
     }
 }
 
-/// `GET /ui/r/{router}/nat/sessions?q=&sort=&dir=&page=`: one router page of connections.
+/// `GET /ui/r/{router}/nat/sessions?q=&sort=&dir=&page=`: one page of connections.
 // NOT cancel-safe: it only reads router state to render the region, but it may sign in first, and a
 // sign-in dropped mid-way can leave an orphaned router session.
 pub(crate) async fn sessions(
@@ -219,11 +226,7 @@ pub(crate) async fn sessions(
         Ok((_facts, domain)) => {
             let offset = page.saturating_sub(1).saturating_mul(PAGE_SIZE);
             match sessions_page(&domain, offset).await {
-                Ok(found) => Ok(rendered(&region(
-                    &found.rows,
-                    &query,
-                    (&router, page, locale),
-                ))),
+                Ok(found) => Ok(rendered(&region(&found, &query, (&router, page, locale)))),
                 Err(error) => {
                     tracing::warn!(%error, "port forwarding page: connections unavailable");
                     Err(domain_problem(&error))
@@ -235,9 +238,9 @@ pub(crate) async fn sessions(
     frame.show(region)
 }
 
-/// The region of the router `rows` of `page` on `router` for `query`, in `locale`.
+/// The region of `found`, page `page` on `router`, for `query`, in `locale`.
 fn region(
-    rows: &[NatSession],
+    found: &NatPage,
     query: &SessionsQuery,
     (router, page, locale): (&str, usize, Locale),
 ) -> SessionsRegion {
@@ -256,7 +259,8 @@ fn region(
         Session::COLUMNS,
         Session::DEFAULT,
     );
-    let mut shown: Vec<Session> = rows
+    let mut shown: Vec<Session> = found
+        .rows
         .iter()
         .map(Session::from_row)
         .filter(|session| needle.is_empty() || session.matches(&needle))
@@ -271,7 +275,8 @@ fn region(
     SessionsRegion {
         shell: fragment_shell(locale),
         rows: shown,
-        sent: rows.len(),
+        sent: found.rows.len(),
+        total: found.total,
         sort,
         filter,
         page,

@@ -60,6 +60,8 @@ mod migrate;
 mod migrate_finish;
 #[path = "cli/migrate_stopped.rs"]
 mod migrate_stopped;
+#[path = "cli/nat.rs"]
+mod nat;
 #[path = "cli/nested_risk.rs"]
 mod nested_risk;
 #[path = "cli/outbound.rs"]

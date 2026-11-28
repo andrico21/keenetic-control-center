@@ -192,7 +192,7 @@ running configuration and says so.
 ## NAT and port forwarding
 
 `/ui/r/<router>/nat` lists port forwards (add, remove), NAT interfaces (add, remove) and
-the active connection table, read in pages of 200.
+the active connection table, which the router sends whole and kcc shows in pages of 200.
 
 ## Firewall
 

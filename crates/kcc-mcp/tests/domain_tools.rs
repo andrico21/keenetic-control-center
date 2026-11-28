@@ -206,6 +206,45 @@ mod tests {
         lab.stop().await
     }
 
+    /// Todo 17: `kcc_nat_read` op `sessions` answers the rows from its offset and the table's total.
+    #[tokio::test]
+    async fn nat_sessions_carry_the_offset_the_total_and_the_rest_of_the_table() -> TestResult {
+        let lab = Lab::start(
+            vec![("lab-1", FakeRouter::builder(Profile::default()).build()?)],
+            admin(),
+        )
+        .await?;
+
+        let reply = lab
+            .call(
+                "kcc_nat_read",
+                json!({"host":"lab-1","op":"sessions","offset":440_u32}),
+                false,
+            )
+            .await?;
+
+        let value = reply.value()?;
+        assert_eq!(
+            value.pointer("/value/total"),
+            Some(&json!(450_u32)),
+            "{reply:?}"
+        );
+        assert_eq!(
+            value.pointer("/value/offset"),
+            Some(&json!(440_u32)),
+            "{reply:?}"
+        );
+        assert_eq!(
+            value
+                .pointer("/value/rows")
+                .and_then(|rows| rows.as_array())
+                .map(Vec::len),
+            Some(10),
+            "{reply:?}"
+        );
+        lab.stop().await
+    }
+
     /// `docs/MCP_TOOLS.md` is the output of `cargo xtask gen-tool-docs`.
     #[test]
     fn committed_tool_reference_matches_the_registry() -> TestResult {

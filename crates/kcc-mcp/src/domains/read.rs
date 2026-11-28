@@ -209,7 +209,7 @@ async fn network_read(ctx: &RouterCtx, area: Area, input: &ReadInput) -> Result<
             let page = nat::read::sessions_page(ctx, offset)
                 .await
                 .map_err(map_domain)?;
-            Ok(serde_json::json!({ "offset": page.offset, "rows": page.rows }))
+            Ok(serde_json::json!({ "offset": page.offset, "total": page.total, "rows": page.rows }))
         }
         (Area::Firewall, "access_lists") => json(firewall::read::access_lists(ctx).await),
         (Area::Firewall, _) => json(firewall::read::upnp_redirects(ctx).await),

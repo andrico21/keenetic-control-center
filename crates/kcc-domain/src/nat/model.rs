@@ -112,12 +112,14 @@ pub struct NatSession {
     pub fields: BTreeMap<String, Value>,
 }
 
-/// One bounded server-side NAT page.
+/// One page of the router's NAT sessions, cut by kcc from the whole table.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct NatPage {
     /// Zero-based row offset.
     pub offset: usize,
-    /// Rows returned by the router.
+    /// The rows of the page.
     pub rows: Vec<NatSession>,
+    /// Number of rows the router reported in all.
+    pub total: usize,
 }
