@@ -203,6 +203,47 @@ async fn a_failed_lease_read_back_is_not_audited_as_applied() -> TestResult {
     Ok(())
 }
 
+/// Todo 29: an address in a real-shaped lease row is refused; a free one plans.
+///
+/// The router lists the address in a `{"lease":[...]}` row for another MAC, so the plan
+/// refuses it as in use before any write; a free address in the same pool plans.
+#[tokio::test]
+async fn a_real_shaped_lease_row_refuses_its_address_and_a_free_one_plans() -> TestResult {
+    let bindings: serde_json::Value = serde_json::from_str(include_str!(
+        "../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-ip-dhcp-bindings.json"
+    ))?;
+    for firmware in PROFILES {
+        let fixture =
+            Fixture::spawn_with_show(firmware, [("ip/dhcp/bindings", bindings.clone())]).await?;
+        let mut changes = fixture.changes().await?;
+        let pool = dhcp::plan_pool(fixture.context(), &test_pool())?;
+        drop(dhcp::apply(&mut changes, fixture.context(), &pool).await?);
+        let mac = "02:00:00:00:10:aa";
+
+        let taken = dhcp::plan_static_lease(
+            fixture.context(),
+            mac.parse()?,
+            Ipv4Addr::new(192, 0, 2, 32),
+        )
+        .await;
+        let free = dhcp::plan_static_lease(
+            fixture.context(),
+            mac.parse()?,
+            Ipv4Addr::new(192, 0, 2, 99),
+        )
+        .await;
+
+        assert!(
+            matches!(taken, Err(DomainError::StaticLeaseAddressInUse)),
+            "{firmware:?}: {taken:?}"
+        );
+        assert!(free.is_ok(), "{firmware:?}: {free:?}");
+        drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
 fn test_pool() -> dhcp::model::PoolConfig {
     dhcp::model::PoolConfig::new(
         "Pool23".to_owned(),

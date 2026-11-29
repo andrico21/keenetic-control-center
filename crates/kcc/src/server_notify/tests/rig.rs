@@ -42,12 +42,16 @@ pub(super) fn fake() -> TestResult<FakeRouter> {
     Ok(FakeRouter::builder(Profile::default()).build()?)
 }
 
-/// A fake router whose hotspot lists only the unregistered visitor.
+/// A fake router whose real-shaped hotspot answer lists only the unregistered visitor.
 pub(super) fn fake_with_visitor() -> TestResult<FakeRouter> {
     Ok(FakeRouter::builder(Profile::default())
         .show_fixture(
             "ip/hotspot",
-            json!([{"mac": VISITOR_MAC, "ip": VISITOR_IP, "name": VISITOR_NAME, "registered": false, "link": "up"}]),
+            json!({"host": [{
+                "mac": VISITOR_MAC, "ip": VISITOR_IP, "hostname": VISITOR_NAME, "name": "",
+                "interface": {"id": "Bridge0", "name": "Home", "description": ""},
+                "registered": false, "active": true, "link": "up"
+            }]}),
         )
         .build()?)
 }

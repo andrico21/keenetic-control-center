@@ -5,13 +5,15 @@
 
 use axum::http::StatusCode;
 use kcc_i18n::keys;
+use kcc_testkit::{FakeRouter, model::Profile};
+use serde_json::Value;
 use url::form_urlencoded::byte_serialize;
 
 use crate::{
     post,
     support::{
         outcome::TestResult,
-        page::en,
+        page::{en, text},
         web::{Browser, Fixture},
     },
 };
@@ -207,5 +209,31 @@ async fn a_rule_is_switched_described_scheduled_and_removed_with_read_back() -> 
         fixture.audited("web.firewall_rule_remove", "success")?,
         "audited"
     );
+    Ok(())
+}
+
+/// Todo 29: the rule schedule dialog offers the schedule of the real-shaped name-keyed
+/// `show schedule` answer.
+#[tokio::test]
+async fn the_rule_schedule_dialog_lists_the_schedules_of_a_real_shaped_answer() -> TestResult {
+    let answer: Value = serde_json::from_str(include_str!(
+        "../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-schedule.json"
+    ))?;
+    let fake = FakeRouter::builder(Profile::default())
+        .show_fixture("schedule", answer)
+        .reached_directly()
+        .build()?;
+    let fixture = Fixture::with_router(fake).await?;
+    let admin = fixture.login("admin").await?;
+    two_rules(&fixture, &admin).await?;
+
+    let dialog = text(
+        fixture
+            .get(&rule_url("schedule", 0, PERMIT), &admin)
+            .await?,
+    )
+    .await?;
+
+    assert!(dialog.contains("<option value=\"schedule-1\""), "{dialog}");
     Ok(())
 }

@@ -251,6 +251,40 @@ async fn a_policy_of_a_name_keyed_answer_is_known() -> TestResult {
     Ok(())
 }
 
+/// Todo 29: a registered client of a real-shaped hotspot and a real policy are eligible.
+///
+/// The client is listed as registered in a `{"host":[...]}` answer and the policy in the
+/// name-keyed policy answer; the answer's unregistered client is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_registered_client_of_a_real_shaped_hotspot_is_eligible() -> TestResult {
+    let hotspot: Value = serde_json::from_str(include_str!(
+        "../../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-ip-hotspot.json"
+    ))?;
+    let policies: Value = serde_json::from_str(include_str!(
+        "../../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-ip-policy.json"
+    ))?;
+    let bench = Bench::start_over(
+        FakeRouter::builder(Profile::default())
+            .show_fixture("ip/hotspot", hotspot)
+            .show_fixture("ip/policy", policies),
+    )
+    .await?;
+
+    let registered = bench
+        .check(&admin(), (ROUTER, &switch("02:00:00:00:13:01", "Policy1")?))
+        .await;
+    let unregistered = bench
+        .check(&admin(), (ROUTER, &switch("02:00:00:00:13:02", "Policy1")?))
+        .await;
+
+    assert_eq!(registered, Ok(None));
+    assert_eq!(
+        unregistered.map_err(ScheduleRefusal::code),
+        Err("client_unknown")
+    );
+    Ok(())
+}
+
 /// Todo 16: a router that cannot be read refuses a policy switch with `router`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unreadable_router_is_refused() -> TestResult {

@@ -174,3 +174,41 @@ async fn a_schedule_with_a_description_and_a_state_renders_both() -> TestResult 
     );
     Ok(())
 }
+
+/// Todo 29: the VPN server's account password dialog offers every account of the
+/// real-shaped name-keyed `show rc user` answer.
+#[tokio::test]
+async fn the_vpn_server_password_dialog_lists_the_captured_accounts() -> TestResult {
+    let answer = parsed(USERS, Some("user"))?;
+    let html = page(
+        |builder| builder.rc_fixture("/user", answer),
+        "/ui/r/home/vpn/server/password",
+        "admin",
+    )
+    .await?;
+
+    for name in ["user-1", "user-2", "user-3", "user-4", "user-5"] {
+        let option = format!("<option value=\"{name}\"");
+        assert!(html.contains(&option), "{option}: {html}");
+    }
+    Ok(())
+}
+
+/// Todo 29: the Wi-Fi schedule dialog offers the schedule of the real-shaped name-keyed
+/// `show schedule` answer.
+#[tokio::test]
+async fn the_wifi_schedule_dialog_lists_the_captured_schedule() -> TestResult {
+    let answer = parsed(SCHEDULE, None)?;
+    let html = page(
+        |builder| builder.show_fixture("schedule", answer),
+        "/ui/r/home/wifi/edit/schedule?name=WifiMaster1%2FAccessPoint0",
+        "operator",
+    )
+    .await?;
+
+    assert!(
+        html.contains("<option value=\"schedule-1\">schedule-1</option>"),
+        "{html}"
+    );
+    Ok(())
+}

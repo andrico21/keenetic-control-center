@@ -559,13 +559,13 @@ async fn show_json(client: &RciClient, segments: &[&str]) -> Result<Value, PollE
     }
 }
 
-/// Counts entries in a hotspot response.
+/// Counts the hosts of a hotspot response: the rows of its `host` list, the items of a
+/// bare list, else none.
 fn count_clients(value: &Value) -> u64 {
-    match value {
-        Value::Array(items) => u64::try_from(items.len()).unwrap_or(u64::MAX),
-        Value::Object(items) => u64::try_from(items.len()).unwrap_or(u64::MAX),
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => 0,
-    }
+    value
+        .as_array()
+        .or_else(|| value.get("host").and_then(Value::as_array))
+        .map_or(0, |rows| u64::try_from(rows.len()).unwrap_or(u64::MAX))
 }
 
 #[cfg(test)]
@@ -579,7 +579,7 @@ mod retire_tests;
 mod tests {
     use serde_json::json;
 
-    use super::wan_interface_ids;
+    use super::{count_clients, wan_interface_ids};
 
     /// Only interfaces flagged `global` or `defaultgw` get counters, in either response shape.
     #[test]
@@ -598,5 +598,22 @@ mod tests {
             "array form"
         );
         assert!(wan_interface_ids(&json!(null)).is_empty(), "absent");
+    }
+
+    /// Todo 29: the dashboard counts the rows of the real `{"host":[...]}` answer, the
+    /// items of a bare list, and nothing for any other answer.
+    #[test]
+    fn clients_are_the_rows_of_the_host_list() {
+        let real = json!({"host": [
+            {"mac": "02:00:00:00:29:01", "interface": {"id": "Bridge0"}},
+            {"mac": "02:00:00:00:29:02", "interface": {"id": "Bridge0"}},
+            {"mac": "02:00:00:00:29:03"}
+        ]});
+        assert_eq!(count_clients(&real), 3, "real shape");
+        let listed = json!([{"mac": "02:00:00:00:29:01"}, {"mac": "02:00:00:00:29:02"}]);
+        assert_eq!(count_clients(&listed), 2, "bare list");
+        for other in [json!({}), json!({"host": {}}), json!(null), json!("host")] {
+            assert_eq!(count_clients(&other), 0, "{other}");
+        }
     }
 }

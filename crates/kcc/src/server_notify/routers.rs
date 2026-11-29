@@ -15,13 +15,12 @@ use std::sync::PoisonError;
 
 use kcc_app::{
     notify_store::NotifyEvent,
-    poller::{PollError, PollResult, Snapshot},
+    poller::{PollError, PollResult},
     pseudonym,
 };
-use kcc_domain::clients::Client;
+use kcc_domain::clients::{self, Client};
 use kcc_i18n::locale::Locale;
 use kcc_web::fleet::UpdateStatus;
-use serde::Deserialize as _;
 use serde_json::Value;
 use tokio::task::{JoinHandle, spawn_blocking};
 
@@ -141,7 +140,7 @@ async fn observe(shared: &Shared, router: &str, watch: &mut Watch, result: &Poll
             firmware(shared, router).await;
         }
         if shared.wants(NotifyEvent::NewDevice) {
-            if let Some(clients) = hotspot(snapshot) {
+            if let Some(clients) = hotspot(router, &snapshot.hotspot) {
                 watch.arrivals.observe(&clients);
             }
         } else {
@@ -192,16 +191,30 @@ async fn firmware(shared: &Shared, router: &str) {
     });
 }
 
-/// The hotspot rows of `snapshot`, as a list or wrapped in `host`; `None` before the
-/// list was read.
-fn hotspot(snapshot: &Snapshot) -> Option<Vec<Client>> {
-    let rows = snapshot
-        .hotspot
+/// The clients of a hotspot `answer`, as a list or wrapped in `host`.
+///
+/// `None` for an answer with neither (the poller's stand-in for a failed read), so it
+/// never becomes the baseline. A row that does not decode is skipped and logged at DEBUG
+/// with its value-free cause.
+fn hotspot(router: &str, answer: &Value) -> Option<Vec<Client>> {
+    let rows = answer
         .as_array()
-        .or_else(|| snapshot.hotspot.get("host").and_then(Value::as_array))?;
+        .or_else(|| answer.get("host").and_then(Value::as_array))?;
     Some(
         rows.iter()
-            .filter_map(|row| Client::deserialize(row).ok())
+            .enumerate()
+            .filter_map(|(index, row)| {
+                clients::hotspot_row(row)
+                    .inspect_err(|detail| {
+                        tracing::debug!(
+                            router = %router,
+                            row = index,
+                            cause = %detail,
+                            "new-device check skipped a hotspot row"
+                        );
+                    })
+                    .ok()
+            })
             .collect(),
     )
 }
@@ -225,3 +238,12 @@ fn name(locale: Locale, device: &Device, naming: Naming<'_>) -> String {
         ),
     }
 }
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "test code is not rendered API documentation"
+)]
+mod tests;

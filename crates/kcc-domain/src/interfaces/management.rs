@@ -4,11 +4,12 @@ use alloc::collections::{BTreeMap, BTreeSet};
 use core::net::{IpAddr, Ipv4Addr};
 
 use kcc_catalog::Risk;
-use kcc_rci::{ObjectName, RciBody, RciPath};
-use serde::Deserialize;
+use kcc_rci::ObjectName;
 use serde_json::Value;
 
 use crate::{DomainError, Result, RouterCtx, interfaces::Interface, read_show};
+
+mod observed;
 
 /// Result of management-connection detection.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -77,7 +78,7 @@ pub(super) async fn detect(router: &RouterCtx, name: &ObjectName) -> Result<Mana
             break;
         }
     }
-    let sources = observed_sources(router).await;
+    let sources = observed::sources(router).await;
     let mut verdict = direct;
     for candidate in candidates {
         let Some(selected) = interfaces.get(&candidate) else {
@@ -217,49 +218,9 @@ pub fn classify_direct(
     }
 }
 
-/// Reads ARP and hotspot source-address evidence best-effort.
-// NOT cancel-safe: it only sends `show` reads, but it may sign in first, and a sign-in dropped
-// mid-way can leave an orphaned router session.
-async fn observed_sources(router: &RouterCtx) -> Vec<ObservedSource> {
-    let mut sources = Vec::new();
-    for segments in [["show", "ip", "arp"], ["show", "ip", "hotspot"]] {
-        let Ok(path) = RciPath::from_segments(segments) else {
-            continue;
-        };
-        let Ok(RciBody::Json(response)) = router.client.show(&path, &()).await else {
-            continue;
-        };
-        if let Ok(rows) = serde_json::from_value::<Vec<ObservedRow>>(response.value) {
-            sources.extend(rows.into_iter().filter_map(ObservedRow::into_source));
-        }
-    }
-    sources
-}
-
 /// Parses an IP while tolerating a CIDR suffix.
 fn parse_ip_without_prefix(value: &str) -> Option<IpAddr> {
     value.split('/').next()?.parse().ok()
-}
-
-/// Tolerant observed-host row.
-#[derive(Deserialize)]
-struct ObservedRow {
-    /// ARP address.
-    address: Option<IpAddr>,
-    /// Hotspot address.
-    ip: Option<IpAddr>,
-    /// Carrying interface.
-    interface: Option<String>,
-}
-
-impl ObservedRow {
-    /// Converts complete row data into topology evidence.
-    fn into_source(self) -> Option<ObservedSource> {
-        Some(ObservedSource {
-            address: self.address.or(self.ip)?,
-            interface: self.interface?,
-        })
-    }
 }
 
 /// Observed source address and carrying interface.

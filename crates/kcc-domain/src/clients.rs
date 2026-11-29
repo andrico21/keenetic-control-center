@@ -1,20 +1,20 @@
 //! Connected-client inventory and hotspot controls.
 
 mod command;
-mod hotspot;
+pub(crate) mod hotspot;
 
 use alloc::{collections::BTreeMap, vec};
 use core::result::Result as CoreResult;
 
 use kcc_app::workflow::{ChangeSet, CliChangeResult, WorkflowError};
 use kcc_catalog::Risk;
-use kcc_rci::{DecodeDetail, Mac, decode_value};
+use kcc_rci::{DecodeDetail, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    descriptor, lenient, read_show_with,
+    descriptor, read_show_with,
 };
 
 /// Tolerant `show ip hotspot` row.
@@ -153,15 +153,18 @@ pub async fn read_clients(router: &RouterCtx) -> Result<Vec<Client>> {
 /// Returns the value-free detail of the first row that does not decode.
 #[inline]
 pub fn hotspot_rows(value: &Value) -> CoreResult<Vec<Client>, Box<DecodeDetail>> {
-    let rows = lenient::unwrap_envelope(value, "host");
-    let mut clients: Vec<Client> = decode_value("show ip hotspot", &rows)?;
-    for (client, row) in clients
-        .iter_mut()
-        .zip(rows.as_array().into_iter().flatten())
-    {
-        hotspot::complete(client, row);
-    }
-    Ok(clients)
+    hotspot::rows(value)
+}
+
+/// One row of a `show ip hotspot` answer, completed like the rows of [`hotspot_rows`],
+/// for readers that skip a row that does not decode instead of the whole list.
+///
+/// # Errors
+///
+/// Returns the value-free detail of why the row does not decode.
+#[inline]
+pub fn hotspot_row(row: &Value) -> CoreResult<Client, Box<DecodeDetail>> {
+    hotspot::row(row)
 }
 
 /// Reads one client by MAC address.

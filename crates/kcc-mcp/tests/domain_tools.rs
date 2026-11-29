@@ -38,6 +38,9 @@ mod batch_outcomes;
 #[path = "support/free_text.rs"]
 mod free_text;
 
+#[path = "support/real_clients.rs"]
+mod real_clients;
+
 #[cfg(test)]
 #[expect(
     clippy::missing_errors_doc,

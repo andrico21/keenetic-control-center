@@ -134,6 +134,26 @@ mod tests {
         lab.stop().await
     }
 
+    /// Todo 29: the snapshot's `clients_count` is the number of hosts of a real-shaped
+    /// `{"host":[...]}` answer (three), not the one member of the envelope.
+    #[tokio::test]
+    async fn the_snapshot_counts_the_hosts_of_a_real_shaped_answer() -> TestResult {
+        let hotspot: Value = serde_json::from_str(include_str!(
+            "../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-ip-hotspot.json"
+        ))?;
+        let fake = FakeRouter::builder(Profile::default())
+            .show_fixture("ip/hotspot", hotspot)
+            .build()?;
+        let lab = Lab::start(vec![("lab-1", fake)], lab_only()).await?;
+
+        let value = read(&lab, &snapshot("lab-1"))
+            .await?
+            .map_err(|code| format!("lab-1 read failed: {code}"))?;
+
+        assert_eq!(value.get("clients_count").and_then(Value::as_u64), Some(3));
+        lab.stop().await
+    }
+
     /// A catalog URI resolves to the command's kind, `no` support and schema.
     #[tokio::test]
     async fn catalog_resource_describes_a_command() -> TestResult {

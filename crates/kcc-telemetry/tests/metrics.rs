@@ -13,7 +13,7 @@
 )]
 
 use core::{error::Error, time::Duration};
-use std::{collections::BTreeSet, sync::Arc};
+use std::{collections::BTreeSet, fs, sync::Arc};
 
 #[path = "support/settle.rs"]
 mod settle;
@@ -31,10 +31,11 @@ use kcc_telemetry::metrics::{
     service::MetricsExporter,
 };
 use kcc_testkit::{
-    DEFAULT_PASSWORD, FakeRouter, Handle, RequestRecord,
+    DEFAULT_PASSWORD, FakeRouter, FakeRouterBuilder, Handle, RequestRecord,
     model::{Firmware, Model, Profile},
 };
 use prometheus::{Registry, TextEncoder};
+use serde_json::Value;
 use tempfile::TempDir;
 use tokio::{task, time::sleep};
 use url::Url;
@@ -70,8 +71,22 @@ async fn rig_with_routers(
     metrics_toml: &str,
     ids: &[&str],
 ) -> Result<Rig, Box<dyn Error>> {
+    rig_over(
+        FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?),
+        metrics_toml,
+        ids,
+    )
+    .await
+}
+
+/// Like [`rig_with_routers`], over the fake router `builder` builds.
+async fn rig_over(
+    builder: FakeRouterBuilder,
+    metrics_toml: &str,
+    ids: &[&str],
+) -> Result<Rig, Box<dyn Error>> {
     let directory = TempDir::new()?;
-    let router = FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?).build()?;
+    let router = builder.build()?;
     let password = kcc_testkit::write_secret_file(directory.path(), "password", DEFAULT_PASSWORD)?;
     let mut outbound = OutboundConfig::default();
     outbound.allow_loopback = true;
@@ -455,5 +470,68 @@ async fn per_client_pseudonyms_are_scoped_to_the_router() -> TestResult {
     assert_eq!(client_labels(&second, "fake"), one);
     assert_eq!(client_labels(&second, "fake-2"), two);
     rig.handle.shutdown().await?;
+    Ok(())
+}
+
+/// The real-shape fixture of capture item `item`.
+fn real(item: &str) -> Result<Value, Box<dyn Error>> {
+    let path = format!(
+        "{}/../kcc-testkit/fixtures/KN-1811/real-5.1.10/{item}.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    Ok(serde_json::from_str(&fs::read_to_string(path)?)?)
+}
+
+/// Todo 29: real-shaped hotspot, lease and media answers keep the counts and labels.
+///
+/// The hotspot has three hosts (two active) and the leases three rows, so
+/// `keenetic_clients` and `keenetic_dhcp_leases` carry those counts, and every series of
+/// the client, lease, Wi-Fi and storage families keeps exactly its catalogue labels.
+#[tokio::test(start_paused = true)]
+async fn real_shaped_client_lease_and_media_answers_keep_counts_and_labels() -> TestResult {
+    let builder = FakeRouter::builder(Profile::new(Model::Kn1811, Firmware::V5_1)?)
+        .show_fixture("ip/hotspot", real("show-ip-hotspot")?)
+        .show_fixture("ip/dhcp/bindings", real("show-ip-dhcp-bindings")?)
+        .show_fixture("media", real("show-media")?);
+    let rig = rig_over(builder, "", &["fake"]).await?;
+    let text = scrape(&rig.registry)?;
+    rig.handle.shutdown().await?;
+
+    let clients: BTreeSet<&str> = samples(&text, "keenetic_clients").into_iter().collect();
+    assert_eq!(
+        clients,
+        BTreeSet::from([
+            "keenetic_clients{router=\"fake\",state=\"offline\"} 1",
+            "keenetic_clients{router=\"fake\",state=\"online\"} 2",
+        ]),
+        "{text}"
+    );
+    assert_eq!(
+        samples(&text, "keenetic_dhcp_leases"),
+        ["keenetic_dhcp_leases{router=\"fake\"} 3"],
+        "{text}"
+    );
+    for name in [
+        "keenetic_clients",
+        "keenetic_dhcp_leases",
+        "keenetic_wifi_clients",
+        "keenetic_storage_total_bytes",
+        "keenetic_storage_free_bytes",
+    ] {
+        let family = FAMILIES
+            .iter()
+            .find(|family| family.name == name)
+            .ok_or(name)?;
+        let expected: BTreeSet<String> = family
+            .labels
+            .iter()
+            .map(|label| (*label).to_owned())
+            .collect();
+        let lines = samples(&text, name);
+        assert!(!lines.is_empty(), "{name}: {text}");
+        for line in lines {
+            assert_eq!(label_names(line), expected, "{line}");
+        }
+    }
     Ok(())
 }
