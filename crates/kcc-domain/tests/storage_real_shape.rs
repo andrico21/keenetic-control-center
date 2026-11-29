@@ -25,10 +25,6 @@ const MEDIA: &str = include_str!("../../kcc-testkit/fixtures/KN-1811/real-5.1.10
 /// The real-shape `show usb` fixture.
 const USB: &str = include_str!("../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-usb.json");
 
-/// The real-shape `show upnp redirect` fixture.
-const UPNP: &str =
-    include_str!("../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-upnp-redirect.json");
-
 /// The real-shape `show media` fixture, its partition formatted as `fstype` and its medium
 /// able to initialize ext4.
 pub(crate) fn media_as(fstype: &str) -> TestResult<Value> {
@@ -203,13 +199,14 @@ async fn the_real_usb_answer_gives_one_device_per_key() -> TestResult {
     Ok(())
 }
 
-/// Todo 18: `{}` is no UPnP redirect; a bare list and an object with one list still decode.
+/// Todo 18: `{}` is no UPnP redirect; a bare list and an object with one list still decode
+/// (todo 23: the real-shape fixture now holds a captured entry, see `upnp_real_shape`).
 #[tokio::test]
 async fn an_empty_upnp_answer_is_no_redirect() -> TestResult {
     let row = json!({"protocol":"tcp","external-port":40000_u16,"internal-address":"192.0.2.40","internal-port":40000_u16});
     for firmware in PROFILES {
         for (answer, count) in [
-            (serde_json::from_str::<Value>(UPNP)?, 0_usize),
+            (json!({}), 0_usize),
             (json!([row.clone()]), 1),
             (json!({"redirect": [row.clone()]}), 1),
         ] {

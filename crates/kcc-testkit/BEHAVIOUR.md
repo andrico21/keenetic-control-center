@@ -298,8 +298,9 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
   are, components staged for removal are not. `show components list` and
   `show components pending` answer 404 by GET and POST (**captured**: not found). A
   `components/list` show fixture replaces the list the command answers.
-- `components preview` answers `{"preview": {"size": "<text>"}}` (**captured**, nothing
-  staged); with staged changes it adds `install` and `remove` lists of names (**assumed**:
+- `components preview` answers `{"preview": {"size": <number>}}` (**observed**: the kind
+  KN-1811 on 5.1.10 sends kcc with nothing staged; the capture held decimal text, which
+  kcc also reads); with staged changes it adds `install` and `remove` lists of names (**assumed**:
   not captured).
 - `components install <name>` and `components remove <name>` stage additions/removals,
   visible through `components preview` and `components list`. `components commit`

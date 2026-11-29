@@ -65,7 +65,7 @@ mod tests {
     /// `show components list` and `show components pending` are not found by `GET` and by
     /// `POST`; `components list` answers `{"continued": true}` and then, on the next `GET` in the session, the
     /// list keyed by component name; `components preview` answers only its size while
-    /// nothing is staged.
+    /// nothing is staged, as a number (todo 23: the kind KN-1811 on 5.1.10 sends kcc).
     #[tokio::test]
     async fn components_answer_in_the_captured_shapes() -> TestResult {
         for model in Model::ALL {
@@ -124,11 +124,10 @@ mod tests {
                     Some(1),
                     "{label}"
                 );
-                let size = preview
-                    .pointer("/preview/size")
-                    .and_then(Value::as_str)
-                    .ok_or("the preview size as text")?;
-                assert!(size.parse::<u64>().is_ok(), "{label}");
+                assert!(
+                    preview.pointer("/preview/size").is_some_and(Value::is_u64),
+                    "{label}: the preview size as a number"
+                );
                 handle.shutdown().await?;
             }
         }

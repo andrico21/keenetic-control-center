@@ -63,7 +63,7 @@ pub(super) async fn list(router: &RouterCtx, deadline: Duration) -> Result<Vec<C
 /// Asks `components preview` for the staged changes.
 ///
 /// Only an answer kcc understands reads: a `status` list without an error, a `preview`
-/// that holds nothing but its `size` text, and `install` and `remove` lists of names. Any
+/// that holds nothing but its `size`, and `install` and `remove` lists of names. Any
 /// other answer, an empty one included, is refused, so that changes staged where kcc does
 /// not read them never read as nothing staged.
 ///
@@ -154,7 +154,8 @@ fn statuses(resource: &str, status: &Value) -> CoreResult<(), Box<DecodeDetail>>
     Ok(())
 }
 
-/// Checks that `preview` holds its `size` text and nothing else.
+/// Checks that `preview` holds its `size` and nothing else. The router sends kcc the size
+/// as a number; decimal text, as an earlier capture held it, reads too.
 ///
 /// # Errors
 ///
@@ -164,8 +165,13 @@ fn size_only(resource: &str, preview: &Value) -> CoreResult<(), Box<DecodeDetail
         return Err(mismatch(resource, "$.preview", Some(preview), "an object"));
     };
     let size = members.get("size");
-    if !size.is_some_and(Value::is_string) {
-        return Err(mismatch(resource, "$.preview.size", size, "a string"));
+    if size.is_none_or(|found| lenient::number(found).is_err()) {
+        return Err(mismatch(
+            resource,
+            "$.preview.size",
+            size,
+            "a number or decimal text",
+        ));
     }
     if members.len() != 1 {
         return Err(unknown(resource, "$.preview"));

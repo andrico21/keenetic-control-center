@@ -2,8 +2,13 @@
 
 use alloc::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize, Deserializer, Serialize,
+    de::{Error as _, Unexpected},
+};
 use serde_json::Value;
+
+use crate::lenient;
 
 /// Firewall decision.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -215,6 +220,9 @@ impl Direction {
 }
 
 /// One UPnP-created redirect.
+///
+/// KN-1811 on 5.1.10 names the ports and the address `port` (a number), `to-port` (decimal
+/// text) and `to-address`; kcc's own names read too, and kcc writes only its own.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 #[non_exhaustive]
@@ -222,17 +230,32 @@ pub struct UpnpRedirect {
     /// Transport protocol.
     pub protocol: Option<String>,
     /// Public port.
-    #[serde(rename = "external-port")]
+    #[serde(rename = "external-port", alias = "port", deserialize_with = "port")]
     pub external_port: Option<u16>,
     /// Internal destination address.
-    #[serde(rename = "internal-address")]
+    #[serde(rename = "internal-address", alias = "to-address")]
     pub internal_address: Option<String>,
     /// Internal destination port.
-    #[serde(rename = "internal-port")]
+    #[serde(rename = "internal-port", alias = "to-port", deserialize_with = "port")]
     pub internal_port: Option<u16>,
     /// Client-provided description.
     pub description: Option<String>,
     /// Unmodelled router fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
+}
+
+/// A port as a number or decimal text; `null` is `None`.
+///
+/// # Errors
+///
+/// The value-free error of [`lenient::opt_number`], or one for a number that is no port.
+fn port<'de, D>(deserializer: D) -> Result<Option<u16>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    lenient::opt_number(deserializer)?
+        .map(u16::try_from)
+        .transpose()
+        .map_err(|_error| D::Error::invalid_value(Unexpected::Other("a larger number"), &"a port"))
 }

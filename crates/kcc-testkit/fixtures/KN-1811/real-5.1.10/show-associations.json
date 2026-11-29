@@ -59,6 +59,7 @@
       "txss": 1,
       "ebf": false,
       "security": "wpa2-psk",
+      "roam": "roam-1",
       "opaque key": ["item-3"]
     }
   ]

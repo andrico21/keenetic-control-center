@@ -1,1 +1,16 @@
-{}
+{
+  "entry": [
+    {
+      "index": 1,
+      "interface": "PPPoE0",
+      "protocol": "udp",
+      "port": 40000,
+      "to-address": "192.0.2.40",
+      "to-port": "40001",
+      "description": "redirect-1",
+      "policy": "policy-1",
+      "packets": 12,
+      "bytes": 3456
+    }
+  ]
+}

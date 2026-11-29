@@ -89,6 +89,7 @@
       "region": "region-1",
       "system-mode": "extender",
       "mws-backhaul": true,
+      "roam": "roam-1",
       "mws": {
         "cid": "cid-1",
         "ap": "WifiMaster1/AccessPoint0",

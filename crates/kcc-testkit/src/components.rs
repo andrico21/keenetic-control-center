@@ -14,8 +14,9 @@ const GROUP: &str = "fixture-group";
 /// The update channel the simulated list reports.
 const SANDBOX: &str = "stable";
 
-/// The firmware size `components preview` reports.
-const PREVIEW_SIZE: &str = "16000000";
+/// The firmware size `components preview` reports; KN-1811 on 5.1.10 answers kcc's
+/// preview with a JSON number.
+const PREVIEW_SIZE: u64 = 16_000_000;
 
 /// Duration for which component commit makes the router unreachable.
 pub(crate) const REBOOT_WINDOW: Duration = Duration::from_secs(5);
@@ -179,8 +180,9 @@ impl Components {
         })
     }
 
-    /// Returns the `components preview` answer: the firmware size (**captured** shape),
-    /// plus the staged `install` and `remove` lists when something is staged (**assumed**).
+    /// Returns the `components preview` answer: the firmware size as a number (**observed**
+    /// on hardware), plus the staged `install` and `remove` lists when something is staged
+    /// (**assumed**).
     pub(crate) fn preview(&self) -> Value {
         let mut answer = json!({"preview": {"size": PREVIEW_SIZE}});
         if let Some(fields) = answer.as_object_mut() {
