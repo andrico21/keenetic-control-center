@@ -157,6 +157,24 @@ and older-firmware removals. The baseline is **assumed** and contains:
   `description`, `mark`, `route4.route`, `route6.route6`, `table4` and `table6`; `show ip
   route` stays a bare list. **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**
 
+- DNS servers (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**): `show rc
+  dns-proxy` keeps each encrypted upstream as an object whose members are the catalog's
+  argument names, only those the line gives: `tls.upstream[]` `{address, port (number),
+  fqdn, interface}` (captured); `https.upstream[]` `{url, format}` (observed once on
+  KN-1811 5.1.10, in a read-only read during todo 25; not in the retained captures);
+  `hash` and `domain` (assumed). A protocol without upstreams has no member. `show rc ip
+  name-server` rows are `{address, domain, interface}` with only the given arguments, an
+  empty domain kept as `""` (`ip name-server <address> "" on <interface>`); a fresh router
+  has none. An `ip name-server` line, and its `no` form, names one exact row: rows of one
+  address with another domain or interface stay (the router keeps several such rows:
+  captured; that a `no` line removes only its exact row is **assumed**). `show
+  dns-proxy` answers
+  `{"proxy-status": [...]}`: one row (`proxy-name`, `proxy-config`, `proxy-stat`) whose
+  `proxy-tls.server-tls[]` (`address`, `port` number, `sni`, `spki`, `interface`, `domain`)
+  and `proxy-https.server-https[]` (`uri`, `format`, `spki`, `interface`, `domain`) list
+  the upstreams with `""` for an unset field (`{}` when there are none); it has no `tls` or
+  `https` member.
+
 `show interface bands` and `show system mode` remain absent and return 404. Dynamic AST
 projections for hotspot, DHCP bindings, routes, DNS proxy and interfaces layer over these
 fixtures; fixture values remain the baseline for unmodified rows and fields.

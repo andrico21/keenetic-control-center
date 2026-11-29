@@ -365,6 +365,7 @@ impl From<DomainError> for Failure {
             | DomainError::StaticLeaseOutsidePool
             | DomainError::StaticLeaseAddressInUse
             | DomainError::InvalidCliToken
+            | DomainError::DnsServerAbsent
             | _ => Exit::Validation,
         };
         Self::text(exit, &error)

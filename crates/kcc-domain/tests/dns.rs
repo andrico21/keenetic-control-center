@@ -33,12 +33,13 @@ async fn doh_upstream_is_applied_and_read_back() -> TestResult {
 
         drop(changes.apply_cli(request).await?);
 
-        let state = dns::read_dns_proxy(fixture.context()).await?;
+        let configuration = dns::read_configuration(fixture.context()).await?;
         assert_eq!(
-            state
-                .https
-                .and_then(|https| https.upstream.into_iter().next()),
-            Some(vec![upstream_url.to_owned()])
+            configuration
+                .dns_proxy
+                .as_ref()
+                .and_then(|proxy| proxy.pointer("/https/upstream")),
+            Some(&serde_json::json!([{"url": upstream_url, "format": "dnsm"}]))
         );
         drop(changes);
         fixture.shutdown().await?;

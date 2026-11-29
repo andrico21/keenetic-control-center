@@ -49,7 +49,10 @@ pub(crate) struct Capture {
 ///
 /// The router's `GET /rci/` answer (`rci-root`) holds the same configuration tree, so
 /// they replay from it and their fixture compares with it.
-const ROOT_NODES: &[(&str, &str)] = &[("show-rc-schedule", "schedule")];
+const ROOT_NODES: &[(&str, &str)] = &[
+    ("show-rc-schedule", "schedule"),
+    ("show-rc-dns-proxy", "dns-proxy"),
+];
 
 /// The `(ident, code)` of a manifest `skipped` record of a router error status (kcc's
 /// `Rci { ident: "..", code: ".." }`); `None` for any other skip.

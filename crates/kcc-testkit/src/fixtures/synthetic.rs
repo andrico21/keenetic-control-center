@@ -31,7 +31,7 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
         ),
         (
             "dns-proxy",
-            json!({"cache-size":1024_u16,"rebind-protect":true,"tls":{"upstream":[]},"https":{"upstream":[]}}),
+            json!({"proxy-status":[{"proxy-name":"System","proxy-config":"proxy-config-0","proxy-stat":"proxy-stat-0","proxy-tls":{},"proxy-tls-filters":{"server-tls":[]},"proxy-https":{},"proxy-https-filters":{"server-https":[]}}]}),
         ),
         (
             "media",

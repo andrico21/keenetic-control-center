@@ -1,6 +1,9 @@
 //! DNS proxy, resolver, static-record, and domain-list operations.
 
+mod builders;
 mod change;
+mod readback;
+mod render;
 
 use alloc::collections::BTreeMap;
 
@@ -121,22 +124,6 @@ pub struct TlsUpstream {
     pub domain: Option<String>,
 }
 
-impl TlsUpstream {
-    /// Creates a DNS-over-TLS upstream at `address` with no optional settings.
-    #[inline]
-    #[must_use]
-    pub fn new(address: &str) -> Self {
-        Self {
-            address: address.to_owned(),
-            port: None,
-            server_name: None,
-            spki_hash: None,
-            interface: None,
-            domain: None,
-        }
-    }
-}
-
 /// DNS-over-HTTPS upstream settings.
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -153,37 +140,6 @@ pub struct HttpsUpstream {
     pub domain: Option<String>,
 }
 
-impl HttpsUpstream {
-    /// Creates a DNS-over-HTTPS upstream with no optional routing constraints.
-    #[inline]
-    #[must_use]
-    pub fn new(url: &str) -> Self {
-        Self {
-            url: url.to_owned(),
-            format: None,
-            hash: None,
-            interface: None,
-            domain: None,
-        }
-    }
-
-    /// Sets the resolver response format.
-    #[inline]
-    #[must_use]
-    pub fn with_format(mut self, format: &str) -> Self {
-        self.format = Some(format.to_owned());
-        self
-    }
-
-    /// Restricts the upstream to an interface.
-    #[inline]
-    #[must_use]
-    pub fn on_interface(mut self, interface: &str) -> Self {
-        self.interface = Some(interface.to_owned());
-        self
-    }
-}
-
 /// DNS-based route settings.
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -198,20 +154,6 @@ pub struct DnsRoute {
     pub gateway: Option<String>,
     /// Egress interface.
     pub interface: Option<String>,
-}
-
-impl DnsRoute {
-    /// Creates a DNS-based route for the FQDN object group `group` with no gateway or
-    /// interface.
-    #[inline]
-    #[must_use]
-    pub fn new(group: &str) -> Self {
-        Self {
-            group: group.to_owned(),
-            gateway: None,
-            interface: None,
-        }
-    }
 }
 
 /// One typed DNS configuration mutation.
@@ -331,6 +273,28 @@ pub enum DnsChange {
         /// `NextDNS` profile token.
         token: u32,
     },
+    /// Remove the DNS-over-HTTPS upstream with this URL (`no dns-proxy https upstream`).
+    RemoveHttpsUpstream {
+        /// Resolver URL, the upstream's key.
+        url: String,
+    },
+    /// Remove the DNS-over-TLS upstream at this address (`no dns-proxy tls upstream`).
+    RemoveTlsUpstream {
+        /// Resolver IP address.
+        address: String,
+        /// Resolver port, when the router lists the upstream with one.
+        port: Option<u16>,
+    },
+    /// Remove one plain DNS name server (`no ip name-server`), named by its address,
+    /// domain and interface as the router lists it.
+    RemoveNameServer {
+        /// Resolver address.
+        address: String,
+        /// DNS suffix of the server; an empty one is the router's `""`.
+        domain: Option<String>,
+        /// Interface the server is bound to.
+        interface: Option<String>,
+    },
 }
 
 /// DNS reads.
@@ -420,6 +384,24 @@ pub async fn read_configuration(router: &RouterCtx) -> Result<DnsConfiguration> 
 #[inline]
 pub fn plan_change(router: &RouterCtx, change: &DnsChange) -> Result<ChangeOp> {
     change::plan(router, change)
+}
+
+/// Refuses the removal of a DNS server the router does not list, before anything is sent.
+///
+/// The router must list the row the removal names: an HTTPS upstream by URL, a TLS
+/// upstream by address and port, a plain server by its exact address, domain and
+/// interface. Any other change passes without a read.
+///
+/// # Errors
+///
+/// Returns [`crate::DomainError::DnsServerAbsent`] when the router lists no such server,
+/// and [`crate::DomainError::Workflow`] or [`crate::DomainError::Rci`] when the router
+/// cannot be read.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a single read request; cancellation changes nothing on the router.
+#[inline]
+pub async fn require_listed(router: &RouterCtx, change: &DnsChange) -> Result<()> {
+    readback::listed(router, change).await
 }
 
 /// Converts a DNS plan into the only supported protected execution request.

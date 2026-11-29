@@ -9629,8 +9629,17 @@ pub const WEB_ROUTER_NAME_HELP: MessageKey = MessageKey::new("web-router-name-he
 /// `web-router-error-name` in `web.ftl`.
 pub const WEB_ROUTER_ERROR_NAME: MessageKey = MessageKey::new("web-router-error-name");
 
+/// `web-dns-server-remove` in `web.ftl`.
+pub const WEB_DNS_SERVER_REMOVE: MessageKey = MessageKey::new("web-dns-server-remove");
+
+/// `web-dns-server-remove-title` in `web.ftl`.
+pub const WEB_DNS_SERVER_REMOVE_TITLE: MessageKey = MessageKey::new("web-dns-server-remove-title");
+
+/// `web-dns-server-remove-text` in `web.ftl`.
+pub const WEB_DNS_SERVER_REMOVE_TEXT: MessageKey = MessageKey::new("web-dns-server-remove-text");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 2964] = [
+pub static ALL: [MessageKey; 2967] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12595,4 +12604,7 @@ pub static ALL: [MessageKey; 2964] = [
     WEB_ROUTER_NAME,
     WEB_ROUTER_NAME_HELP,
     WEB_ROUTER_ERROR_NAME,
+    WEB_DNS_SERVER_REMOVE,
+    WEB_DNS_SERVER_REMOVE_TITLE,
+    WEB_DNS_SERVER_REMOVE_TEXT,
 ];

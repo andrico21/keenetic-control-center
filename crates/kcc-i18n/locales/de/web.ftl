@@ -2563,3 +2563,6 @@ web-admin-mcp-mtls-role-above = Client-Zertifikate melden sich mit der Rolle { $
 web-router-name = Name
 web-router-name-help = Wird im Web und in Telegram-Nachrichten angezeigt, in jeder Sprache und mit bis zu 64 Zeichen. Leer lassen, um die ID anzuzeigen.
 web-router-error-name = Verwenden Sie höchstens 64 Zeichen und keine Steuerzeichen.
+web-dns-server-remove = Entfernen
+web-dns-server-remove-title = DNS-Server { $name } entfernen?
+web-dns-server-remove-text = Der Router fragt diesen Server nicht mehr. kcc entfernt nur diesen Eintrag und prüft, dass der Router ihn nicht mehr anzeigt; die Änderung bleibt ungespeichert, bis Sie die Konfiguration speichern.

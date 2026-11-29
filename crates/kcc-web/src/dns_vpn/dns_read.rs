@@ -1,5 +1,6 @@
-//! What the DNS tabs show, read through the DNS domain: the servers the router asks, the
-//! filtering settings, the static records, the domain lists and the routes by domain list.
+//! What the DNS tabs show, read through the DNS domain: the filtering settings, the static
+//! records, the domain lists and the routes by domain list (the servers are in
+//! `dns_servers`).
 //!
 //! The domain keeps the running configuration as untyped trees. The members read here
 //! follow the catalog's argument names (`address`, `domain`, `name`, `group`, ...) and a
@@ -7,20 +8,9 @@
 
 use kcc_domain::{
     Result as DomainResult, RouterCtx,
-    dns::{self, DnsConfiguration, DnsProxyState, UpstreamCollection},
+    dns::{self, DnsConfiguration, DnsProxyState},
 };
 use serde_json::Value;
-
-/// How the router reaches a DNS server.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Protocol {
-    /// DNS over TLS.
-    Tls,
-    /// DNS over HTTPS.
-    Https,
-    /// Plain DNS.
-    Plain,
-}
 
 /// One entry of a configured list: its name and the texts the row shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,16 +63,20 @@ impl DnsState {
         Ok(Self { proxy, config })
     }
 
-    /// The servers the router asks, with their protocol and further arguments.
-    pub(crate) fn servers(&self) -> Vec<(Protocol, Entry)> {
-        let mut servers = upstreams(Protocol::Tls, self.proxy.tls.as_ref());
-        servers.extend(upstreams(Protocol::Https, self.proxy.https.as_ref()));
-        let plain = items(self.config.ip.as_ref().and_then(|ip| ip.get("name-server")));
-        servers.extend(plain.into_iter().filter_map(|item| {
-            let address = text(item, &["address"]).or_else(|| scalar(item))?;
-            Some((Protocol::Plain, entry(address, vec![None], Vec::new())))
-        }));
-        servers
+    /// The state of `proxy` and `config`, for tests of what the tabs show.
+    #[cfg(test)]
+    pub(crate) const fn of(proxy: DnsProxyState, config: DnsConfiguration) -> Self {
+        Self { proxy, config }
+    }
+
+    /// The DNS proxy as shown.
+    pub(crate) const fn proxy(&self) -> &DnsProxyState {
+        &self.proxy
+    }
+
+    /// The running DNS configuration.
+    pub(crate) const fn configuration(&self) -> &DnsConfiguration {
+        &self.config
     }
 
     /// Static records: the domain and its address.
@@ -193,22 +187,6 @@ const fn entry(name: String, values: Vec<Option<String>>, lists: Vec<Vec<String>
         values,
         lists,
     }
-}
-
-/// The upstreams of one protocol: the server, then its further arguments.
-fn upstreams(
-    protocol: Protocol,
-    collection: Option<&UpstreamCollection>,
-) -> Vec<(Protocol, Entry)> {
-    collection
-        .into_iter()
-        .flat_map(|upstreams| upstreams.upstream.iter())
-        .filter_map(|row| {
-            let (server, rest) = row.split_first()?;
-            let options = (!rest.is_empty()).then(|| rest.join(" "));
-            Some((protocol, entry(server.clone(), vec![options], Vec::new())))
-        })
-        .collect()
 }
 
 /// The items of `value`: an array's members, or an object as the only item.

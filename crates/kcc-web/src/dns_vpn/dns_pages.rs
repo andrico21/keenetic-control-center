@@ -102,7 +102,7 @@ async fn show(visit: Visit<'_>, caller: Caller<'_>, tab: Tab) -> Response {
 /// The region of `tab` and its page actions, read from the router of `ctx`.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
-async fn region(ctx: &RouterCtx, tab: Tab, viewer: &Viewer) -> (Region, Vec<Act>) {
+pub(super) async fn region(ctx: &RouterCtx, tab: Tab, viewer: &Viewer) -> (Region, Vec<Act>) {
     match DnsState::read(ctx).await {
         Ok(state) => dns_tabs::tab(&state, tab, viewer),
         Err(error) => (
@@ -219,7 +219,7 @@ pub(crate) async fn intercept(
 }
 
 /// What the role may change on `router` through the DNS domain, as `ctx`'s catalog has it.
-fn controls(ctx: &RouterCtx, user: &CurrentUser, router: &str) -> Controls {
+pub(super) fn controls(ctx: &RouterCtx, user: &CurrentUser, router: &str) -> Controls {
     Controls::new(user.role(), router)
         .with_operations(dns::DESCRIPTOR.write_ops, Some(&ctx.catalog))
 }

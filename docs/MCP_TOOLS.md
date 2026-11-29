@@ -116,7 +116,7 @@ DNS proxy and KeenDNS.
 |---|---|---|---|---|---|
 | `kcc_dns_read` | read | yes | no | `dns_proxy`, `running_configuration` | Read DNS proxy state and configuration |
 | `kcc_keendns_read` | read | yes | no | `status` | Read KeenDNS state |
-| `kcc_dns_write` | write | no | no | `https_upstream`, `filter_engine`, `filter_profile`, `intercept`, `rebind_protect`, `max_ttl`, `name_server`, `static_host`, `fqdn_group`, `nextdns_assign` | Change DNS proxy settings |
+| `kcc_dns_write` | write | no | no | `tls_upstream`, `https_upstream`, `filter_engine`, `filter_profile`, `intercept`, `rebind_protect`, `max_ttl`, `name_server`, `static_host`, `fqdn_group`, `nextdns_assign` | Change DNS proxy settings |
 | `kcc_keendns_write` | write | no | no | `book_name`, `drop_name`, `proxy`, `proxy_upstream`, `cloud_security_level` | Change KeenDNS names and remote access |
 
 ## Toolset `system-admin` (15 tools)

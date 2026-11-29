@@ -27,7 +27,8 @@ impl From<DomainError> for WorkflowError {
             DomainError::StaticLeaseOutsidePool
             | DomainError::StaticLeaseAddressInUse
             | DomainError::InvalidCliToken
-            | DomainError::FirewallRuleAbsent => Self::Refused(Refusal::InvalidInput),
+            | DomainError::FirewallRuleAbsent
+            | DomainError::DnsServerAbsent => Self::Refused(Refusal::InvalidInput),
             DomainError::ConfirmationMismatch => Self::Refused(Refusal::ConfirmationMismatch),
             DomainError::ConfirmationRequired => Self::Refused(Refusal::ConfirmationRequired),
             DomainError::ProtectedAccount => Self::Refused(Refusal::ProtectedAccount),

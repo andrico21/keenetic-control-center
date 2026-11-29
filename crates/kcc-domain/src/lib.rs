@@ -335,6 +335,10 @@ pub enum DomainError {
     /// The requested access-list rule was absent before a removal attempt.
     #[error("firewall rule is absent")]
     FirewallRuleAbsent,
+    /// No configured row of the router holds the key of the DNS server a removal names;
+    /// nothing was sent.
+    #[error("the router lists no such DNS server")]
+    DnsServerAbsent,
     /// A fresh running configuration did not contain the expected full rule identity.
     #[error("firewall rule verification failed")]
     FirewallVerificationFailed,

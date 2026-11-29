@@ -77,6 +77,8 @@ pub(crate) fn optional_paths(item: &str) -> &'static [&'static str] {
         "show-mws-member" => &["$[].fw-checking"],
         // Only while a device holds a UPnP port mapping; with none the router answers `{}`.
         "show-upnp-redirect" => &["$.entry"],
+        // Only while a DNS-over-HTTPS upstream is configured; runs 6 and 7 had none.
+        "show-rc-dns-proxy" => &["$.dns-proxy.https"],
         _ => &[],
     }
 }

@@ -138,6 +138,30 @@ pub enum DnsCommand {
         /// Server address.
         address: String,
     },
+    /// Remove a plain DNS server, named as `kcc dns config` lists it.
+    RemoveNameServer {
+        /// Server address.
+        address: String,
+        /// The server's domain, as listed (`""` for an empty one).
+        #[arg(long)]
+        domain: Option<String>,
+        /// The server's interface, as listed.
+        #[arg(long)]
+        interface: Option<String>,
+    },
+    /// Remove a DNS-over-TLS upstream.
+    RemoveTlsUpstream {
+        /// Resolver IP address.
+        address: String,
+        /// Resolver port, when the upstream is listed with one.
+        #[arg(long)]
+        port: Option<u16>,
+    },
+    /// Remove a DNS-over-HTTPS upstream.
+    RemoveHttpsUpstream {
+        /// Resolver URL.
+        url: String,
+    },
     /// Add a static DNS record.
     StaticHost {
         /// Domain name.

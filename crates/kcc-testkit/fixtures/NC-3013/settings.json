@@ -91,11 +91,6 @@
         "observation-window": "3"
       }
     },
-    "name-server": [
-      {
-        "address": "192.0.2.53"
-      }
-    ],
     "hotspot": {
       "host": [
         {

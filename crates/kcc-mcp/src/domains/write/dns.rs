@@ -1,6 +1,8 @@
 //! `kcc_dns_write`.
 
-use kcc_domain::dns::{self, DnsChange, FilterEngine, HttpsUpstream, RebindProtection};
+use kcc_domain::dns::{
+    self, DnsChange, FilterEngine, HttpsUpstream, RebindProtection, TlsUpstream,
+};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -8,9 +10,10 @@ use serde_json::Value;
 use super::common::{apply_cli, check_op, needed, open, text};
 use crate::{KccMcp, McpFailure, domains::table::Area, support::route::parse};
 
-/// DNS write operations. `tls_upstream` and `route` are not offered: their domain inputs
-/// have no public constructor.
+/// DNS write operations. `route` is not offered: its domain input has no public
+/// constructor.
 pub(super) const DNS_OPS: &[&str] = &[
+    "tls_upstream",
     "https_upstream",
     "filter_engine",
     "filter_profile",
@@ -34,13 +37,14 @@ pub(super) struct DnsInput {
     /// Confirms a management change.
     #[serde(default)]
     confirm: bool,
-    /// Profile, group, or domain name.
+    /// Profile, group, or domain name; the TLS server name for `tls_upstream`; the
+    /// server's domain for `name_server` with `remove` (empty for an empty one).
     #[serde(default)]
     name: Option<String>,
     /// Upstream URL, filter engine, or rebind mode (`auto` or `strict`).
     #[serde(default)]
     value: Option<String>,
-    /// Address for `name_server`, `static_host`, and `fqdn_group`.
+    /// Address for `name_server`, `tls_upstream`, `static_host`, and `fqdn_group`.
     #[serde(default)]
     address: Option<String>,
     /// Description for `filter_profile` and `fqdn_group`.
@@ -61,9 +65,13 @@ pub(super) struct DnsInput {
     /// Flag for `intercept`; for `fqdn_group` with `address`, excludes instead of includes.
     #[serde(default)]
     enabled: Option<bool>,
-    /// Maximum TTL (absent clears it) or `NextDNS` token.
+    /// Maximum TTL (absent clears it), `NextDNS` token, or the `tls_upstream` port.
     #[serde(default)]
     number: Option<u32>,
+    /// Removes the server instead of adding it (`name_server`, `tls_upstream`,
+    /// `https_upstream`), named as `running_configuration` lists it.
+    #[serde(default)]
+    remove: bool,
 }
 
 /// An owned bounded text argument.
@@ -106,20 +114,68 @@ fn assignment(input: &DnsInput) -> Result<DnsChange, McpFailure> {
     })
 }
 
+/// The DNS server change of `input` (added, or removed with `remove`), or `None` for an
+/// operation that is not about a server.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+fn server(input: &DnsInput) -> Result<Option<DnsChange>, McpFailure> {
+    let address = || owned(input.address.as_deref());
+    let port = input
+        .number
+        .map(u16::try_from)
+        .transpose()
+        .map_err(|_error| McpFailure::InvalidArguments)?;
+    let optional = |value: Option<&str>| value.map(|found| owned(Some(found))).transpose();
+    Ok(Some(match (input.op.as_str(), input.remove) {
+        ("https_upstream", false) => {
+            let mut upstream = HttpsUpstream::new(text(input.value.as_deref())?);
+            upstream.interface.clone_from(&input.interface);
+            DnsChange::HttpsUpstream(upstream)
+        }
+        ("https_upstream", true) => DnsChange::RemoveHttpsUpstream {
+            url: owned(input.value.as_deref())?,
+        },
+        ("tls_upstream", false) => {
+            let mut upstream = TlsUpstream::new(&address()?);
+            upstream.port = port;
+            upstream.server_name = optional(input.name.as_deref())?;
+            upstream.interface = optional(input.interface.as_deref())?;
+            DnsChange::TlsUpstream(upstream)
+        }
+        ("tls_upstream", true) => DnsChange::RemoveTlsUpstream {
+            address: address()?,
+            port,
+        },
+        ("name_server", false) => DnsChange::NameServer {
+            address: address()?,
+        },
+        ("name_server", true) => DnsChange::RemoveNameServer {
+            address: address()?,
+            domain: match input.name.as_deref() {
+                Some("") => Some(String::new()),
+                other => optional(other)?,
+            },
+            interface: optional(input.interface.as_deref())?,
+        },
+        (_, true) => return Err(McpFailure::InvalidArguments),
+        (_, false) => return Ok(None),
+    }))
+}
+
 /// Builds the curated DNS change of `input`.
 ///
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
 fn change(input: &DnsInput) -> Result<DnsChange, McpFailure> {
+    if let Some(found) = server(input)? {
+        return Ok(found);
+    }
     let name = || owned(input.name.as_deref());
     let address = || owned(input.address.as_deref());
     Ok(match input.op.as_str() {
-        "https_upstream" => {
-            let mut upstream = HttpsUpstream::new(text(input.value.as_deref())?);
-            upstream.interface.clone_from(&input.interface);
-            DnsChange::HttpsUpstream(upstream)
-        }
         "filter_engine" => DnsChange::FilterEngine(match text(input.value.as_deref())? {
             "interceptor" => FilterEngine::Interceptor,
             "nextdns" => FilterEngine::NextDns,
@@ -145,9 +201,6 @@ fn change(input: &DnsInput) -> Result<DnsChange, McpFailure> {
             _ => return Err(McpFailure::InvalidArguments),
         }),
         "max_ttl" => DnsChange::MaxTtl(input.number),
-        "name_server" => DnsChange::NameServer {
-            address: address()?,
-        },
         "static_host" => DnsChange::StaticHost {
             domain: name()?,
             address: address()?,
@@ -199,7 +252,11 @@ pub(super) async fn dns(server: &KccMcp, arguments: Value) -> Result<Value, McpF
         (input.host.clone(), &input.op, input.confirm),
     )
     .await?;
-    let planned = dns::plan_change(&opened.2, &change(&input)?);
+    let change = change(&input)?;
+    let planned = match dns::require_listed(&opened.2, &change).await {
+        Ok(()) => dns::plan_change(&opened.2, &change),
+        Err(error) => Err(error),
+    };
     apply_cli(
         server,
         &opened,

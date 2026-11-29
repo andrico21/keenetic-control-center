@@ -6,13 +6,17 @@ use url::form_urlencoded;
 
 use super::{
     dns_filtering,
-    dns_read::{DnsState, Entry, Protocol},
+    dns_read::{DnsState, Entry},
+    dns_servers::{self, Protocol},
     flow::Viewer,
     listing::{Line, Listing, table_view},
     region::Region,
     screen::Tab,
 };
-use crate::table::{Direction, Sort, acts::Act, cells::Cell, rows::Table};
+use crate::{
+    page_kit::request::with_query,
+    table::{Direction, Sort, acts::Act, cells::Cell, rows::Table},
+};
 
 /// The servers table.
 #[derive(Debug, Clone, Copy)]
@@ -129,23 +133,36 @@ pub(crate) fn value(locale: Locale, entry: &Entry, index: usize) -> Cell {
     )
 }
 
-/// The servers tab.
+/// The servers tab: each server with Remove when the role may change its protocol.
 fn servers(state: &DnsState, viewer: &Viewer) -> (Region, Vec<Act>) {
     let locale = viewer.locale();
-    let lines = state
-        .servers()
+    let lines = dns_servers::servers(state)
         .into_iter()
-        .map(|(protocol, entry)| {
-            let label = match protocol {
+        .map(|server| {
+            let label = match server.protocol() {
                 Protocol::Tls => keys::WEB_DNS_PROTOCOL_TLS,
                 Protocol::Https => keys::WEB_DNS_PROTOCOL_HTTPS,
                 Protocol::Plain => keys::WEB_DNS_PROTOCOL_PLAIN,
             };
-            Line::new(vec![
-                Cell::code(entry.name().to_owned()),
+            let line = Line::new(vec![
+                Cell::code(server.key().server().to_owned()),
                 Cell::word(locale, label),
-                value(locale, &entry, 0),
-            ])
+                server.options().map_or_else(
+                    || Cell::missing(locale, keys::WEB_DNS_NONE),
+                    |options| Cell::code(options.to_owned()),
+                ),
+            ]);
+            if viewer.allows(server.key().operation()) {
+                let pairs = server.key().pairs();
+                let borrowed: Vec<(&str, &str)> = pairs
+                    .iter()
+                    .map(|(name, value)| (*name, value.as_str()))
+                    .collect();
+                let href = viewer.href(&with_query("dns/server/remove", &borrowed));
+                line.with(Act::open(locale, keys::WEB_DNS_SERVER_REMOVE, href).danger())
+            } else {
+                line
+            }
         })
         .collect();
     let table = Table::new(lines, viewer.query(), viewer.href("dns"));

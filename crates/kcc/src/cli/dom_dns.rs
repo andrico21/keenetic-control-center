@@ -41,6 +41,7 @@ pub(crate) async fn dns(ctx: &Ctx, command: DnsCommand) -> Outcome {
         Request::Change(change) => change,
     };
     let session = Session::open(ctx, Permission::Write).await?;
+    dns::require_listed(session.router(), &change).await?;
     let operation = dns::plan_change(session.router(), &change)?;
     session
         .cli(&operation, dns::change_request(&operation)?)
@@ -59,29 +60,18 @@ fn request(command: DnsCommand) -> Request {
             spki_hash,
             interface,
             domain,
-        } => {
-            let mut upstream = TlsUpstream::new(&address);
-            upstream.port = port;
-            upstream.server_name = server_name;
-            upstream.spki_hash = spki_hash;
-            upstream.interface = interface;
-            upstream.domain = domain;
-            DnsChange::TlsUpstream(upstream)
-        }
+        } => DnsChange::TlsUpstream(tls(
+            (address, port),
+            (server_name, spki_hash),
+            (interface, domain),
+        )),
         DnsCommand::HttpsUpstream {
             url,
             format,
             hash,
             interface,
             domain,
-        } => {
-            let mut upstream = HttpsUpstream::new(&url);
-            upstream.format = format;
-            upstream.hash = hash;
-            upstream.interface = interface;
-            upstream.domain = domain;
-            DnsChange::HttpsUpstream(upstream)
-        }
+        } => DnsChange::HttpsUpstream(https(&url, (format, hash), (interface, domain))),
         DnsCommand::FilterEngine { engine } => DnsChange::FilterEngine(match engine {
             EngineChoice::Interceptor => FilterEngine::Interceptor,
             EngineChoice::Nextdns => FilterEngine::NextDns,
@@ -121,6 +111,19 @@ fn request(command: DnsCommand) -> Request {
             DnsChange::Route(route)
         }
         DnsCommand::NameServer { address } => DnsChange::NameServer { address },
+        DnsCommand::RemoveNameServer {
+            address,
+            domain,
+            interface,
+        } => DnsChange::RemoveNameServer {
+            address,
+            domain,
+            interface,
+        },
+        DnsCommand::RemoveTlsUpstream { address, port } => {
+            DnsChange::RemoveTlsUpstream { address, port }
+        }
+        DnsCommand::RemoveHttpsUpstream { url } => DnsChange::RemoveHttpsUpstream { url },
         DnsCommand::StaticHost { domain, address } => DnsChange::StaticHost { domain, address },
         DnsCommand::FqdnGroup {
             name,
@@ -141,6 +144,36 @@ fn request(command: DnsCommand) -> Request {
         ),
     };
     Request::Change(change)
+}
+
+/// The DNS-over-TLS upstream at `address` and `port`, with its server name, SPKI hash,
+/// interface and DNS suffix.
+fn tls(
+    (address, port): (String, Option<u16>),
+    (server_name, spki_hash): (Option<String>, Option<String>),
+    (interface, domain): (Option<String>, Option<String>),
+) -> TlsUpstream {
+    let mut upstream = TlsUpstream::new(&address);
+    upstream.port = port;
+    upstream.server_name = server_name;
+    upstream.spki_hash = spki_hash;
+    upstream.interface = interface;
+    upstream.domain = domain;
+    upstream
+}
+
+/// The DNS-over-HTTPS upstream at `url`, with its format, hash, interface and DNS suffix.
+fn https(
+    url: &str,
+    (format, hash): (Option<String>, Option<String>),
+    (interface, domain): (Option<String>, Option<String>),
+) -> HttpsUpstream {
+    let mut upstream = HttpsUpstream::new(url);
+    upstream.format = format;
+    upstream.hash = hash;
+    upstream.interface = interface;
+    upstream.domain = domain;
+    upstream
 }
 
 /// A filtering assignment of `(preset, profile)` to `(host, interface)`; clap requires

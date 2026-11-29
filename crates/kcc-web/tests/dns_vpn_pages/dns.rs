@@ -31,6 +31,7 @@ async fn dns_proxy(fixture: &Fixture) -> TestResult<Value> {
 #[tokio::test]
 async fn each_role_sees_the_tabs_and_only_its_controls() -> TestResult {
     let fixture = Fixture::new().await?;
+    assert!(fixture.handle().configure("ip name-server 192.0.2.53"));
     let add = "hx-get=\"/ui/r/home/dns/form/server\"";
     for (account, changes) in [("viewer", false), ("operator", true), ("admin", true)] {
         let browser = fixture.login(account).await?;
@@ -121,12 +122,16 @@ async fn servers_are_added_and_read_back_with_the_unsaved_badge() -> TestResult 
     );
     let proxy = dns_proxy(&fixture).await?;
     assert_eq!(
-        proxy.pointer("/https/upstream/0/0").and_then(Value::as_str),
+        proxy
+            .pointer("/proxy-status/0/proxy-https/server-https/0/uri")
+            .and_then(Value::as_str),
         Some(url),
         "the router has the HTTPS server"
     );
     assert_eq!(
-        proxy.pointer("/tls/upstream/0/0").and_then(Value::as_str),
+        proxy
+            .pointer("/proxy-status/0/proxy-tls/server-tls/0/address")
+            .and_then(Value::as_str),
         Some("9.9.9.9"),
         "and the TLS one"
     );

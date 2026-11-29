@@ -11,6 +11,7 @@ use zeroize::Zeroize as _;
 use super::{
     PresencePredicate, VerificationSpec, WorkflowError,
     credential::{self, Baseline},
+    rows::{contains, contains_any, holds, keyed_apart},
 };
 
 /// Executes one read-back expectation; a replaced credential is compared with `baseline`.
@@ -41,6 +42,17 @@ pub(super) async fn verify(
             .await?
             .rows()
             .is_some_and(|rows| rows.iter().any(|row| contains_any(row, &spec.expected))),
+        Some(PresencePredicate::Holds) => Readback::fetch(client, spec)
+            .await?
+            .rows()
+            .is_some_and(|rows| rows.iter().any(|row| holds(row, &spec.expected))),
+        Some(PresencePredicate::Lacks) => Readback::fetch(client, spec)
+            .await?
+            .collection()
+            .is_some_and(|rows| {
+                rows.iter()
+                    .all(|row| keyed_apart(row, &spec.expected, &spec.key))
+            }),
         Some(PresencePredicate::Excludes) => Readback::fetch(client, spec)
             .await?
             .rows()
@@ -154,6 +166,34 @@ impl<'spec> Readback<'spec> {
         self.field().and_then(Value::as_array)
     }
 
+    /// The rows of the expected collection; none when the collection is missing from the
+    /// configuration object the router returned.
+    fn collection(&self) -> Option<&[Value]> {
+        if let Some(rows) = self.rows() {
+            return Some(rows);
+        }
+        let missing = if self.spec.field.is_empty() {
+            self.selected_absent()
+        } else {
+            self.field_absent()
+        };
+        missing.then_some(&[])
+    }
+
+    /// The selected configuration subtree is missing from its parent, an object the router
+    /// did return.
+    fn selected_absent(&self) -> bool {
+        let Some((_, parents)) = self.spec.path.get(2..).and_then(<[String]>::split_last) else {
+            return false;
+        };
+        self.configuration
+            && self.selected().is_none()
+            && parents
+                .iter()
+                .try_fold(&self.actual, |parent, segment| parent.get(segment))
+                .is_some_and(Value::is_object)
+    }
+
     /// The expected field as a string.
     fn text(&self) -> Option<&str> {
         self.field().and_then(Value::as_str)
@@ -234,69 +274,5 @@ fn wipe_tokens(nodes: &mut [Node]) {
             }
         }
         wipe_tokens(&mut node.children);
-    }
-}
-
-/// Compares requested fields while allowing unrelated router-owned fields.
-fn contains(actual: &Value, expected: &Value) -> bool {
-    match (actual, expected) {
-        (Value::Object(fields), Value::Object(wanted)) => wanted
-            .iter()
-            .all(|(key, value)| fields.get(key).is_some_and(|found| contains(found, value))),
-        (Value::Array(items), Value::Array(wanted)) => wanted
-            .iter()
-            .all(|value| items.iter().any(|found| contains(found, value))),
-        _ => actual == expected,
-    }
-}
-
-/// Whether `actual` contains at least one of the `alternatives` objects.
-fn contains_any(actual: &Value, alternatives: &Value) -> bool {
-    alternatives
-        .as_array()
-        .is_some_and(|wanted| wanted.iter().any(|expected| contains(actual, expected)))
-}
-
-#[cfg(test)]
-#[expect(
-    clippy::missing_panics_doc,
-    reason = "test assertions report regressions"
-)]
-mod tests {
-    use serde_json::json;
-
-    use super::{contains, contains_any};
-
-    /// Matching must compare each intended field rather than merely find a row.
-    #[test]
-    fn named_row_requires_every_requested_field() {
-        let actual = json!({"name":"http","enabled":true,"port":8_080_u16});
-        assert!(contains(&actual, &json!({"name":"http","enabled":true})));
-        assert!(!contains(&actual, &json!({"name":"ssh","enabled":true})));
-        assert!(!contains(&actual, &json!({"name":"http","enabled":false})));
-        assert!(!contains(&actual, &json!({"security-level":"private"})));
-    }
-
-    /// Todo 15: a row matches when it holds the fields of any one alternative, and only then.
-    #[test]
-    fn a_row_matches_when_it_holds_any_one_alternative() {
-        let alternatives = json!([{"cid":"member-1"}, {"id":"member-1"}]);
-        assert!(contains_any(
-            &json!({"cid":"member-1","model":"model-1"}),
-            &alternatives
-        ));
-        assert!(contains_any(
-            &json!({"id":"member-1","online":true}),
-            &alternatives
-        ));
-        assert!(!contains_any(
-            &json!({"cid":"member-2","id":"member-2"}),
-            &alternatives
-        ));
-        assert!(!contains_any(&json!({"id":"member-1"}), &json!([])));
-        assert!(!contains_any(
-            &json!({"id":"member-1"}),
-            &json!({"id":"member-1"})
-        ));
     }
 }

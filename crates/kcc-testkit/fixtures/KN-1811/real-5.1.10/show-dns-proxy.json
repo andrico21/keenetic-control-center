@@ -1,0 +1,94 @@
+{
+  "proxy-status": [
+    {
+      "proxy-name": "System",
+      "proxy-config": "proxy-config-0",
+      "proxy-stat": "proxy-stat-0",
+      "proxy-safe": "proxy-safe-0",
+      "proxy-tls": {
+        "server-tls": [
+          {
+            "address": "192.0.2.67",
+            "port": 853,
+            "sni": "dot-1.example.invalid",
+            "spki": "",
+            "interface": "ISP",
+            "domain": ""
+          },
+          {
+            "address": "198.51.100.67",
+            "port": 853,
+            "sni": "dot-2.example.invalid",
+            "spki": "",
+            "interface": "ISP",
+            "domain": ""
+          }
+        ]
+      },
+      "proxy-tls-filters": {
+        "server-tls": [
+          {
+            "address": "192.0.2.67",
+            "port": 853,
+            "sni": "dot-1.example.invalid",
+            "spki": "",
+            "interface": "ISP",
+            "domain": ""
+          }
+        ]
+      },
+      "proxy-https": {
+        "server-https": [
+          {
+            "uri": "https://doh-1.example.invalid/dns-query",
+            "format": "dnsm",
+            "spki": "",
+            "interface": "",
+            "domain": ""
+          }
+        ]
+      },
+      "proxy-https-filters": {
+        "server-https": [
+          {
+            "uri": "https://doh-1.example.invalid/dns-query",
+            "format": "dnsm",
+            "spki": "",
+            "interface": "",
+            "domain": ""
+          }
+        ]
+      }
+    },
+    {
+      "proxy-name": "policy-1",
+      "proxy-config": "proxy-config-1",
+      "proxy-stat": "proxy-stat-1",
+      "proxy-tls": {},
+      "proxy-tls-filters": {
+        "server-tls": [
+          {
+            "address": "198.51.100.67",
+            "port": 853,
+            "sni": "dot-2.example.invalid",
+            "spki": "",
+            "interface": "ISP",
+            "domain": ""
+          }
+        ]
+      },
+      "proxy-https": {},
+      "proxy-https-filters": {
+        "server-https": [
+          {
+            "uri": "https://doh-1.example.invalid/dns-query",
+            "format": "dnsm",
+            "spki": "",
+            "interface": "",
+            "domain": ""
+          }
+        ]
+      }
+    }
+  ]
+}

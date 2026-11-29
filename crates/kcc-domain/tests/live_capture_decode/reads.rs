@@ -312,10 +312,34 @@ async fn live_vpn_servers() -> TestResult {
     .await
 }
 
+/// Todo 25: the configured `dns-proxy` node replays from `rci-root` and its DNS-over-TLS
+/// upstreams are object rows with an `address`, the shape the read-backs read.
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_dns_configuration() -> TestResult {
-    decodes(async |router: &RouterCtx| dns::read_configuration(router).await).await
+    decodes(async |router: &RouterCtx| {
+        let configuration = dns::read_configuration(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        let rows = configuration
+            .dns_proxy
+            .as_ref()
+            .and_then(|proxy| proxy.pointer("/tls/upstream"))
+            .and_then(Value::as_array)
+            .map_or_default(|found| {
+                found
+                    .iter()
+                    .filter(|row| row.get("address").is_some_and(Value::is_string))
+                    .count()
+            });
+        tracing::info!(rows, "configured DNS-over-TLS upstream rows");
+        if rows > 0 {
+            Ok(configuration)
+        } else {
+            Err("no configured DNS-over-TLS upstream row with an address".to_owned())
+        }
+    })
+    .await
 }
 
 /// Starts `tools ping` and reads every captured chunk; returns the `message` strings of all

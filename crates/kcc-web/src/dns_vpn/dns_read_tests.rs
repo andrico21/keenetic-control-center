@@ -6,7 +6,7 @@
 use kcc_domain::dns::{DnsConfiguration, DnsProxyState};
 use serde_json::json;
 
-use super::{DnsState, Protocol};
+use super::DnsState;
 
 #[test]
 fn configured_trees_become_rows_and_odd_shapes_are_skipped() {
@@ -24,34 +24,6 @@ fn configured_trees_become_rows_and_odd_shapes_are_skipped() {
     }))
     .unwrap_or_default();
     let state = DnsState { proxy, config };
-    let servers: Vec<(Protocol, String, Option<String>)> = state
-        .servers()
-        .into_iter()
-        .map(|(protocol, entry)| {
-            (
-                protocol,
-                entry.name().to_owned(),
-                entry.value(0).map(str::to_owned),
-            )
-        })
-        .collect();
-    assert_eq!(
-        servers,
-        [
-            (
-                Protocol::Tls,
-                "9.9.9.9".to_owned(),
-                Some("853 sni dns.quad9.net".to_owned())
-            ),
-            (
-                Protocol::Https,
-                "https://dns.example/dns-query".to_owned(),
-                None
-            ),
-            (Protocol::Plain, "192.0.2.53".to_owned(), None)
-        ],
-        "every protocol, the boolean skipped"
-    );
     let records = state.records();
     assert_eq!(
         records.first().map(|entry| (entry.name(), entry.value(0))),

@@ -1,0 +1,62 @@
+{
+  "dns-proxy": {
+    "filter": {
+      "assign": {
+        "host": {
+          "preset": [
+            {
+              "host": "02:00:00:00:25:01",
+              "preset": "preset-1"
+            },
+            {
+              "host": "02:00:00:00:25:02",
+              "preset": "preset-2"
+            }
+          ]
+        }
+      },
+      "engine": "public"
+    },
+    "intercept": {
+      "enable": false
+    },
+    "rebind-protect": {
+      "auto": true
+    },
+    "route": [
+      {
+        "auto": true,
+        "comment": "comment-1",
+        "gateway": "192.0.2.254",
+        "group": "group-1",
+        "index": "00000000000000000000000000000001",
+        "interface": "Wireguard0",
+        "reject": true
+      }
+    ],
+    "tls": {
+      "upstream": [
+        {
+          "address": "192.0.2.67",
+          "port": 853,
+          "fqdn": "dot-1.example.invalid",
+          "interface": "ISP"
+        },
+        {
+          "address": "198.51.100.67",
+          "port": 853,
+          "fqdn": "dot-2.example.invalid",
+          "interface": "ISP"
+        }
+      ]
+    },
+    "https": {
+      "upstream": [
+        {
+          "url": "https://doh-1.example.invalid/dns-query",
+          "format": "dnsm"
+        }
+      ]
+    }
+  }
+}

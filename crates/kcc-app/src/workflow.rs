@@ -7,7 +7,7 @@
 extern crate alloc;
 
 use alloc::{collections::BTreeMap, sync::Arc};
-use core::{fmt, time::Duration};
+use core::{fmt, slice, time::Duration};
 use std::{
     sync::{Mutex as SyncMutex, PoisonError},
     time::SystemTime,
@@ -38,6 +38,8 @@ mod recovery;
 pub mod refusal;
 #[path = "workflow_replay.rs"]
 mod replay;
+#[path = "workflow_rows.rs"]
+mod rows;
 #[path = "workflow_verify.rs"]
 mod verification;
 pub use cli::command::{CliCommand, SecretCommandError};
@@ -119,6 +121,11 @@ pub struct VerificationSpec {
     pub expected: Value,
     /// Optional secret-safe presence or byte-length check.
     pub predicate: Option<PresencePredicate>,
+    /// The members that name a row of the collection, for
+    /// [`PresencePredicate::Lacks`]: every row must carry them to be read as another row;
+    /// empty means every member `expected` names with a value.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub key: Vec<String>,
 }
 
 /// Read-back checks that never compare secret material.
@@ -144,6 +151,17 @@ pub enum PresencePredicate {
     ContainsAny,
     /// The readable collection contains no row matching the expected non-secret fields.
     Excludes,
+    /// The selected collection has a row holding the expected non-secret fields, where a
+    /// field expected as `null` is one the row must not have (or holds as `null`): the
+    /// row of a setting whose unnamed optional arguments are unset.
+    Holds,
+    /// The selected collection has no row holding the expected non-secret fields by the
+    /// [`PresencePredicate::Holds`] rule, or the collection is missing from the
+    /// configuration object the router returned: the read-back of one removed row. It
+    /// fails closed: every row must be an object carrying the spec's key members, and each
+    /// field expected with a value it holds must be of the same JSON kind, or the
+    /// collection does not show the row is gone.
+    Lacks,
     /// The pointer exists and is not null.
     Present,
     /// The pointer contains a nonempty string.
@@ -176,6 +194,7 @@ impl VerificationSpec {
     ) -> Self {
         Self {
             row: None,
+            key: Vec::new(),
             path,
             field,
             expected,
@@ -198,11 +217,68 @@ impl VerificationSpec {
     ) -> Self {
         Self {
             row: None,
+            key: Vec::new(),
             path,
             field,
             expected: Value::Array(alternatives),
             predicate: Some(PresencePredicate::ContainsAny),
         }
+    }
+
+    /// Matches a non-secret row holding the fields of `expected`, where a field expected
+    /// as `null` must be missing from the row, independently of row order.
+    #[inline]
+    #[must_use]
+    pub const fn holding(path: Vec<String>, field: String, expected: Value) -> Self {
+        Self {
+            row: None,
+            key: Vec::new(),
+            path,
+            field,
+            expected,
+            predicate: Some(PresencePredicate::Holds),
+        }
+    }
+
+    /// Matches when no non-secret row holds the fields of `expected` (a field expected as
+    /// `null` must be missing), or when the collection is missing from the configuration
+    /// object the router returned. A row that is not an object carrying the key members
+    /// (see [`VerificationSpec::keyed`]), or holding a field expected with a value as a
+    /// value of another JSON kind, fails the match.
+    #[inline]
+    #[must_use]
+    pub const fn lacking(path: Vec<String>, field: String, expected: Value) -> Self {
+        Self {
+            row: None,
+            key: Vec::new(),
+            path,
+            field,
+            expected,
+            predicate: Some(PresencePredicate::Lacks),
+        }
+    }
+
+    /// Names the members that every row of a [`PresencePredicate::Lacks`] collection
+    /// carries, such as a server's address; by default every member expected with a value.
+    #[inline]
+    #[must_use]
+    pub fn keyed(mut self, key: Vec<String>) -> Self {
+        self.key = key;
+        self
+    }
+
+    /// Checks this expectation against the router as it is now, outside a change: the
+    /// state a caller needs before it plans the change.
+    ///
+    /// # Errors
+    /// [`WorkflowError::VerificationFailed`] when the expectation does not hold, and the
+    /// read's [`WorkflowError`] when the router cannot be read.
+    // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
+    // router session. Apart from that, only reads router state.
+    #[inline]
+    pub async fn check(&self, client: &RciClient) -> Result<(), WorkflowError> {
+        let baseline = Baseline::capture(client, slice::from_ref(self)).await?;
+        verification::verify(client, self, &baseline).await
     }
 
     /// Creates a read-back expectation.
@@ -211,6 +287,7 @@ impl VerificationSpec {
     pub const fn new(path: Vec<String>, field: String, expected: Value) -> Self {
         Self {
             row: None,
+            key: Vec::new(),
             path,
             field,
             expected,
@@ -224,6 +301,7 @@ impl VerificationSpec {
     pub const fn presence(path: Vec<String>, field: String, predicate: PresencePredicate) -> Self {
         Self {
             row: None,
+            key: Vec::new(),
             path,
             field,
             expected: Value::Null,
@@ -239,6 +317,7 @@ impl VerificationSpec {
     pub fn replaced(prefix: String) -> Self {
         Self {
             row: None,
+            key: Vec::new(),
             path: Vec::new(),
             expected: Value::String(prefix.clone()),
             field: prefix,

@@ -1,6 +1,7 @@
 //! Secret-safe JSON projections of mutable CLI configuration.
 
 mod access_list;
+mod dns;
 mod entware;
 mod hosts;
 mod hotspot_policy;
@@ -54,7 +55,10 @@ pub(super) fn configuration(ast: &Ast) -> Value {
         &["ip", "policy"],
         policy::project(&command_lines),
     );
-    insert_path(&mut root, &["dns-proxy"], dns_proxy(&command_lines));
+    insert_path(&mut root, &["dns-proxy"], dns::configured(&command_lines));
+    if let Some(servers) = dns::name_servers(&command_lines) {
+        insert_path(&mut root, &["ip", "name-server"], servers);
+    }
     entware::extend(&mut root, &command_lines);
     insert_path(&mut root, &["user"], users(&command_lines));
     insert_path(&mut root, &["service"], service::project(&command_lines));
@@ -97,7 +101,7 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
         )})),
         "dns-proxy" => Some(overlay(
             fixture.cloned().unwrap_or_else(empty_object),
-            dns_proxy(&command_lines),
+            dns::shown(&command_lines),
         )),
         "interface" => Some(overlay(
             fixture.cloned().unwrap_or_else(empty_object),
@@ -142,18 +146,6 @@ fn dhcp_hosts(command_lines: &[Vec<String>]) -> Value {
             })
             .collect(),
     )
-}
-
-/// Projects encrypted DNS upstreams.
-fn dns_proxy(command_lines: &[Vec<String>]) -> Value {
-    let mut proxy = Map::new();
-    for kind in ["tls", "https"] {
-        let upstreams = matching(command_lines, &["dns-proxy", kind, "upstream"])
-            .map(|words| Value::Array(words.iter().cloned().map(Value::String).collect()))
-            .collect();
-        drop(proxy.insert(kind.to_owned(), json!({"upstream":Value::Array(upstreams)})));
-    }
-    Value::Object(proxy)
 }
 
 /// Projects NAT interface declarations.
