@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainId, OperationDescriptor, Result, RouterCtx, decode,
-    descriptor, read_show,
+    descriptor, rc_nodes, read_show,
 };
 
 /// Tolerant encrypted-upstream collection.
@@ -379,6 +379,10 @@ pub async fn read_dns_proxy(router: &RouterCtx) -> Result<DnsProxyState> {
 
 /// Reads the DNS-related running configuration.
 ///
+/// Each root (`dns-proxy`, `ip`, `object-group`, `nextdns`) is asked in its own item of one
+/// batch, so a root the running configuration lacks (the router answers "not found") is
+/// absent instead of failing the read.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
@@ -388,17 +392,22 @@ pub async fn read_dns_proxy(router: &RouterCtx) -> Result<DnsProxyState> {
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_configuration(router: &RouterCtx) -> Result<DnsConfiguration> {
-    let tree = serde_json::json!({
-        "dns-proxy": {},
-        "ip": {"host": {}, "name-server": {}},
-        "object-group": {"fqdn": {}},
-        "nextdns": {}
-    });
-    let response = router.client.show_rc(tree).await?;
+    let requested = [
+        ("dns-proxy", serde_json::json!({})),
+        ("ip", serde_json::json!({"host": {}, "name-server": {}})),
+        ("object-group", serde_json::json!({"fqdn": {}})),
+        ("nextdns", serde_json::json!({})),
+    ];
+    let nodes = rc_nodes::read(router, &requested).await?;
+    let tree: serde_json::Map<String, Value> = requested
+        .iter()
+        .zip(nodes)
+        .filter_map(|((name, _), node)| Some(((*name).to_owned(), node?)))
+        .collect();
     decode::value(
         router.client.log_id(),
         "show rc dns-proxy ip object-group nextdns",
-        response.configuration_tree(),
+        &Value::Object(tree),
     )
 }
 

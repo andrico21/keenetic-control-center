@@ -51,6 +51,10 @@ mod parse_command;
 /// Captured answers the fake replays.
 #[path = "server/replay.rs"]
 mod replay;
+
+/// `show rc` answers for top-level nodes the running configuration lacks.
+#[path = "server/rc_absent.rs"]
+mod rc_absent;
 /// The sanitized request log.
 #[path = "server/request_log.rs"]
 mod request_log;
@@ -1125,28 +1129,50 @@ impl Shared {
         self
     }
 
+    /// The `show rc` answer to `request`; `None` when the router fails the request with
+    /// HTTP 500 (two or more sub-keys under a node the running configuration lacks).
+    fn rc_answer(&self, settings: &Value, request: &Value) -> Option<Value> {
+        if let Some(replayed) = self.replay.rc(request) {
+            return rc_absent::answer(request, replayed, false);
+        }
+        let fixture = tree::read_through(settings, request);
+        let projected = lock(&self.config).projection(false);
+        let dynamic = tree::read_through(&projected, request);
+        let mut merged = merge_json(fixture, dynamic);
+        self.override_rc(request, &mut merged);
+        for (pointer, value) in &self.faults.rc_overrides {
+            set_pointer(&mut merged, pointer, value.clone());
+        }
+        rc_absent::answer(request, merged, true)
+    }
+
+    /// Whether a `show rc` request in the root POST `body` (one item or a batch) fails
+    /// with HTTP 500.
+    fn rc_fails(&self, body: &Value) -> bool {
+        let settings = lock(&self.settings);
+        let items = body
+            .as_array()
+            .map_or_else(|| vec![body], |items| items.iter().collect());
+        items
+            .into_iter()
+            .filter_map(|item| item.pointer("/show/rc"))
+            .any(|request| self.rc_answer(&settings, request).is_none())
+    }
+
     /// Answers the value of a `{"show": ..}` member of a root POST.
     fn show_member(&self, settings: &Value, request: &Value) -> Value {
         let mut answer = Map::new();
         for (key, sub) in request.as_object().into_iter().flatten() {
-            if key == "rc"
-                && let Some(replayed) = self.replay.rc(sub)
-            {
-                drop(answer.insert(key.clone(), replayed));
+            if key == "rc" {
+                let found = self.rc_answer(settings, sub);
+                drop(answer.insert(key.clone(), found.unwrap_or_default()));
                 continue;
             }
-            if key == "rc" || key == "sc" {
+            if key == "sc" {
                 let fixture = tree::read_through(settings, sub);
-                let projected = lock(&self.config).projection(key == "sc");
+                let projected = lock(&self.config).projection(true);
                 let dynamic = tree::read_through(&projected, sub);
-                let mut merged = merge_json(fixture, dynamic);
-                if key == "rc" {
-                    self.override_rc(sub, &mut merged);
-                    for (pointer, value) in &self.faults.rc_overrides {
-                        set_pointer(&mut merged, pointer, value.clone());
-                    }
-                }
-                drop(answer.insert(key.clone(), merged));
+                drop(answer.insert(key.clone(), merge_json(fixture, dynamic)));
                 continue;
             }
             let mut segments = vec![key.as_str()];
@@ -1581,6 +1607,9 @@ async fn rci_post_root(
         || empty(StatusCode::BAD_REQUEST),
         |parsed| {
             request_log::record_commands(&shared, record, &parsed);
+            if shared.rc_fails(&parsed) {
+                return empty(StatusCode::INTERNAL_SERVER_ERROR);
+            }
             let mut answer = shared.post("", &parsed);
             if let Value::Array(answers) = &mut answer {
                 answers.truncate(

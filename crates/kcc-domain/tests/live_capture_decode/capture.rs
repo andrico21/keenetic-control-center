@@ -20,7 +20,7 @@ use kcc_testkit::{
     outbound::connect_manager,
 };
 use secrecy::SecretString;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 /// Integration-test result.
 pub(crate) type TestResult<T = ()> = Result<T, Box<dyn Error + Send + Sync>>;
@@ -37,10 +37,21 @@ enum Body {
     Text(String),
 }
 
-/// Every item of one capture directory that has a file.
+/// Every item of one capture directory that has a file, and the router's refusals.
 pub(crate) struct Capture {
     /// Items by name.
     items: BTreeMap<String, Body>,
+    /// The `(ident, code)` of each item the router refused with an error status, by name.
+    refused: BTreeMap<String, (String, String)>,
+}
+
+/// The `(ident, code)` of a manifest `skipped` record of a router error status (kcc's
+/// `Rci { ident: "..", code: ".." }`); `None` for any other skip.
+fn refusal(skipped: &str) -> Option<(String, String)> {
+    let fields = skipped.strip_prefix("Rci { ident: \"")?;
+    let (ident, coded) = fields.split_once("\", code: \"")?;
+    let code = coded.strip_suffix("\" }")?;
+    Some((ident.to_owned(), code.to_owned()))
 }
 
 /// Prints this suite's tracing events in the test output (once per process).
@@ -80,7 +91,17 @@ impl Capture {
             .and_then(Value::as_array)
             .ok_or("manifest.json lists no items")?;
         let mut loaded = BTreeMap::new();
+        let mut refused = BTreeMap::new();
         for entry in listed {
+            if let (Some(name), Some(found)) = (
+                entry.get("name").and_then(Value::as_str),
+                entry
+                    .get("skipped")
+                    .and_then(Value::as_str)
+                    .and_then(refusal),
+            ) {
+                drop(refused.insert(name.to_owned(), found));
+            }
             let (Some(name), Some(file)) = (
                 entry.get("name").and_then(Value::as_str),
                 entry.get("file").and_then(Value::as_str),
@@ -98,7 +119,15 @@ impl Capture {
             };
             drop(loaded.insert(name.to_owned(), body));
         }
-        Ok(Self { items: loaded })
+        Ok(Self {
+            items: loaded,
+            refused,
+        })
+    }
+
+    /// The `(ident, code)` the router refused the item `name` with, if it did.
+    pub(crate) fn refusal(&self, name: &str) -> Option<&(String, String)> {
+        self.refused.get(name)
     }
 
     /// The JSON item `name`, if captured as JSON.
@@ -113,10 +142,12 @@ impl Capture {
     ///
     /// `show` items become `show` fixtures (a text answer is served as text), the
     /// `show rc` items one merged `show rc` tree, `running-config` the running
-    /// configuration, and each continued item its continued exchange; the final answer
-    /// of `components-list` also answers `show components list`, which kcc reads. The
-    /// one-shot `show-log` item is not replayed: kcc's log read sends no `once`, which
-    /// is the request of `show-log-stream`.
+    /// configuration, and each continued item its continued exchange. A `show rc` item of
+    /// one root the router refused replays that root as its error status (the captured
+    /// ident and code); a refused item of several roots does not say which root failed and
+    /// stays absent. The final answer of `components-list` also answers `show components
+    /// list`, which kcc reads. The one-shot `show-log` item is not replayed: kcc's log read
+    /// sends no `once`, which is the request of `show-log-stream`.
     fn builder(&self) -> TestResult<FakeRouterBuilder> {
         let mut builder =
             FakeRouter::builder(Profile::new(Model::Kn1811, Firmware::V5_1)?).replayed();
@@ -152,6 +183,16 @@ impl Capture {
         }
         for (root, tree) in rc.as_object().into_iter().flatten() {
             builder = builder.rc_fixture(format!("/{root}"), tree.clone());
+        }
+        for item in items() {
+            if let (Request::ShowRc([root]), Some((ident, code))) =
+                (&item.request, self.refused.get(&item.name))
+                && !root.contains(' ')
+            {
+                let status = json!({"status": [{"status": "error", "code": code, "ident": ident,
+                    "message": "captured refusal"}]});
+                builder = builder.rc_fixture(format!("/{root}"), status);
+            }
         }
         Ok(builder.faults(faults))
     }

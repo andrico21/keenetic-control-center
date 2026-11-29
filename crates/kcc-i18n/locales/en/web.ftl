@@ -978,6 +978,7 @@ web-vpn-server-wireguard = WireGuard server
 web-vpn-server-enable = Enable server
 web-vpn-server-disable = Disable server
 web-vpn-server-interface = Interface
+web-vpn-server-not-configured = Not configured
 web-vpn-pool = Client addresses
 web-vpn-dns = DNS servers for clients
 web-vpn-pool-begin = First address

@@ -11,7 +11,7 @@ use axum::{
 };
 use serde_json::{Map, Value};
 
-use super::{empty, lock, set_pointer};
+use super::{empty, lock, rc_absent, set_pointer};
 use crate::tree;
 
 /// Captured answers the fake replays.
@@ -84,11 +84,19 @@ impl Replay {
         self.show.as_ref()
     }
 
-    /// In replay mode, the `show rc` answer to `request` from the fixture roots only.
+    /// In replay mode, the `show rc` answer to `request` from the fixture roots only; a
+    /// root whose fixture is the router's error status keeps it whatever is asked below it.
     pub(super) fn rc(&self, request: &Value) -> Option<Value> {
-        self.rc
-            .as_ref()
-            .map(|roots| tree::read_through(roots, request))
+        let roots = self.rc.as_ref()?;
+        let mut found = tree::read_through(roots, request);
+        if let Some(members) = found.as_object_mut() {
+            for (node, _) in request.as_object().into_iter().flatten() {
+                if let Some(refusal) = roots.get(node).filter(|root| rc_absent::is_refusal(root)) {
+                    drop(members.insert(node.clone(), refusal.clone()));
+                }
+            }
+        }
+        Some(found)
     }
 }
 

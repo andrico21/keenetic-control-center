@@ -16,6 +16,7 @@ mod descriptor;
 pub mod lenient;
 mod planning;
 mod pointer;
+mod rc_nodes;
 mod request_words;
 mod workflow_error;
 

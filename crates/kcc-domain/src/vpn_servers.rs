@@ -1,22 +1,21 @@
 //! Secret-free VPN server configuration and service control.
 
+pub mod models;
+mod read;
 mod render;
 pub mod secrets;
 mod verification;
-
-use alloc::collections::BTreeMap;
 
 use kcc_app::{
     permissions::Permission,
     workflow::{CliChangeRequest, CliCommand as ValidatedCli},
 };
 use kcc_catalog::Risk;
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, descriptor, lenient, planning::validate,
+    cli_token, descriptor, planning::validate,
 };
 
 /// Service-backed VPN server kind.
@@ -34,55 +33,13 @@ pub enum VpnServerService {
 }
 
 /// Secret-free server configuration projection.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
-#[serde(default)]
-#[non_exhaustive]
-pub struct ServerConfigStatus {
-    /// Bound interface.
-    pub interface: Option<Value>,
-    /// Address-pool range.
-    #[serde(rename = "pool-range")]
-    pub pool_range: Option<Value>,
-    /// DNS servers advertised to clients.
-    #[serde(rename = "dns-servers")]
-    pub dns_servers: Option<Value>,
-    /// MTU.
-    pub mtu: Option<Value>,
-    /// MRU.
-    pub mru: Option<Value>,
-    /// Multiple-login policy.
-    #[serde(rename = "multi-login")]
-    pub multi_login: Option<Value>,
-}
+pub type ServerConfigStatus = models::ServerConfigStatus;
 
 /// Enabled service projection.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
-#[serde(default)]
-#[non_exhaustive]
-pub struct ServiceStatus {
-    /// Service name.
-    pub name: Option<String>,
-    /// Enabled state.
-    pub enabled: Option<bool>,
-}
+pub type ServiceStatus = models::ServiceStatus;
 
 /// Secret-free VPN server state.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
-#[non_exhaustive]
-pub struct VpnServerStatus {
-    /// PPTP/L2TP server configuration.
-    pub vpn: ServerConfigStatus,
-    /// SSTP server configuration.
-    pub sstp: ServerConfigStatus,
-    /// OpenConnect server configuration.
-    pub openconnect: ServerConfigStatus,
-    /// WireGuard server interface bindings.
-    pub wireguard_interfaces: Vec<Value>,
-    /// IPsec/IKEv2 virtual-IP server configuration per crypto-map name.
-    pub ipsec_virtual_ip: BTreeMap<String, Value>,
-    /// Enabled VPN services.
-    pub services: Vec<ServiceStatus>,
-}
+pub type VpnServerStatus = models::VpnServerStatus;
 
 /// Non-secret VPN server mutation.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -183,52 +140,19 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 
 /// Reads only explicitly selected non-secret VPN server configuration fields.
 ///
+/// Each server node is asked whole in its own item of one batch: a node the running
+/// configuration lacks reads as not configured (`configured: Some(false)`). Every node is
+/// masked ([`kcc_config::mask::mask_json`]) before only the listed fields are decoded.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_servers(router: &RouterCtx) -> Result<VpnServerStatus> {
-    let tree = json!({
-        "vpn-server":{"interface":{},"pool-range":{},"dns-servers":{},"mtu":{},"mru":{},"multi-login":{}},
-        "sstp-server":{"interface":{},"pool-range":{},"dns-servers":{},"mtu":{},"mru":{},"multi-login":{}},
-        "oc-server":{"interface":{},"pool-range":{},"dns-servers":{},"mtu":{},"multi-login":{}},
-        "wireguard-server":{"interface":{}},
-        "crypto":{"map":{}},
-        "service":{}
-    });
-    let response = router.client.show_rc(tree).await?;
-    let root = response.configuration_tree();
-    Ok(VpnServerStatus {
-        vpn: decode(root.get("vpn-server")),
-        sstp: decode(root.get("sstp-server")),
-        openconnect: decode(root.get("oc-server")),
-        wireguard_interfaces: root
-            .pointer("/wireguard-server/interface")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default(),
-        ipsec_virtual_ip: root
-            .pointer("/crypto/map")
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-            .filter_map(|(name, map)| Some((name.clone(), map.get("virtual-ip")?.clone())))
-            .collect(),
-        services: root
-            .get("service")
-            .map(|found| lenient::keyed_scalars(found, "name", "enabled"))
-            .as_ref()
-            .and_then(Value::as_array)
-            .map_or_default(|services| {
-                services
-                    .iter()
-                    .filter_map(|value| decode_opt(Some(value)))
-                    .collect()
-            }),
-    })
+    read::servers(router).await
 }
 
 /// Plans one non-secret catalog-validated VPN server mutation.
@@ -281,18 +205,4 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
         operation.permission,
         json!({"domain":"vpn_servers"}),
     ))
-}
-
-/// The server settings in `value`, or the defaults when absent or undecodable.
-fn decode(value: Option<&Value>) -> ServerConfigStatus {
-    decode_opt(value).unwrap_or_default()
-}
-
-/// `value` decoded as `T`, or `None` when absent or undecodable.
-fn decode_opt<T>(value: Option<&Value>) -> Option<T>
-where
-    T: DeserializeOwned,
-{
-    let selected = value?;
-    serde_json::from_value(selected.clone()).ok()
 }

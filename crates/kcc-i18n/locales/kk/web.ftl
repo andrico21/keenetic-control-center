@@ -978,6 +978,7 @@ web-vpn-server-wireguard = WireGuard сервері
 web-vpn-server-enable = Серверді қосу
 web-vpn-server-disable = Серверді өшіру
 web-vpn-server-interface = Интерфейс
+web-vpn-server-not-configured = Бапталмаған
 web-vpn-pool = Клиент мекенжайлары
 web-vpn-dns = Клиенттерге арналған DNS серверлері
 web-vpn-pool-begin = Бірінші мекенжай

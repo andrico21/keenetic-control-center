@@ -1,4 +1,8 @@
-//! Assumed VPN server running-configuration projections.
+//! VPN server running-configuration projections.
+//!
+//! A server without a configured line is absent, as on KN-1811 5.1.10. The SSTP server
+//! node carries the captured `lcp` and `config` members; `interface` (an object) and the
+//! numeric pool size stay the assumed spellings the write read-backs check.
 
 use serde_json::{Map, Value, json};
 
@@ -36,17 +40,58 @@ pub(super) fn extend(root: &mut Map<String, Value>, lines: &[Vec<String>]) {
                 _ => {}
             }
         }
-        insert_path(root, &[server, "route"], Value::Array(routes));
+        if !routes.is_empty() {
+            insert_path(root, &[server, "route"], Value::Array(routes));
+        }
     }
-    let interfaces = matching(lines, &["wireguard-server", "interface"])
+    if root.contains_key("sstp-server") {
+        insert_path(
+            root,
+            &["sstp-server", "lcp"],
+            json!({"echo": {"count": 3_u8, "interval": 30_u8}}),
+        );
+        insert_path(root, &["sstp-server", "config"], sstp_config(lines));
+    }
+    let interfaces: Vec<Value> = matching(lines, &["wireguard-server", "interface"])
         .filter_map(|words| words.first())
         .map(|interface| json!({"interface":interface}))
         .collect();
-    insert_path(
-        root,
-        &["wireguard-server", "interface"],
-        Value::Array(interfaces),
-    );
+    if !interfaces.is_empty() {
+        insert_path(
+            root,
+            &["wireguard-server", "interface"],
+            Value::Array(interfaces),
+        );
+    }
+}
+
+/// The captured `config` member of the SSTP server: its settings again, flags as
+/// booleans, the pool as text and an empty `users` map (assumed values).
+fn sstp_config(lines: &[Vec<String>]) -> Value {
+    let flag = |name: &str| json!(matching(lines, &["sstp-server", name]).next().is_some());
+    let mut config = Map::new();
+    for name in ["camouflage", "multi-login", "nat", "session-preempt"] {
+        drop(config.insert(name.to_owned(), flag(name)));
+    }
+    let enabled = matching(lines, &["service", "sstp-server"])
+        .next()
+        .is_some();
+    drop(config.insert("enable".to_owned(), json!(enabled)));
+    drop(config.insert("users".to_owned(), json!({})));
+    for words in matching(lines, &["sstp-server"]) {
+        let settings: &[(&str, &String)] = match words {
+            [field, interface] if field == "interface" => &[("interface", interface)],
+            [field, begin] if field == "pool-range" => &[("pool-start", begin)],
+            [field, begin, size] if field == "pool-range" => {
+                &[("pool-start", begin), ("pool-size", size)]
+            }
+            _ => &[],
+        };
+        for (key, value) in settings {
+            drop(config.insert((*key).to_owned(), json!(value)));
+        }
+    }
+    Value::Object(config)
 }
 
 /// Projects the exact named virtual-IP map rather than a global server singleton.

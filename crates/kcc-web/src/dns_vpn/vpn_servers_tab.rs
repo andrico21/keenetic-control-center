@@ -2,7 +2,7 @@
 //! WireGuard server interfaces, and where users get their access.
 
 use kcc_domain::vpn_servers::{ServerConfigStatus, VpnServerStatus};
-use kcc_i18n::{bundle::tr, keys};
+use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use serde_json::Value;
 
 use super::{
@@ -12,7 +12,13 @@ use super::{
     vpn_read::shown,
     vpn_tabs::state,
 };
-use crate::{page_kit::request::with_query, table::acts::Act};
+use crate::{
+    page_kit::request::with_query,
+    table::{
+        acts::Act,
+        cells::{Cell, Pill},
+    },
+};
 
 /// Whether the router service `name` is on.
 fn running(status: &VpnServerStatus, name: &str) -> bool {
@@ -20,6 +26,20 @@ fn running(status: &VpnServerStatus, name: &str) -> bool {
         .services
         .iter()
         .any(|service| service.name.as_deref() == Some(name) && service.enabled != Some(false))
+}
+
+/// The state of a server: not configured when the router lacks its node, else on or off.
+fn server_state(locale: Locale, configured: Option<bool>, on: bool) -> Cell {
+    if configured == Some(false) {
+        not_configured(locale)
+    } else {
+        state(locale, Some(on))
+    }
+}
+
+/// The state of a server the router's running configuration lacks.
+fn not_configured(locale: Locale) -> Cell {
+    Cell::pill(locale, Pill::Off, keys::WEB_VPN_SERVER_NOT_CONFIGURED)
 }
 
 /// The Enable or Disable action of the service `service`.
@@ -57,7 +77,7 @@ fn server_panel(
         })
     };
     let panel = Panel::new(locale, &format!("vpn-{}", server.slug()), server.title())
-        .state(&state(locale, Some(on)))
+        .state(&server_state(locale, config.configured, on))
         .row(
             (locale, keys::WEB_VPN_SERVER_INTERFACE),
             shown(config.interface.as_ref()),
@@ -100,8 +120,8 @@ pub(crate) fn servers(status: &VpnServerStatus, viewer: &Viewer) -> (Region, Vec
     let edit = viewer
         .allows("ipsec_virtual_ip")
         .then(|| viewer.href("vpn/form/ipsec"));
-    let mut ipsec =
-        Panel::new(locale, "vpn-ipsec", keys::WEB_VPN_SERVER_IPSEC).state(&state(locale, Some(on)));
+    let mut ipsec = Panel::new(locale, "vpn-ipsec", keys::WEB_VPN_SERVER_IPSEC)
+        .state(&server_state(locale, status.ipsec_configured, on));
     let maps: Vec<(Option<&String>, Option<&Value>)> = if status.ipsec_virtual_ip.is_empty() {
         vec![(None, None)]
     } else {
@@ -162,9 +182,12 @@ pub(crate) fn servers(status: &VpnServerStatus, viewer: &Viewer) -> (Region, Vec
     } else {
         keys::WEB_VPN_WIREGUARD_NOTE
     };
-    let wireguard = Panel::new(locale, "vpn-wireguard", keys::WEB_VPN_SERVER_WIREGUARD)
+    let mut wireguard = Panel::new(locale, "vpn-wireguard", keys::WEB_VPN_SERVER_WIREGUARD)
         .note(tr(locale, note, None))
         .items(bound);
+    if status.wireguard_configured == Some(false) {
+        wireguard = wireguard.state(&not_configured(locale));
+    }
     let mut access = Panel::new(locale, "vpn-access", keys::WEB_VPN_ACCESS)
         .note(tr(locale, keys::WEB_VPN_ACCESS_NOTE, None))
         .act(Act::link(

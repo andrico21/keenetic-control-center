@@ -178,7 +178,34 @@ async fn live_log() -> TestResult {
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_vpn_servers() -> TestResult {
-    decodes(async |router: &RouterCtx| vpn_servers::read_servers(router).await).await
+    decodes(async |router: &RouterCtx| {
+        let status = vpn_servers::read_servers(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        // The capture refused the vpn, oc, wireguard and crypto nodes and holds the sstp one.
+        let flags = [
+            status.vpn.configured,
+            status.sstp.configured,
+            status.openconnect.configured,
+            status.wireguard_configured,
+            status.ipsec_configured,
+        ];
+        let expected = [
+            Some(false),
+            Some(true),
+            Some(false),
+            Some(false),
+            Some(false),
+        ];
+        if flags == expected {
+            Ok(status)
+        } else {
+            Err(format!(
+                "VPN server nodes configured (vpn, sstp, oc, wireguard, ipsec): {flags:?}"
+            ))
+        }
+    })
+    .await
 }
 
 #[tokio::test]

@@ -108,6 +108,7 @@ the spelling used by real router firmware has not been hardware-verified.
 | `?name=`/`?mac=` (or string fields of a POST body) narrow a show fixture: an object keyed by name yields the entry, an array the first matching member | R-RS `show interface` shape; narrowing **assumed** |
 | In a root POST, `{"show": {"system": {}}}` and `{"show": {"clock": {"date": {}}}}` answer the fixture nested in the request shape; unknown shows answer `{}` | R-RCI |
 | `{"show": {"rc": ..}}` and `{"show": {"sc": ..}}` fill the request shape from the JSON settings tree | R-RCI |
+| `show rc` asking a top-level node the running configuration lacks: the whole node, or one path below it, answers the node as `{"status":[{"status":"error","code":"1179781","ident":"Core::Configurator","message":"not found: <node>"}]}`; two or more sub-keys directly under it fail the whole request (one item or a batch) with HTTP 500 and an empty body. A root `rc_fixture` holding such a status answers the same way, also in replay mode | captured: KN-1811 5.1.10 (500 for two sub-keys, the not-found status for the whole node); assumed: other models, 4.3, 5.0, the status's place under the node, and the rule for nodes below the top level |
 | `GET /rci/whoami` returns `{"name": <login>, "tags": [..]}` | R-RCI names `whoami` as readonly; shape **assumed** |
 
 All profiles add the same deterministic synthetic baseline after model-specific seed loading
@@ -177,6 +178,14 @@ captured); `show mws associations` answers `{}` when there are none.
 - VPN/SSTP/OpenConnect server interface, pool and DNS settings, OpenConnect routes
   and WireGuard server interface bindings project from mutable CLI state. These
   task 67 projections are **assumed**, not hardware captures.
+- A VPN, SSTP or OpenConnect server, the WireGuard server and `crypto` without a configured
+  line are absent from `show rc` (the not-found status above); the SSTP server node carries
+  `lcp {echo {count, interval}}` and `config {camouflage, enable, interface, multi-login,
+  nat, pool-size, pool-start, session-preempt, users}` with the pool as text. **captured:
+  KN-1811 5.1.10; assumed: other models, 4.3, 5.0**, the `lcp` values, the `config` flags
+  (from `sstp-server <flag>` lines) and an empty `users` map. Still assumed until the write
+  read-backs change: `interface` as `{"interface": ..}` (captured: a string) and a numeric
+  `pool-range.size` (captured: text).
 - KeenDNS booked names, HTTP proxy contexts/upstreams and cloud security levels
   project from running CLI state. Dropping a name removes its booking. These task
   67 projections are **assumed**, not hardware captures.

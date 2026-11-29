@@ -990,6 +990,7 @@ web-vpn-server-wireguard = Сервер WireGuard
 web-vpn-server-enable = Уключыць сервер
 web-vpn-server-disable = Выключыць сервер
 web-vpn-server-interface = Інтэрфейс
+web-vpn-server-not-configured = Не наладжаны
 web-vpn-pool = Адрасы кліентаў
 web-vpn-dns = DNS-серверы для кліентаў
 web-vpn-pool-begin = Першы адрас

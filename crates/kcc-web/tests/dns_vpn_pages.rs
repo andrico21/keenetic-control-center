@@ -56,3 +56,13 @@ mod upload;
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 #[path = "dns_vpn_pages/guards.rs"]
 mod guards;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+#[path = "dns_vpn_pages/vpn_servers_real.rs"]
+mod vpn_servers_real;

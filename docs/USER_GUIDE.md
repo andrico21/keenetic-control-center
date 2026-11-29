@@ -230,7 +230,8 @@ credentials can be set: the password of an L2TP/IPsec, PPTP or SSTP connection, 
 IPsec key of an L2TP/IPsec connection, and the pre-shared key and XAuth password of an
 IPsec connection's profile (row actions). On the servers tab, Set pre-shared key sets
 the IPsec/IKEv2 server's IKE key, and Set an account's password sets the password a
-router account uses with the PPTP/L2TP, SSTP and OpenConnect servers.
+router account uses with the PPTP/L2TP, SSTP and OpenConnect servers. A server the router
+has no settings for (for IPsec/IKEv2, no crypto map) shows Not configured.
 
 ## System
 

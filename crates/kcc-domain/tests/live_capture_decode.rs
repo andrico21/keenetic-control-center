@@ -98,7 +98,13 @@ fn parity() -> TestResult {
                     .into_iter()
                     .map(|difference| format!("{item}: {difference}")),
             ),
-            None => problems.push(format!("{item}: no JSON item of that name in the capture")),
+            None => match captured.refusal(item) {
+                Some(refused) if is_refusal(&fixture, refused) => {}
+                Some(_) => problems.push(format!(
+                    "{item}: not the router's error status with the captured ident and code"
+                )),
+                None => problems.push(format!("{item}: no JSON item of that name in the capture")),
+            },
         }
     }
     if problems.is_empty() {
@@ -112,8 +118,26 @@ fn parity() -> TestResult {
     }
 }
 
+/// Whether `fixture` is one node answered with the router's error status whose ident and
+/// code are `refused`, as the capture recorded a refused item.
+fn is_refusal(fixture: &Value, (ident, code): &(String, String)) -> bool {
+    let mut nodes = fixture.as_object().into_iter().flatten();
+    let (Some((_, node)), None) = (nodes.next(), nodes.next()) else {
+        return false;
+    };
+    let status = node.get("status").and_then(Value::as_array);
+    node.as_object().is_some_and(|members| members.len() == 1)
+        && status.is_some_and(|items| {
+            items.iter().any(|item| {
+                item.get("status").and_then(Value::as_str) == Some("error")
+                    && item.get("ident").and_then(Value::as_str) == Some(ident.as_str())
+                    && item.get("code").and_then(Value::as_str) == Some(code.as_str())
+            })
+        })
+}
+
 /// Todo 12: every committed real-shape fixture has the paths and kinds of its captured
-/// item.
+/// item; todo 22: a fixture of an item the router refused is that error status.
 #[test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 fn live_real_shape_fixtures_match_the_capture() -> TestResult {

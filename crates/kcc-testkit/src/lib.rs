@@ -622,8 +622,13 @@ impl FakeRouterBuilder {
         self
     }
 
-    /// Replaces the `show rc` answer for the root at the JSON pointer `root_pointer` (such
-    /// as `/user` or `/ip/policy`) whenever a `show rc` request reaches that root.
+    /// Replaces the `show rc` answer for the root at the JSON pointer `root_pointer`.
+    ///
+    /// The value answers whenever a `show rc` request reaches that root (such as `/user`
+    /// or `/ip/policy`). A top-level root whose `value` is the router's error status (an
+    /// object holding only a `status` list with an error, as a captured "not found")
+    /// answers like a node the running configuration lacks: that status for the whole node
+    /// or one path below it, HTTP 500 with an empty body for two or more sub-keys under it.
     #[inline]
     pub fn rc_fixture<S>(mut self, root_pointer: S, value: Value) -> Self
     where

@@ -978,6 +978,7 @@ web-vpn-server-wireguard = WireGuard-Server
 web-vpn-server-enable = Server einschalten
 web-vpn-server-disable = Server ausschalten
 web-vpn-server-interface = Schnittstelle
+web-vpn-server-not-configured = Nicht eingerichtet
 web-vpn-pool = Client-Adressen
 web-vpn-dns = DNS-Server für Clients
 web-vpn-pool-begin = Erste Adresse

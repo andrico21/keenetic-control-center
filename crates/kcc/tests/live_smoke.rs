@@ -88,27 +88,45 @@ fn live_env() -> Result<LiveEnv, &'static str> {
     })
 }
 
-/// Logs every captured item and names the ones the router answered with an RCI error.
+/// Whether `error` says the item is absent: 404, or the "not found" status a router answers
+/// for a configuration node its running configuration lacks (todo 22).
+fn absent(error: &RciError) -> bool {
+    matches!(error, RciError::NotFound)
+        || matches!(
+            error,
+            RciError::Rci {
+                pointer: _,
+                code,
+                ident,
+                message: _,
+            } if ident == "Core::Configurator" && code == "1179781"
+        )
+}
+
+/// Logs every captured item and names the ones the router answered with another RCI error.
 fn failures(captured: &[Captured]) -> Vec<String> {
     for (item, result) in captured {
         match result {
             Ok(_) => tracing::info!(item = item.name, "read"),
-            Err(RciError::NotFound) => tracing::info!(item = item.name, "absent"),
+            Err(error) if absent(error) => tracing::info!(item = item.name, "absent"),
             Err(error) => tracing::warn!(item = item.name, error = ?error, "failed"),
         }
     }
     captured
         .iter()
         .filter(|(_item, result)| {
-            matches!(
-                result,
-                Err(RciError::Rci {
-                    pointer: _,
-                    code: _,
-                    ident: _,
-                    message: _,
-                })
-            )
+            result.as_ref().is_err_and(|error| {
+                !absent(error)
+                    && matches!(
+                        error,
+                        RciError::Rci {
+                            pointer: _,
+                            code: _,
+                            ident: _,
+                            message: _,
+                        }
+                    )
+            })
         })
         .map(|(item, _result)| item.name.clone())
         .collect()

@@ -4395,6 +4395,10 @@ pub const WEB_VPN_SERVER_DISABLE: MessageKey = MessageKey::new("web-vpn-server-d
 /// `web-vpn-server-interface` in `web.ftl`.
 pub const WEB_VPN_SERVER_INTERFACE: MessageKey = MessageKey::new("web-vpn-server-interface");
 
+/// `web-vpn-server-not-configured` in `web.ftl`.
+pub const WEB_VPN_SERVER_NOT_CONFIGURED: MessageKey =
+    MessageKey::new("web-vpn-server-not-configured");
+
 /// `web-vpn-pool` in `web.ftl`.
 pub const WEB_VPN_POOL: MessageKey = MessageKey::new("web-vpn-pool");
 
@@ -9626,7 +9630,7 @@ pub const WEB_ROUTER_NAME_HELP: MessageKey = MessageKey::new("web-router-name-he
 pub const WEB_ROUTER_ERROR_NAME: MessageKey = MessageKey::new("web-router-error-name");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 2963] = [
+pub static ALL: [MessageKey; 2964] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -11042,6 +11046,7 @@ pub static ALL: [MessageKey; 2963] = [
     WEB_VPN_SERVER_ENABLE,
     WEB_VPN_SERVER_DISABLE,
     WEB_VPN_SERVER_INTERFACE,
+    WEB_VPN_SERVER_NOT_CONFIGURED,
     WEB_VPN_POOL,
     WEB_VPN_DNS,
     WEB_VPN_POOL_BEGIN,

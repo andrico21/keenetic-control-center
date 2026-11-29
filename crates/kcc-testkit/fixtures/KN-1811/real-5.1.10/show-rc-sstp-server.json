@@ -1,0 +1,24 @@
+{
+  "sstp-server": {
+    "config": {
+      "camouflage": false,
+      "enable": true,
+      "interface": "Bridge0",
+      "multi-login": false,
+      "nat": true,
+      "pool-size": "10",
+      "pool-start": "192.0.2.100",
+      "session-preempt": false,
+      "users": {
+        "user-1": {"access": true, "address": "192.0.2.101"},
+        "user-2": {"access": true, "address": "192.0.2.102"},
+        "user-3": {"access": false, "address": "192.0.2.103"},
+        "user-4": {"access": true, "address": "192.0.2.104"},
+        "user-5": {"access": false, "address": "192.0.2.105"}
+      }
+    },
+    "interface": "Bridge0",
+    "lcp": {"echo": {"count": 3, "interval": 30}},
+    "pool-range": {"begin": "192.0.2.100", "size": "10"}
+  }
+}

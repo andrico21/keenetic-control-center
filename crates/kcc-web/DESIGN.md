@@ -803,7 +803,9 @@ scrolling table, a hover-only row action.
 - VPN servers. No primary action. Panels: PPTP/L2TP, SSTP, OpenConnect (state, Enable or
   Disable server, interface, client addresses with Edit, DNS servers with Edit),
   IPsec/IKEv2 (state, virtual IP, addresses, DNS servers, Edit), WireGuard server
-  interfaces, and User access (router user tags, link to the router users page).
+  interfaces, and User access (router user tags, link to the router users page). A server
+  whose node the router's running configuration lacks (no crypto map for IPsec/IKEv2)
+  shows the state "Not configured" instead of Enabled or Disabled.
 
 ## 6. Motion & Interaction
 

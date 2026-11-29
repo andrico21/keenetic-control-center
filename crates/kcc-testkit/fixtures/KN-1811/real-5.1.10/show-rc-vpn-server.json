@@ -1,0 +1,7 @@
+{
+  "vpn-server": {
+    "status": [
+      {"status": "error", "code": "1179781", "ident": "Core::Configurator", "message": "not found: vpn-server"}
+    ]
+  }
+}
