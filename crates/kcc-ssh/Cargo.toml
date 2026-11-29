@@ -22,5 +22,10 @@ tempfile = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt"] }
 tracing-subscriber = { workspace = true, features = ["fmt", "std", "tracing-log"] }
 
+# Version floor only, never built: keeps russh's curve25519-dalek at or above the
+# RUSTSEC-2026-0620 fix so a plain `cargo update` cannot downgrade it.
+[target.'cfg(false)'.dependencies]
+curve25519-dalek = { workspace = true }
+
 [lints]
 workspace = true
