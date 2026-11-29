@@ -21,6 +21,9 @@ use tempfile::TempDir;
 use tokio::time::timeout;
 use url::Url;
 
+#[path = "poller/optional.rs"]
+mod optional;
+
 #[expect(
     clippy::missing_errors_doc,
     clippy::missing_panics_doc,

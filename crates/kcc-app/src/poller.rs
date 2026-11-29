@@ -40,7 +40,8 @@ pub struct Snapshot {
     pub interfaces_summary: Value,
     /// Number of hotspot clients, refreshed on the heavy cadence.
     pub clients_count: u64,
-    /// Wi-Fi summary.
+    /// Wi-Fi summary (`show interface bands`); `Null` when it cannot be read or capability
+    /// detection found it absent.
     pub wifi_summary: Value,
     /// `show last-change` response.
     pub last_change: Value,
@@ -456,18 +457,27 @@ impl Poller {
         let internet = show_json(&client, &["show", "internet"])
             .await
             .unwrap_or(Value::Null);
-        let wifi_summary = show_json(&client, &["show", "interface", "bands"])
-            .await
-            .unwrap_or(Value::Null);
+        let wifi_summary = if bands_absent(&items.info) {
+            Value::Null
+        } else {
+            show_json(&client, &["show", "interface", "bands"])
+                .await
+                .unwrap_or(Value::Null)
+        };
         let last_change = show_json(&client, &["show", "last-change"]).await?;
         let (internet_status, interfaces_summary, interface_stats, interface_counters) =
             if round.extended {
                 let status = show_json(&client, &["show", "internet", "status"])
                     .await
                     .unwrap_or(Value::Null);
-                let interfaces = show_json(&client, &["show", "interface"])
-                    .await
-                    .unwrap_or(Value::Null);
+                // Not asked again when capability detection found `show interface` absent.
+                let interfaces = if items.info.interfaces.is_some() {
+                    show_json(&client, &["show", "interface"])
+                        .await
+                        .unwrap_or(Value::Null)
+                } else {
+                    Value::Null
+                };
                 let counters = extended::up_interface_counters(&client, &interfaces).await;
                 let wan = extended::wan_subset(&counters, &wan_interface_ids(&interfaces));
                 (status, interfaces, wan, counters)
@@ -557,6 +567,18 @@ async fn show_json(client: &RciClient, segments: &[&str]) -> Result<Value, PollE
         RciBody::Json(response) => Ok(response.value),
         RciBody::Text(_) | _ => Err(PollError::request("not_json")),
     }
+}
+
+/// Whether capability detection found `show interface bands` absent.
+///
+/// Detection asks for it after `show interface` and records it absent when the router
+/// answers 404 or 405 or refuses it with a router error, as a model without mobile
+/// interfaces does. The round then does not ask again, so a router that lacks the
+/// resource is not warned about every round.
+fn bands_absent(info: &RouterInfo) -> bool {
+    info.interfaces
+        .as_ref()
+        .is_some_and(|inventory| inventory.bands.is_none())
 }
 
 /// Counts the hosts of a hotspot response: the rows of its `host` list, the items of a

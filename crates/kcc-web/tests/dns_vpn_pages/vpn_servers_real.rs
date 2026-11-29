@@ -77,6 +77,9 @@ fn router(plant: impl FnOnce(&mut Value)) -> TestResult<FakeRouter> {
 
 /// Todo 22: the SSTP panel shows the captured node (state on, interface, pool) and the
 /// PPTP/L2TP, OpenConnect, IPsec and WireGuard panels say not configured.
+///
+/// Todo 23: the pool's first address and its number of addresses are two labelled rows,
+/// not one unlabelled address and number side by side.
 #[tokio::test]
 async fn the_servers_tab_shows_the_captured_sstp_server_and_the_absent_ones() -> TestResult {
     let fixture = Fixture::with_router(router(|_| {})?).await?;
@@ -94,7 +97,8 @@ async fn the_servers_tab_shows_the_captured_sstp_server_and_the_absent_ones() ->
         settings(sstp),
         [
             (en(keys::WEB_VPN_SERVER_INTERFACE), "Bridge0".to_owned()),
-            (en(keys::WEB_VPN_POOL), "192.0.2.100 10".to_owned()),
+            (en(keys::WEB_VPN_POOL_BEGIN), "192.0.2.100".to_owned()),
+            (en(keys::WEB_VPN_POOL_SIZE), "10".to_owned()),
             (en(keys::WEB_VPN_DNS), en(keys::WEB_KIT_NOT_REPORTED)),
         ]
     );
@@ -176,7 +180,8 @@ async fn secret_looking_user_names_leave_the_tab_unchanged() -> TestResult {
         settings(panel(&html, "vpn-sstp")?),
         [
             (en(keys::WEB_VPN_SERVER_INTERFACE), "Bridge0".to_owned()),
-            (en(keys::WEB_VPN_POOL), "192.0.2.100 10".to_owned()),
+            (en(keys::WEB_VPN_POOL_BEGIN), "192.0.2.100".to_owned()),
+            (en(keys::WEB_VPN_POOL_SIZE), "10".to_owned()),
             (en(keys::WEB_VPN_DNS), en(keys::WEB_KIT_NOT_REPORTED)),
         ]
     );

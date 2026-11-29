@@ -56,7 +56,8 @@ fn toggle(viewer: &Viewer, (service, on): (&str, bool)) -> Act {
     Act::post(viewer.locale(), label, (viewer.href("vpn/service"), fields))
 }
 
-/// The panel of a server with an address pool and DNS servers.
+/// The panel of a server with an address pool (its first address and number of addresses)
+/// and DNS servers.
 fn server_panel(
     server: Server,
     (config, on): (&ServerConfigStatus, bool),
@@ -76,6 +77,8 @@ fn server_panel(
             ))
         })
     };
+    // The router's `pool-range` is `{begin, size}`: the pool form's own labels name them.
+    let pool = config.pool_range.as_ref();
     let panel = Panel::new(locale, &format!("vpn-{}", server.slug()), server.title())
         .state(&server_state(locale, config.configured, on))
         .row(
@@ -84,8 +87,13 @@ fn server_panel(
             None,
         )
         .row(
-            (locale, keys::WEB_VPN_POOL),
-            shown(config.pool_range.as_ref()),
+            (locale, keys::WEB_VPN_POOL_BEGIN),
+            shown(pool.and_then(|range| range.get("begin"))),
+            edit("pool"),
+        )
+        .row(
+            (locale, keys::WEB_VPN_POOL_SIZE),
+            shown(pool.and_then(|range| range.get("size"))),
             edit("pool"),
         )
         .row(
