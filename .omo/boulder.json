@@ -269,7 +269,11 @@
         "opencode:ses_dd8bbdf1dffec4uMkNUjPpyIcX",
         "opencode:ses_dd899f1a1ffe6lchVKS6Hen7zE",
         "opencode:ses_dd899a1feffea4V5V41Ukbm2i3",
-        "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1"
+        "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1",
+        "opencode:ses_dd809fc64ffeFYGgo2DOUstrSF",
+        "opencode:ses_dd77a0cc7ffe2XZz9FjPcbmZX7",
+        "opencode:ses_dd778bfb3ffeevBNpl4hrca7Z8",
+        "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -393,12 +397,16 @@
         "opencode:ses_dd8bbdf1dffec4uMkNUjPpyIcX": "appended",
         "opencode:ses_dd899f1a1ffe6lchVKS6Hen7zE": "appended",
         "opencode:ses_dd899a1feffea4V5V41Ukbm2i3": "appended",
-        "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1": "appended"
+        "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1": "appended",
+        "opencode:ses_dd809fc64ffeFYGgo2DOUstrSF": "appended",
+        "opencode:ses_dd77a0cc7ffe2XZz9FjPcbmZX7": "appended",
+        "opencode:ses_dd778bfb3ffeevBNpl4hrca7Z8": "appended",
+        "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ": "appended"
       },
       "status": "active",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-11-29T14:49:14.025Z",
+      "updated_at": "2026-11-29T19:34:33.662Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
@@ -467,10 +475,10 @@
           "task_key": "todo:23",
           "task_label": "23",
           "task_title": "Diagnostic image and read-only QA on the owner's router",
-          "session_id": "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1",
+          "session_id": "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ",
           "agent": "Sisyphus-Junior",
-          "category": "unspecified-high",
-          "updated_at": "2026-11-29T14:49:14.025Z"
+          "category": "deep-high",
+          "updated_at": "2026-11-29T19:34:33.662Z"
         }
       }
     }
@@ -478,7 +486,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "active",
-  "updated_at": "2026-11-29T14:49:14.025Z",
+  "updated_at": "2026-11-29T19:34:33.662Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -601,7 +609,11 @@
     "opencode:ses_dd8bbdf1dffec4uMkNUjPpyIcX",
     "opencode:ses_dd899f1a1ffe6lchVKS6Hen7zE",
     "opencode:ses_dd899a1feffea4V5V41Ukbm2i3",
-    "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1"
+    "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1",
+    "opencode:ses_dd809fc64ffeFYGgo2DOUstrSF",
+    "opencode:ses_dd77a0cc7ffe2XZz9FjPcbmZX7",
+    "opencode:ses_dd778bfb3ffeevBNpl4hrca7Z8",
+    "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -725,7 +737,11 @@
     "opencode:ses_dd8bbdf1dffec4uMkNUjPpyIcX": "appended",
     "opencode:ses_dd899f1a1ffe6lchVKS6Hen7zE": "appended",
     "opencode:ses_dd899a1feffea4V5V41Ukbm2i3": "appended",
-    "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1": "appended"
+    "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1": "appended",
+    "opencode:ses_dd809fc64ffeFYGgo2DOUstrSF": "appended",
+    "opencode:ses_dd77a0cc7ffe2XZz9FjPcbmZX7": "appended",
+    "opencode:ses_dd778bfb3ffeevBNpl4hrca7Z8": "appended",
+    "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
@@ -795,10 +811,10 @@
       "task_key": "todo:23",
       "task_label": "23",
       "task_title": "Diagnostic image and read-only QA on the owner's router",
-      "session_id": "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1",
+      "session_id": "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ",
       "agent": "Sisyphus-Junior",
-      "category": "unspecified-high",
-      "updated_at": "2026-11-29T14:49:14.025Z"
+      "category": "deep-high",
+      "updated_at": "2026-11-29T19:34:33.662Z"
     }
   },
   "agent": "atlas",

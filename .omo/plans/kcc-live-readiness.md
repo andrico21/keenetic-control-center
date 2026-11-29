@@ -532,7 +532,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: N | (no code change unless a defect is found, which becomes its own fix commit)
   Recommended task executor category: deep-low - browser QA and container setup under the read-only protocol
 
-- [ ] 24. Owner checkpoint: retry the two failing changes on kcc-diag
+- [x] 24. Owner checkpoint: retry the two failing changes on kcc-diag
   What to do / Must NOT do:
   - Ask the owner with the `question` tool (one question): open `https://localhost:18443` (user and current password read from `/home/andrico/kcc-diag/admin.json`, which todo 23 updated after the forced change; shown only in the question text), on router `$OWNER_ROUTER_ID` add the DNS server exactly as tried before on DNS > Servers, then make the same VPN servers change as before, then answer "done" (or "skip" for either).
   - Collect `podman logs --since <question time> kcc-diag` into `.omo/evidence/live/task-24-diag.log` (gitignored); extract for each attempt: method and path, the cause (`router_error` ident and code, `http_<status>`, transport cause), and the router message line that todo 9 logs; write the value-free summary (paths, causes, ident/code, the scrubbed router message with any IP address replaced by `<ip>`) to `.omo/evidence/task-24-kcc-live-readiness.md`.
