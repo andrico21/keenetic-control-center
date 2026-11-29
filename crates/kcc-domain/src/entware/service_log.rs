@@ -18,8 +18,8 @@ pub const READ_LINES: u32 = 1000;
 /// The process is the init script name without `S` and the start-order digits
 /// (`S51dropbear` -> `dropbear`); the records come from the router's last
 /// [`READ_LINES`] log lines. Their messages pass through the shared masker unless the
-/// caller's role holds `RevealSecrets` on the router. A log the router answers as text
-/// holds no records.
+/// caller's role holds `RevealSecrets` on the router. A record's process is its message's
+/// `name[pid]:` prefix, else its `ident`. A log answered as text holds no records.
 ///
 /// # Errors
 /// [`EntwareError::PermissionDenied`] without `Destructive` on the router, before any

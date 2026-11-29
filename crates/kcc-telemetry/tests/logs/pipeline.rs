@@ -210,10 +210,10 @@ fn timestamp() -> Result<chrono::NaiveDateTime, Box<dyn Error>> {
 }
 
 #[derive(Clone, Default)]
-struct Capture(Arc<Mutex<Vec<u8>>>);
+pub(super) struct Capture(Arc<Mutex<Vec<u8>>>);
 
 impl Capture {
-    fn text(&self) -> String {
+    pub(super) fn text(&self) -> String {
         let bytes = match self.0.lock() {
             Ok(bytes) => bytes.clone(),
             Err(poisoned) => poisoned.into_inner().clone(),
@@ -230,7 +230,7 @@ impl<'writer> MakeWriter<'writer> for Capture {
     }
 }
 
-struct CaptureWriter(Arc<Mutex<Vec<u8>>>);
+pub(super) struct CaptureWriter(Arc<Mutex<Vec<u8>>>);
 
 impl io::Write for CaptureWriter {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {

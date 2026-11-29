@@ -37,7 +37,8 @@ pub struct ParsedLog {
 /// Parses every record in one router response in ascending id order.
 ///
 /// A malformed record is marked and skipped, never fatal. `now` is kcc's own UTC wall
-/// clock; it only places a bracket timestamp, which has no year, in the right year.
+/// clock; it only places a bracket or syslog `timestamp` time, which has no year, in the
+/// right year.
 ///
 /// # Errors
 ///
@@ -65,8 +66,8 @@ pub fn parse_records(
     Ok(parsed)
 }
 
-/// Parses every record in one router response like [`parse_records`], placing bracket
-/// timestamps with kcc's own UTC wall clock read now.
+/// Parses every record in one router response like [`parse_records`], placing bracket and
+/// syslog timestamps with kcc's own UTC wall clock read now.
 ///
 /// # Errors
 ///
@@ -77,7 +78,8 @@ pub fn parse_records_now(router: &str, response: &Value) -> Result<ParsedLog, Pa
     parse_records(router, response, utc.naive_utc())
 }
 
-/// Parses one router record and merges newline continuations into its message.
+/// Parses one router record and merges newline continuations into its message; the
+/// process is the message's `name[pid]:` prefix, else the record's `ident`.
 ///
 /// # Errors
 ///
@@ -95,7 +97,14 @@ fn parse_record(
         .ok_or(ParseError::Message)?;
     let (ts, text) = timestamp(value, raw, now)?;
     let merged = text.lines().map(str::trim).collect::<Vec<_>>().join("\n");
-    let (process, pid, component, message) = prefixes(&merged);
+    let (prefixed, pid, component, message) = prefixes(&merged);
+    let process = prefixed.or_else(|| {
+        value
+            .get("ident")
+            .and_then(Value::as_str)
+            .filter(|ident| !ident.is_empty())
+            .map(str::to_owned)
+    });
     let label = body.get("label").and_then(Value::as_str).map(str::to_owned);
     let level = body
         .get("level")
@@ -114,11 +123,12 @@ fn parse_record(
     })
 }
 
-/// Selects an explicit timestamp (its local time) or parses the conventional bracket prefix.
+/// Selects the record's time: an RFC 3339 `time` member (its local time), a syslog
+/// `timestamp` member, or the conventional bracket prefix of the message text.
 ///
 /// # Errors
 ///
-/// Returns [`ParseError::Timestamp`] when neither timestamp representation is usable.
+/// Returns [`ParseError::Timestamp`] when no timestamp representation is usable.
 fn timestamp<'text>(
     value: &Value,
     raw: &'text str,
@@ -128,11 +138,24 @@ fn timestamp<'text>(
         let parsed = DateTime::parse_from_rfc3339(text).map_err(|_error| ParseError::Timestamp)?;
         return Ok((parsed.naive_local(), raw));
     }
+    if let Some(text) = value.get("timestamp").and_then(Value::as_str) {
+        return Ok((syslog_time(text, now)?, raw));
+    }
     let (prefix, rest) = raw
         .strip_prefix('[')
         .and_then(|text| text.split_once("] "))
         .ok_or(ParseError::Timestamp)?;
-    let parts: Vec<&str> = prefix.split_ascii_whitespace().collect();
+    Ok((syslog_time(prefix, now)?, rest))
+}
+
+/// Places a syslog time `Mon D HH:MM:SS`, which has no year, in the year of `now`, or in
+/// the year before when that is more than a day ahead of `now`.
+///
+/// # Errors
+///
+/// Returns [`ParseError::Timestamp`] for a malformed or impossible time.
+fn syslog_time(text: &str, now: NaiveDateTime) -> Result<NaiveDateTime, ParseError> {
+    let parts: Vec<&str> = text.split_ascii_whitespace().collect();
     let [month_name, day_text, clock] = parts.as_slice() else {
         return Err(ParseError::Timestamp);
     };
@@ -158,12 +181,11 @@ fn timestamp<'text>(
     let future_limit = now
         .checked_add_signed(TimeDelta::days(1))
         .ok_or(ParseError::Timestamp)?;
-    let inferred = if candidate > future_limit {
-        local_datetime(now.year().saturating_sub(1), month, day, time)?
+    if candidate > future_limit {
+        local_datetime(now.year().saturating_sub(1), month, day, time)
     } else {
-        candidate
-    };
-    Ok((inferred, rest))
+        Ok(candidate)
+    }
 }
 
 /// Constructs one naive local timestamp.

@@ -8,6 +8,8 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "entware_setup/captured.rs"]
+mod captured;
 #[path = "entware_setup/commit.rs"]
 mod commit;
 #[path = "entware_setup/install.rs"]

@@ -11,7 +11,10 @@ use kcc_domain::entware::{
     ssh::{Caller, error::EntwareError},
 };
 use kcc_ssh::grammar::ServiceName;
-use kcc_testkit::{entware_install::record, model::Firmware};
+use kcc_testkit::{
+    entware_install::{captured_record, record},
+    model::Firmware,
+};
 
 use crate::support::{Fixture, PROFILES, TestResult, administrator};
 
@@ -113,5 +116,32 @@ async fn the_log_needs_destructive() -> TestResult {
         "{outcome:?}"
     );
     assert_eq!(fixture.handle().request_count(), requests);
+    Ok(())
+}
+
+/// Todo 21: on records in the shape KN-1811 5.1.10 writes, the service's process is the
+/// record's `ident`: only dropbear's records are kept, in id order.
+#[tokio::test]
+async fn captured_records_are_filtered_by_their_ident() -> TestResult {
+    let fixture = Fixture::spawn(Firmware::V5_1).await?;
+    let handle = fixture.handle();
+    for (id, ident, text) in [
+        (20, "dropbear", "Running in background"),
+        (21, "nginx", "worker started"),
+        (22, "ndm", "Opkg::Manager: dropbear checked"),
+        (23, "dropbear", "Child connection"),
+    ] {
+        handle.insert_log(id, captured_record(id, ident, "I", text));
+    }
+
+    let kept = messages(&fixture, &administrator(), 50).await??;
+
+    assert_eq!(
+        kept,
+        [
+            (20, "Running in background".to_owned()),
+            (23, "Child connection".to_owned())
+        ]
+    );
     Ok(())
 }

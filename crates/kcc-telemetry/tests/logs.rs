@@ -36,6 +36,8 @@ use tokio::time::{sleep, timeout};
 
 #[path = "logs/bounds.rs"]
 mod bounds;
+#[path = "logs/captured.rs"]
+mod captured;
 #[path = "logs/collection.rs"]
 mod collection;
 #[path = "logs/pipeline.rs"]

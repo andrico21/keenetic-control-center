@@ -61,15 +61,15 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     required_components: &[],
 };
 
-/// Reads router log text through the POST-aware reader.
+/// Reads the router log once (`show log` with `once: true`) and returns the router's
+/// answer as it came ([`diagnostics::read_log`]).
 ///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
 /// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, only reads the log; a dropped continuation poll leaves just a read-only
-// request behind.
+// session. Apart from that, it only reads the log.
 #[inline]
 pub async fn read_log(router: &RouterCtx, max_lines: u32) -> Result<String> {
     diagnostics::read_log(&router.client, max_lines).await

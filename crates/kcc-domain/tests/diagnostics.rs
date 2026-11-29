@@ -15,6 +15,9 @@
 
 mod support;
 
+#[path = "diagnostics/log_once.rs"]
+mod log_once;
+
 use core::{error::Error, net::SocketAddr, str::FromStr as _, time::Duration};
 use std::sync::Arc;
 
@@ -49,7 +52,7 @@ async fn log_and_each_diagnostic_run_on_both_profiles() -> Result<(), Box<dyn Er
         assert!(
             diagnostics::read_log(&client, 20)
                 .await?
-                .contains("router log text")
+                .contains("Core::Server: started.")
         );
 
         for kind in [

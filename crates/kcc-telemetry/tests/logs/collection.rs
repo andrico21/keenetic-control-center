@@ -25,7 +25,9 @@ const READ_BOUND: Duration = Duration::from_secs(60);
 
 /// A fake router serving `logs`, keyed by record id.
 // cancel-safe: dropping it drops the fake's handle, which stops the fake.
-async fn router_with(logs: Vec<(u64, Value)>) -> Result<(Endpoint, Handle), Box<dyn Error>> {
+pub(super) async fn router_with(
+    logs: Vec<(u64, Value)>,
+) -> Result<(Endpoint, Handle), Box<dyn Error>> {
     let router = FakeRouter::builder(Profile::default()).build()?;
     for (id, record) in logs {
         router.insert_log(id, record);
@@ -43,7 +45,7 @@ fn entry(level: Option<&str>, message: &str) -> Value {
 }
 
 /// The ids of the next `count` records a reader receives.
-async fn received(
+pub(super) async fn received(
     reader: &mut Receiver<LogRecord>,
     count: usize,
 ) -> Result<Vec<u64>, Box<dyn Error>> {

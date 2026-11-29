@@ -366,9 +366,21 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
   (for example from a saved configuration) leaves an account whose password no longer signs
   in on the fake.
 
-- POST-only `show log` and `show ipsec` behavior remains **assumed (R-CLI documentation,
-  not live-verified - see `spikes/live-router/RESULT.md`)** and is not yet a full stream
-  emulation.
+- `show log` is POST-only. Without `once` (the router's default is `false`) it is the
+  continued stream above; with `once: true` it answers the newest `max-lines` records at
+  once as `{"log": {"<id>": {"id", "ident", "timestamp", "message": {"label", "level",
+  "message"}}}}`, and a log nobody wrote to answers the records of
+  `fixtures/KN-1811/real-5.1.10/show-log.json` (**captured: KN-1811 5.1.10; assumed: other
+  models, 4.3, 5.0**). Records a test or the simulated Entware installer writes keep the
+  shape they were written with; the installer's first record follows that boot log.
+- The simulated Entware installer writes its records in that captured shape: `id`,
+  `ident`, a syslog `timestamp` (`Mon D HH:MM:SS`, no year) and `message` with `label`,
+  `level` and the text `Opkg::Manager: /opt/etc/init.d/doinstall: ...` (**captured: the
+  record shape; assumed: the installer's lines**). The real installer's `ident` is not in
+  the capture: the fake uses `ndm`, and kcc tells installer lines apart by their
+  `Opkg::Manager: ` message prefix, never by `ident`.
+- POST-only `show ipsec` behavior remains **assumed (R-CLI documentation, not
+  live-verified - see `spikes/live-router/RESULT.md`)**.
 
 ## Not simulated yet
 

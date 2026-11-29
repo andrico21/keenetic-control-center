@@ -4,15 +4,16 @@
 //! collector runs (`[logs] enabled` and the router selected), it owns the router's one
 //! `show log` stream and the page follows it ([`CollectorLog`]) without a request of its
 //! own. Otherwise it is [`SharedLog`]: the router's one shared poller (`log_poller`)
-//! reads the log (`logging::read_log`, a POST of `show log`) at most every
+//! reads the log (`logging::read_log`, a one-shot POST of `show log`) at most every
 //! [`POLL_INTERVAL`] for all the viewers, each of whom is shown the lines it has not seen.
 
-use alloc::sync::Arc;
+use alloc::{collections::BTreeMap, sync::Arc};
 use core::time::Duration;
 use std::sync::{Mutex, PoisonError};
 
 use futures_util::{FutureExt as _, future::BoxFuture, stream::BoxStream};
 use kcc_domain::{DomainError, RouterCtx};
+use kcc_telemetry::logs::parser::parse_records_now;
 use serde_json::Value;
 
 use super::{
@@ -90,47 +91,64 @@ pub(crate) fn source(state: &WebState, router: &str) -> Arc<dyn LogSource> {
     }
 }
 
-/// The lines of a log answer: plain text line by line, or the records of a JSON `log`
-/// object in id order, each as its level label and message.
+/// The lines of a log answer, oldest first.
+///
+/// Plain text gives its lines. The records of a JSON `log` object give one line each, in
+/// record id order, as `<timestamp> <level> <ident>: <message>`; a record without message
+/// text is skipped. A JSON answer without a `log` object is one line.
 pub(crate) fn lines(text: &str) -> Vec<String> {
-    let Ok(Value::Object(answer)) = serde_json::from_str::<Value>(text) else {
+    let Ok(answer @ Value::Object(_)) = serde_json::from_str::<Value>(text) else {
         return text
             .lines()
             .filter(|line| !line.trim().is_empty())
             .map(str::to_owned)
             .collect();
     };
-    let Some(Value::Object(records)) = answer.get("log") else {
+    let (Ok(parsed), Some(Value::Object(records))) =
+        (parse_records_now("", &answer), answer.get("log"))
+    else {
         return vec![text.to_owned()];
     };
-    let mut ordered: Vec<(u64, String)> = records
+    let by_id: BTreeMap<u64, &Value> = records
         .iter()
-        .filter_map(|(id, record)| Some((id.parse().ok()?, record_line(record))))
+        .filter_map(|(id, record)| Some((id.parse().ok()?, record)))
         .collect();
-    ordered.sort_by_key(|(id, _)| *id);
-    ordered.into_iter().map(|(_, line)| line).collect()
+    parsed
+        .entries
+        .iter()
+        .filter_map(|(id, _record)| record_line(by_id.get(id)?))
+        .collect()
 }
 
-/// One log record as a line: its time and level label when present, then its message.
-fn record_line(record: &Value) -> String {
+/// One log record as a line: its timestamp, level (the short label when the record has
+/// no level word) and ident when present, then its message; `None` without message text.
+fn record_line(record: &Value) -> Option<String> {
     let message = record.get("message");
     let text = message
         .and_then(|inner| inner.get("message").or(Some(inner)))
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let label = message
-        .and_then(|inner| inner.get("label"))
-        .and_then(Value::as_str);
+        .and_then(Value::as_str)?;
+    let word = |key: &str| {
+        message
+            .and_then(|inner| inner.get(key))
+            .and_then(Value::as_str)
+    };
+    let level = word("level").or_else(|| word("label"));
     let time = record
         .get("timestamp")
         .or_else(|| record.get("time"))
         .and_then(Value::as_str);
-    [time, label, Some(text)]
+    let ident = record
+        .get("ident")
+        .and_then(Value::as_str)
+        .filter(|ident| !ident.is_empty())
+        .map(|ident| format!("{ident}:"));
+    let line = [time, level, ident.as_deref(), Some(text)]
         .into_iter()
         .flatten()
         .filter(|part| !part.is_empty())
         .collect::<Vec<_>>()
-        .join(" ")
+        .join(" ");
+    Some(line)
 }
 
 /// The lines of `current` after the longest run that ends `previous` and starts
@@ -191,5 +209,29 @@ mod tests {
             ["Jan 1 00:00:01 I first", "W later"],
             "records in id order"
         );
+    }
+
+    /// Todo 21: the captured record shape becomes one `<timestamp> <level> <ident>:
+    /// <message>` line per record, oldest (lowest id) first.
+    #[test]
+    fn captured_records_become_lines_oldest_first() {
+        let fixture =
+            include_str!("../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-log.json");
+        assert_eq!(
+            lines(fixture),
+            [
+                "Jan 1 00:00:01 Info ndm: Core::Server: started.",
+                "Jan 1 00:00:02 Error kernel: usb 1-1: device descriptor read error.",
+                "Jan 1 00:00:03 Info ndm: Network::Interface::Base: Bridge0: interface is up.",
+            ]
+        );
+    }
+
+    /// Todo 21: a record without message text is skipped, a key that is no record id too;
+    /// the readable records keep their lines.
+    #[test]
+    fn a_record_without_message_text_is_skipped() {
+        let json = r#"{"log":{"1":{"id":1,"ident":"ndm","timestamp":"t1","message":{"level":"Info","message":7}},"2":{"id":2,"ident":"ndm","timestamp":"t2","message":{"level":"Info","message":"kept"}},"x":{"message":{"message":"no id"}},"3":"text"}}"#;
+        assert_eq!(lines(json), ["t2 Info ndm: kept"]);
     }
 }

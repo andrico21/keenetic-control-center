@@ -1089,7 +1089,7 @@ mod tests {
             "show-interface.json",
             "running-config.txt",
             "rci-root.json",
-            "show-log.txt",
+            "show-log.json",
         ] {
             assert!(
                 names.iter().any(|name| name == expected),

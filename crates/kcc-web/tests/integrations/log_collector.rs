@@ -7,6 +7,7 @@
 use core::{iter, str, time::Duration};
 
 use futures_util::{StreamExt as _, future::try_join_all};
+use kcc_testkit::entware_install::captured_record;
 use serde_json::json;
 use tokio::time::{Instant, timeout, timeout_at};
 
@@ -55,6 +56,34 @@ fn log_line(fixture: &Fixture) {
         7,
         json!({"message":{"label":"I","message":format!("[Jan 01 00:00:00] {LINE}")}}),
     );
+}
+
+/// Todo 21: a record in the shape KN-1811 5.1.10 writes (syslog `timestamp`, process in
+/// `ident`) reaches the collector and the log page shows its line.
+#[tokio::test]
+async fn the_collector_page_shows_a_captured_record() -> TestResult {
+    let fixture = Fixture::new(Options::collector()).await?;
+    let mut collected = fixture
+        .logs()
+        .and_then(|logs| logs.subscribe(ROUTER))
+        .ok_or("the collector follows the router")?;
+    fixture
+        .handle()
+        .insert_log(7, captured_record(7, "ndm", "I", LINE));
+    let record = timeout(Duration::from_secs(30), collected.recv()).await??;
+    assert_eq!(
+        (record.process.as_deref(), record.message.as_str()),
+        (Some("ndm"), LINE)
+    );
+
+    let (page, opening) = view(&fixture).await?;
+
+    assert!(
+        page.contains(&format!("Nov 19 12:00:05 I {LINE}")),
+        "{page}"
+    );
+    assert!(opening.contains(LINE), "the stream opens with it");
+    Ok(())
 }
 
 #[tokio::test]

@@ -17,7 +17,7 @@ pub struct LogRecord {
     pub level: String,
     /// Original short router severity label.
     pub label: Option<String>,
-    /// Process name parsed from `process[pid]:`.
+    /// Process name parsed from `process[pid]:`, else the record's `ident`.
     pub process: Option<String>,
     /// Process id parsed from `process[pid]:`.
     pub pid: Option<u32>,

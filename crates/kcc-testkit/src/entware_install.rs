@@ -12,8 +12,15 @@ const ARCHIVES: [&str; 3] = [
     "https://bin.entware.net/mipssf-k3.4/installer/mips-installer.tar.gz",
 ];
 
-/// The bracket timestamp every simulated record starts with.
-const STAMP: &str = "[Nov 19 12:00:05]";
+/// The syslog time of every simulated record (`Mon D HH:MM:SS`, no year).
+const STAMP: &str = "Nov 19 12:00:05";
+
+/// The `ident` of the simulated installer's records. The real installer's ident is not
+/// captured; its lines are told apart by their `Opkg::Manager: ` message prefix.
+const INSTALLER_IDENT: &str = "ndm";
+
+/// The message prefix of every simulated installer line.
+const INSTALLER_PREFIX: &str = "Opkg::Manager: /opt/etc/init.d/doinstall: ";
 
 /// The installer's five steps, the last one its success line.
 const STEPS: [&str; 5] = [
@@ -39,35 +46,57 @@ pub enum InstallFault {
     TextLog,
 }
 
-/// One router log record with the simulated timestamp: `label` (`I`, `E`, ...) and the
-/// text after the timestamp, such as `dropbear[123]: ...` or `Opkg::Manager: ...`.
+/// One router log record in the earlier shape: `label` (`I`, `E`, ...) and the text after
+/// a bracket timestamp, such as `dropbear[123]: ...` or `Opkg::Manager: ...`.
 #[inline]
 #[must_use]
 pub fn record(label: &str, text: &str) -> Value {
-    json!({"message":{"label":label,"message":format!("{STAMP} {text}")}})
+    json!({"message":{"label":label,"message":format!("[{STAMP}] {text}")}})
 }
 
-/// The records a test seeds before an install with ids 1 to 3: a service line, a stale
-/// success line and a stale installer error, each older than any line of a new attempt.
+/// One router log record in the shape KN-1811 5.1.10 writes: record `id`, the process in
+/// `ident`, a syslog `timestamp` and `message` with `label`, `level` and the text.
+#[inline]
+#[must_use]
+pub fn captured_record(id: u64, ident: &str, label: &str, text: &str) -> Value {
+    let level = match label {
+        "E" => "Error",
+        "W" => "Warning",
+        "D" => "Debug",
+        _ => "Info",
+    };
+    json!({
+        "id": id,
+        "ident": ident,
+        "timestamp": STAMP,
+        "message": {"label": label, "level": level, "message": text},
+    })
+}
+
+/// The records a test seeds before an install with ids 1 to 3, in the captured shape: a
+/// service line, a stale success line and a stale installer error, each older than any
+/// line of a new attempt.
 #[inline]
 #[must_use]
 pub fn stale_records() -> [(u64, Value); 3] {
+    let installer = |id, label, text| {
+        (
+            id,
+            captured_record(
+                id,
+                INSTALLER_IDENT,
+                label,
+                &format!("{INSTALLER_PREFIX}{text}"),
+            ),
+        )
+    };
     [
-        (1, record("I", "dropbear[123]: Running in background")),
         (
-            2,
-            record(
-                "I",
-                "Opkg::Manager: /opt/etc/init.d/doinstall: [5/5] \"Entware\" installed!",
-            ),
+            1,
+            captured_record(1, "dropbear", "I", "Running in background"),
         ),
-        (
-            3,
-            record(
-                "E",
-                "Opkg::Manager: /opt/etc/init.d/doinstall: Error: no space left on the drive.",
-            ),
-        ),
+        installer(2, "I", "[5/5] \"Entware\" installed!"),
+        installer(3, "E", "Error: no space left on the drive."),
     ]
 }
 
@@ -132,19 +161,24 @@ impl Installer {
         })
     }
 
-    /// Logs the running install's next line into `logs`, with the next record id.
-    pub(crate) fn read(&mut self, logs: &mut BTreeMap<u64, Value>) {
+    /// Logs the running install's next line into `logs` in the captured record shape, with
+    /// the next record id: after the last record, or after `floor` (the router's boot log)
+    /// in an empty log.
+    pub(crate) fn read(&mut self, logs: &mut BTreeMap<u64, Value>, floor: u64) {
         let Some((label, text)) = self.pending.pop_front() else {
             return;
         };
         let id = logs
             .last_key_value()
-            .map_or(1, |(last, _record)| last.saturating_add(1));
+            .map_or(floor, |(last, _record)| *last)
+            .saturating_add(1);
         drop(logs.insert(
             id,
-            record(
+            captured_record(
+                id,
+                INSTALLER_IDENT,
                 label,
-                &format!("Opkg::Manager: /opt/etc/init.d/doinstall: {text}"),
+                &format!("{INSTALLER_PREFIX}{text}"),
             ),
         ));
     }

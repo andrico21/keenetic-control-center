@@ -42,6 +42,9 @@ use crate::{
 /// Session continuation of background commands.
 #[path = "server/continuation.rs"]
 mod continuation;
+/// The one-shot `show log` read.
+#[path = "server/log_once.rs"]
+mod log_once;
 /// Simulated media initialization.
 #[path = "server/media_init.rs"]
 mod media_init;
@@ -993,19 +996,6 @@ impl Shared {
         removed
     }
 
-    /// Returns at most `max_lines` newest router log records.
-    fn log_snapshot(&self, max_lines: usize) -> Value {
-        let logs = lock(&self.logs);
-        let skip = logs.len().saturating_sub(max_lines);
-        let records: Map<String, Value> = logs
-            .iter()
-            .skip(skip)
-            .map(|(&id, record)| (id.to_string(), record.clone()))
-            .collect();
-        drop(logs);
-        serde_json::json!({"log":records})
-    }
-
     /// Answers one show request below `show/`, or `None` when no fixture exists.
     fn show(&self, path: &str, selector: Option<Selector<'_>>) -> Option<Value> {
         if let Some(replayed) = self.replay.verbatim() {
@@ -1637,7 +1627,9 @@ async fn rci_post(
     let Some(parsed) = parse_body(&body) else {
         return empty(StatusCode::BAD_REQUEST);
     };
-    if let Some(replayed) = shared.replay.start(&path, shared.session_id(&headers)) {
+    let once_log =
+        path == "show/log" && parsed.get("once").and_then(Value::as_bool).unwrap_or(false);
+    if !once_log && let Some(replayed) = shared.replay.start(&path, shared.session_id(&headers)) {
         return replayed;
     }
     if shared
@@ -1652,25 +1644,13 @@ async fn rci_post(
     }
     if path.starts_with("show/") || path == "whoami" {
         if path == "show/log" {
-            let once = parsed.get("once").and_then(Value::as_bool).unwrap_or(true);
             let max_lines = parsed
                 .get("max-lines")
                 .and_then(Value::as_u64)
                 .and_then(|value| usize::try_from(value).ok())
                 .unwrap_or(200);
-            return if once {
-                lock(&shared.entware_install).read(&mut lock(&shared.logs));
-                let text = lock(&shared.entware_install).text_reply(&lock(&shared.logs));
-                text.map_or_else(
-                    || {
-                        if lock(&shared.logs).is_empty() {
-                            "router log text".into_response()
-                        } else {
-                            Json(shared.log_snapshot(max_lines)).into_response()
-                        }
-                    },
-                    String::into_response,
-                )
+            return if once_log {
+                log_once::answer(&shared, max_lines)
             } else {
                 Json(shared.start_process(ProcessKind::Log, &path, shared.session_id(&headers)))
                     .into_response()

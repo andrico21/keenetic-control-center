@@ -1,0 +1,35 @@
+{
+  "log": {
+    "9": {
+      "id": 9,
+      "ident": "ndm",
+      "timestamp": "Jan 1 00:00:01",
+      "message": {
+        "label": "I",
+        "level": "Info",
+        "message": "Core::Server: started."
+      }
+    },
+    "10": {
+      "id": 10,
+      "ident": "kernel",
+      "timestamp": "Jan 1 00:00:02",
+      "message": {
+        "label": "E",
+        "level": "Error",
+        "message": "usb 1-1: device descriptor read error.",
+        "repeated": 2
+      }
+    },
+    "11": {
+      "id": 11,
+      "ident": "ndm",
+      "timestamp": "Jan 1 00:00:03",
+      "message": {
+        "label": "I",
+        "level": "Info",
+        "message": "Network::Interface::Base: Bridge0: interface is up."
+      }
+    }
+  }
+}

@@ -7,6 +7,7 @@ use core::{str, time::Duration};
 
 use axum::http::StatusCode;
 use futures_util::StreamExt as _;
+use serde_json::json;
 use tokio::time::{Instant, timeout_at};
 
 use crate::support::{
@@ -21,13 +22,61 @@ const PAGE: &str = "/ui/r/home/system/logs";
 /// The stream under test.
 const STREAM: &str = "/ui/sse/r/home/system/logs";
 
+/// The lines of the fake router's default log (the real-shape fixture), oldest first.
+const LINES: [&str; 3] = [
+    "Jan 1 00:00:01 Info ndm: Core::Server: started.",
+    "Jan 1 00:00:02 Error kernel: usb 1-1: device descriptor read error.",
+    "Jan 1 00:00:03 Info ndm: Network::Interface::Base: Bridge0: interface is up.",
+];
+
+/// Todo 21: the page lists the records of the captured log shape as lines, exactly and
+/// oldest first.
+#[tokio::test]
+async fn the_log_shows_the_captured_records_as_lines_oldest_first() -> TestResult {
+    let fixture = Fixture::new().await?;
+    let viewer = fixture.login("viewer").await?;
+    let page = text(fixture.get(PAGE, &viewer).await?).await?;
+    let shown: Vec<&str> = page
+        .split("<li class=\"log-lines__line\">")
+        .skip(1)
+        .filter_map(|item| item.split_once("</li>").map(|(line, _rest)| line))
+        .collect();
+    assert_eq!(shown, LINES);
+    Ok(())
+}
+
+/// Todo 21: router text in a log record is HTML-escaped on the page.
+#[tokio::test]
+async fn a_log_record_with_markup_is_escaped() -> TestResult {
+    let fixture = Fixture::new().await?;
+    fixture.handle().insert_log(
+        1,
+        json!({"id": 1_u64, "ident": "ndm", "timestamp": "Jan 1 00:00:04",
+            "message": {"label": "I", "level": "Info", "message": "<script>alert(1)</script>"}}),
+    );
+    let viewer = fixture.login("viewer").await?;
+    let page = text(fixture.get(PAGE, &viewer).await?).await?;
+    let shown: Vec<&str> = page
+        .split("<li class=\"log-lines__line\">")
+        .skip(1)
+        .filter_map(|item| item.split_once("</li>").map(|(line, _rest)| line))
+        .collect();
+    assert_eq!(
+        shown,
+        ["Jan 1 00:00:04 Info ndm: &#60;script&#62;alert(1)&#60;/script&#62;"],
+        "escaped"
+    );
+    assert!(!page.contains("<script>alert"), "never raw markup");
+    Ok(())
+}
+
 #[tokio::test]
 async fn the_log_shows_its_lines_with_a_filter() -> TestResult {
     let fixture = Fixture::new().await?;
     let viewer = fixture.login("viewer").await?;
     let page = text(fixture.get(PAGE, &viewer).await?).await?;
     for shown in [
-        "<li class=\"log-lines__line\">router log text</li>",
+        "<li class=\"log-lines__line\">Jan 1 00:00:01 Info ndm: Core::Server: started.</li>",
         "sse-connect=\"/ui/sse/r/home/system/logs\"",
         "href=\"/ui/r/home/system/logs/download\"",
     ] {
@@ -35,8 +84,12 @@ async fn the_log_shows_its_lines_with_a_filter() -> TestResult {
     }
     let filtered = text(fixture.get(&format!("{PAGE}?q=kernel"), &viewer).await?).await?;
     assert!(
-        !filtered.contains("router log text"),
+        !filtered.contains("Core::Server: started."),
         "the filter hides the line"
+    );
+    assert!(
+        filtered.contains("device descriptor read error."),
+        "the filter keeps the matching line"
     );
     assert!(
         filtered.contains("sse-connect=\"/ui/sse/r/home/system/logs?q=kernel\""),
@@ -68,7 +121,7 @@ async fn the_live_stream_opens_with_the_current_lines_and_is_capped() -> TestRes
         received.push_str(str::from_utf8(&chunk)?);
     }
     assert!(received.starts_with("event: tail"), "{received}");
-    assert!(received.contains("router log text"), "{received}");
+    assert!(received.contains("Core::Server: started."), "{received}");
     let mut open = Vec::new();
     for _ in 0_u8..3 {
         open.push(fixture.get(STREAM, &viewer).await?);
@@ -94,7 +147,11 @@ async fn the_log_downloads_as_a_text_file() -> TestResult {
         Some("attachment; filename=\"home-log.txt\""),
         "a file"
     );
-    assert_eq!(text(response).await?, "router log text\n", "the lines");
+    assert_eq!(
+        text(response).await?,
+        format!("{}\n", LINES.join("\n")),
+        "the lines"
+    );
     assert!(fixture.audited("web.log_download", "success")?, "audited");
     Ok(())
 }

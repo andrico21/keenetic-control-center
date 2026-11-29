@@ -11,7 +11,6 @@ use kcc_catalog::Risk;
 use kcc_rci::{RciBody, RciClient, RciPath};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use tokio_util::sync::CancellationToken;
 
 use crate::{DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, descriptor};
 
@@ -153,42 +152,27 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     required_components: &[],
 };
 
-/// Reads the system log with the router's POST-only request shape.
+/// Reads the system log once: one `show log` POST with `once: true`, so the router
+/// answers its newest `max_lines` records at once instead of starting a continued stream.
+///
+/// Returns the router's answer as it came: a text answer as is, a JSON answer as its
+/// JSON text (the `log` object of records keyed by record id).
 ///
 /// # Errors
 ///
-/// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]), or when a reply or a plan
-/// does not have the expected shape ([`DomainError::InvalidResponse`]).
+/// Returns an error when the router request fails or its reply does not decode
+/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, only reads the log; a dropped continuation poll leaves just a read-only
-// request behind.
+// session. Apart from that, it only reads the log.
 #[inline]
 pub async fn read_log(client: &RciClient, max_lines: u32) -> Result<String> {
     let path =
         RciPath::from_segments(["show", "log"]).map_err(|_error| DomainError::InvalidResponse)?;
-    let reply = client.post(&path, &json!({"max-lines":max_lines})).await?;
-    match reply {
+    let request = json!({"once": true, "max-lines": max_lines});
+    match client.post(&path, &request).await? {
         RciBody::Text(text) => Ok(text),
         RciBody::Json(response) => {
-            if response
-                .value
-                .get("continued")
-                .and_then(Value::as_bool)
-                .unwrap_or(false)
-            {
-                let handle = client.start(path, &json!({"max-lines":max_lines})).await?;
-                let token = CancellationToken::new();
-                match handle.poll(&token).await? {
-                    RciBody::Text(text) => Ok(text),
-                    RciBody::Json(done) => serde_json::to_string(&done.value)
-                        .map_err(|_error| DomainError::InvalidResponse),
-                    _ => Err(DomainError::InvalidResponse),
-                }
-            } else {
-                serde_json::to_string(&response.value)
-                    .map_err(|_error| DomainError::InvalidResponse)
-            }
+            serde_json::to_string(&response.value).map_err(|_error| DomainError::InvalidResponse)
         }
         _ => Err(DomainError::InvalidResponse),
     }

@@ -29,7 +29,8 @@ use kcc_rci::{
     session::{HttpTimeouts, Manager},
 };
 use kcc_testkit::{
-    DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, model::Profile, outbound::lan_policy,
+    DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, FaultInjection, model::Profile,
+    outbound::lan_policy,
 };
 use secrecy::{ExposeSecret as _, SecretString};
 use serde_json::{Value, json};
@@ -73,7 +74,9 @@ fn json_value(body: RciBody) -> Result<Value, RciError> {
 
 #[tokio::test]
 async fn verbs_show_parse_and_config_transfer_use_the_real_router_surface() -> TestResult {
-    let fake = FakeRouter::builder(Profile::default()).build()?;
+    let fake = FakeRouter::builder(Profile::default())
+        .faults(FaultInjection::default().show_answers_text("show/ip/route", "route text"))
+        .build()?;
     let (address, handle) = fake.clone().serve(([127, 0, 0, 1], 0).into()).await?;
     let client = client(address).await?;
     let empty = BTreeMap::<String, String>::new();
@@ -94,8 +97,16 @@ async fn verbs_show_parse_and_config_transfer_use_the_real_router_surface() -> T
         )
         .await?;
     assert!(matches!(deleted, RciBody::Json(_)));
-    let text = client.show(&path(&["show", "log"])?, &empty).await?;
-    assert_eq!(text, RciBody::Text("router log text".to_owned()));
+    let log = json_value(client.show(&path(&["show", "log"])?, &empty).await?)?;
+    assert_eq!(
+        log,
+        json!({"continued": true, "log": {}}),
+        "without once: the stream"
+    );
+    let text = client
+        .show(&path(&["show", "ip", "route"])?, &empty)
+        .await?;
+    assert_eq!(text, RciBody::Text("route text".to_owned()));
     let startup = client.download_config(ConfigKind::Startup).await?;
     assert!(startup.expose_secret().starts_with(b"! $$$ Model:"));
     let uploaded = SecretBytes::from(

@@ -7,6 +7,7 @@ use kcc_domain::{
     policies, router_users, routing, schedules, services, storage, system, vpn_servers, wifi,
 };
 use kcc_rci::{RciBody, RciPath};
+use kcc_telemetry::logs::parser::parse_records_now;
 use serde_json::{Value, json};
 use tokio::time::timeout;
 use tokio_util::sync::CancellationToken;
@@ -173,6 +174,37 @@ async fn live_entware_status() -> TestResult {
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_log() -> TestResult {
     decodes(async |router: &RouterCtx| logging::read_log(router, LOG_LINES).await).await
+}
+
+/// Todo 21: every record of the captured one-shot log parses, and each names its process.
+/// Only counts leave the test.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_log_records_parse() -> TestResult {
+    decodes(async |router: &RouterCtx| -> TestResult<usize> {
+        let text = logging::read_log(router, LOG_LINES).await?;
+        let parsed = parse_records_now("capture", &serde_json::from_str::<Value>(&text)?)?;
+        let total = parsed.entries.len();
+        let records: Vec<_> = parsed
+            .entries
+            .iter()
+            .filter_map(|(_id, record)| record.as_ref())
+            .collect();
+        let parsed_count = records.len();
+        let with_process = records
+            .iter()
+            .filter(|record| record.process.as_deref().is_some_and(|name| !name.is_empty()))
+            .count();
+        tracing::info!(total, parsed = parsed_count, with_process, "captured log records");
+        if total == 0 || parsed_count != total || with_process != total {
+            return Err(format!(
+                "captured log records: total={total} parsed={parsed_count} with_process={with_process}"
+            )
+            .into());
+        }
+        Ok(total)
+    })
+    .await
 }
 
 #[tokio::test]

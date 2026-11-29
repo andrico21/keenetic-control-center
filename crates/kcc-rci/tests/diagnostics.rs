@@ -27,7 +27,11 @@ use kcc_rci::{
     observe::RequestOutcome,
     outbound::OutboundPolicy,
 };
-use kcc_testkit::{FakeRouter, FaultInjection, Handle, model::Profile};
+use kcc_testkit::{
+    FakeRouter, FaultInjection, Handle,
+    entware_install::{InstallFault, record},
+    model::Profile,
+};
 use secrecy::SecretString;
 use serde::Deserialize;
 use serde_json::json;
@@ -344,14 +348,17 @@ fn a_long_expected_list_is_cut() -> TestResult {
 ///
 /// The answer must be no JSON object either: a JSON object without a process id is the
 /// first chunk of a router that continues in the session (todo 28). A one-shot `show log`
-/// of a router with no records answers text.
+/// answers text under the simulated installer's text fault (todo 21: the fake answers an
+/// empty log with the captured JSON records).
 #[tokio::test]
 async fn a_background_answer_without_a_process_id_names_the_pointer() -> TestResult {
-    let (address, handle, cookie) = serve(FaultInjection::default()).await?;
+    let (address, handle, cookie) =
+        serve(FaultInjection::default().entware_install(InstallFault::TextLog)).await?;
+    handle.insert_log(1, record("I", "Core::Server: started."));
     let client = client(&format!("http://{address}"), RciClientOptions::default()).await?;
     let path = RciPath::from_segments(["show", "log"])?;
 
-    let started = client.start(path, &json!({})).await;
+    let started = client.start(path, &json!({"once": true})).await;
 
     let error = started
         .err()

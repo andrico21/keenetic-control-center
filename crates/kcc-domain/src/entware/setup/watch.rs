@@ -36,9 +36,9 @@ enum Seen {
 /// The highest record id in the router log now (0 for an empty log): only records above it
 /// belong to the attempt that starts next.
 ///
-/// A JSON reply must carry the `log` record list. A text reply (the router answers an empty
-/// log with text) counts as an empty log only while it carries no installer line: older
-/// installer lines in text cannot be told from this attempt's by record id.
+/// A JSON reply must carry the `log` record list (the router answers `once: true` with
+/// one). A text reply counts as an empty log only while it carries no installer line:
+/// older installer lines in text cannot be told from this attempt's by record id.
 ///
 /// # Errors
 ///
@@ -127,8 +127,7 @@ pub(super) async fn installed(
     }
 }
 
-/// Reads the newest log records; a reply that is not a JSON record list (the router answers
-/// an empty log with text) has none.
+/// Reads the newest log records; a reply that is not a JSON record list has none.
 ///
 /// # Errors
 ///
@@ -187,4 +186,54 @@ fn installer_step(message: &str) -> Option<u8> {
         .parse::<u8>()
         .ok()
         .filter(|step| (1..=5).contains(step))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{INSTALLED_MARKER, Seen, SetupFailure, classify, parse_records_now};
+
+    /// One captured-shape log record: `id`, `ident`, `timestamp`, `message{label, level,
+    /// message}`.
+    fn record(id: u64, ident: &str, text: &str) -> serde_json::Value {
+        json!({
+            "id": id,
+            "ident": ident,
+            "timestamp": "Jan  2 03:04:05",
+            "message": {"label": "I", "level": "Info", "message": text},
+        })
+    }
+
+    /// `classify` on a single record above a baseline of 0; a record list that does not
+    /// parse is a failure verdict, which no assertion below accepts.
+    fn verdict(ident: &str, text: &str) -> Seen {
+        let response = json!({"log": {"1": record(1, ident, text)}});
+        let Ok(log) = parse_records_now("home", &response) else {
+            return Seen::Failed(SetupFailure::BaselineUnusable);
+        };
+        classify(&log, 0)
+    }
+
+    /// Todo 21: installer lines are told by the `Opkg::Manager: ` message prefix, never by
+    /// `ident`.
+    ///
+    /// The success marker without the prefix completes nothing under another `ident` or
+    /// under the installer's own `ident`; with the prefix it completes under any `ident`.
+    ///
+    /// # Panics
+    ///
+    /// When a verdict is not the expected one.
+    #[test]
+    fn installer_lines_are_told_by_the_prefix_never_by_ident() {
+        let marker = format!("/opt/etc/init.d/doinstall: {INSTALLED_MARKER}");
+
+        let other_ident = verdict("dropbear", INSTALLED_MARKER);
+        let installer_ident = verdict("Opkg::Manager", &marker);
+        let prefixed = verdict("opkg", &format!("Opkg::Manager: {marker}"));
+
+        assert!(matches!(other_ident, Seen::Running(None)));
+        assert!(matches!(installer_ident, Seen::Running(None)));
+        assert!(matches!(prefixed, Seen::Installed));
+    }
 }
