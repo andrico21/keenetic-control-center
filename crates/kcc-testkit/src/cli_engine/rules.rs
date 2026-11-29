@@ -35,6 +35,7 @@ const INTERFACE_RULES: &[LeafRule] = &[
     leaf(&["encryption"], 2, Some(3), 1),
     leaf(&["hide-ssid"], 1, Some(2), 1),
     leaf(&["channel"], 2, None, 1),
+    leaf(&["country-code"], 2, Some(2), 1),
     leaf(&["schedule"], 2, Some(2), 1),
     leaf(&["vlan-id"], 2, Some(2), 1),
     leaf(&["include"], 2, None, 2),

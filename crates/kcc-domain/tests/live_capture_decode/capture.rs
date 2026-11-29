@@ -45,6 +45,12 @@ pub(crate) struct Capture {
     refused: BTreeMap<String, (String, String)>,
 }
 
+/// `show rc` nodes kcc reads that no capture item asks for, by real-shape fixture name.
+///
+/// The router's `GET /rci/` answer (`rci-root`) holds the same configuration tree, so
+/// they replay from it and their fixture compares with it.
+const ROOT_NODES: &[(&str, &str)] = &[("show-rc-schedule", "schedule")];
+
 /// The `(ident, code)` of a manifest `skipped` record of a router error status (kcc's
 /// `Rci { ident: "..", code: ".." }`); `None` for any other skip.
 fn refusal(skipped: &str) -> Option<(String, String)> {
@@ -138,11 +144,20 @@ impl Capture {
         }
     }
 
+    /// The configuration tree `{node: ..}` of the [`ROOT_NODES`] item `name`, taken from
+    /// `rci-root`; `None` for another name or a node `rci-root` lacks.
+    pub(crate) fn rooted(&self, name: &str) -> Option<Value> {
+        let (_, node) = ROOT_NODES.iter().find(|(item, _)| *item == name)?;
+        let tree = self.json("rci-root")?.get(*node)?;
+        Some(json!({ *node: tree }))
+    }
+
     /// A KN-1811 fake that answers kcc's reads with the captured bodies only.
     ///
     /// `show` items become `show` fixtures (a text answer is served as text), the
-    /// `show rc` items one merged `show rc` tree, `running-config` the running
-    /// configuration, and each continued item its continued exchange. A `show rc` item of
+    /// `show rc` items one merged `show rc` tree (with the [`ROOT_NODES`] nodes no item
+    /// answers taken from `rci-root`), `running-config` the running configuration, and
+    /// each continued item its continued exchange. A `show rc` item of
     /// one root the router refused replays that root as its error status (the captured
     /// ident and code); a refused item of several roots does not say which root failed and
     /// stays absent. Components are replayed as continued fixtures only. The one-shot
@@ -180,6 +195,13 @@ impl Capture {
                 }
                 // kcc's reads under test replay no other item.
                 _ => {}
+            }
+        }
+        for (item, node) in ROOT_NODES {
+            if rc.get(*node).is_none()
+                && let Some(tree) = self.rooted(item)
+            {
+                merge(&mut rc, &tree);
             }
         }
         for (root, tree) in rc.as_object().into_iter().flatten() {

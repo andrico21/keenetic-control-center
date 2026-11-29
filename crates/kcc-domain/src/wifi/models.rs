@@ -87,6 +87,12 @@ pub struct Radio {
     pub band: Option<String>,
     /// Current channel.
     pub channel: Option<Value>,
+    /// Country code.
+    ///
+    /// A 5.1.10 router keeps it only in `show rc interface`, from where
+    /// [`crate::wifi::read_radios`] takes it; older firmware reports it in `show interface`.
+    #[serde(rename = "country-code", deserialize_with = "crate::lenient::opt_text")]
+    pub country_code: Option<String>,
     /// Unmodelled radio fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,

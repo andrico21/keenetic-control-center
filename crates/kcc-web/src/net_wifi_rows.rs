@@ -8,14 +8,14 @@ use alloc::collections::BTreeMap;
 
 use kcc_domain::{
     DomainError, RouterCtx,
-    wifi::{self, AccessPoint, Radio},
+    wifi::{self, AccessPoint, Radio, radios::read_configuration},
 };
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     keys,
     locale::Locale,
 };
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 use crate::net_change::scalar;
 
@@ -46,7 +46,7 @@ impl RadioRow {
             channel: scalar(radio.channel.as_ref()),
             width: first(&["bandwidth", "channel-width", "width"]),
             power: first(&["power"]),
-            country: first(&["country-code", "country"]),
+            country: radio.country_code.clone().or_else(|| first(&["country"])),
         }
     }
 
@@ -202,11 +202,24 @@ impl ApRow {
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
 pub(crate) async fn radios(domain: &RouterCtx) -> Result<Vec<RadioRow>, DomainError> {
-    Ok(wifi::read_radios(domain)
-        .await?
-        .into_iter()
-        .map(|(id, radio)| RadioRow::new(id, &radio))
-        .collect())
+    Ok(radio_rows(wifi::read_radios(domain).await?))
+}
+
+/// The radios and access points of the router of `domain`, reading its interface
+/// configuration once for the radios' country codes and the access points' segments.
+///
+/// # Errors
+///
+/// Returns the router's error, an unreadable interface configuration included.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+pub(crate) async fn radios_and_points(
+    domain: &RouterCtx,
+) -> Result<(Vec<RadioRow>, Vec<ApRow>), DomainError> {
+    let configuration = read_configuration(domain).await?;
+    let found = wifi::radios::read_with(domain, configuration.as_ref()).await?;
+    let points = points(domain, configuration.as_ref()).await?;
+    Ok((radio_rows(found), points))
 }
 
 /// The access points of the router of `domain`, with their segments.
@@ -217,8 +230,34 @@ pub(crate) async fn radios(domain: &RouterCtx) -> Result<Vec<RadioRow>, DomainEr
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
 pub(crate) async fn access_points(domain: &RouterCtx) -> Result<Vec<ApRow>, DomainError> {
+    let configuration = read_configuration(domain).await.ok().flatten();
+    points(domain, configuration.as_ref()).await
+}
+
+/// The rows of `found`.
+fn radio_rows(found: BTreeMap<String, Radio>) -> Vec<RadioRow> {
+    found
+        .into_iter()
+        .map(|(id, radio)| RadioRow::new(id, &radio))
+        .collect()
+}
+
+/// The access points of the router of `domain`, each with the bridge that includes it in
+/// `configuration`, the interface configuration node; no segments without one.
+///
+/// # Errors
+///
+/// Returns the router's error.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+async fn points(
+    domain: &RouterCtx,
+    configuration: Option<&Value>,
+) -> Result<Vec<ApRow>, DomainError> {
     let found = wifi::read_access_points(domain).await?;
-    let segments = segments(domain).await;
+    let segments = configuration
+        .and_then(Value::as_object)
+        .map_or_else(BTreeMap::new, included);
     Ok(found
         .into_iter()
         .map(|(id, point)| {
@@ -226,21 +265,6 @@ pub(crate) async fn access_points(domain: &RouterCtx) -> Result<Vec<ApRow>, Doma
             ApRow::new(id, &point, segment)
         })
         .collect())
-}
-
-/// Which bridge includes each interface, from the running configuration; empty when the
-/// router does not report it.
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, a read.
-async fn segments(domain: &RouterCtx) -> BTreeMap<String, String> {
-    let Ok(response) = domain.client.show_rc(json!({"interface": {}})).await else {
-        return BTreeMap::new();
-    };
-    let tree = response
-        .configuration_tree()
-        .get("interface")
-        .and_then(Value::as_object);
-    tree.map_or_else(BTreeMap::new, included)
 }
 
 /// Every member of a bridge's `include` list in `tree`, with its bridge.

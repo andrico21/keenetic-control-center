@@ -198,6 +198,27 @@ async fn schedule_action_is_written_and_read_back() -> TestResult {
     lab.shutdown().await
 }
 
+/// Todo 23 D23r-3: `schedules list` shows the description the router keeps in its
+/// configuration, not in `show schedule`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_schedule_lists_its_configured_description() -> TestResult {
+    let lab = Lab::spawn("").await?;
+    drop(lab.json(&["schedules", "create", "night"])?);
+    drop(lab.json(&["schedules", "describe", "night", "quiet"])?);
+    let listed = lab.json(&["schedules", "list"])?;
+    let night = listed
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|row| row.get("name").and_then(Value::as_str) == Some("night"));
+    assert_eq!(
+        night.and_then(|row| row.get("description")),
+        Some(&Value::from("quiet")),
+        "{listed}"
+    );
+    lab.shutdown().await
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn keendns_proxy_upstream_is_a_management_change() -> TestResult {
     let lab = Lab::spawn("").await?;

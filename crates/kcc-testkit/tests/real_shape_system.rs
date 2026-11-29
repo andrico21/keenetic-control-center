@@ -37,8 +37,11 @@ mod tests {
             .ok_or_else(|| format!("show rc has no {root}").into())
     }
 
-    /// Asserts the captured `show schedule` entry `entry`: an object holding an `action`
-    /// list of rows with `type`, `time`, `dow` and `left`, and no `name` member.
+    /// Asserts the captured `show schedule` entry `entry`.
+    ///
+    /// It is an object holding an `action` list of rows with `type`, `time`, `dow` and
+    /// `left`, and no `name` or `description` member (todo 23 D23r-3: a 5.1.10 router keeps
+    /// the description in its configuration).
     fn assert_runtime_schedule(entry: Option<&Value>, profile: Profile) {
         let actions = entry
             .and_then(|found| found.get("action"))
@@ -59,13 +62,14 @@ mod tests {
             }
         }
         assert_eq!(entry.and_then(|found| found.get("name")), None);
+        assert_eq!(entry.and_then(|found| found.get("description")), None);
     }
 
     /// Todo 20: every profile's system answers have the captured shapes.
     ///
     /// On every model and firmware line `show schedule`, `show ndns`, `show rc user` and
-    /// `show rc service` have the captured shapes; `show rc schedule` has the assumed one
-    /// (the capture has no such item). All are objects keyed by name, `booked` is text,
+    /// `show rc service` have the captured shapes, and `show rc schedule` the one captured in
+    /// the router's `GET /rci/` answer. All are objects keyed by name, `booked` is text,
     /// an enabled service is `true`, and action fields are strings.
     #[tokio::test]
     async fn default_system_answers_keep_the_captured_shapes() -> TestResult {

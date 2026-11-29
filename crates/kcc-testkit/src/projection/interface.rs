@@ -32,6 +32,9 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
             {
                 drop(fields.insert(field.clone(), Value::String(value.clone())));
             }
+            [field, code] if field == "country-code" => {
+                drop(fields.insert(field.clone(), json!({"code": code})));
+            }
             [state] if matches!(state.as_str(), "up" | "down") => {
                 drop(fields.insert("state".to_owned(), Value::String(state.clone())));
             }
@@ -98,6 +101,22 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
         }
     }
     Value::Object(result)
+}
+
+/// Projects configured interfaces as `show interface` reports them: without the radio's
+/// `country-code`, which a 5.1.10 router keeps only in its configuration.
+pub(super) fn shown(command_lines: &[Vec<String>]) -> Value {
+    let mut projected = interfaces(command_lines);
+    for entry in projected
+        .as_object_mut()
+        .into_iter()
+        .flat_map(Map::values_mut)
+    {
+        if let Some(fields) = entry.as_object_mut() {
+            drop(fields.remove("country-code"));
+        }
+    }
+    projected
 }
 
 /// Adds deterministic public identity without exposing private-key material.

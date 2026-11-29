@@ -100,7 +100,7 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
         )),
         "interface" => Some(overlay(
             fixture.cloned().unwrap_or_else(empty_object),
-            interfaces(&command_lines),
+            interface::shown(&command_lines),
         )),
         "system" => Some(overlay(
             fixture.cloned().unwrap_or_else(empty_object),

@@ -1,0 +1,21 @@
+{
+  "schedule": {
+    "schedule-1": {
+      "action": [
+        {
+          "action": "start",
+          "dow": "1,2,3,4,5",
+          "hour": "7",
+          "min": "0"
+        },
+        {
+          "action": "stop",
+          "dow": "1,2,3,4,5",
+          "hour": "22",
+          "min": "30"
+        }
+      ],
+      "description": "Weekday hours"
+    }
+  }
+}

@@ -32,7 +32,8 @@ use kcc_rci::{
     capabilities::RouterInfo,
 };
 use kcc_testkit::{
-    DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, migration,
+    DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, FakeRouterBuilder, FaultInjection, Handle,
+    migration,
     model::{Firmware, Model, Profile},
     outbound::connect_manager,
     time::{Clock, MockClock},
@@ -42,6 +43,37 @@ use serde_json::Value;
 use tempfile::TempDir;
 use tracing::{Level, subscriber::DefaultGuard};
 use url::Url;
+
+/// A KN-1811 on `firmware` with `change` applied to its builder; the client logs as
+/// `log_id`, so the decode warning of each test is its own.
+pub(crate) async fn served<F>(
+    firmware: Firmware,
+    change: F,
+    log_id: &str,
+) -> TestResult<(RouterCtx, Handle)>
+where
+    F: FnOnce(FakeRouterBuilder) -> FakeRouterBuilder,
+{
+    let builder = change(FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?));
+    let (address, handle) = builder
+        .reached_directly()
+        .build()?
+        .serve(([127, 0, 0, 1], 0).into())
+        .await?;
+    let client = RciClient::connect_with(
+        RouterUrl::from_str(&format!("http://{address}"))?,
+        Credentials::new(
+            DEFAULT_LOGIN.to_owned(),
+            SecretString::from(DEFAULT_PASSWORD.to_owned()),
+        ),
+        RciClientOptions::default()
+            .with_outbound(OutboundPolicy::default().with_loopback(true))
+            .with_log_id(log_id.to_owned()),
+    )
+    .await?;
+    let catalog = Catalog::for_router(&client.detect().await?)?;
+    Ok((RouterCtx::new(Arc::new(client), catalog), handle))
+}
 
 /// The fake-router profiles every domain suite runs on: KN-1811 on 4.3.9 and on 5.1.
 pub(crate) const PROFILES: [Firmware; 2] = [Firmware::V4_3, Firmware::V5_1];
@@ -222,7 +254,7 @@ impl Fixture {
 
     /// Starts one configured fake-router builder and connects the domain context.
     pub(crate) async fn spawn_builder(
-        builder: kcc_testkit::FakeRouterBuilder,
+        builder: FakeRouterBuilder,
         clock: Option<Arc<MockClock>>,
     ) -> TestResult<Self> {
         Self::spawn_router(builder.reached_directly().build()?, clock).await
@@ -237,9 +269,7 @@ impl Fixture {
 
     /// Starts one configured fake-router builder for a test under a paused tokio clock, as
     /// [`Self::spawn_local`] does; on Unix the router registry dials the Unix socket too.
-    pub(crate) async fn spawn_local_builder(
-        builder: kcc_testkit::FakeRouterBuilder,
-    ) -> TestResult<Self> {
+    pub(crate) async fn spawn_local_builder(builder: FakeRouterBuilder) -> TestResult<Self> {
         let router = builder.reached_directly().build()?;
         let loopback = OutboundPolicy::default().with_loopback(true);
         #[cfg(unix)]

@@ -7,13 +7,17 @@ use serde_json::Value;
 
 use crate::support::{
     outcome::TestResult,
-    page::{body_rows, en, facts, text},
+    page::{body_rows, en, facts, html as escaped, text},
     web::Fixture,
 };
 
 /// The real-shape `show schedule` fixture.
 const SCHEDULE: &str =
     include_str!("../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-schedule.json");
+
+/// The real-shape `show rc schedule` fixture.
+const RC_SCHEDULE: &str =
+    include_str!("../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-rc-schedule.json");
 
 /// The real-shape `show ndns` fixture.
 const NDNS: &str = include_str!("../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-ndns.json");
@@ -210,5 +214,65 @@ async fn the_wifi_schedule_dialog_lists_the_captured_schedule() -> TestResult {
         html.contains("<option value=\"schedule-1\">schedule-1</option>"),
         "{html}"
     );
+    Ok(())
+}
+
+/// Todo 23 D23r-3: the schedules page shows the description the router keeps in `show rc
+/// schedule` next to the schedule of `show schedule`.
+#[tokio::test]
+async fn the_schedules_page_shows_the_configured_description() -> TestResult {
+    let (shown, configured) = (
+        parsed(SCHEDULE, None)?,
+        parsed(RC_SCHEDULE, Some("schedule"))?,
+    );
+    let html = page(
+        |builder| {
+            builder
+                .show_fixture("schedule", shown)
+                .rc_fixture("/schedule", configured)
+        },
+        "/ui/r/home/system/schedules",
+        "viewer",
+    )
+    .await?;
+
+    assert_eq!(
+        body_rows(&html),
+        [vec![
+            "schedule-1".to_owned(),
+            "Weekday hours".to_owned(),
+            en(keys::WEB_KIT_NOT_REPORTED)
+        ]]
+    );
+    Ok(())
+}
+
+/// Todo 23 D23r-3: a configured description is shown as text, never as markup.
+#[tokio::test]
+async fn a_configured_description_is_escaped() -> TestResult {
+    let markup = "<script>alert(1)</script>";
+    let html = page(
+        |builder| {
+            builder
+                .show_fixture(
+                    "schedule",
+                    serde_json::json!({"schedule-1": {"action": []}}),
+                )
+                .rc_fixture(
+                    "/schedule",
+                    serde_json::json!({"schedule-1": {"description": markup}}),
+                )
+        },
+        "/ui/r/home/system/schedules",
+        "viewer",
+    )
+    .await?;
+
+    let rows = body_rows(&html);
+    assert_eq!(
+        rows.first().and_then(|row| row.get(1)).cloned(),
+        Some(escaped(markup))
+    );
+    assert!(!html.contains(markup), "never raw markup");
     Ok(())
 }

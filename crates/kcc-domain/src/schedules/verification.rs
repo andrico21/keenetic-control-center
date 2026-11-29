@@ -1,10 +1,11 @@
-//! Read-back of schedule writes in the assumed configuration shape (the capture has no
-//! `show rc schedule` item): an object keyed by schedule name whose `action` rows hold
-//! their numbers as text.
+//! Read-back of schedule writes in the configuration shape a 5.1.10 router answers in
+//! `GET /rci/`: an object keyed by schedule name whose `action` rows hold their numbers as
+//! text.
 
 use kcc_app::workflow::{PresencePredicate, VerificationSpec};
 use serde_json::{Map, Value};
 
+use super::configured::NODE;
 use crate::{ChangeOp, DomainError, Result, pointer};
 
 /// The schedule `name` exists, with each requested description and action.
@@ -15,7 +16,7 @@ use crate::{ChangeOp, DomainError, Result, pointer};
 /// ([`DomainError::InvalidResponse`]).
 pub(super) fn specs(operation: &ChangeOp, name: &str) -> Result<Vec<VerificationSpec>> {
     let path = || vec!["show".to_owned(), "rc".to_owned()];
-    let entry = format!("/schedule/{}", pointer::escape(name));
+    let entry = format!("/{NODE}/{}", pointer::escape(name));
     let mut specs = vec![VerificationSpec::presence(
         path(),
         entry.clone(),

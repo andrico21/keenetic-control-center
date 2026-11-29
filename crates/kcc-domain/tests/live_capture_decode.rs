@@ -78,7 +78,8 @@ fn keyed_maps(item: &str) -> &'static [&'static str] {
     }
 }
 
-/// Compares every `.json` real-shape fixture with the captured item of the same name.
+/// Compares every `.json` real-shape fixture with the captured item of the same name, or
+/// with its node of `rci-root` when the capture asks no item for it.
 fn parity() -> TestResult {
     let Some(directory) = capture::directory()? else {
         return Ok(());
@@ -103,9 +104,13 @@ fn parity() -> TestResult {
             continue;
         };
         let fixture: Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
-        match captured.json(item) {
+        match captured
+            .json(item)
+            .cloned()
+            .or_else(|| captured.rooted(item))
+        {
             Some(answer) => problems.extend(
-                differences(&fixture, answer, keyed_maps(item), optional_paths(item))
+                differences(&fixture, &answer, keyed_maps(item), optional_paths(item))
                     .into_iter()
                     .map(|difference| format!("{item}: {difference}")),
             ),

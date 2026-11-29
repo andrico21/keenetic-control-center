@@ -17,6 +17,8 @@ use crate::{
 pub mod models;
 /// Catalog validation and protected CLI rendering.
 pub mod plan;
+/// Radios with the country code of the router's configuration.
+pub mod radios;
 
 /// Wi-Fi access-point view.
 pub type AccessPoint = models::AccessPoint;
@@ -119,24 +121,21 @@ pub async fn read_access_points(router: &RouterCtx) -> Result<BTreeMap<String, A
     )
 }
 
-/// Reads radios and derives their bands from `show interface`.
+/// Reads the radios of `show interface` with their country codes.
+///
+/// Each code comes from `show rc interface`, where 5.1.10 keeps it; a radio the
+/// configuration gives no code keeps the one older firmware reports in `show interface`.
 ///
 /// # Errors
 ///
-/// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// Returns an error when a router request fails or a reply does not decode
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, a single read request; cancellation changes nothing on the router.
+// session. Apart from that, two read requests; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_radios(router: &RouterCtx) -> Result<BTreeMap<String, Radio>> {
-    let values: BTreeMap<String, Value> = read_show(&router.client, &["show", "interface"]).await?;
-    Ok(values
-        .into_iter()
-        .filter_map(|(name, value)| {
-            let radio = serde_json::from_value::<Radio>(value).ok()?;
-            (radio.kind.as_deref() == Some("WifiMaster")).then_some((name, radio))
-        })
-        .collect())
+    let configuration = radios::read_configuration(router).await?;
+    radios::read_with(router, configuration.as_ref()).await
 }
 
 /// Reads associated Wi-Fi stations from the `{"station": [...]}` answer, or from a bare

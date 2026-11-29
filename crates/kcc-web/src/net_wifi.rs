@@ -22,7 +22,7 @@ use crate::{
     errors,
     markup::Rendered,
     net_pages::{Call, Tab, Tabs, Viewer},
-    net_wifi_rows::{access_points, radios},
+    net_wifi_rows::radios_and_points,
     net_wifi_stations::stations,
     net_wifi_tables::{points_view, radios_view, stations_view},
     page::{Localize as _, Shell},
@@ -147,8 +147,7 @@ impl Listing {
         viewer: Viewer,
         query: &TableQuery,
     ) -> Result<Self, DomainError> {
-        let found_radios = radios(domain).await?;
-        let points = access_points(domain).await?;
+        let (found_radios, points) = radios_and_points(domain).await?;
         let devices = stations(domain, &points).await?;
         let (router, locale, controls) = viewer.into_parts();
         let table = Table::new(devices, query, format!("/ui/r/{router}/wifi"));

@@ -10,30 +10,17 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
-extern crate alloc;
-
 mod support;
 
-use alloc::sync::Arc;
-use core::str::FromStr as _;
-
-use kcc_catalog::Catalog;
 use kcc_domain::{
-    DomainError, RouterCtx, keendns, router_users,
+    DomainError, keendns, router_users,
     schedules::{self, ActionTime, ScheduleAction},
     services, vpn_servers,
 };
-use kcc_rci::{
-    RciClient, RciClientOptions, RouterUrl, auth::Credentials, outbound::OutboundPolicy,
-};
-use kcc_testkit::{
-    DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, FakeRouterBuilder, Handle, log_capture,
-    model::{Firmware, Model, Profile},
-};
-use secrecy::SecretString;
+use kcc_testkit::log_capture;
 use serde_json::{Value, json};
 
-use crate::support::{Fixture, PROFILES, TestResult};
+use crate::support::{Fixture, PROFILES, TestResult, served};
 
 /// The real-shape `show schedule` fixture.
 const SCHEDULE: &str =
@@ -49,33 +36,6 @@ const USERS: &str =
 /// The real-shape `show rc service` fixture.
 const SERVICES: &str =
     include_str!("../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-rc-service.json");
-
-/// A KN-1811 on `firmware` with `change` applied to its builder; the client logs as
-/// `log_id`, so the decode warning of each test is its own.
-async fn served<F>(firmware: Firmware, change: F, log_id: &str) -> TestResult<(RouterCtx, Handle)>
-where
-    F: FnOnce(FakeRouterBuilder) -> FakeRouterBuilder,
-{
-    let builder = change(FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?));
-    let (address, handle) = builder
-        .reached_directly()
-        .build()?
-        .serve(([127, 0, 0, 1], 0).into())
-        .await?;
-    let client = RciClient::connect_with(
-        RouterUrl::from_str(&format!("http://{address}"))?,
-        Credentials::new(
-            DEFAULT_LOGIN.to_owned(),
-            SecretString::from(DEFAULT_PASSWORD.to_owned()),
-        ),
-        RciClientOptions::default()
-            .with_outbound(OutboundPolicy::default().with_loopback(true))
-            .with_log_id(log_id.to_owned()),
-    )
-    .await?;
-    let catalog = Catalog::for_router(&client.detect().await?)?;
-    Ok((RouterCtx::new(Arc::new(client), catalog), handle))
-}
 
 /// The member `key` of the fixture `text`.
 fn member(text: &str, key: &str) -> TestResult<Value> {

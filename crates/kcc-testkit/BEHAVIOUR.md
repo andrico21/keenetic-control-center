@@ -144,6 +144,10 @@ and older-firmware removals. The baseline is **assumed** and contains:
   new `fstype` (an old-style list fixture keeps its `filesystem` field instead);
 - `show rc interface <name>` projects `ip access-group <acl> in|out` bindings from the
   mutable configuration. **assumed**
+- each radio (`WifiMaster0`, `WifiMaster1`) keeps its country code only in `show rc
+  interface`, as `country-code: {"code": <text>}` (seed `ZZ`; `interface <radio>
+  country-code <code>` replaces it); `show interface` never reports a country code.
+  **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**
 - 450 synthetic `show ip nat` rows (more than two pages of 200) in the router's row shape
   (`protocol`, `src`, `sport`, `dst`, `dport`, `src-out`, `sport-out`, `dst-out`, `dport-out`,
   `bytes`, `packets`, `bytes-out`, `packets-out`); `show ip nat` ignores `offset` and `limit`
@@ -204,8 +208,9 @@ captured); `show mws associations` answers `{}` when there are none.
   `action` rows carry `type`, `time` (`HH:MM`), `dow` and `left` (the seed's fixture
   schedule plus one row per configured action, `dow` the configured text and `left` 0).
   `show schedule` is **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0** (the
-  configured-row values are assumed). `show rc schedule` is **assumed**: the capture has
-  no `show rc schedule` item.
+  configured-row values are assumed); it carries no `description`. `show rc schedule` is
+  **captured: KN-1811 5.1.10 (in its `GET /rci/` answer; the capture has no `show rc
+  schedule` item); assumed: other models, 4.3, 5.0**.
 - `show rc user` projects an object keyed by login name, each entry with its `tag` list
   (empty when none: **assumed**) and `password` as `{md5: {hash}, nt: {hash}}`;
   `show rc service` projects an object of each configured `service <name>` line to `true`

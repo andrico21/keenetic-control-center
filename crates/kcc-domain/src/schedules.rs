@@ -2,6 +2,7 @@
 
 use alloc::{collections::BTreeMap, vec};
 
+mod configured;
 mod verification;
 
 use kcc_app::{
@@ -115,14 +116,16 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 /// Reads configured schedules.
 ///
 /// `show schedule` on 5.1.10 is an object keyed by schedule name, which becomes each row's
-/// `name`; the list of named rows of other firmware still reads.
+/// `name`; the list of named rows of other firmware still reads. Each schedule's
+/// description comes from `show rc schedule`, where 5.1.10 keeps it; a schedule the
+/// configuration gives none keeps the description `show schedule` reports.
 ///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, a single read request; cancellation changes nothing on the router.
+// session. Apart from that, two read requests; cancellation changes nothing on the router.
 #[inline]
 #[expect(
     clippy::module_name_repetitions,
@@ -130,11 +133,18 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 )]
 pub async fn read_schedules(router: &RouterCtx) -> Result<Vec<ScheduleState>> {
     let answer: Value = read_show(&router.client, &["show", "schedule"]).await?;
-    decode::value(
+    let mut rows: Vec<ScheduleState> = decode::value(
         router.client.log_id(),
         "show schedule",
         &lenient::keyed_rows(&answer, "name"),
-    )
+    )?;
+    let mut described = configured::descriptions(router).await?;
+    for row in &mut rows {
+        if let Some(text) = row.name.as_ref().and_then(|name| described.remove(name)) {
+            row.description = Some(text);
+        }
+    }
+    Ok(rows)
 }
 
 /// Plans schedule creation.

@@ -59,6 +59,16 @@
         "rate": "0"
       }
     },
+    "WifiMaster0": {
+      "country-code": {
+        "code": "ZZ"
+      }
+    },
+    "WifiMaster1": {
+      "country-code": {
+        "code": "ZZ"
+      }
+    },
     "WifiMaster0/AccessPoint0": {
       "description": "Fixture Wi-Fi",
       "ssid": "ssid-1",

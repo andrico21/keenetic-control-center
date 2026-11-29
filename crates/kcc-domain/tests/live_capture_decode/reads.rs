@@ -59,7 +59,28 @@ async fn live_wifi_access_points() -> TestResult {
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_wifi_radios() -> TestResult {
-    decodes(async |router: &RouterCtx| wifi::read_radios(router).await).await
+    decodes(async |router: &RouterCtx| {
+        let radios = wifi::read_radios(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        // Todo 23 D23r-2: the capture configures a country code on both radios.
+        let shown = serde_json::to_value(&radios).map_err(|error| error.to_string())?;
+        let coded = shown
+            .as_object()
+            .into_iter()
+            .flat_map(|entries| entries.values())
+            .filter(|radio| radio.get("country-code").is_some_and(Value::is_string))
+            .count();
+        if (radios.len(), coded) == (2, 2) {
+            Ok(radios)
+        } else {
+            Err(format!(
+                "radios, radios with a country code: {}, {coded}",
+                radios.len()
+            ))
+        }
+    })
+    .await
 }
 
 #[tokio::test]
@@ -125,7 +146,22 @@ async fn live_storage_usb() -> TestResult {
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_system_schedules() -> TestResult {
-    decodes(async |router: &RouterCtx| schedules::read_schedules(router).await).await
+    decodes(async |router: &RouterCtx| {
+        let rows = schedules::read_schedules(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        // Todo 23 D23r-3: the capture's one schedule has a description in its configuration.
+        let described = rows.iter().filter(|row| row.description.is_some()).count();
+        if (rows.len(), described) == (1, 1) {
+            Ok(rows)
+        } else {
+            Err(format!(
+                "schedules, schedules with a description: {}, {described}",
+                rows.len()
+            ))
+        }
+    })
+    .await
 }
 
 #[tokio::test]

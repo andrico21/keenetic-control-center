@@ -1,0 +1,796 @@
+{
+  "interface": {
+    "WifiMaster0/AccessPoint0": {
+      "authentication": {
+        "wpa-psk": {
+          "psk": "text"
+        }
+      },
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "encryption": {
+        "enable": true,
+        "tkip": {
+          "hold-down": {
+            "hold-down": "text"
+          }
+        },
+        "wpa2": true,
+        "wpa3": {
+          "enabled": true
+        }
+      },
+      "ft": {
+        "enable": true,
+        "mdid": "text"
+      },
+      "ip": {
+        "address": {
+          "dhcp": true
+        },
+        "dhcp": {
+          "client": {
+            "dns-routes": true,
+            "hostname": "text",
+            "routes": true
+          }
+        },
+        "mtu": "text",
+        "name-servers": true
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "mac": {
+        "access-list": {
+          "type": "text"
+        }
+      },
+      "rename": "text",
+      "rrm": true,
+      "security-level": {
+        "private": true,
+        "public": true
+      },
+      "ssid": "text",
+      "standby": {
+        "enable": true,
+        "timeout": {
+          "seconds": 1
+        }
+      },
+      "switchport": {
+        "access": {
+          "vid": "text"
+        },
+        "mode": [
+          {
+            "mode": "text"
+          }
+        ],
+        "trunk": [
+          {
+            "vid": "text"
+          }
+        ]
+      },
+      "up": true,
+      "wmm": true
+    },
+    "Bridge0": {
+      "band-steering": {
+        "enabled": true
+      },
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "iapp": {
+        "key": "text"
+      },
+      "igmp": {
+        "downstream": true
+      },
+      "include": [
+        {
+          "interface": "text"
+        }
+      ],
+      "inherit": {
+        "interface": "text"
+      },
+      "ip": {
+        "access-group": [
+          {
+            "acl": "text",
+            "direction": "text"
+          }
+        ],
+        "address": {
+          "address": "text",
+          "mask": "text"
+        },
+        "dhcp": {
+          "client": {
+            "dns-routes": true,
+            "hostname": "text",
+            "routes": true
+          }
+        },
+        "mtu": "text",
+        "name-servers": true
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "iseg": {
+        "busy-vlan": "text",
+        "free-port": "text",
+        "include": "text",
+        "port": "text",
+        "vlan": "text",
+        "vlan-port": "text"
+      },
+      "mac": {
+        "access-list": {
+          "address": [
+            "text"
+          ],
+          "type": "text"
+        },
+        "band": [
+          {
+            "band": "text",
+            "mac": "text"
+          }
+        ]
+      },
+      "rename": "text",
+      "security-level": {
+        "private": true
+      },
+      "up": true
+    },
+    "Bridge1": {
+      "band-steering": {
+        "enabled": true
+      },
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "iapp": {
+        "key": "text"
+      },
+      "include": [
+        {
+          "interface": "text"
+        }
+      ],
+      "ip": {
+        "access-group": [
+          {
+            "acl": "text",
+            "direction": "text"
+          }
+        ],
+        "address": {
+          "address": "text",
+          "mask": "text"
+        },
+        "dhcp": {
+          "client": {
+            "dns-routes": true,
+            "hostname": "text",
+            "routes": true
+          }
+        },
+        "mtu": "text",
+        "name-servers": true
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "iseg": {
+        "busy-vlan": "text",
+        "free-port": "text",
+        "include": "text",
+        "port": "text",
+        "vlan": "text",
+        "vlan-port": "text"
+      },
+      "mac": {
+        "access-list": {
+          "type": "text"
+        },
+        "band": [
+          {
+            "band": "text",
+            "mac": "text"
+          }
+        ]
+      },
+      "peer-isolation": true,
+      "rename": "text",
+      "security-level": {
+        "protected": true
+      },
+      "traffic-shape": {
+        "rate": "text"
+      },
+      "up": true
+    },
+    "Bridge2": {
+      "band-steering": {
+        "enabled": true
+      },
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "iapp": {
+        "key": "text"
+      },
+      "include": [
+        {
+          "interface": "text"
+        }
+      ],
+      "ip": {
+        "access-group": [
+          {
+            "acl": "text",
+            "direction": "text"
+          }
+        ],
+        "address": {
+          "address": "text",
+          "mask": "text"
+        },
+        "dhcp": {
+          "client": {
+            "dns-routes": true,
+            "hostname": "text",
+            "routes": true
+          }
+        },
+        "mtu": "text",
+        "name-servers": true
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "iseg": {
+        "busy-vlan": "text",
+        "free-port": "text",
+        "include": "text",
+        "port": "text",
+        "vlan": "text",
+        "vlan-port": "text"
+      },
+      "mac": {
+        "access-list": {
+          "type": "text"
+        }
+      },
+      "security-level": {
+        "protected": true
+      },
+      "up": true
+    },
+    "Bridge3": {
+      "band-steering": {
+        "enabled": true
+      },
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "include": [
+        {
+          "interface": "text"
+        }
+      ],
+      "ip": {
+        "address": {
+          "address": "text",
+          "mask": "text"
+        },
+        "dhcp": {
+          "client": {
+            "dns-routes": true,
+            "hostname": "text",
+            "routes": true
+          }
+        },
+        "mtu": "text",
+        "name-servers": true
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "iseg": {
+        "busy-vlan": "text",
+        "free-port": "text",
+        "include": "text",
+        "port": "text",
+        "vlan": "text",
+        "vlan-port": "text"
+      },
+      "mac": {
+        "access-list": {
+          "type": "text"
+        }
+      },
+      "security-level": {
+        "protected": true
+      },
+      "up": true
+    },
+    "GigabitEthernet0": {
+      "up": true
+    },
+    "GigabitEthernet1": {
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "igmp": {
+        "upstream": true
+      },
+      "ip": {
+        "address": {
+          "dhcp": true
+        },
+        "dhcp": {
+          "client": {
+            "dns-routes": true,
+            "hostname": "text",
+            "routes": true
+          }
+        },
+        "mtu": "text",
+        "name-servers": true
+      },
+      "ipoe": {
+        "busy-vlan": "text",
+        "free-port": "text",
+        "inet-pcp": "text",
+        "inet-port": "text",
+        "inet-vlan": "text",
+        "iptv-pcp": "text",
+        "iptv-port": "text",
+        "iptv-vlan": "text",
+        "voip-pcp": "text",
+        "voip-port": "text",
+        "voip-vlan": "text"
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "mac": {
+        "address": {
+          "factory": {
+            "wan": true
+          }
+        }
+      },
+      "rename": "text",
+      "security-level": {
+        "public": true
+      },
+      "up": true
+    },
+    "PPPoE0": {
+      "authentication": {
+        "identity": "text",
+        "password": "text"
+      },
+      "ccp": true,
+      "connect": {
+        "via": "text"
+      },
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "ip": {
+        "access-group": [
+          {
+            "acl": "text",
+            "direction": "text"
+          }
+        ],
+        "global": {
+          "order": 1,
+          "priority": 1
+        },
+        "mtu": "text",
+        "name-server": [
+          {
+            "name-server": "text"
+          }
+        ],
+        "name-servers": true,
+        "tcp": {
+          "adjust-mss": {
+            "pmtu": true
+          }
+        }
+      },
+      "ipcp": {
+        "address": true,
+        "default-route": true,
+        "dns-routes": true
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "ipv6cp": true,
+      "lcp": {
+        "echo": {
+          "count": "text",
+          "interval": "text"
+        }
+      },
+      "ping-check": {
+        "profile": "text"
+      },
+      "pppoe": {
+        "session": {
+          "auto-cleanup": true
+        }
+      },
+      "role": [
+        {
+          "role": "text"
+        }
+      ],
+      "security-level": {
+        "public": true
+      },
+      "up": true
+    },
+    "WifiMaster0": {
+      "beamforming": {
+        "explicit": true
+      },
+      "channel": {
+        "channel": "text",
+        "width": "text"
+      },
+      "compatibility": [
+        {
+          "annex": "text"
+        }
+      ],
+      "country-code": {
+        "code": "ZZ"
+      },
+      "rekey-interval": {
+        "rekey-interval": "text"
+      },
+      "tx-burst": true,
+      "up": true,
+      "vht": true
+    },
+    "WifiMaster1": {
+      "beamforming": {
+        "explicit": true
+      },
+      "channel": {
+        "channel": "text",
+        "width": "text"
+      },
+      "compatibility": [
+        {
+          "annex": "text"
+        }
+      ],
+      "country-code": {
+        "code": "XX"
+      },
+      "downlink-mumimo": true,
+      "rekey-interval": {
+        "rekey-interval": "text"
+      },
+      "spatial-reuse": true,
+      "target-waketime": true,
+      "tx-burst": true,
+      "up": true,
+      "uplink-mumimo": true
+    },
+    "Wireguard0": {
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "ip": {
+        "access-group": [
+          {
+            "acl": "text",
+            "direction": "text"
+          }
+        ],
+        "address": {
+          "address": "text",
+          "mask": "text"
+        },
+        "global": {
+          "order": 1,
+          "priority": 1
+        },
+        "mtu": "text",
+        "name-server": [
+          {
+            "name-server": "text"
+          }
+        ],
+        "name-servers": true,
+        "tcp": {
+          "adjust-mss": {
+            "pmtu": true
+          }
+        }
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "security-level": {
+        "private": true
+      },
+      "up": true,
+      "wireguard": {
+        "listen-port": {
+          "port": 1
+        },
+        "peer": [
+          {
+            "allow-ips": [
+              {
+                "address": "text",
+                "mask": "text"
+              }
+            ],
+            "comment": "text",
+            "endpoint": {
+              "address": "text"
+            },
+            "keepalive-interval": {
+              "interval": 1
+            },
+            "key": "text",
+            "preshared-key": "text"
+          }
+        ]
+      }
+    },
+    "Wireguard1": {
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "ip": {
+        "address": {
+          "address": "text",
+          "mask": "text"
+        },
+        "global": {
+          "order": 1,
+          "priority": 1
+        },
+        "mtu": "text",
+        "name-server": [
+          {
+            "name-server": "text"
+          }
+        ],
+        "name-servers": true,
+        "tcp": {
+          "adjust-mss": {
+            "pmtu": true
+          }
+        }
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "security-level": {
+        "public": true
+      },
+      "up": true,
+      "wireguard": {
+        "listen-port": {
+          "port": 1
+        },
+        "peer": [
+          {
+            "allow-ips": [
+              {
+                "address": "text",
+                "mask": "text"
+              }
+            ],
+            "comment": "text",
+            "endpoint": {
+              "address": "text"
+            },
+            "keepalive-interval": {
+              "interval": 1
+            },
+            "key": "text",
+            "preshared-key": "text"
+          }
+        ]
+      }
+    },
+    "Wireguard2": {
+      "description": "text",
+      "dyndns": {
+        "nobind": true
+      },
+      "ip": {
+        "address": {
+          "address": "text",
+          "mask": "text"
+        },
+        "global": {
+          "order": 1,
+          "priority": 1
+        },
+        "mtu": "text",
+        "name-server": [
+          {
+            "name-server": "text"
+          }
+        ],
+        "name-servers": true,
+        "tcp": {
+          "adjust-mss": {
+            "pmtu": true
+          }
+        }
+      },
+      "ipv6": {
+        "address": [
+          {
+            "auto": true
+          }
+        ],
+        "name-servers": true,
+        "prefix": [
+          {
+            "auto": true
+          }
+        ]
+      },
+      "security-level": {
+        "public": true
+      },
+      "wireguard": {
+        "asc": {
+          "h1": "text",
+          "h2": "text",
+          "h3": "text",
+          "h4": "text",
+          "jc": "text",
+          "jmax": "text",
+          "jmin": "text",
+          "s1": "text",
+          "s2": "text"
+        },
+        "peer": [
+          {
+            "allow-ips": [
+              {
+                "address": "text",
+                "mask": "text"
+              }
+            ],
+            "comment": "text",
+            "endpoint": {
+              "address": "text"
+            },
+            "keepalive-interval": {
+              "interval": 1
+            },
+            "key": "text",
+            "preshared-key": "text"
+          }
+        ]
+      }
+    }
+  }
+}

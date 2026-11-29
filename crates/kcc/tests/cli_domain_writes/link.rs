@@ -1,6 +1,7 @@
 //! DNS, VPN, interface, internet connection, Wi-Fi and mesh writes.
 
 use kcc_app::audit::read_entries;
+use serde_json::Value;
 
 use super::{lab::Lab, support::TestResult};
 
@@ -105,6 +106,23 @@ async fn wifi_encryption_and_schedule_are_written_and_read_back() -> TestResult 
     let running = lab.fake.running_config_text();
     assert!(running.contains("encryption wpa3"), "{running}");
     assert!(running.contains("schedule night"), "{running}");
+    lab.shutdown().await
+}
+
+/// Todo 23 D23r-2: a country code set on a radio is written, read back, and listed by
+/// `wifi radios` from the router's configuration.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_radio_country_code_is_written_and_listed() -> TestResult {
+    let lab = Lab::spawn("").await?;
+    drop(lab.json(&["wifi", "country", "--ap", "WifiMaster1", "XX"])?);
+    let running = lab.fake.running_config_text();
+    assert!(running.contains("country-code XX"), "{running}");
+    let listed = lab.json(&["wifi", "radios"])?;
+    assert_eq!(
+        listed.pointer("/WifiMaster1/country-code"),
+        Some(&Value::from("XX")),
+        "{listed}"
+    );
     lab.shutdown().await
 }
 
