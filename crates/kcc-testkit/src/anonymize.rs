@@ -17,7 +17,8 @@
 //!   keeps its shape, its low 24 bits replaced when they do not fit in 16.
 //! - Names, hostnames, domains, descriptions and SSIDs become `host-N` / `ssid-N`; serials,
 //!   IMEI, ICCID, `cid`, `servicetag` and `license` become zeros; registry secrets, `ns3`
-//!   payloads and WireGuard-key-shaped strings become [`PLACEHOLDER`].
+//!   payloads and WireGuard-key-shaped strings become [`PLACEHOLDER`]. Every JSON kind is
+//!   kept: a secret or serial number becomes `0`, booleans and nulls stay as they are.
 //! - The keys of a name-keyed map are names: user names (objects under
 //!   `user` or `users`, at any depth) become `user-N`, schedule names (objects under
 //!   `schedule`, and the `show schedule` root) `schedule-N`, and the names of `known host`,
@@ -61,6 +62,8 @@ use zeroize::Zeroizing;
 mod components;
 pub(crate) mod fold;
 pub(crate) mod ipv4_forms;
+#[cfg(test)]
+mod kind_tests;
 #[cfg(test)]
 mod learned_text_tests;
 pub(crate) mod mac_forms;
@@ -649,8 +652,7 @@ impl Anonymizer {
                 | Context::Schedule => self.alias(text, context),
             }),
             Value::Number(_) => match context {
-                Context::Secret => Value::String(PLACEHOLDER.to_owned()),
-                Context::Serial => Value::from(0_u8),
+                Context::Secret | Context::Serial => Value::from(0_u8),
                 Context::Plain
                 | Context::Ssid
                 | Context::Host

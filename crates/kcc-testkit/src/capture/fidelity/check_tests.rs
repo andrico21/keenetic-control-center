@@ -118,6 +118,35 @@ fn an_anonymized_capture_keeps_its_schema() -> TestResult {
     }
 }
 
+/// A number written as the redacted text is a changed kind, and fails with exit code 4
+/// like any other (todo 23).
+///
+/// # Errors
+///
+/// Setup I/O errors.
+///
+/// # Panics
+///
+/// Panics when the corruption passes, the code is not 4 or the place is not named.
+#[test]
+#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+fn a_number_written_as_the_redacted_text_fails() -> TestResult {
+    let outcome = checked(|rendered| {
+        replace(
+            rendered,
+            "show-ip-hotspot.json",
+            "\"uptime\": 5",
+            "\"uptime\": \"<redacted>\"",
+        );
+    })?;
+    let Some((code, message)) = outcome else {
+        return Err("a number written as the redacted text passed the fidelity check".into());
+    };
+    assert_eq!(code, 4, "exit code");
+    assert!(message.contains("$.host[].uptime"), "{message}");
+    Ok(())
+}
+
 /// A corrupted output fails with exit code 4 and a value-free message naming the item and
 /// the place; a name of a name-keyed map written as it was fails too (todo 12).
 ///

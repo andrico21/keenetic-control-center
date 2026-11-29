@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 
 use crate::{
     capture::{CAPTURE_DIR, Capture, TestResult},
-    shape::differences,
+    shape::{differences, optional_paths},
 };
 
 /// The variable that replaces the committed real-shape fixture directory.
@@ -105,7 +105,7 @@ fn parity() -> TestResult {
         let fixture: Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
         match captured.json(item) {
             Some(answer) => problems.extend(
-                differences(&fixture, answer, keyed_maps(item))
+                differences(&fixture, answer, keyed_maps(item), optional_paths(item))
                     .into_iter()
                     .map(|difference| format!("{item}: {difference}")),
             ),
@@ -181,7 +181,7 @@ fn shape_differences_name_paths_and_kinds_without_values() {
         "host": [{"mac": "a"}, {"mac": "b"}, {"mac": "c"}]
     });
 
-    let found = differences(&fixture, &captured, &[]);
+    let found = differences(&fixture, &captured, &[], &[]);
 
     assert_eq!(
         found,
@@ -213,9 +213,9 @@ fn entries_of_a_name_keyed_map_compare_as_one() {
     let missing = json!([{"component": {"component-1": {"queued": true}}}]);
     let keyed = &["$[].component"];
 
-    let same = differences(&fixture, &captured, keyed);
-    let found = differences(&missing, &captured, keyed);
-    let unkeyed = differences(&fixture, &captured, &[]);
+    let same = differences(&fixture, &captured, keyed, &[]);
+    let found = differences(&missing, &captured, keyed, &[]);
+    let unkeyed = differences(&fixture, &captured, &[], &[]);
 
     assert_eq!(same, Vec::<String>::new());
     assert_eq!(
@@ -227,4 +227,65 @@ fn entries_of_a_name_keyed_map_compare_as_one() {
     );
     assert_ne!(unkeyed, Vec::<String>::new());
     assert!(!found.iter().any(|line| line.contains("planted")));
+}
+
+/// Todo 23: a listed optional path may be absent from either side, nothing else may.
+///
+/// A path present on one side only fails unless the item lists it; a listed path with
+/// another kind on each side still fails, and so does an unlisted path below a listed one.
+#[test]
+fn only_listed_optional_paths_may_be_one_sided() {
+    let fixture = json!({"station": [{"mac": "m", "roam": "roam-1"}]});
+    let without = json!({"station": [{"mac": "a"}]});
+    let retyped = json!({"station": [{"mac": "a", "roam": 1_u8}]});
+    let extra = json!({"station": [{"mac": "a", "roam": "r", "planted-field": true}]});
+    let listed = optional_paths("show-associations");
+
+    assert_eq!(listed, ["$.station[].roam"]);
+    assert_eq!(
+        differences(&fixture, &without, &[], listed),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        differences(&without, &fixture, &[], listed),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        differences(&fixture, &without, &[], &[]),
+        ["$.station[].roam (string) only in the fixture"]
+    );
+    assert_eq!(
+        differences(&fixture, &retyped, &[], listed),
+        [
+            "$.station[].roam (string) only in the fixture",
+            "$.station[].roam (number) only in the capture"
+        ]
+    );
+    assert_eq!(
+        differences(&fixture, &extra, &[], listed),
+        ["$.station[].planted-field (bool) only in the capture"]
+    );
+}
+
+/// Todo 23: below a listed path that one side lacks nothing differs; where both sides have
+/// it, a field below it on one side only still fails.
+#[test]
+fn paths_below_a_listed_optional_path_follow_it() {
+    let entry = json!({"entry": [{"port": 1_u8, "to-port": "2"}]});
+    let narrower = json!({"entry": [{"port": 1_u8}]});
+    let listed = optional_paths("show-upnp-redirect");
+
+    assert_eq!(listed, ["$.entry"]);
+    assert_eq!(
+        differences(&entry, &json!({}), &[], listed),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        differences(&entry, &narrower, &[], listed),
+        ["$.entry[].to-port (string) only in the fixture"]
+    );
+    assert_eq!(
+        differences(&json!({"entryway": 1_u8}), &json!({}), &[], listed),
+        ["$.entryway (number) only in the fixture"]
+    );
 }

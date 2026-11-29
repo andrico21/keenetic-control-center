@@ -9,8 +9,8 @@
 //! as it was fails too. Any other key reads as itself on both sides when it is a plain word
 //! (word-shaped, not of a replacement's shape, left alone by the text rules), else `*` (a
 //! MAC, an address, an interface id with a `/`): a field rewritten into an alias or with a
-//! learned value inside fails, however rare the field is. A redacted secret stands for any
-//! scalar of the raw answer. In a configuration text, the keywords of every line (its
+//! learned value inside fails, however rare the field is. A redacted secret stands for a
+//! raw string; every other kind must be written as the same kind. In a configuration text, the keywords of every line (its
 //! command path: the first word and the vocabulary words right after it) must be unchanged;
 //! the arguments after them are values (a learned comment may hold a vocabulary word).
 //!
@@ -40,8 +40,9 @@ type Schema = BTreeMap<String, BTreeMap<&'static str, usize>>;
 /// One difference: the place, what the raw answer has there, what the written file has.
 type Difference = (String, String, String);
 
-/// Kinds a redacted secret may stand for, tried in this order.
-const REDACTABLE: [&str; 2] = ["string", "number"];
+/// The kind a redacted secret stands for: the anonymizer writes a secret number as a
+/// number, so the redacted text stands for a string only.
+const REDACTABLE: [&str; 1] = ["string"];
 
 /// Which side of the comparison a schema describes.
 #[derive(Clone, Copy, Eq, PartialEq)]

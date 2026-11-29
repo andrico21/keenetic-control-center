@@ -59,18 +59,57 @@ fn walk(value: &Value, path: String, keyed: &[&str], found: &mut BTreeSet<(Strin
     let _new: bool = found.insert((path, kind(value)));
 }
 
+/// The paths of the captured item `item` that a fixture or a capture may lack.
+///
+/// These are fields the router writes only for some rows or at some moments, so two
+/// captures of one router differ in them; everything below a listed path is optional too.
+/// Each must be reviewed before it is listed; a real-shape fixture still carries every one
+/// of them, so the decoders that meet them stay tested.
+pub(crate) fn optional_paths(item: &str) -> &'static [&'static str] {
+    match item {
+        // Only on a station that is roaming between access points at that moment.
+        "show-associations" => &["$.station[].roam"],
+        // The same roaming state on the host row of a station that is roaming.
+        "show-ip-hotspot" => &["$.host[].roam"],
+        // Only on a record the log collapsed from a repeated message.
+        "show-log" => &["$.log.*.message.repeated"],
+        // Only while an extender checks for a firmware update.
+        "show-mws-member" => &["$[].fw-checking"],
+        // Only while a device holds a UPnP port mapping; with none the router answers `{}`.
+        "show-upnp-redirect" => &["$.entry"],
+        _ => &[],
+    }
+}
+
 /// The paths with kinds that only one of `fixture` and `captured` has.
 ///
 /// Each line names a path, a kind and the side; no value appears. The entries of the maps
-/// at `keyed` paths compare as one entry `*` (see [`shape`]).
-pub(crate) fn differences(fixture: &Value, captured: &Value, keyed: &[&str]) -> Vec<String> {
+/// at `keyed` paths compare as one entry `*` (see [`shape`]). A path listed in `optional`,
+/// and every path below it, may be absent from one side when that side lacks the listed
+/// path itself; where both sides have the listed path, every kind below it must match.
+pub(crate) fn differences(
+    fixture: &Value,
+    captured: &Value,
+    keyed: &[&str],
+    optional: &[&str],
+) -> Vec<String> {
     let expected = shape(fixture, keyed);
     let actual = shape(captured, keyed);
+    let one_sided = |path: &str, other: &BTreeSet<(String, &'static str)>| {
+        optional.iter().any(|listed| {
+            let below = path
+                .strip_prefix(listed)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(['.', '[']));
+            below && !other.iter().any(|(there, _)| there == listed)
+        })
+    };
     let only_fixture = expected
         .difference(&actual)
+        .filter(|(path, _)| !one_sided(path, &actual))
         .map(|(path, kind)| format!("{path} ({kind}) only in the fixture"));
     let only_capture = actual
         .difference(&expected)
+        .filter(|(path, _)| !one_sided(path, &expected))
         .map(|(path, kind)| format!("{path} ({kind}) only in the capture"));
     only_fixture.chain(only_capture).collect()
 }
