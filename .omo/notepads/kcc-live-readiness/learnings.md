@@ -117,3 +117,7 @@ Reference only: no code is copied and no dependency is added. Local copy of its 
 
 ## 2026-11-29 Stack integration lesson (todos 21 + 19)
 - Each todo is verified alone against its own base; a STACK can still break the build through a manifest or import that one todo removed and another adds: todo 21 moved `tokio-util` from kcc-domain `[dependencies]` to `[dev-dependencies]` (its `read_log` no longer used it) while todo 19's new `components/read.rs` uses `tokio_util::sync::CancellationToken` in production code. The stack gate (clippy step) caught it; fix = restore the dependency in the commit that needs it, then correct any commit message that states the move. Always gate the stack tip, never only the parts.
+
+## 2026-11-29 Hardware QA lesson (todo 23 first run)
+- An offline capture is only as faithful as its anonymizer: `anonymize/components.rs` turned a JSON number into a digit string and the fidelity check compared paths and kinds without noticing, so todo 19's strict decoder (written from the capture) rejected the real answer. Hardware caught it; no verifier could, because they all looked at the same stringified capture. Rule for later waves: decoders for numbers/booleans accept both kinds; the capture tool must preserve kinds and fail on a kind change.
+- The setup note for the diag container: a master-key secret with another name needs `-e KCC_MASTER_KEY_FILE=/run/secrets/<name>` (README gap, for todo 26).
