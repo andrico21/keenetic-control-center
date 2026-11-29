@@ -6,7 +6,176 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Every failed router request leaves one precise log line.** kcc-rci now logs through
+  one helper: a failed request is one WARN line with the router's ID, the method, the
+  path (query dropped, value-like segments written as `*`), the cause class (`connect_refused`,
+  `tls_unknown_issuer`, `timeout`, `http_500`, `router_error` with its ident and code, `decode`
+  and so on) and the elapsed milliseconds. Identical lines of one router collapse for 60
+  seconds, the next one counting what was left out (`suppressed=N`); a 404 or 405 on a
+  resource a router doesn't have, and a cancelled request, are DEBUG. With
+  `info,rmcp=warn,rmcp_server_kit=info,kcc_rci=debug,kcc_domain=debug` in `RUST_LOG` (or
+  `[observability] log_level`) every request, the sign-in included, logs its method, path,
+  status, byte count and time. The lines never carry passwords, tokens, cookies, query
+  strings, bodies, values, MAC addresses or names. `deploy/podman/README.md` has a
+  Troubleshooting section for the filter, the lines and the Podman options.
+- **Decode failures name the command and the field.** When the router answers but kcc
+  cannot read the answer, one WARN line from `kcc_domain` carries the command (for example
+  `show ip route`), the path of the field (`$[0].field`, with array positions and never
+  names or keys), the problem (`mismatch` with the kinds found and expected, `missing`,
+  `length`, `not_json`) and never a value. The error text of the CLI, MCP and the pages
+  carries the same detail; the "see the audit log" hints are gone, and `RciError` now says
+  whether a request failed in transport (and how), with an HTTP status, with a router error
+  or while decoding.
+- **Reads that used to fail silently log their cause.** The log page's poller, the DHCP
+  page's device names, the Components and Storage pages, schedule eligibility, router
+  detection, management detection, Telegram's hotspot rows and the telemetry poller keep
+  the real error and log it (dedupe included) instead of showing "Unnamed device" or an
+  invented transport error.
+- **`RUST_LOG` for the command line.** With it set, the short-lived commands (not `serve`
+  and not `mcp stdio`) log to stderr; without it nothing changes, and stdout and `--json`
+  stay as they were. `kcc router test` and the other commands print the cause in their
+  detail line.
+- **A name for each router.** A router can carry a display name (`label`) with spaces and
+  any script, up to 64 characters: the router form's **Name** field, `kcc router add|edit
+  --label` and `--clear-label`, and `label` in a `[[routers]]` table. It is shown on the
+  Web pages, in Telegram messages, in the `kcc router list` table and JSON (`label`) and in
+  `kcc_routers_list`; the ID stays the key of URLs, logs, metrics, the audit log and
+  `--router`. The add form derives the ID from the name (ASCII slug, `router-<n>` when
+  nothing ASCII is left, `-2`, `-3` when taken) and lets you edit it. See the upgrade notes.
+- **New passwords are typed twice.** The Web account page (the forced first change
+  included) and every interactive new-password prompt of the CLI (a user's password, a
+  router account's, a Wi-Fi key, a VPN password, the WAN password) ask for the value again;
+  a mismatch is refused and the change is not built. A password from a file or
+  `KCC_PASSWORD` is not asked twice.
+- **The capture covers every read, and keeps the router's own kinds.** `kcc-capture` now
+  reads everything kcc's pages and tools read, including the commands that continue over
+  several answers (components list and preview, the log stream, ping), stays local, and
+  runs two checks before it keeps anything: a fidelity check that fails (exit code 4) when a
+  key path or a JSON kind changed, and the privacy self-check (exit code 3). The anonymizer
+  keeps every JSON kind. `--identifiers-out` records what it learned in an owner-only file.
+  An ignored harness (`live_capture_decode`) replays a capture offline against kcc's decoders
+  and compares the committed real-shape fixtures with it. See `CONTRIBUTING.md`.
+- **DNS servers can be removed.** Each row of the DNS Servers tab has a Remove action (for a
+  role that may change that kind of server) that asks you to type the server's address or URL
+  back before it sends anything; `kcc dns remove-https-upstream`, `remove-tls-upstream` and
+  `remove-name-server` and the `remove` flag of `kcc_dns_write` (operations `https_upstream`,
+  `tls_upstream` and `name_server`) do the same from the command line and MCP. A removal reads
+  the router back and fails if the server is still listed or the router's answer cannot be
+  read. Removing a server the router does not list is refused before anything is sent: exit
+  code 4 on the command line, `validation_failed` over MCP, a 404 on the Web.
+- **The first hardware-confirmed firmware.** A KN-1811 on 5.1.10 was read through kcc
+  read-only and captured; the read pages, the simulator and the committed fixtures now follow
+  its answers (see [docs/FIRMWARE.md](docs/FIRMWARE.md#confirmed-on-hardware)).
+- **The new strings in ru, uk, de, be and kk are machine-drafted** and await a native
+  speaker's review, like the other messages of those locales
+  ([docs/I18N.md](docs/I18N.md), [docs/BACKLOG.md](docs/BACKLOG.md)).
+
+### Changed
+
+- **Pages say what happened when they cannot read the router.** The one "The router did not
+  answer" is now one of: did not answer (with the cause under Details), timed out, sign-in
+  rejected, refused by kcc's outbound policy, HTTP error N, the router reported an error
+  (its ident and code under Details), the router does not have this setting, the answer is
+  too large to show, or the router answered but kcc could not read the answer (the command
+  and field under Details). The Web UI, the dialogs that preselect a value and the raw
+  restore use the same classes; audit identifiers are unchanged.
+- **The mesh page shows what a member reports.** Columns Model, Mode, IP address, MAC
+  address, Firmware, Clients and Internet; the Status column appears only when a member
+  reports whether it is online (firmware 5.1.10 doesn't). `keenetic_mesh_member_up` is
+  emitted only for a member that reports it.
+- **The connection table is paged by kcc.** The router ignores `offset` and `limit` and
+  answers the whole table, so `show ip nat` is read once and shown 200 connections a page
+  (Web), and `nat sessions` of the CLI and `kcc_nat_read` of MCP page it locally. The
+  output gains `total` (the number of connections); the table is no longer refused when it
+  holds more than 200 rows.
+- **The Storage page lists one row per medium,** with a medium's partitions in its row, and
+  the VPN servers page shows a **Not configured** pill for a server the router has no
+  settings for and its address pool as two rows, **First address** and **Number of
+  addresses**.
+- **Typed confirmations ask for the router's ID,** not "the router name": the dialogs, the
+  scheduled reboot and the Entware SSH actions say "Type the router ID (...)", in all six
+  languages. The Segments page explains what a segment is and why only kcc-made segments are
+  listed, with a link to the Network page, above its list.
+- **The simulator serves the real shapes.** The fake router answers the hotspot, DHCP,
+  station, mesh, policy, IPv6 route, storage, USB, schedule, user, service, KeenDNS,
+  components, log and VPN-server reads in the shapes captured from a KN-1811 on 5.1.10
+  (`crates/kcc-testkit/BEHAVIOUR.md` marks what is captured and what is assumed), and
+  continues background commands in the same session by default. Nothing is paged by the fake
+  router any more.
+- **Machine consumers: output gains keys, none is removed.** `label` (router lists),
+  `total` (NAT sessions), `partition` (storage), `mark`, `table4` and `table6` (policies),
+  `rx-bytes`, `tx-bytes` and `uptime` (stations), `domain` and `updated` (KeenDNS), `version`,
+  `queued` and `group` (components) and the VPN servers' `configured`, `lcp` and `config`
+  appear in CLI `--json` and MCP results.
+
 ### Fixed
+
+- **Every page that failed on a real router reads its answer.** On a KN-1811 on 5.1.10,
+  clients, DHCP leases (`expires: infinity` included) with device names from the hotspot,
+  ARP and lease names, Wi-Fi stations, mesh members and associations, IPv4 and IPv6 routes,
+  connection policies, active connections, UPnP redirects, router users, services, schedules,
+  KeenDNS (which has no `status` there), storage, USB and the VPN servers failed on the
+  shapes the simulator had invented: an object around a list (`host`, `lease`, `station`,
+  `route6`), maps keyed by name, numbers sent as text. The decoders accept those shapes and
+  the earlier ones, report failures with their field, and the planners, read-backs and
+  pickers that read the same answers (adding a static lease, client actions on the Web and
+  over MCP, scheduled policy switches and their eligibility check, the VPN server account
+  list, the firewall rule and Wi-Fi schedule pickers, the telemetry client and lease
+  metrics) follow.
+- **The VPN servers read works on 5.1.10.** The router answers the single `show rc` tree
+  kcc asked for with HTTP 500 when two of its nodes are absent; kcc now reads each node of
+  the VPN, SSTP, OpenConnect and WireGuard servers, `crypto` and the services on its own
+  (a node the router lacks reads as not configured), masks every node with the secret mask
+  before it decodes any field, and decodes only the fields it lists. The DNS settings read
+  takes each root on its own the same way.
+- **`kcc info` names the model once.** It printed `Ultra (KN-1811) (KN-1811)`.
+- **The log page and the Entware setup watcher read the router's real log records.** `show
+  log` is asked once (`once: true`) instead of starting a stream that never ended, and a
+  record's time (`timestamp` in the syslog form) and process (`ident`) are read, so the
+  watcher recognizes the installer's lines and the page shows time, level, process and
+  message.
+- **Components work through `components list`.** The router answers `show components list`
+  and `show components pending` with not found; kcc reads the list that `components list`
+  continues over several answers (installed version, offered version, queue, group) and the
+  staged set from `components preview`, whose `size` the router sends as a number
+  (the page showed that it could not read it). The Components page shows the list.
+- **The poller no longer warns every round** for `show interface bands` on a router that
+  refuses it: capability detection already knows the resource is absent, so the poller
+  doesn't ask. Failures of anything detection hasn't found absent still warn.
+- **Management detection, the dashboard's client count and new-device alerts read the real
+  hotspot answer.** Management detection ignored the hotspot rows, the dashboard counted
+  the answer's one object as one client, and Telegram's new-device alerts never fired
+  because the rows did not decode; they now start firing, with the first list taken as the
+  baseline.
+- **The UPnP table shows ports and addresses.** The router names the public port `port`
+  and the internal address and port `to-address` and `to-port`; the table had read other
+  names and showed empty cells.
+- **Diagnostics tools and background commands follow the 5.1 protocol.** Ping and traceroute
+  continue by `GET` on the same path in the same session, with no process id; kcc follows
+  that form, shows each output line as it arrives, and Stop signs the session out.
+- **DNS server changes on KeeneticOS 5.1.10 are read back where the router keeps them.** A
+  DNS-over-HTTPS or DNS-over-TLS add was verified against a resource of `show dns-proxy` that
+  5.1.10 does not have, so a router that applied the change was reported as not applied. The
+  router keeps encrypted upstreams as rows of its configuration, so the read-backs now read
+  `show rc dns-proxy`, and a plain server's add and removal are verified by its own row of
+  `show rc ip name-server`. A row of the same server with an interface, server name, hash or
+  domain the request did not name counts as another setting. An add without a port (DNS over
+  TLS) or a format (DNS over HTTPS) now names the router's default in the command and the
+  read-back, so a row with another port or format no longer passes for an add the router
+  ignored. The DNS Servers tab listed only plain servers; it now also lists the DNS-over-TLS
+  and DNS-over-HTTPS servers of the configuration. The VPN server changes were checked and
+  send no empty arguments, so they are unchanged.
+- **The Wi-Fi country code and the schedule description are read where 5.1.10 keeps them.**
+  The Wi-Fi radios table showed an empty country code because 5.1.10 reports it only in
+  `show rc interface`, not in `show interface`; the code of the configuration is shown, and
+  the one older firmware reports in `show interface` still reads when the configuration has
+  none. The schedules table showed an empty description because `show schedule` has none on
+  5.1.10; it is read from `show rc schedule`, and a description inside `show schedule` still
+  reads. Both reads fail with an error when the configuration cannot be read and treat a
+  missing node as empty.
+
 
 - **The Podman example configuration admits its router.** `deploy/podman/kcc.toml.example`
   had no `[outbound]` table, so its empty `allowed_networks` refused the example router;
@@ -35,6 +204,16 @@ All notable changes to this project are documented in this file. The format is b
   verified on the rule it was made on. A list holding a line kcc does not recognise is
   shown read-only, and the Web UI refuses changes to it before anything is sent, because
   kcc cannot tell whether the router counts that line among the rules.
+
+### Upgrade notes
+
+- **To go back to 1.0.0, remove router names first.** 1.0.0 refuses the `label` key, in
+  `kcc.toml` and in a router saved with a name, and doesn't start. Delete the `label` lines
+  from `kcc.toml`, then clear the Name field of each router on the Web or run
+  `kcc router edit <id> --clear-label`. A router without a name is read by 1.0.0 as before
+  ([docs/CONFIG.md](docs/CONFIG.md#routers)).
+- **Output gains keys.** CLI `--json` and MCP results of the reads above only add keys;
+  nothing is removed or renamed, and metric names and labels are unchanged.
 
 ## [1.0.0] - 2026-11-25
 

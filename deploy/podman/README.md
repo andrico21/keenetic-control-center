@@ -86,6 +86,13 @@ printf '%s' 'router-password' | podman secret create kcc-router-home -
 Add a `Secret=` line to `kcc.container` (or a name to `KCC_ROUTER_SECRETS` for
 `run.sh`) for every further router secret.
 
+The image looks for the master key at `/run/secrets/kcc-master-key`
+(`KCC_MASTER_KEY_FILE` in the `Containerfile`). If your master-key secret has another
+name, point kcc at it with `-e KCC_MASTER_KEY_FILE=/run/secrets/<name>` (`Environment=`
+in the Quadlet unit). Without it kcc doesn't find the key, tries to create one inside the
+read-only secrets mount and `admin init` fails with `state I/O on
+/run/secrets/.master.key.1.tmp: Read-only file system`.
+
 ### Volumes
 
 - `kcc-state` (named volume) at `/var/lib/kcc`: users, API keys, audit log, backups,
@@ -292,6 +299,93 @@ A missing syscall shows up as an `Operation not permitted` (os error 1) in
 
 `SCMP_ACT_ERRNO` is deliberate in preference to `SCMP_ACT_KILL_PROCESS`: a missed
 syscall becomes a reportable error, not an instant kill without a diagnosis.
+
+## Troubleshooting
+
+### Reading kcc's log lines
+
+`podman logs kcc` shows kcc's own lines. A router request that fails leaves one WARN
+line from `kcc_rci`, for example `router request failed`, with these fields:
+
+| Field | Meaning |
+|---|---|
+| `router` | the router's id (never its display name) |
+| `method`, `path` | the HTTP method and the RCI path; the query is dropped (`query=true` says there was one) and a segment that looks like a value (an address, a name, a number-like key) is written as `*` |
+| `cause` | the class of the failure: `connect_refused`, `connect_timeout`, `tls_unknown_issuer` (and the other `tls_*` classes), `timeout`, `http_<status>`, `router_error` (with `ident` and `code`, the router's own error identity), `decode`, `auth_rejected`, `policy` and a few more |
+| `ms` | how long the request took |
+| `detail` | for `cause=decode`, the field path and the kind of problem (see below) |
+| `suppressed` | how many identical lines in the last 60 seconds were left out; it appears on the next line after a burst |
+
+A WARN line from `kcc_domain`, `the router's answer could not be read`, means the router
+answered but kcc could not read the answer. Its fields are `router`, `resource` (the
+command, for example `show ip route`), `path` (the field inside the answer, such as
+`$[0].field`; array positions are indices, never names), `problem` (`not_json`, `mismatch`,
+`missing`, `length` and so on) and `suppressed`. Together they name what to look at: the
+same command's real shape, and the one field that did not fit. A `mismatch` also says
+which JSON kinds were found and expected. The line never carries the value.
+
+Identical failures of one router and one path are logged once a minute, so a router that
+keeps refusing a request doesn't flood the log. A 404 or 405 on a resource a router
+doesn't have, and a cancelled request, are DEBUG lines, not warnings.
+
+The logs never contain secrets (passwords, tokens, cookies, session ids), query strings,
+request or answer bodies, field values, MAC addresses or client names. Router errors
+appear as an `ident` and a `code`. The router's own refusal text of a change is shown on
+the page and written only at DEBUG by `kcc_web::page_kit`, with MAC addresses removed.
+
+### Turning on request logs
+
+At INFO kcc logs only failures. To see every router request (method, path, status, bytes
+and milliseconds, the sign-in included) set `RUST_LOG` to the full filter:
+
+```text
+info,rmcp=warn,rmcp_server_kit=info,kcc_rci=debug,kcc_domain=debug
+```
+
+- `podman run`: add `-e RUST_LOG=info,rmcp=warn,rmcp_server_kit=info,kcc_rci=debug,kcc_domain=debug`
+  (to the `args` list in `run.sh`).
+- Quadlet: add `Environment=RUST_LOG=info,rmcp=warn,rmcp_server_kit=info,kcc_rci=debug,kcc_domain=debug`
+  to the `[Container]` section of `kcc.container`, run `systemctl --user daemon-reload`
+  and restart the service.
+- `kcc.toml`: set `[observability] log_level` to the same string. `RUST_LOG` wins when
+  both are set.
+
+Add `kcc_web::page_kit=debug` to also log the router's refusal message of a change the
+Web UI reported ("Router said ..."), with MAC addresses removed.
+
+Don't use a bare `debug`: it turns on `rmcp`'s own debug logging, which writes MCP tool
+arguments, secret fields included. And don't set `RUST_LOG=kcc_rci=debug` alone:
+`RUST_LOG` replaces the whole filter, so every other line, kcc's own INFO and WARN
+included, disappears. Keep `info,rmcp=warn,rmcp_server_kit=info` in front. Turn the
+extra lines off again once you have what you need.
+
+The short-lived commands log to stderr when `RUST_LOG` is set, for example
+`podman exec -e RUST_LOG=kcc_rci=debug kcc /kcc --config /etc/kcc/kcc.toml router test --router home`.
+Without `RUST_LOG` they print nothing extra, and stdout and `--json` never change.
+
+### Capturing a router read-only
+
+When a page fails on a model or firmware line the simulator doesn't know, a capture of
+the router's answers lets a developer see the real shapes. `kcc-capture` (built from the
+`kcc-testkit` crate: `cargo run -p kcc-testkit --bin kcc-capture -- --help`) reads the
+router with `GET` and read-only `POST` commands only (plus a short ping of the router's
+own address), never changes its settings and never saves its configuration:
+
+```text
+kcc-capture --url http://192.168.1.1 --password-file router.pw --allow-serial <serial> --out ./capture --identifiers-out ./identifiers.txt
+```
+
+It reads every resource kcc's pages read, including the commands that continue over
+several answers (components, the router log, ping), and it only talks to a router whose
+serial you list in `--allow-serial`. The output stays on your machine: names, MACs,
+addresses, serials, SSIDs and secrets are replaced by aliases before anything is written.
+A fidelity check then confirms that the anonymized files keep the router's structure (keys
+and JSON kinds; exit code 4 otherwise), and a self-check searches every written file for
+every identifier it learned (exit code 3 otherwise, and the capture is deleted).
+`--identifiers-out` writes the learned identifiers to a separate owner-only file outside
+the capture, which you keep: it is what lets you check later that nothing slipped
+through. Read the capture and share only what you've checked; see
+[CONTRIBUTING.md](../../CONTRIBUTING.md#fixtures).
 
 ## Image signing
 

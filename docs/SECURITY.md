@@ -150,6 +150,38 @@ never its value.
   `--pin-sha256` in `kcc router add`). A pin stops a LAN attacker from impersonating
   the router.
 
+## kcc's own logs
+
+Every router request kcc makes passes one logging helper in `kcc-rci`, and every decode of
+a router answer in `kcc-domain` passes one more. A failed request logs one WARN line with
+the router's ID, the HTTP method, the path (query dropped; a segment that is not a plain
+word or a number is written as `*`), the cause class, the router's error identity and code
+when there is one, and the elapsed time. Identical lines of one router are collapsed for
+60 seconds (`suppressed=N` counts what was left out), and expected absences (404, 405) and
+cancellations are DEBUG. At DEBUG, with `kcc_rci=debug`, a successful request logs the
+method, path, status, byte count and time.
+
+A decode failure logs the command (`resource`), the path of the failing field and the
+problem kind (`mismatch` with the JSON kinds found and expected, `missing`, `length`,
+`not_json`). The path holds array indices and fixed field names, never a name, key or
+value from the router: name-keyed objects (users, policies, schedules, media) are turned
+into lists before decoding, so their keys cannot appear. The line carries the JSON kind found
+and what was expected, never serde's own message, which could repeat a value.
+
+The logs never contain passwords, tokens, cookies, session IDs, query strings, request or
+answer bodies, field values, MAC addresses or client names.
+The one exception is the router's refusal text of a change, written at DEBUG only, with MAC
+addresses removed after the workflow's own scrub.
+
+A configuration node read from the router for a page is masked with the same secret mask
+as every other configuration output before any field is decoded (the VPN servers read: every
+member that names a secret, such as a password, a key or a pre-shared key, is replaced
+before decoding), and only
+the fields kcc lists are decoded, so an unlisted secret never enters kcc's memory as a
+typed value or an error. Never turn on a bare `debug` filter: `rmcp` then logs MCP tool
+arguments, secrets included (see the Podman README's
+[Troubleshooting](../deploy/podman/README.md#troubleshooting)).
+
 ## Sessions and CSRF
 
 - Session ids and CSRF tokens are 32 random bytes. Cookies are `HttpOnly`,
@@ -325,7 +357,7 @@ and a CLI line the catalog cannot map, which only a role holding `RawRci` and
 `ManageRouters` may send unvalidated (MCP `kcc_cli_parse`, the Web CLI console's "Send
 without catalog validation" box), is Destructive and runs under the recovery timer. Such a
 line therefore also needs the `Destructive` permission; over MCP the server switch and
-`confirm: true`, in the Web console the router name typed in the dialog.
+`confirm: true`, in the Web console the router ID typed in the dialog.
 
 Raw classification is deliberately coarser than curated classification: interface
 firewall bindings, access-list rules, security levels and bridge membership changes always have Management

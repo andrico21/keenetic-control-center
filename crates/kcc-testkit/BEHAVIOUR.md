@@ -28,9 +28,16 @@ Sources:
   (MIT OR Apache-2.0). The ndw2 known-answer vector in `src/ndw2.rs` and the shape of the
   `show version`, `show identification`, `show system` and `show interface` fixtures are
   adapted from its `src/auth.rs` and `tests/fixtures/`.
+- **captured**: the shape was seen in a read-only capture of a real KN-1811 on firmware
+  5.1.10 (`kcc-capture`, see `CONTRIBUTING.md`); the committed real-shape fixtures under
+  `fixtures/KN-1811/real-5.1.10/` follow it with synthetic values. A resource marked
+  **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0** is captured on that one model and
+  line; every other model and line (4.3, 5.0, 5.2) answers the same shape only by
+  assumption. Where a marker names only part of a resource, the rest of it is assumed.
 - **assumed**: chosen for the simulator from R-CLI/R-RCI documentation, not confirmed
   against a router. The live probe was not run because no hardware was available; see
   `spikes/live-router/RESULT.md` and `.omo/evidence/task-53-keenetic-control-center.json`.
+  Only the shapes marked captured have a hardware source.
 
 ## Profiles
 
@@ -42,8 +49,8 @@ Sources:
 | `NC-3013` | Speedster | `Netcraze Speedster` | 5.1.3 |
 
 - The 5.1 profiles are seeded from `fixtures/<hw_id>/settings.json` and
-  `fixtures/<hw_id>/show.json`. The seeds are synthetic (no capture yet): MACs
-  are `02:00:00:*`, addresses come from 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24,
+  `fixtures/<hw_id>/show.json`. The seeds are synthetic values (the real shapes are the
+  ones marked captured): MACs are `02:00:00:*`, addresses come from 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24,
   serials are zeros. Port counts differ per model (`KN-3810` and `NC-3013` have one LAN
   port fewer). **assumed**
 - **`KN-1811` 4.3.9, `KN-1811` 5.0.12 and `KN-3810` 4.3.9 are `assumed
@@ -108,19 +115,19 @@ the spelling used by real router firmware has not been hardware-verified.
 | `?name=`/`?mac=` (or string fields of a POST body) narrow a show fixture: an object keyed by name yields the entry, an array the first matching member | R-RS `show interface` shape; narrowing **assumed** |
 | In a root POST, `{"show": {"system": {}}}` and `{"show": {"clock": {"date": {}}}}` answer the fixture nested in the request shape; unknown shows answer `{}` | R-RCI |
 | `{"show": {"rc": ..}}` and `{"show": {"sc": ..}}` fill the request shape from the JSON settings tree | R-RCI |
-| `show rc` asking a top-level node the running configuration lacks: the whole node, or one path below it, answers the node as `{"status":[{"status":"error","code":"1179781","ident":"Core::Configurator","message":"not found: <node>"}]}`; two or more sub-keys directly under it fail the whole request (one item or a batch) with HTTP 500 and an empty body. A root `rc_fixture` holding such a status answers the same way, also in replay mode | captured: KN-1811 5.1.10 (500 for two sub-keys, the not-found status for the whole node); assumed: other models, 4.3, 5.0, the status's place under the node, and the rule for nodes below the top level |
+| `show rc` asking a top-level node the running configuration lacks: the whole node, or one path below it, answers the node as `{"status":[{"status":"error","code":"1179781","ident":"Core::Configurator","message":"not found: <node>"}]}`; two or more sub-keys directly under it fail the whole request (one item or a batch) with HTTP 500 and an empty body. A root `rc_fixture` holding such a status answers the same way, also in replay mode | **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0** (500 for two sub-keys, the not-found status for the whole node); the status's place under the node and the rule for nodes below the top level are assumed |
 | `GET /rci/whoami` returns `{"name": <login>, "tags": [..]}` | R-RCI names `whoami` as readonly; shape **assumed** |
 
 All profiles add the same deterministic synthetic baseline after model-specific seed loading
-and older-firmware removals. The baseline is **assumed** and contains:
+and older-firmware removals. The baseline's values are synthetic and **assumed**; the shapes
+marked captured below follow the capture. It contains:
 
 - six `show ip hotspot` clients spanning wired/wireless and registered/unregistered states,
   matching DHCP bindings, ARP neighbours and wireless associations; `show associations`
   answers `{"station": [...]}` with the router's field names (`ap`, `rxrate`, `txrate`,
-  `rxbytes`, `txbytes`, `uptime`, ...) and no per-station SSID. **captured: KN-1811 5.1.10;
-  assumed: other models, 4.3, 5.0**;
+  `rxbytes`, `txbytes`, `uptime`, ...) and no per-station SSID. **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**;
 - clients, DHCP bindings, ARP and `show rc ip dhcp host` answer in the router's own shape
-  (captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0): `show ip hotspot` is
+  (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**): `show ip hotspot` is
   `{"host":[...]}` with `rxbytes`/`txbytes`, `hostname`, `active` and an `interface`
   object `{id, name, description}` on connected hosts only (a registration of an unseen
   MAC adds an offline host without one); `show ip dhcp bindings` is `{"lease":[...]}`
@@ -179,7 +186,7 @@ and older-firmware removals. The baseline is **assumed** and contains:
 projections for hotspot, DHCP bindings, routes, DNS proxy and interfaces layer over these
 fixtures; fixture values remain the baseline for unmodified rows and fields.
 
-Mesh answers (captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0): `show mws member`
+Mesh answers (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**): `show mws member`
 answers a bare list whose rows carry the captured keys (`cid`, `known-host`, `mac`, `model`,
 `hw_id`, `mode`, `ip`, `fw`, `associations`, `internet-available`, `cloud-agent-state`; no
 `online`), and `{}` when there is no member, the answer of a router without extenders;
@@ -193,8 +200,9 @@ captured); `show mws associations` answers `{}` when there are none.
   its ordinary-command scope. **assumed fault injection**, added for task 67.
 - Named crypto-map virtual-IP enable/range/DNS fields project from the map context.
   This task 67 projection is **assumed**, not a hardware capture.
-- Mesh acquisition adds a member whose id equals the candidate identifier to fresh
-  `show mws member` responses. **assumed**, added for task 67; no hardware capture.
+- Mesh acquisition adds a member whose `cid` is the candidate to fresh `show mws member`
+  responses (see the mesh answers above). **assumed**, no hardware capture of an
+  acquisition.
 - Structured NTP server/master/sync-period writes update the mutable AST and
   `show rc ntp`; silent-no-op injection targets `ntp`, not `parse`. **assumed**.
 - VPN/SSTP/OpenConnect server interface, pool and DNS settings, OpenConnect routes
@@ -203,11 +211,11 @@ captured); `show mws associations` answers `{}` when there are none.
 - A VPN, SSTP or OpenConnect server, the WireGuard server and `crypto` without a configured
   line are absent from `show rc` (the not-found status above); the SSTP server node carries
   `lcp {echo {count, interval}}` and `config {camouflage, enable, interface, multi-login,
-  nat, pool-size, pool-start, session-preempt, users}` with the pool as text. **captured:
-  KN-1811 5.1.10; assumed: other models, 4.3, 5.0**, the `lcp` values, the `config` flags
-  (from `sstp-server <flag>` lines) and an empty `users` map. Still assumed until the write
-  read-backs change: `interface` as `{"interface": ..}` (captured: a string) and a numeric
-  `pool-range.size` (captured: text).
+  nat, pool-size, pool-start, session-preempt, users}` with the pool as text. **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**.
+  The `lcp` values, the `config` flags (from `sstp-server <flag>` lines) and an empty
+  `users` map are assumed on every model. Still assumed until the write read-backs change:
+  `interface` as `{"interface": ..}` (the capture holds a string) and a numeric
+  `pool-range.size` (the capture holds text).
 - KeenDNS booked names, HTTP proxy contexts/upstreams and cloud security levels
   project from running CLI state. Dropping a name removes its booking. These task
   67 projections are **assumed**, not hardware captures.
@@ -244,8 +252,7 @@ captured); `show mws associations` answers `{}` when there are none.
   A write to one does not propagate to the other. Tests must not infer propagation.
 - `show rc ip policy` projects each policy context of the running configuration AST as one
   object keyed by policy name: `description`, `permit` rows `{enabled, interface, no}` and
-  `rate-limit` rows `{interface, input|output: {auto}|{rate}}`. **captured: KN-1811 5.1.10;
-  assumed: other models, 4.3, 5.0**. A permit's `order` member, `multipath`/`standalone`
+  `rate-limit` rows `{interface, input|output: {auto}|{rate}}`. **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**. A permit's `order` member, `multipath`/`standalone`
   as `true` and `route` rows in the field names of `show rc ip route` are **assumed** (not
   in the capture).
 - `access-list <name> rule <index> disable|description <text>|schedule <name>` sets a
@@ -308,8 +315,8 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
 
 - `PUT /fui/startup-config.txt` parses and replaces startup config; running changes only
   after `system reboot`. **assumed (R-RCI/R-FORUM-UPLOAD documentation, not live-verified).**
-- Background commands follow the session continuation by default (**captured: KN-1811
-  5.1.10**, items `tools-ping`, `show-log-stream`, `components-list`): the POST answers the
+- Background commands follow the session continuation by default (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**, items `tools-ping`,
+  `show-log-stream`, `components-list`): the POST answers the
   first output chunk with `"continued": true` and no process id, each `GET` of the same
   resource without a query in the same session answers the next chunk, and the last chunk
   has no `continued`. A second POST restarts the command; signing the session out ends it.
@@ -323,18 +330,18 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
   it (`continued` three times, then a final `reply`), and `DELETE ?id=` stops it. This mode
   is **assumed (R-CLI documentation, not live-verified - see
   `spikes/live-router/RESULT.md`)**.
-- `components list` answers its list in the captured shape (**captured: KN-1811 5.1.10**,
-  item `components-list`; assumed: other models, 4.3, 5.0): an object with `changelog`,
+- `components list` answers its list in the captured shape (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**,
+  item `components-list`): an object with `changelog`,
   `component`, `firmware`, `group`, `local` and `sandbox`, whose `component` is an object
   keyed by component name; each entry has the offered `version`, `queued`, `group`, `size`
   and `order`, and `installed` (the installed version, text) only when installed. Which
   components are `queued` is **assumed**: installed and staged-for-installation components
   are, components staged for removal are not. `show components list` and
-  `show components pending` answer 404 by GET and POST (**captured**: not found). A
+  `show components pending` answer 404 by GET and POST (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**: not found). A
   `components/list` show fixture replaces the list the command answers.
-- `components preview` answers `{"preview": {"size": <number>}}` (**observed**: the kind
-  KN-1811 on 5.1.10 sends kcc with nothing staged; the capture held decimal text, which
-  kcc also reads); with staged changes it adds `install` and `remove` lists of names (**assumed**:
+- `components preview` answers `{"preview": {"size": <number>}}` (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**: the
+  number is the kind the real router sent kcc with nothing staged, seen on hardware; the
+  capture itself held decimal text, which kcc also reads); with staged changes it adds `install` and `remove` lists of names (**assumed**:
   not captured).
 - `components install <name>` and `components remove <name>` stage additions/removals,
   visible through `components preview` and `components list`. `components commit`
@@ -417,13 +424,12 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
   continued stream above; with `once: true` it answers the newest `max-lines` records at
   once as `{"log": {"<id>": {"id", "ident", "timestamp", "message": {"label", "level",
   "message"}}}}`, and a log nobody wrote to answers the records of
-  `fixtures/KN-1811/real-5.1.10/show-log.json` (**captured: KN-1811 5.1.10; assumed: other
-  models, 4.3, 5.0**). Records a test or the simulated Entware installer writes keep the
+  `fixtures/KN-1811/real-5.1.10/show-log.json` (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**). Records a test or the simulated Entware installer writes keep the
   shape they were written with; the installer's first record follows that boot log.
 - The simulated Entware installer writes its records in that captured shape: `id`,
   `ident`, a syslog `timestamp` (`Mon D HH:MM:SS`, no year) and `message` with `label`,
-  `level` and the text `Opkg::Manager: /opt/etc/init.d/doinstall: ...` (**captured: the
-  record shape; assumed: the installer's lines**). The real installer's `ident` is not in
+  `level` and the text `Opkg::Manager: /opt/etc/init.d/doinstall: ...` (the record shape is
+  **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**; the installer's lines are assumed). The real installer's `ident` is not in
   the capture: the fake uses `ndm`, and kcc tells installer lines apart by their
   `Opkg::Manager: ` message prefix, never by `ident`.
 - POST-only `show ipsec` behavior remains **assumed (R-CLI documentation, not

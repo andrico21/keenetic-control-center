@@ -36,9 +36,10 @@ The [user guide](docs/USER_GUIDE.md) walks through every page.
 | Older than 4.3 | `unsupported` |
 
 `documentation-based` lines are built from the official command reference manuals and
-tested only against the router simulator in `kcc-testkit`. The live hardware campaign
-has not run yet, so no line carries live evidence today. Details, and what differs
-between lines, are in [docs/FIRMWARE.md](docs/FIRMWARE.md).
+tested only against the router simulator in `kcc-testkit`. The owner-run live suites
+haven't run; the only hardware exercised so far is one KN-1811 on 5.1.10, read-only (see
+[Confirmed on hardware](docs/FIRMWARE.md#confirmed-on-hardware)). Details, and what
+differs between lines, are in [docs/FIRMWARE.md](docs/FIRMWARE.md).
 
 Models come from the official manuals (catalog in [catalog/](catalog/README.md)). The
 simulator models KN-1811, KN-1010, KN-3810 and NC-3013. Netcraze models map to their
@@ -309,7 +310,9 @@ The threat model is in [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Limitations
 
-- No firmware line has live hardware evidence yet; see [docs/FIRMWARE.md](docs/FIRMWARE.md).
+- Hardware evidence is one KN-1811 on 5.1.10, read-only: the read pages were exercised on it
+  and no change was run by the owner-run live suites; every other model and line is known
+  from the manuals and the simulator. See [docs/FIRMWARE.md](docs/FIRMWARE.md).
 - kcc refuses to change the password of the router accounts it logs in with (the
   profile's login and its read-only login) and sends nothing to the router; under an API
   token profile, which names no login, it refuses every router-account password change. Change that password on the router, then run
@@ -353,9 +356,10 @@ The threat model is in [docs/SECURITY.md](docs/SECURITY.md).
 - Browser-based MCP clients, such as the web UI of the MCP Inspector, cannot sign in
   with a kcc account: the server refuses them at `/oauth/token` by the Origin check.
   Native clients (Claude Code, Codex, Cursor, VS Code) are not affected.
-- Entware, its SSH enrolment, packages and services, and the sign-in methods above have
-  been run only against the fake router, a fake Entware SSH server and local fake
-  identity providers; no real router has run them yet. The owner-run suites
+- Entware's status read ran on a real router; its drive preparation, guided setup, SSH
+  enrolment, packages and services, and the sign-in methods above have been run only
+  against the fake router, a fake Entware SSH server and local fake identity providers.
+  The owner-run suites
   `live_entware_probe`, `live_entware_setup` and `live_entware_ssh` check the Entware
   facts on a test router, and [docs/BACKLOG.md](docs/BACKLOG.md) lists what stays
   unverified.

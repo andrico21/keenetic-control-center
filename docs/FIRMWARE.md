@@ -14,9 +14,10 @@ prints.
 
 - **`hardware-verified`** lines are listed in `HARDWARE_VERIFIED` in
   `crates/kcc-rci/src/capabilities.rs`; a test checks this table against it. 5.1 is
-  the line of the owner's test routers. The live hardware campaign hasn't run yet: its
-  suites recorded `live-skip` because no live router was available. Until it passes,
-  5.1 has the same evidence as the other lines.
+  the line of the owner's test routers. The owner-run `live_*` suites haven't run yet: they
+  recorded `live-skip` because no live router was available. What was exercised on real
+  hardware is listed under [Confirmed on hardware](#confirmed-on-hardware); everything
+  else on 5.1 has the same evidence as the other lines.
 - **`documentation-based`** lines are built from the official Keenetic command
   reference manuals and tested only against the router simulator in `kcc-testkit`,
   not on real hardware. The dashboard of such a router says so. Reads and changes stay
@@ -37,6 +38,27 @@ prints.
 - **Migration direction.** Configuration moves only onto the same or a newer line.
 - **Missing everywhere.** No catalog has `ipv6 access-list`, so IPv6 firewall lists
   are read-only.
+
+## Confirmed on hardware
+
+One model on one firmware has been exercised: a **KN-1811 on 5.1.10**. Its read pages
+were opened read-only on a real router: clients, DHCP leases and device names, Wi-Fi,
+mesh members, IPv4 and IPv6 routes, connection policies, active connections, UPnP,
+router users, services, components, storage, schedules, KeenDNS, the log, Entware status
+and the Diagnostics tools (ping and traceroute). A read-only capture of the same router
+(see [CONTRIBUTING.md](../CONTRIBUTING.md#fixtures)) is the source of the committed
+real-shape fixtures that the simulator and the decoders are tested against.
+
+This is not a statement about other models or lines: 5.0, 4.3 and 5.2 and every model other
+than KN-1811 are still known only from the manuals and the simulator, and the
+fixtures' real-shape answers are those of that one router. Behaviour the hardware has not
+shown, for example some write read-backs, stays listed in
+[BACKLOG.md](BACKLOG.md). On a real KN-1811 on 5.1.10 a DNS-over-HTTPS add was accepted
+by the router, and the router keeps encrypted upstreams as rows of its configuration
+(`show rc dns-proxy`), not in `show dns-proxy`; kcc now reads those rows. The DNS server
+changes, removals included, are tested against the simulator and that one hardware attempt;
+the write read-backs not yet seen on hardware stay listed in BACKLOG.md. On 5.1.10 a router reports no online state for mesh members, so
+the mesh page has no Status column and `keenetic_mesh_member_up` is not emitted.
 
 ## Models
 

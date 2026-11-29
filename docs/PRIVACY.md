@@ -12,7 +12,7 @@ directories 0700 and files 0600 on Unix. "Encrypted" means sealed with the maste
 
 | Data | Location | Form | Kept |
 |---|---|---|---|
-| Router profiles added in the Web UI or CLI: name, URL, login, managed credential path, TLS mode, tags | `routers.json` | plain JSON, no password | until you remove the router |
+| Router profiles added in the Web UI or CLI: name, optional display name, URL, login, managed credential path, TLS mode, tags | `routers.json` | plain JSON, no password | until you remove the router |
 | Router passwords typed into the Web UI, or given to `kcc router add/edit` (file, `KCC_PASSWORD` or prompt) | `router-credentials/<id>.sealed` | encrypted with the master key, `router:<id>` as associated data | until you remove the router |
 | Router login tokens and read-only polling passwords given to `kcc router add/edit` | `router-credentials/<id>.token.sealed`, `router-credentials/<id>.read.sealed` | encrypted with the master key, `router:<id>:token` / `router:<id>:read` as associated data | until you remove the router or replace the credential |
 | Router profiles in `kcc.toml` and their password files | where you put them | as you keep them | as you keep them |
@@ -71,6 +71,28 @@ MCP client is written anywhere.
   reports and downloads.
 - Router data in any place other than the state directory, unless you configure log
   forwarding.
+
+## What kcc's own logs contain
+
+kcc's server log (`podman logs kcc`, standard error) is separate from forwarded router
+logs and the audit log. A line about a router request carries the router's ID (never its
+display name), the HTTP method, the RCI path with its query dropped and any value-like
+segment (an address, a name, a key) written as `*`, the cause class (`connect_refused`,
+`http_500`, `router_error`, `decode` and so on), the router's error identity and code
+when it gave one, and the elapsed milliseconds. A line about an answer kcc could not read
+adds the command and the path of the field inside the answer (array positions are
+indices, never names or keys) and the kind of problem (found a number, expected a string).
+Lines about the Web pages, the poller and the schedules carry the same kind of fields.
+
+They never contain passwords, tokens, cookies or session IDs, query strings, request or
+answer bodies, field values, MAC addresses or client and router names. The one exception
+is the router's own refusal text of a change: the page already shows it, and kcc writes it
+at DEBUG only (`kcc_web::page_kit`), with MAC addresses removed. See the Podman README's
+[Troubleshooting](../deploy/podman/README.md#troubleshooting) for the log filter.
+
+A capture made with `kcc-capture` stays on the machine that ran it and anonymizes names,
+MACs, addresses, serials, SSIDs and secrets before it is written; see
+[CONTRIBUTING.md](../CONTRIBUTING.md#fixtures).
 
 ## What leaves the host
 

@@ -34,10 +34,35 @@ your role: pages and buttons you have no permission for are hidden or answer
   running, a risky change is refused with nothing sent, so that it neither replaces
   nor stops that timer: commit or disarm it first. A router that reports neither a system
   mode kcc knows nor a fail-safe timer refuses risky changes before anything is sent. Deletions ask for confirmation; the most dangerous ones
-  need the router or object name typed, and a destructive change from any page asks for
-  the router name unless the page already asked for a name.
+  need the router's ID (or the object's name) typed, and a destructive change from any page
+  asks for the router ID unless the page already asked for a name.
 - **Tables** sort by a column header, filter with the search field and page at the
   bottom. On phones they scroll sideways without a visual cue.
+- **When a page cannot read the router.** The page or dialog says what happened instead
+  of one generic "did not answer". The message is one of:
+  - *The router did not answer*: the connection failed or was refused or reset. A line
+    under **Details** names the cause (connection refused, connection timed out, a TLS
+    certificate problem, the router closed the connection).
+  - *The operation timed out*: the router accepted the connection but didn't answer in time.
+  - *The router rejected the credentials*: sign-in failed; check the login and password
+    (Edit router).
+  - *kcc's outbound policy refuses this router's address*: add its network to
+    `[outbound] allowed_networks` in `kcc.toml`.
+  - *The router answered with an error (HTTP N)*: the status is in the message.
+  - *The router reported an error for this request*: the router's own error identity and
+    code are under Details.
+  - *The router does not have this setting*: the firmware doesn't offer the resource.
+  - *The router's answer is too large to show*.
+  - *The router answered, but kcc could not read the answer*: the firmware answers in a
+    way kcc doesn't know yet. Details name the command and the field that did not fit
+    (an array position, never a name or a value) and what was found; the server log has
+    the same line. Report it with that line, or with a capture (see
+    [CONTRIBUTING.md](../CONTRIBUTING.md#fixtures)).
+
+  Details never contain the router's data. A change that fails after it was sent shows
+  "Router said" with the router's own message, as before. Server-side lines are
+  described in the Podman README's
+  [Troubleshooting](../deploy/podman/README.md#troubleshooting).
 - **Secrets** (Wi-Fi keys, VPN keys, passwords) show only as Set or Not set, and the
   fields that change them are write-only: a dialog asks for the new value twice and
   never shows the stored one. Leaving both fields empty keeps the stored value and sends
@@ -54,9 +79,19 @@ your role: pages and buttons you have no permission for are hidden or answer
 
 `/ui/` shows one card per router with its status, model, firmware, support tier and
 unsaved state, refreshed live. Admins with ManageRouters add, edit, test and remove
-routers here (Add router). The router form takes the name, address, login, sign-in
+routers here (Add router). The router form takes the name, the ID, address, login, sign-in
 mode, password or API token, certificate check (verify, or pin one certificate), an
-optional read-only polling account, tags and the `test_device` flag. The sign-in mode is
+optional read-only polling account, tags and the `test_device` flag. The **Name** is
+what people read: it is shown on the Web pages, in Telegram messages, in MCP router lists
+and in `kcc router list`, may contain spaces and any script (up to 64 characters), and
+may stay empty, in which case the ID is shown. The **ID** is the stable key of the
+router: it appears in addresses, logs, metrics, the audit log and `--router`, and holds 1
+to 32 lowercase letters, digits or hyphens. Left empty, it is derived from the name (ASCII
+letters and digits, the rest becoming hyphens; `router-<n>` when no ASCII is left; `-2`,
+`-3` when the ID is taken) and can be edited before saving. Typed confirmations ask for
+the ID, not the name. `kcc router add --label <text>` and `kcc router edit --label <text>`
+(or `--clear-label`) set the name from the command line. A profile with a name can't be
+read by kcc 1.0.0 (see [CONFIG.md](CONFIG.md#routers)). The sign-in mode is
 Automatic (the scheme the router offers), ndw2, ndw4, HTTP digest or API token; the
 token field appears only for API token and replaces the password. The read-only login
 and password are entered together; the poller then signs in with them instead of the
@@ -131,14 +166,15 @@ access point, the ports carrying the VLAN and the connection policy. A segment t
 some of its objects is marked Incomplete. kcc lists only the segments it created: it
 records each one on the router and removes it as a unit, and it cannot tell which objects
 belong to a bridge made elsewhere. Your other bridges and VLANs are on the Network page,
-which the Segments page links to.
+which the Segments page links to. The page explains this in a note above the list, with
+the link, also when no segment exists.
 
 Create segment builds a new one (VLAN, bridge, address, DHCP pool, ports, access point,
 policy) step by step, rolling back finished steps, and the failing step when the router
 accepted it but the read-back failed, if one fails. A stray description that starts with
 `kcc-segment:` but isn't a valid record is skipped, not listed. Delete lists the router
 objects that go and the ports that stay (only the segment's VLAN leaves them), and asks
-you to type the router's name. It deletes nothing if the segment changed after the
+you to type the router's ID. It deletes nothing if the segment changed after the
 dialog opened. Incomplete segments delete what is left. Deleting needs the same Write
 permission as creating.
 
@@ -169,11 +205,16 @@ keeps the old value fails with "verification failed" naming the setting (for exa
 password is always the same, so setting the password it already has fails the same way:
 the stored value did not change. When the stored value cannot be read before the write,
 nothing is sent. A first password, where none was stored, is checked for presence only.
-- **Mesh** (`/mesh`): mesh members with check, update and restart actions.
+- **Mesh** (`/mesh`): mesh members with check, update and restart actions. The table
+  shows each member's name, Model, Mode, IP address, MAC address, Firmware, Clients and
+  Internet; a column the router doesn't report for a member reads Not reported. The
+  Status column appears only when a member reports whether it is online (firmware 5.1.10
+  doesn't).
 
 A dialog or a change that needs a value from the router (the current setting, the
-interfaces or schedules to choose from, the names already taken) shows "The router did
-not answer" when that read fails; nothing is preselected and nothing is sent. This holds
+interfaces or schedules to choose from, the names already taken) says why when that read
+fails (see "When a page cannot read the router" above); nothing is preselected and nothing
+is sent. This holds
 on the network, routing, NAT and firewall pages alike.
 
 ## Routing
@@ -192,7 +233,8 @@ running configuration and says so.
 ## NAT and port forwarding
 
 `/ui/r/<router>/nat` lists port forwards (add, remove), NAT interfaces (add, remove) and
-the active connection table, which the router sends whole and kcc shows in pages of 200.
+the active connection table. The router answers with the whole table whatever it is asked for, so kcc
+reads it once and shows it 200 connections a page; sorting and the filter apply to the page shown.
 
 ## Firewall
 
@@ -210,8 +252,20 @@ read-only, because no firmware catalog has `ipv6 access-list`.
 
 `/ui/r/<router>/dns` has tabs for upstream servers (plain, DNS over TLS, DNS over
 HTTPS), filtering (engine, profiles, assignments, intercept), static records, FQDN
-lists and DNS routes. Removing upstreams, records, lists, routes or profiles isn't
-offered yet.
+lists and DNS routes. Removing records, lists, routes or profiles isn't offered yet.
+
+The Servers tab lists the three kinds of server in one table, each with its protocol and
+further arguments: DNS-over-TLS and DNS-over-HTTPS servers as the router's configuration
+holds them, then the plain servers. A role that may change a kind of server sees a Remove
+action on each row of that kind. It opens a confirmation that asks you to type the server's
+address (or, for DNS over HTTPS, its URL) back; a mistyped entry is asked again and nothing
+is sent. kcc then sends a removal that names only that entry, reads the router back and
+says so if the router still lists it or its answer cannot be read ("The router answered but
+did not apply the change"). The change stays unsaved until you save the configuration. A
+server the router does not list (for example one removed in the meantime) gets a plain 404
+page ("not found") and nothing is sent. `kcc dns remove-https-upstream`,
+`remove-tls-upstream` and `remove-name-server` and the `remove` flag of `kcc_dns_write` do
+the same; they refuse a server the router does not list before sending anything.
 
 ## VPN
 
@@ -231,7 +285,9 @@ IPsec key of an L2TP/IPsec connection, and the pre-shared key and XAuth password
 IPsec connection's profile (row actions). On the servers tab, Set pre-shared key sets
 the IPsec/IKEv2 server's IKE key, and Set an account's password sets the password a
 router account uses with the PPTP/L2TP, SSTP and OpenConnect servers. A server the router
-has no settings for (for IPsec/IKEv2, no crypto map) shows Not configured.
+has no settings for (for IPsec/IKEv2, no crypto map; for the others, no configuration
+node) shows a Not configured pill instead of a state. A server's address pool shows two
+rows, First address and Number of addresses.
 
 ## System
 
@@ -260,7 +316,8 @@ has no settings for (for IPsec/IKEv2, no crypto map) shows Not configured.
   removals, commit (a background job that reboots the router). The job completes only
   after the router went down and came back with every queued change in place, and fails
   when the router comes back without them or does not restart within 15 minutes.
-- **Storage**: attached media; eject; Prepare for Entware (see below). Ejecting or
+- **Storage**: attached media, one row per medium (a medium with several partitions lists
+  each partition's label, file system and sizes in its row); eject; Prepare for Entware (see below). Ejecting or
   initializing the drive Entware runs from asks a second time.
 - **Entware**: whether the router can run Entware, its settings, and its drives; the
   guided setup, the SSH access and the packages and services are described under
@@ -271,9 +328,14 @@ has no settings for (for IPsec/IKEv2, no crypto map) shows Not configured.
 - **Log**: the router log, live, with search and download. With `[logs] enabled` the
   page follows the router's log collector, so viewers add no router requests; otherwise
   all viewers of a router share one reader that asks the router at most every 5 seconds
-  and stops when the last viewer leaves.
+  and stops when the last viewer leaves. Each line reads `<time> <level> <process>:
+  <message>`, built from the router's log records (a part the router doesn't give is left
+  out).
 - **Diagnostics**: ping and traceroute as background jobs with live output and Stop; a
-  running diagnostic asks the router for its progress every half second. Only the user who
+  running diagnostic asks the router for its progress every half second. Firmware 5.1
+  continues such a command in the same session instead of handing out a process id; kcc
+  follows that form and shows each output line as it arrives, and Stop signs that
+  session out. Only the user who
   started a job, or an admin, can follow or stop it.
 
 ### System > Entware
@@ -287,7 +349,7 @@ and the drives. kcc has not yet run any of this on a real router (see
 [BACKLOG.md](BACKLOG.md)).
 
 **Drive preparation.** Entware needs a drive with an ext2, ext3 or ext4 filesystem. On
-**Storage**, **Prepare for Entware** (the permission `Destructive`, then the router name
+**Storage**, **Prepare for Entware** (the permission `Destructive`, then the router ID
 typed) wipes a medium the router can initialize and creates a swap and an ext4 partition.
 The router does it in the background (the command reference says KeeneticOS 5.01 and
 later): reload the page after a
@@ -321,7 +383,7 @@ for initrc and remove).
 
 **SSH access.** For packages and services kcc signs in to Entware's SSH server with a key
 of its own. The section shows once Entware runs from a drive, and only to a role with
-`Destructive` on the router (a direct request from any other role gets 403); every action in it asks for the router name (`--confirm-destructive
+`Destructive` on the router (a direct request from any other role gets 403); every action in it asks for the router ID (`--confirm-destructive
 <router-id>` on the command line, reads included). kcc's outbound policy must admit the
 router's address for SSH (`[outbound] allowed_networks`). The enrolment has two steps:
 
@@ -440,7 +502,7 @@ detail page offers no Execute button. The RCI and CLI consoles send raw requests
 validated against the catalog; they need the RawRci permission. Writes go through the
 change workflow. In the CLI console an administrator can tick "Send without catalog
 validation" for a command the catalog does not know; such a line counts as destructive:
-it needs the Destructive permission and the router name typed in the dialog, and runs
+it needs the Destructive permission and the router ID typed in the dialog, and runs
 under the recovery timer. Answers, the configuration lines of `show running-config` included,
 show secrets as `********` unless you hold RevealSecrets on that router. On the CLI,
 `kcc show` and `kcc rci` print them as `<redacted>` under the same rule.
@@ -797,7 +859,7 @@ or restart the router. Scheduled changes are never saved: a router restart undoe
   router's registered clients and its policies; when kcc cannot read the router it says
   so and the other actions stay available. For a preset it lists the presets you may
   apply and, for a router whose firmware line is only documentation-based (or unknown),
-  asks you to acknowledge that. A restart needs the router's name typed.
+  asks you to acknowledge that. A restart needs the router's ID typed.
 - kcc checks the schedule with the running scheduler before storing it (your permissions,
   the client and the policy on the router, or the preset's eligibility); a refusal is
   shown in the dialog. You need ManageSchedules plus the action's permissions on the
@@ -807,7 +869,7 @@ or restart the router. Scheduled changes are never saved: a router restart undoe
 - **Edit** and **Resume** make you the schedule's owner; every run uses its owner's
   permissions at that time. **Pause** stops the slots until a resume; **Delete** asks
   first and removes the schedule with its run history.
-- **Run now** asks first (a restart needs the router's name typed) and starts the run in
+- **Run now** asks first (a restart needs the router's ID typed) and starts the run in
   the background with your permissions checked besides the owner's; its result shows
   under "Last run" and in the Telegram message. A run-now is never retried: on a router
   busy with another change it ends skipped (`router_busy`).

@@ -403,6 +403,12 @@ with `kcc router add` or the Web UI, which live in the state directory.
 | `test_device` | bool | `false` | live test suites, read-only ones included, contact only a router with this set |
 | `tags` | list of strings | `[]` | free-form labels |
 
+**Going back to 1.0.0.** kcc 1.0.0 doesn't know `label` and refuses to start when it finds
+one, in `kcc.toml` or in a router saved with a name. To go back to 1.0.0, remove router
+names first: delete the `label` lines from `kcc.toml`, and clear the Name field on each
+router's edit form or run `kcc router edit <id> --clear-label` for every router that has
+one. A router without a name is read by 1.0.0 as before.
+
 `auth` selects the sign-in scheme of the router: `auto` takes ndw4 when the router
 offers it and ndw2 otherwise, `ndw2` and `ndw4` force one scheme, `digest` signs every
 request with HTTP Digest (KeenDNS HTTP proxy), and `token` sends the contents of

@@ -52,7 +52,7 @@ ports below 1024 are refused.
 | `keenetic_clients` | gauge | `router`, `state` | always | Known clients by state. |
 | `keenetic_dhcp_leases` | gauge | `router` | always | Active DHCP leases. |
 | `keenetic_wireguard_peer_last_handshake_seconds` | gauge | `router`, `interface`, `peer` | when reported | Seconds since the last WireGuard handshake; peer is the first 8 characters of its public key. |
-| `keenetic_mesh_member_up` | gauge | `router`, `member` | when reported | 1 when a mesh Wi-Fi system member is online. |
+| `keenetic_mesh_member_up` | gauge | `router`, `member` | when reported | 1 when a mesh Wi-Fi system member is online; emitted only when the router reports a member's online state (firmware 5.1.10 does not). |
 | `keenetic_storage_total_bytes` | gauge | `router`, `label` | when reported | Size of a storage partition. |
 | `keenetic_storage_free_bytes` | gauge | `router`, `label` | when reported | Free space of a storage partition. |
 | `keenetic_firmware_update_available` | gauge | `router` | when reported | 1 when a firmware update is available (cached flag). |

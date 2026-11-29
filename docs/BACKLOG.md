@@ -5,10 +5,61 @@ it stays open. Line numbers are those of the tree at the time of writing.
 
 ## Not proven on hardware
 
-No live suite has run against a real router yet: every `live_*` test logs `live-skip` and
-returns, and `docs/FIRMWARE.md:10` still says "live verification not yet run" for 5.1 (the
-firmware doc test accepts that text). Until a test router is available, these behaviors
-rest on the manuals and the fake router only:
+No owner-run `live_*` suite has run against a real router yet: every one logs `live-skip` and
+returns, and the 5.1 row of the table in `docs/FIRMWARE.md` still says "live verification not
+yet run" (the firmware doc test accepts that text). What a read-only tour of a real KN-1811
+on 5.1.10 did confirm is in [FIRMWARE.md](FIRMWARE.md#confirmed-on-hardware): the read
+pages, from a read-only capture of that router. Writes were not exercised by it; the one
+write tried on that router was a DNS-over-HTTPS add. Until a test router is available, the behaviors below, and every other model and line, rest on
+the manuals and the fake router only.
+
+### Still open after the hardware tour (KN-1811, 5.1.10)
+
+- Ordered permits: the policy read-back (`crates/kcc-domain/src/policies/change/apply.rs`)
+  sees the router's object form, which has no `order` member, and the running configuration
+  keeps no `order` words, so `ip policy <name> permit global <interface> order <n>` is reported
+  as `VerificationFailed` on `/ip/policy/<name>/permit/order` (loud, never a false success).
+  Whether the order is 0- or 1-based or only the row position, and whether an `order` member
+  ever appears, is unknown. Check on a test router with `n` = 0, 1 and past the last permit.
+- Policy objects: the `permit auto`, `multipath`, `standalone`, `ipv6` and `route` spellings are
+  assumed (the capture holds permits and rate limits only), and an unknown member makes the
+  whole policy unreadable on purpose. The planner sends a rate-limit removal with its value
+  (`no ip policy <name> rate-limit <interface> input auto`) while the catalog's `no` form has none;
+  if a router refuses it, the read-back fails loudly. Not checked.
+- Schedules: `show rc schedule` keeps `dow` as a comma list of day digits while the planner
+  sends one integer (its own bit field), and the read-back compares the decimal text exactly,
+  so a router that rewrites the value makes the change fail loudly after the write. Check
+  what `schedule <name> action start <min> <hour> <dow>` stores.
+- DNS server rows: kcc reads and verifies DNS servers as rows of `show rc dns-proxy` and
+  `show rc ip name-server`. A DNS-over-HTTPS row's member names `url` and `format` were seen
+  once, not in a retained capture, and its `hash` and `domain` members are assumed. A
+  DNS-over-TLS row's `hash` and `domain` members are assumed (`address`, `port`, `fqdn` and
+  `interface` are captured). A plain server row without a domain or interface (`{address}`)
+  is assumed. That `no ip name-server <address>` removes only the one plain row (exact-row
+  removal) is assumed. The read-backs of server additions and removals have not yet been
+  seen on hardware.
+- Firewall rule positions: kcc counts rules from 0, as the CLI manual (3.3.4) shows for
+  `rule <index> ...`; the router's own `index` member in `show rc access-list` is a text id
+  kcc does not use. The `deny` spelling of the property lines (`deny disable`) and the
+  place of a schedule property are unchecked.
+- `crypto` under an absent node: the VPN servers read asks for `crypto` with `map` as one path
+  and treats a not-found status as "not configured"; what a router without `crypto` answers
+  to exactly that request is not checked (the fake answers a path below an absent node with
+  `{}`, like the captured IPv6 access-list answer).
+- `components preview`: kcc asks with `POST {}` (the only form tried), not `GET`; the staged
+  shape (`install` and `remove` lists), the meaning of `queued` in the list, and a component
+  staged for installation are assumed (nothing was staged on the tour).
+- The Entware installer's real log `ident`: kcc recognizes its lines by the
+  `Opkg::Manager: ` message prefix, the fake writes `ndm`; the real value was not seen.
+- `mws acquire`: the read-back accepts a member whose `cid` is the candidate (or whose `id` is);
+  that the router uses the candidate as the `cid`, and that it accepts a `cid` as the argument,
+  is unchecked.
+- Whole-node removal: a read-back of a change that removes a top-level node entirely (for
+  example the last WireGuard server interface) gets the not-found status from the router and
+  fails with an RCI error instead of verifying the removal (`crates/kcc-app/src/workflow_verify.rs`,
+  `fetch`).
+- `crates/kcc-domain/src/firewall/read.rs` reads `show rc access-list` as a whole node; a
+  router without any access list probably answers not-found for it (not checked).
 
 - The command forms the planners and the catalog build from the manuals have never reached a real router. These are the order of `ipv6 route <prefix> <interface> <gateway>` and the `ip route` metric on 4.3, the `system log server` and `wireguard peer endpoint` forms, planning an interface as `interface down`, the `interface <name> vlan-id` line the segments send, the host-name form of `ip http proxy upstream` (typed in the catalog as a host name), the firewall reorder form `access-list <name> rule <index> order <position>`, and `no ip dhcp pool <name> dns-server` (the fake router's rule for it was relaxed to accept the bare leaf).
 - A same-value rewrite of a router account, PPP or Wi-Fi secret is reported as "did not change" because the md5 and `ns3` encodings are deterministic and kcc cannot tell it from an ignored write. This follows from the algorithms and the fake router, not from hardware.
@@ -17,7 +68,7 @@ rest on the manuals and the fake router only:
 - The Windows path for sealed credentials and key files (owner-only ACLs, `crates/kcc-app/src/persist/windows_acl.rs`, checked by `crates/kcc-app/tests/windows_acl.rs`) runs in CI on GitHub's `windows-latest` runner (Windows Server 2025), as does the whole test suite, under a non-elevated token; the macOS leg runs too. Still not verified: a real user's Windows machine (domain-joined accounts, redirected profiles, antivirus, non-NTFS volumes) and a real macOS or Windows deployment of `kcc serve`.
 - Whether a real router answers 404 to `GET /rci/system/reboot`, and whether the scheduled-reboot fallback (extender, access-point and repeater modes) and the native fail-safe timer behave as the manual describes (`spikes/live-router/RESULT.md:21-23`, probes 7, 7b and 8, are marked NOT-RUN).
 - Whether a real router executes a space-joined root key such as `{"system reboot":{}}`, and whether it accepts an empty object at a namespace (the raw request rules in `docs/SECURITY.md` are written to be safe either way).
-- Whether the members of a real LAN bridge are `include` or `inherit` lines, and whether a real `show interface` answer is keyed by interface id (`crates/kcc-migrate/src/rules.rs`).
+- Whether the members of a real LAN bridge are `include` or `inherit` lines (`crates/kcc-migrate/src/rules.rs`). A real `show interface` answer is keyed by interface name on KN-1811 5.1.10.
 - Whether a real router refuses an `include` of an unknown member, accepts WireGuard leaves on a bridge, or deletes `Bridge0` (`crates/kcc-domain/src/interfaces/guard.rs`).
 - The shape of a real `show running-config` answer (`crates/kcc-domain/src/firewall/read.rs:73-84` reads it as text) and whether the router accepts every abbreviation the catalog allows.
 - `crates/kcc-migrate/src/interface_names.rs:4` decides whether an interface name is physical or logical with a name-shape heuristic taken from the documentation. The unit test pins the documented shapes only.
@@ -34,16 +85,16 @@ None of the Entware work has run against a real router. These facts rest on the 
 
 All three need a `test_device = true` profile named by `KCC_LIVE_TARGET_CONFIG` and an allow-listed serial (see the live env contract in `AGENTS.md`); a missing variable logs `live-skip:<reason>` and the test passes, so a green run without evidence files in `.omo/evidence/live-entware-*.json` proves nothing. Each line names the check:
 
-- Component ids `opkg` and `ext`, and whether `components list` also shows components that are not installed. Check: `live_entware_probe`.
+- Component ids `opkg` and `ext`. The KN-1811 5.1.10 list also shows components that are not installed (an entry without `installed`); the ids are unchecked. Check: `live_entware_probe`.
 - The real `show media` fields (label, uuid, `initialize-supported`). The KN-1811 5.1.10 capture shows media keyed by name with `initialize-supported` on the medium and label, uuid and `fstype` on each partition; other models and lines are unchecked. Check: `live_entware_probe`.
-- Whether `show rc` returns the `opkg` settings in the shape the fake router uses. Check: `live_entware_probe` (only with Entware set up; the suite reads, it does not remove).
+- Whether `show rc` returns the `opkg` settings in the shape the fake router uses. A KN-1811 5.1.10 without Entware answers not-found for the `opkg` node, which kcc reads as no settings; the shape with Entware set up is unchecked. Check: `live_entware_probe` (only with Entware set up; the suite reads, it does not remove).
 - The install log markers on 5.x, and the `Opkg::Manager` component tag of the installer's lines. Check: `live_entware_setup` records them.
 - SSH port 222 against 22. Check: `live_entware_ssh` tries 222, then 22.
 - The `/opt/etc/dropbear/authorized_keys` path. Check: `live_entware_ssh` (a passing bootstrap). Its permissions are not read back by any suite; the enrolment script sets them (`chmod 700` on the directory, `600` on the file) and that stays unverified.
 - Whether `dropbearkey -y -f /opt/etc/dropbear/dropbear_ed25519_host_key` prints the key kcc pins (the Web page and the guides send the administrator to it for the out-of-band check), and whether Entware's dropbear leaves a `dropbear_ed25519_host_key.pub` file on the drive. Check: compare the fingerprint `live_entware_ssh` records with the router's own; no suite does it.
 - That `grep`, `mv`, `chmod`, `touch`, `mkdir` and `printf` exist in the Entware exec environment (kcc sets `PATH` explicitly). Check: `live_entware_ssh` (a successful bootstrap implies them; a failure reports the exit code).
 - The init.d actions and exit codes per `rc.func`: `check`, 8 when the service is disabled, 255 on failure. Check: `live_entware_ssh` runs `services list` and `check` of the first service; no suite exercises exit 8 or 255.
-- The raw `show log` record shape, and the `component` and `process` prefixes that Entware services produce (the installer's prefix is recorded by `live_entware_setup`). Check: `live_entware_probe` records one record's shape; no suite reads a service's log.
+- The `component` and `process` prefixes that Entware services produce (the installer's prefix is recorded by `live_entware_setup`); the raw `show log` record shape is confirmed on KN-1811 5.1.10 (`id`, `ident`, `timestamp`, `message`). Check: no suite reads a service's log.
 - That `opkg chroot` breaks kcc's paths, so kcc refuses while it is on. No live suite turns chroot on (it would cut SSH management); the refusal is proven only against the fake.
 - Whether dropbear kills the running command when the channel closes. No live suite checks it.
 - NetcrazeOS parity: that all of the above hold on Netcraze routers. Check: run the three suites against a Netcraze test router; no suite is specific to it.
@@ -190,7 +241,7 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - `ApplyNeeds::raw_restore` (`crates/kcc-domain/src/configuration/apply_needs.rs:13,27-31`, set by `restoring_raw`), the flag that adds `Destructive` for a raw restore, has no production caller yet; the Web raw restore holds `Destructive` through its own constant.
 - One CLI refusal has no machine-readable handle: an absent firewall rule property prints a sentence with exit code 4 and no code (`crates/kcc/tests/cli_domain_writes/admin.rs:106` pins the exit code only).
 - An MCP client that disconnects or cancels in the middle of a management change gets no reply for that call, but the bracket completes: rmcp 3.10 runs each request in its own detached task (`rmcp-3.10.0/src/service.rs:1629`, `tokio::spawn` at `:1352`) and kcc-mcp never reads the request's cancellation token, so nothing cancels the bracket and the disarm and its audit entries still happen (`an_mcp_bracket_outlives_a_disconnected_client` in `crates/kcc/tests/serve_bracket/disconnect.rs`). The kit's `[server] request_timeout` bounds only the time until the SSE reply starts (`rmcp-server-kit-3.21.1/src/transport.rs:2744-2751`), so it never cuts a running call: the reply arrives (`an_mcp_bracket_outlasting_the_request_timeout_answers`). Only a process exit can end the task early, and `kcc serve` and `kcc mcp stdio` wait for open brackets first (`crates/kcc/src/server.rs:123,159`).
-- DNS writes other than the HTTPS upstream have no read-back: `crates/kcc-domain/src/dns/change.rs:50-62` builds a `VerificationSpec` for `DnsChange::HttpsUpstream` only, so a name-server, TLS upstream, static host or filter change is reported as applied without reading it back. Fix: add a `show running-config` or `show dns-proxy` read-back for each.
+- DNS writes other than the server adds and removals have no read-back of their own: `crates/kcc-domain/src/dns/change.rs` builds a `VerificationSpec` for the HTTPS, TLS and plain server adds and the plain server removal only, so a static host, filter, rebind, TTL or domain-list change is reported as applied without reading it back. Fix: add a `show running-config` or `show rc dns-proxy` read-back for each.
 - The migration run renews its recovery timer by itself outside the shared bracket (`crates/kcc-migrate/src/apply/execute.rs:140-160`): `SafetyNet::keep_alive` in router mode, a fresh `SafetyNet::arm` of the scheduled reboot in extender, access-point and repeater modes. This predates the bracket seam; `docs/ARCHITECTURE.md` does not mention it.
 - The CLI prints the generic authentication headline, `cli-error-auth` ("Authentication failed. Check the login and the password file.", `crates/kcc-i18n/locales/en/cli.ftl:12`, chosen by `Exit::Auth` in `crates/kcc/src/cli/exit.rs:82`), with exit code 3 when it refuses a secret file that group or others can read, even on `router add`, before any router is contacted (reported by the final review). The second line has the correct chmod hint. Fix: a dedicated headline such as "A secret file is readable by other users".
 - Wording of Web and CLI answers, reported by the final review and not all re-checked in a browser:
@@ -238,11 +289,21 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - A Web or MCP "cancel job" on a job that holds the lease for an armed preparation failure is accepted and does nothing for up to `safety_seconds + 1` seconds (`Unprepared::hold`, `crates/kcc-migrate/src/apply/unprepared.rs:65-70`), with no explanation shown. Also, `Applier::prepare` (`crates/kcc-migrate/src/apply.rs:177-183`) silently drops a kept lease if a caller sets `ApplyOptions::hold_armed_failure` with it; a doc line or a debug assertion would make that explicit.
 - The `Risk::Management` branch of the scheduled policy switch (`crates/kcc/src/server_schedules/actions/policy.rs:94`) maps a failure with a possibly armed timer to a plain `failed` and frees the lease. Unreachable today, since policy plans are `Risk::Write`. If a catalog ever marks `ip hotspot host` or `known host` as management, hold the lease for the management interval like the preset path, or refuse that branch for scheduled runs.
 
+- `kcc_nat_read` op `sessions` (MCP): a full 200-row page is shortened by the result shaping to `{request_id, truncated}` because `kcc-mcp`'s `truncate.rs` looks only at top-level arrays and the rows sit under `value` (the old 200-row page was cut the same way). A cursor or a smaller page is a product choice.
+- `kcc_system_read` components `list` on a real router returns about a hundred components with 13-language descriptions each, probably above the MCP result cap (unverified).
+- `kcc_clients_write` answered `{"error":"internal"}` when `read_client` failed with `UnreadableAnswer`; `WorkflowError::from` should map it to `UnexpectedBody`.
+- `crates/kcc-migrate/src/inventory.rs` reads `components list` through `optional_show` (a `GET`, then a `POST {}`), so on 5.1.10 it gets the first continued answer `{"continued":true}` and `available_components` is empty; `crates/kcc/tests/live_entware/probe.rs` records `show components list`, which 5.1.10 answers not-found. Both should read through `kcc_domain::components::read_components`.
+- Management detection counts a real hotspot row as evidence: a bridge whose hotspot rows do not include kcc's address reads as not carrying kcc, so when kcc reaches a router through a bridge without appearing in its hotspot table, a change that can cut kcc off runs without the management fail-safe timer.
+- The Web USB table's Device cell is empty on real devices: the router reports no vendor or product (`subsystem` could be shown).
+- Real-shape reads that stay unverified until something stages them: the `queued` flag of `components list`, and anything the capture shows only as an empty object (`show upnp redirect` with no mapping, `show mws member` without extenders).
+- Fragments rendered with a bare `fragment_shell` (the preset report downloads, the reveal dialog's title) name a router by its ID, not its display name, and the CLI's Fluent messages (`cli.ftl`, `$router`) keep the ID; the role-scope help (`web-admin-role-scope-help`, `web-admin-error-scope`) says "router names" while scopes match router IDs.
+- The capture's anonymizer has accepted residuals: a learned value written JSON-escaped (`\uXXXX`), in NFD or full-width form, with zero-width characters, split over a line break or base64-encoded is neither rewritten nor found by the self-check, and a 4 or 5 character value glued to a word in another case is neither. Read a capture before you share it.
+
 ## Open questions for the maintainer
 
 - The migration source router has no marker of its own. Every live suite now requires a `test_device = true` profile for the router it writes to, but marking the migration source that way would wrongly admit it to the write suites; a read-only marker is undecided. The migration probe also writes after its rollback under its own timer, because running it before would trip the workflow's conflict check.
 - `cargo xtask lint-completeness` runs `rustup run stable clippy-driver` (`xtask/src/lint_completeness.rs`); using the active toolchain's driver instead is an owner call.
-- Some wordings in the `kk`, `be` and `de` locales need a native speaker (for example the German "Audit-Schreiber" and "Bindung an ... fehlgeschlagen", and the Kazakh and Belarusian words for the stdio role, "bind", "initial configuration" and the UTF-8 messages), and so do the KiB abbreviations in `ru`, `uk` and `be`. Clap's own argument errors and the messages `main` prints before a locale exists stay English.
+- Some wordings in the `kk`, `be` and `de` locales need a native speaker (for example the German "Audit-Schreiber" and "Bindung an ... fehlgeschlagen", and the Kazakh and Belarusian words for the stdio role, "bind", "initial configuration" and the UTF-8 messages), and so do the KiB abbreviations in `ru`, `uk` and `be`. Clap's own argument errors and the messages `main` prints before a locale exists stay English. The strings added since 1.0.0 in `ru`, `uk`, `de`, `be` and `kk` (page failure messages, the router name, password confirmation, mesh columns, VPN pool rows, the connection note, the segments note) are machine-drafted and wait for the same review.
 
 ## Decisions kept on purpose
 
@@ -302,6 +363,10 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - The Windows CI leg depends on `.github/scripts/deelevate.ps1` (launcher method `filtered`: a restricted token whose elevated groups are deny-only). The runner token is elevated by default and kcc refuses an elevated token by design, so the launcher fails the step if the child is still elevated. If GitHub changes the image's token, the launcher's `-Method` probe in `.github/workflows/probe.yml` (`token_probe`) shows which methods still work.
 - Two SIGHUP-reload tests are unix-only (`crates/kcc/tests/metrics_serve/runtime.rs`, `crates/kcc/tests/serve_refresh.rs`): Windows has no SIGHUP, so reload-on-signal is untested there.
 - Windows tests that read the platform state directory set `LOCALAPPDATA` and `APPDATA` in four spawn helpers. A new spawn helper that clears the environment must do the same, and keep `SystemRoot`.
+- `cargo machete` from the repository root (a G1 command) exits 1 on `spikes/lint-macros/Cargo.toml` (`rmcp-macros` and `tokio` unused); `cargo machete crates xtask` is clean.
+- `crates/kcc/src/server_listeners/tests/fixture.rs` `free_port()` binds port 0 and drops the listener, so a parallel test can take the port before the supervisor binds it (`Bind { AddrInUse }` once on CI in `a_mixed_save_tightens_an_open_session`). The dedicated-listener tests should hold the listener or retry the bind.
+- With a TRACE subscriber `hyper_util` logs the router's socket address under its own target; `kcc_rci=debug` does not enable it, a bare `debug` filter would.
+
 ## Notifications and scheduled actions: not in v1
 
 - Quiet hours.

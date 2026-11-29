@@ -291,7 +291,7 @@ pub const FAMILIES: &[Family] = &[
     family(
         "keenetic_mesh_member_up",
         Gauge,
-        "1 when a mesh Wi-Fi system member is online.",
+        "1 when a mesh Wi-Fi system member is online; emitted only when the router reports a member's online state (firmware 5.1.10 does not).",
         &["router", "member"],
         WhenReported,
     ),

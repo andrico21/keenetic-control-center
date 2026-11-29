@@ -126,18 +126,74 @@ Generated documents (`docs/MCP_TOOLS.md`, `docs/METRICS.md`) are rebuilt with
 
 ## Fixtures
 
-The fake router serves fixtures from `crates/kcc-testkit/fixtures/`. To capture a new
-one from a router you own:
+The fake router serves fixtures from `crates/kcc-testkit/fixtures/`. To capture a router
+you own, read-only and local:
 
 ```text
 cargo run -p kcc-testkit --bin kcc-capture -- --url http://192.168.1.1 \
-  --password-file router.pw --allow-serial <serial>
+  --password-file router.pw --allow-serial <serial> \
+  --out <dir outside the repository> --identifiers-out <file outside --out>
 ```
 
-It refuses a router whose serial isn't listed, only reads, and anonymizes identifiers
-before writing `<hw_id>-<firmware>/`. Review the output before committing it. Document
-simulator behaviour you rely on in `crates/kcc-testkit/BEHAVIOUR.md`, marked `assumed`
-until a live run confirms it.
+It refuses a router whose serial isn't listed and only reads (`GET`, read-only `POST`
+commands, and one ping of the router's own address). The capture covers every read
+kcc's pages and tools make, not a fixed few: the `show` resources, the `show rc`
+configuration nodes (a node the router refuses is recorded as skipped with its router
+error, never retried differently), the running configuration, one file per interface's
+statistics, and the commands that continue over several answers (the components list and
+preview, the log stream, ping). A continued item is written as a JSON array of its answers
+in order: the answer to the `POST`, then each answer to the `GET`s that follow.
+`manifest.json` lists every item with its file or its skipped status.
+
+Captures stay local. The default `--out` is the fixtures directory, so give another one
+for a router you don't want to commit; `.omo/evidence/` is ignored by git. Nothing from
+a capture goes into a commit, a test, a document or a comment as a value. Before
+anything is written the capture is anonymized: names, MACs, addresses, serials, SSIDs and
+secrets become aliases (`host-N`, `user-N`, `02:00:00:...`, documentation addresses),
+and the anonymizer keeps every JSON kind (a number stays a number, a boolean a boolean).
+Two checks then run on the written files and delete the capture when they fail:
+
+- the **fidelity check** (exit code 4): every item keeps the router's own key paths and
+  JSON kinds (a path or a kind that changed, a number written as text, fails it), so a
+  decoder written from a capture sees the router's real shape;
+- the **self-check** (exit code 3): no identifier the capture learned, in any spelling
+  (case, MAC and IPv6 forms, percent-encoding), is left in any file, the manifest
+  included.
+
+`--identifiers-out` appends the learned identifiers, after a passing self-check, to a
+separate file (owner-only, outside `--out`) that you keep to check later captures.
+
+**Real-shape fixtures.** What a decoder is tested against is committed under
+`crates/kcc-testkit/fixtures/<model>/real-<firmware>/<capture item>.json`: the same key
+paths, JSON kinds and envelopes as the capture item, two or three rows, and **synthetic
+values only** (MACs `02:00:00:00:xx:yy`, addresses from the documentation ranges, names
+`host-N`, firmware `5.1.10`, small numbers); protocol tokens such as encryption names
+may be copied. The fake router serves the same shapes by default (the "captured" parts of
+`crates/kcc-testkit/BEHAVIOUR.md`), and tests read its raw default answers on every model
+and firmware profile.
+
+The ignored harness replays a capture through the fake router against kcc's decoders:
+
+```text
+KCC_LIVE_CAPTURE_DIR=<absolute capture dir> cargo test -p kcc-domain --test live_capture_decode -- --ignored
+```
+
+One `live_*` test per read must pass, and `live_real_shape_fixtures_match_the_capture`
+compares the committed fixtures with the capture: the set of paths and kinds must be the
+same (`KCC_LIVE_FIXTURE_DIR` replaces the fixture directory it compares). A few fields
+exist only sometimes (a roaming station, a repeated log record, a firmware check in
+progress, a UPnP mapping); the parity test allows the documented list `optional_paths` in
+`crates/kcc-domain/tests/live_capture_decode/shape.rs` to be missing from one side. Any
+other difference fails, so a new transient field is added there with a comment, not
+ignored.
+
+Decoders for numbers and booleans accept both the number and its text form (and the
+previous shape where one alias or envelope branch keeps other firmware lines working):
+a router may send a number in one session and a string in another, as the components
+preview size showed.
+
+Document simulator behaviour you rely on in `crates/kcc-testkit/BEHAVIOUR.md`, marked
+`captured` where a real answer shows it and `assumed` otherwise.
 
 ## Translations
 
