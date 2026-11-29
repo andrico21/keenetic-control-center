@@ -23,21 +23,26 @@ pub(crate) enum Expect {
         /// The rule's words.
         words: Vec<String>,
     },
-    /// Rule `index` of the list is disabled, or not.
+    /// Rule `index` of the list, still the rule `words`, is disabled, or not.
     Disabled {
         /// The list.
         list: String,
         /// The rule's position.
         index: usize,
+        /// The rule's words.
+        words: Vec<String>,
         /// Whether it is disabled.
         disabled: bool,
     },
-    /// Rule `index` of the list has `value` as its description or schedule.
+    /// Rule `index` of the list, still the rule `words`, has `value` as its description or
+    /// schedule.
     Property {
         /// The list.
         list: String,
         /// The rule's position.
         index: usize,
+        /// The rule's words.
+        words: Vec<String>,
         /// `description` or `schedule`.
         keyword: &'static str,
         /// The value; `None` for none.
@@ -77,19 +82,23 @@ impl Expect {
             Self::Disabled {
                 list,
                 index,
+                words,
                 disabled,
             } => snapshot
                 .list(list)
                 .and_then(|shown| shown.entry(*index))
+                .filter(|entry| entry.rule().words() == words.as_slice())
                 .is_some_and(|entry| entry.disabled() == *disabled),
             Self::Property {
                 list,
                 index,
+                words,
                 keyword,
                 value,
             } => snapshot
                 .list(list)
                 .and_then(|shown| shown.entry(*index))
+                .filter(|entry| entry.rule().words() == words.as_slice())
                 .is_some_and(|entry| {
                     let shown = if *keyword == "description" {
                         entry.description()
@@ -118,11 +127,13 @@ impl Expect {
             | Self::Disabled {
                 list,
                 index: _,
+                words: _,
                 disabled: _,
             }
             | Self::Property {
                 list,
                 index: _,
+                words: _,
                 keyword: _,
                 value: _,
             } => format!("access-list {list}"),
@@ -133,3 +144,7 @@ impl Expect {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "expect_tests.rs"]
+mod tests;

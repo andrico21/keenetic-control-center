@@ -230,14 +230,25 @@ captured); `show mws associations` answers `{}` when there are none.
   assumed: other models, 4.3, 5.0**. A permit's `order` member, `multipath`/`standalone`
   as `true` and `route` rows in the field names of `show rc ip route` are **assumed** (not
   in the capture).
-- `access-list <name> rule <index> disable|description <text>|schedule <name>` stores one
-  line per rule and property (the `no` form removes that property only), and `access-list
-  <name> rule <index> order <new-index>` moves the rule among the list's permit and deny
-  lines instead of storing a line, renumbering the property lines with it; an unknown list
-  or an out-of-range position changes nothing. **assumed (R-CLI documentation 3.3.4, not
-  live-verified)**
-- `ipv6 access-list <name> permit|deny ...` stores its rules the way `access-list` does,
-  on every profile (the CLI engine does not consult the catalog). **assumed**
+- `access-list <name> rule <index> disable|description <text>|schedule <name>` sets a
+  property of the rule at position `index` (from 0 among the list's permit and deny rules)
+  and stores it as a line under that rule: `<action> disable`, then `<action> description
+  <text>`, then `<action> schedule <name>` (the `no` form removes that line only);
+  `access-list <name> auto-delete` closes the list. `rule <index> order <new-index>` moves
+  the rule with its property lines instead of storing a line, and removing a rule removes
+  them too; an unknown list or an out-of-range position changes nothing. The running
+  configuration shows these lines, and `show rc access-list` answers one flat list of rows:
+  each rule a row of its own fields as text (`acl`, an opaque 32-hex-digit `index`,
+  `action`, `protocol`, `source`, `source-mask`, `destination`, `destination-mask`,
+  `dst-port-operator` `eq` or `range`, `destination-port`, `destination-end-port`) with
+  `description` and `disable: true`, and a `{acl, auto-delete: true}` row closing the list.
+  **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**. The `deny` spelling of a
+  property line, the place of the `schedule` line, the `schedule` and source port members,
+  how the router derives `index` (the simulator hashes the list name and the rule's words)
+  and the 0-based `rule <index>` position (R-CLI documentation 3.3.4) are **assumed**.
+- `ipv6 access-list <name> permit|deny ...` stores its rules on every profile (the CLI
+  engine does not consult the catalog), without the property lines of `access-list`.
+  **assumed**
 - Every profile seeds running and startup `kcc-config` ASTs from
   `fixtures/<hw_id>/startup-config.txt`. Seed addresses are documentation ranges.
 - `GET /ci/running-config.txt` and `GET /ci/startup-config.txt` print canonical AST text

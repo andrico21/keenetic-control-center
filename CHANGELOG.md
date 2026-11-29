@@ -24,6 +24,17 @@ All notable changes to this project are documented in this file. The format is b
 - **`run.sh` gives kcc 100 seconds to stop.** It now passes `--stop-timeout 100`, like the
   Quadlet unit. Podman's default of 10 seconds could kill kcc during its graceful
   shutdown.
+- **Firewall access lists on KeeneticOS 5.1.10.** The router keeps a rule's disabled
+  state and description as lines under the rule (`permit disable`, `permit description
+  ...`), closes a list with `auto-delete`, and answers `show rc access-list` as one flat
+  list of rule rows. kcc read each property line as a rule of its own, so the Firewall
+  page listed extra rows, showed disabled rules as enabled and no descriptions, and its
+  row actions could name the wrong rule; the CLI and MCP read-backs could not read the
+  rows at all. Each rule is now one row with its state and description, every row action
+  names the rule's position (the number `rule <index>` takes), and a property change is
+  verified on the rule it was made on. A list holding a line kcc does not recognise is
+  shown read-only, and the Web UI refuses changes to it before anything is sent, because
+  kcc cannot tell whether the router counts that line among the rules.
 
 ## [1.0.0] - 2026-11-25
 

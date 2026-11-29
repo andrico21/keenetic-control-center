@@ -294,6 +294,7 @@ pub(crate) async fn switch(
                         let expect = Expect::Disabled {
                             list: named.list().to_owned(),
                             index: named.index(),
+                            words: entry.rule().words().to_vec(),
                             disabled: !enabled,
                         };
                         Planned::new(request, expect, filtered(&firewall, named.list()))

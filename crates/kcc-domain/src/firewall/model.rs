@@ -67,6 +67,21 @@ impl Protocol {
             Self::Ip => "ip",
         }
     }
+
+    /// The protocol whose CLI keyword is `word`.
+    pub(crate) fn named(word: &str) -> Option<Self> {
+        [
+            Self::Tcp,
+            Self::Udp,
+            Self::Icmp,
+            Self::Esp,
+            Self::Gre,
+            Self::IpIp,
+            Self::Ip,
+        ]
+        .into_iter()
+        .find(|protocol| protocol.name() == word)
+    }
 }
 
 /// One IPv4 access-list rule.

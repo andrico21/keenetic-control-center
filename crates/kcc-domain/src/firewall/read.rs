@@ -14,6 +14,7 @@ use super::{
     lists::Firewall,
     model::{Direction, UpnpRedirect},
     rule_list::{ListedRule, parse_list},
+    rule_rows,
 };
 use crate::{DomainError, Result, RouterCtx, decode, lenient, pointer, read_show};
 
@@ -39,21 +40,28 @@ pub async fn access_lists(router: &RouterCtx) -> Result<Value> {
 /// Reads the rules of the IPv4 access list `list` from the running configuration; an
 /// absent list has no rules.
 ///
-/// Only that list is decoded, and a rule in a form the planner does not model is kept
-/// unstructured (its words, no identity), so it blocks no write to its own list or to
-/// another.
+/// KN-1811 on 5.1.10 answers one flat list of rows for every list (a rule's position is
+/// its place among its list's rule rows; the row's `index` is an opaque router id); the
+/// earlier form is an object keyed by list name. Both read. Only that list is decoded, and
+/// a rule in a form the planner does not model is kept unstructured (its words, no
+/// identity), so it blocks no write to its own list or to another.
 ///
 /// # Errors
 ///
-/// Returns an error when a reply or a plan does not have the expected shape
-/// ([`DomainError::InvalidResponse`]).
+/// Returns an error when a router request fails ([`DomainError::Rci`]), a row of the list
+/// does not decode ([`DomainError::UnreadableAnswer`]), or a reply does not have the
+/// expected shape ([`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn configured_list(router: &RouterCtx, list: &str) -> Result<Vec<ListedRule>> {
-    let lists = access_lists(router).await?;
-    let object = lists.as_object().ok_or(DomainError::InvalidResponse)?;
-    object.get(list).map_or_else(|| Ok(Vec::new()), parse_list)
+    match access_lists(router).await? {
+        Value::Array(rows) => rule_rows::rules(router.client.log_id(), &rows, list),
+        Value::Object(lists) => lists.get(list).map_or_else(|| Ok(Vec::new()), parse_list),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {
+            Err(DomainError::InvalidResponse)
+        }
+    }
 }
 
 /// Reads the IPv4 and IPv6 access lists with every rule's properties, and the lists applied

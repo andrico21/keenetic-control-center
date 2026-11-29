@@ -1,8 +1,12 @@
 //! The firewall as the router's running configuration stores it.
 //!
-//! The IPv4 and IPv6 access lists with their rules in order and each rule's properties
-//! (`rule <index> disable | description | schedule`), and which list each interface
-//! applies in which direction.
+//! The IPv4 and IPv6 access lists with their rules in order and each rule's properties,
+//! and which list each interface applies in which direction. KN-1811 on 5.1.10 keeps a
+//! property as a line under its rule (`permit disable`, `permit description <text>`) and
+//! closes a list with `auto-delete`; earlier forms keep `rule <index> disable |
+//! description | schedule` lines. Both read.
+
+mod collect;
 
 use super::{
     model::{ConfiguredRule, Direction},
@@ -101,6 +105,10 @@ pub struct AccessList {
     name: String,
     /// Its rules in order.
     entries: Vec<ListEntry>,
+    /// Whether the router deletes the list once nothing uses it (`auto-delete`).
+    auto_delete: bool,
+    /// Whether kcc places every line under the list.
+    placeable: bool,
 }
 
 impl AccessList {
@@ -123,6 +131,24 @@ impl AccessList {
     #[must_use]
     pub fn entry(&self, index: usize) -> Option<&ListEntry> {
         self.entries.get(index)
+    }
+
+    /// Whether the router deletes the list once nothing uses it (`auto-delete`): a
+    /// property of the list, never a rule.
+    #[inline]
+    #[must_use]
+    pub const fn auto_delete(&self) -> bool {
+        self.auto_delete
+    }
+
+    /// Whether kcc places every line the router stores under the list. A line that is
+    /// neither a rule, a rule's property nor the list's `auto-delete` makes it `false`:
+    /// kcc cannot tell whether the router counts that line among the rules, so a rule's
+    /// position on this list is not trusted for a change.
+    #[inline]
+    #[must_use]
+    pub const fn placeable(&self) -> bool {
+        self.placeable
     }
 }
 
@@ -189,8 +215,8 @@ impl Firewall {
     /// line is ignored.
     pub(crate) fn from_lines(lines: &[Vec<String>]) -> Self {
         let mut firewall = Self::default();
-        let mut ipv4 = Collector::default();
-        let mut ipv6 = Collector::default();
+        let mut ipv4 = collect::Collector::default();
+        let mut ipv6 = collect::Collector::ipv6();
         for words in lines {
             match words.as_slice() {
                 [access, name, tail @ ..] if access == "access-list" => ipv4.add(name, tail),
@@ -256,74 +282,5 @@ impl Firewall {
         self.bindings
             .iter()
             .filter(move |binding| binding.list == name)
-    }
-}
-
-/// The words of configuration lines.
-type Lines = Vec<Vec<String>>;
-
-/// Lists being collected from configuration lines.
-#[derive(Debug, Default)]
-struct Collector {
-    /// Names in order of first appearance, with their rule words and property lines.
-    lists: Vec<(String, Lines, Lines)>,
-}
-
-impl Collector {
-    /// Adds the line `tail` of the list `name`: its context alone, a rule or a property.
-    fn add(&mut self, name: &str, tail: &[String]) {
-        let position = self
-            .lists
-            .iter()
-            .position(|(known, _, _)| known == name)
-            .unwrap_or_else(|| {
-                self.lists.push((name.to_owned(), Vec::new(), Vec::new()));
-                self.lists.len().saturating_sub(1)
-            });
-        let Some((_, rules, properties)) = self.lists.get_mut(position) else {
-            return;
-        };
-        match tail.first().map(String::as_str) {
-            None => {}
-            Some("rule") => properties.push(tail.to_vec()),
-            Some(_) => rules.push(tail.to_vec()),
-        }
-    }
-
-    /// The collected lists.
-    fn finish(self) -> Vec<AccessList> {
-        self.lists
-            .into_iter()
-            .map(|(name, rules, properties)| AccessList {
-                name,
-                entries: rules
-                    .into_iter()
-                    .enumerate()
-                    .map(|(index, words)| entry(index, words, &properties))
-                    .collect(),
-            })
-            .collect()
-    }
-}
-
-/// The rule `words` at `index` with its `properties`.
-fn entry(index: usize, words: Vec<String>, properties: &[Vec<String>]) -> ListEntry {
-    let number = index.to_string();
-    let value = |keyword: &str| {
-        properties.iter().find_map(|line| match line.as_slice() {
-            [rule, at, found, value] if rule == "rule" && *at == number && found == keyword => {
-                Some(value.clone())
-            }
-            _ => None,
-        })
-    };
-    ListEntry {
-        index,
-        disabled: properties.iter().any(|line| {
-            matches!(line.as_slice(), [rule, at, found] if rule == "rule" && *at == number && found == "disable")
-        }),
-        description: value("description"),
-        schedule: value("schedule"),
-        rule: StoredRule::new(words),
     }
 }

@@ -37,10 +37,12 @@ pub(super) fn request(
         .requests
         .last()
         .ok_or(DomainError::InvalidResponse)?;
-    // A move is not stored as a line, so its own line cannot be read back; the moved
-    // rule's line must still be there, and the planner's read-back checks its position.
+    // A move is not stored as a line, and a property is stored as `rule <index> ...` on
+    // some firmware but as a line under the rule on KN-1811 5.1.10, so neither line can be
+    // read back by its own words; the rule's line must still be there, and the planner's
+    // read-back checks the position or the property on that rule.
     let verify = verification
-        .moved()
+        .changed_rule()
         .map(|(list, rule)| {
             let mut spec = VerificationSpec::presence(
                 Vec::new(),

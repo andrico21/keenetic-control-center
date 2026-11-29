@@ -89,7 +89,8 @@ pub enum FirewallCommand {
     RuleProperty {
         /// Access-list name.
         acl: String,
-        /// Rule index.
+        /// The rule's position in the list, counted from 0 (not the router's long hex
+        /// `index` that `firewall access-lists` shows).
         #[arg(long)]
         index: u32,
         /// Description.

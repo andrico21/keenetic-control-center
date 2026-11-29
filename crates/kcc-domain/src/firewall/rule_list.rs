@@ -1,4 +1,6 @@
-//! Access-list rules as the RCI running configuration lists them.
+//! Access-list rules as the RCI running configuration lists them, in the earlier form: an
+//! object keyed by list name whose rows hold each line's `command` words, with properties
+//! as `rule <index> ...` rows.
 //!
 //! A rule in the form the planner writes (`permit | deny <protocol> <source> <mask>
 //! [port eq N | port range N M] <destination> <mask> [port ...]`) is read with its full
@@ -109,6 +111,20 @@ pub(crate) fn parse_list(value: &Value) -> Result<Vec<ListedRule>> {
         .collect())
 }
 
+/// The listed rule at `index` stored as `words` with its properties (whether it is
+/// disabled, its schedule and its description): its full identity when the words are in
+/// the planner's form.
+pub(super) fn listed(
+    index: usize,
+    words: Vec<String>,
+    (disabled, schedule, description): (bool, Option<&str>, Option<&str>),
+) -> ListedRule {
+    let configured = parse_rule(&words).map(|rule| {
+        ConfiguredRule::new(rule, index).with_properties(disabled, schedule, description)
+    });
+    ListedRule::new(index, words, configured)
+}
+
 /// The listed rule at `index` with its words and its property lines.
 fn listed_rule(index: usize, words: Vec<String>, properties: &[Vec<String>]) -> ListedRule {
     let number = index.to_string();
@@ -123,14 +139,11 @@ fn listed_rule(index: usize, words: Vec<String>, properties: &[Vec<String>]) -> 
     let disabled = properties.iter().any(|line| {
         matches!(line.as_slice(), [keyword, at, field] if keyword == "rule" && at == &number && field == "disable")
     });
-    let configured = parse_rule(&words).map(|rule| {
-        ConfiguredRule::new(rule, index).with_properties(
-            disabled,
-            property("schedule"),
-            property("description"),
-        )
-    });
-    ListedRule::new(index, words, configured)
+    listed(
+        index,
+        words,
+        (disabled, property("schedule"), property("description")),
+    )
 }
 
 /// The structured rule of `words`, when they have a form the planner writes.
@@ -143,16 +156,7 @@ fn parse_rule(words: &[String]) -> Option<Rule> {
         "deny" => Action::Deny,
         _ => return None,
     };
-    let protocol = match protocol_word.as_str() {
-        "tcp" => Protocol::Tcp,
-        "udp" => Protocol::Udp,
-        "icmp" => Protocol::Icmp,
-        "esp" => Protocol::Esp,
-        "gre" => Protocol::Gre,
-        "ipip" => Protocol::IpIp,
-        "ip" => Protocol::Ip,
-        _ => return None,
-    };
+    let protocol = Protocol::named(protocol_word)?;
     let (source, source_port, destination_words) = side(rest)?;
     let (destination, destination_port, tail) = side(destination_words)?;
     if !tail.is_empty() {

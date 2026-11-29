@@ -1,5 +1,6 @@
 //! Secret-safe JSON projections of mutable CLI configuration.
 
+mod access_list;
 mod entware;
 mod hosts;
 mod hotspot_policy;
@@ -61,7 +62,7 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     insert_path(
         &mut root,
         &["access-list"],
-        grouped_rows(&command_lines, &["access-list"]),
+        access_list::project(&command_lines),
     );
     insert_path(&mut root, &["interface"], interfaces(&command_lines));
     management::extend(&mut root, &command_lines);
@@ -163,23 +164,6 @@ fn nat_rows(command_lines: &[Vec<String>]) -> Value {
             .map(|name| json!({"interface":name}))
             .collect(),
     )
-}
-
-/// Projects named command contexts.
-fn grouped_rows(command_lines: &[Vec<String>], prefix: &[&str]) -> Value {
-    let mut groups = Map::new();
-    for words in matching(command_lines, prefix) {
-        let Some((name, command)) = words.split_first() else {
-            continue;
-        };
-        let entry = groups
-            .entry(name.clone())
-            .or_insert_with(|| Value::Array(Vec::new()));
-        if let Value::Array(rows) = entry {
-            rows.push(json!({"command":command}));
-        }
-    }
-    Value::Object(groups)
 }
 
 /// Projects static routes into route-table rows.

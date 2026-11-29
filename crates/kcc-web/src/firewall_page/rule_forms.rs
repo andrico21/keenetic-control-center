@@ -26,7 +26,7 @@ use super::{
     lines,
     rule::PROTOCOLS,
     rule_actions::filtered,
-    run::{Planned, Sender},
+    run::{Planned, Sender, placeable, read_only},
     snapshot,
     views::Spot,
 };
@@ -98,6 +98,9 @@ pub(crate) async fn add(
                 let firewall = snapshot::read(domain)
                     .await
                     .map_err(|message| unread(locale, &message))?;
+                if !placeable(&firewall, &list) {
+                    return Err(read_only(locale).into());
+                }
                 let words = rule.words();
                 let count = firewall.list(&list).map_or(0, |found| {
                     found

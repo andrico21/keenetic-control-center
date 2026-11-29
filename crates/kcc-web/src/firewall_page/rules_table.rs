@@ -130,12 +130,13 @@ fn rule_actions(
 }
 
 /// The rules of `list`, list `item` of the page, on `router`, with their actions when
-/// the role may change `rules`, in `locale`.
+/// the role may change `rules` and kcc places every line of the list, in `locale`.
 pub(crate) fn rules_view(
     router: &str,
     (list, item): (&AccessList, usize),
-    (rules, locale): (bool, Locale),
+    (may_change, locale): (bool, Locale),
 ) -> TableView {
+    let rules = may_change && list.placeable();
     let empty = TableView::new("table routing-table firewall-rules").nested();
     if list.entries().is_empty() {
         return empty.blank("page__text", said(locale, keys::WEB_FIREWALL_RULES_EMPTY));

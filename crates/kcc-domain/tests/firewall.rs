@@ -45,7 +45,11 @@ async fn access_list_rule_is_catalog_validated_and_visible_in_fresh_configuratio
         );
 
         let lists = read::access_lists(fixture.context()).await?;
-        assert!(lists.get("WebAcl").is_some());
+        let rows = lists.as_array().ok_or("the access-list rows")?;
+        assert!(
+            rows.iter()
+                .any(|row| row.get("acl") == Some(&json!("WebAcl")))
+        );
         assert!(lists.to_string().contains("198.51.100.20"));
         drop(changes);
         fixture.shutdown().await?;

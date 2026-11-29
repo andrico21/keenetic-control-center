@@ -130,7 +130,7 @@ async fn save(
     );
     let running = fixture.handle().running_config_text();
     assert!(
-        running.contains("rule 1 disable"),
+        running.contains("deny disable"),
         "stays disabled: {running}"
     );
     sent_since(fixture, from)
@@ -158,7 +158,7 @@ async fn clearing_a_disabled_rule_property_keeps_it_disabled() -> TestResult {
         let cleared = save(&fixture, &admin, (keyword, "")).await?;
         assert_eq!(cleared, [format!("no access-list WebAcl rule 1 {keyword}")]);
         let running = fixture.handle().running_config_text();
-        assert!(!running.contains(&format!("rule 1 {keyword}")), "{running}");
+        assert!(!running.contains(&format!("deny {keyword}")), "{running}");
     }
     Ok(())
 }
@@ -171,7 +171,7 @@ async fn a_rule_is_switched_described_scheduled_and_removed_with_read_back() -> 
     let off = format!("{}&value=off", rule_url("state", 1, DENY));
     let switched = post(&fixture, &admin, (&off, &[]), StatusCode::OK).await?;
     let disabled = fixture.handle().running_config_text();
-    assert!(disabled.contains("rule 1 disable"), "disabled: {disabled}");
+    assert!(disabled.contains("deny disable"), "disabled: {disabled}");
     assert!(
         switched.contains(&en(keys::WEB_FIREWALL_ENABLE)),
         "offers Enable: {switched}"
@@ -179,7 +179,7 @@ async fn a_rule_is_switched_described_scheduled_and_removed_with_read_back() -> 
     let on = format!("{}&value=on", rule_url("state", 1, DENY));
     drop(post(&fixture, &admin, (&on, &[]), StatusCode::OK).await?);
     let enabled = fixture.handle().running_config_text();
-    assert!(!enabled.contains("rule 1 disable"), "enabled: {enabled}");
+    assert!(!enabled.contains("deny disable"), "enabled: {enabled}");
     let describe = rule_url("description", 0, PERMIT);
     let note = [("description", "web admin")];
     let described = post(&fixture, &admin, (&describe, &note), StatusCode::OK).await?;
@@ -189,10 +189,10 @@ async fn a_rule_is_switched_described_scheduled_and_removed_with_read_back() -> 
     drop(post(&fixture, &admin, (&schedule, &when), StatusCode::OK).await?);
     let running = fixture.handle().running_config_text();
     assert!(
-        running.contains("rule 0 description \"web admin\""),
+        running.contains("permit description \"web admin\""),
         "{running}"
     );
-    assert!(running.contains("rule 0 schedule Schedule0"), "{running}");
+    assert!(running.contains("permit schedule Schedule0"), "{running}");
     drop(
         post(
             &fixture,

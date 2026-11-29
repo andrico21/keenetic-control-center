@@ -16,7 +16,7 @@ use kcc_domain::{
         management::interfaces_risk,
     },
 };
-use kcc_i18n::locale::Locale;
+use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use url::form_urlencoded;
 
 use super::{
@@ -229,8 +229,8 @@ pub(crate) async fn located<'call>(
 ///
 /// # Errors
 ///
-/// Returns the failure, in `locale`, of a rule the router no longer has or of a router
-/// that could not be read.
+/// Returns the failure, in `locale`, of a rule the router no longer has, of a list with a
+/// line kcc cannot place, or of a router that could not be read.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
 pub(crate) async fn find(
@@ -241,6 +241,23 @@ pub(crate) async fn find(
     let firewall = snapshot::read(domain)
         .await
         .map_err(|message| unread(locale, &message))?;
+    if !placeable(&firewall, named.list()) {
+        return Err(read_only(locale));
+    }
     let entry = named.find(&firewall).cloned().ok_or_else(|| gone(locale))?;
     Ok((firewall, entry))
+}
+
+/// Whether kcc places every line of the list `list` of `firewall`, or it has no such list.
+pub(crate) fn placeable(firewall: &lists::Firewall, list: &str) -> bool {
+    firewall.list(list).is_none_or(lists::AccessList::placeable)
+}
+
+/// The refusal, in `locale`, of a change to a list with a line kcc cannot place: nothing
+/// is sent, as a position on that list may name another rule.
+pub(crate) fn read_only(locale: Locale) -> Failure {
+    Failure::new(
+        tr(locale, keys::WEB_FIREWALL_IPV6_READONLY, None),
+        "validation_failed",
+    )
 }

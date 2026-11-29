@@ -90,14 +90,18 @@ async fn firewall_rule_disable_is_applied_and_read_back() -> TestResult {
     ])?);
 
     let lists = lab.json(&["firewall", "access-lists"])?;
-    let web_acl = lists.get("WebAcl").ok_or("missing WebAcl")?;
-    assert!(
-        web_acl
-            .as_array()
-            .ok_or("WebAcl is not an array")?
-            .iter()
-            .any(|row| row.get("command") == Some(&serde_json::json!(["rule", "0", "disable"]))),
-        "disabled rule was not read back: {web_acl}"
+    let rule = lists
+        .as_array()
+        .ok_or("the access-list rows are not a list")?
+        .iter()
+        .find(|row| {
+            row.get("acl") == Some(&serde_json::json!("WebAcl")) && row.get("action").is_some()
+        })
+        .ok_or("missing the WebAcl rule")?;
+    assert_eq!(
+        rule.get("disable"),
+        Some(&serde_json::json!(true)),
+        "disabled rule was not read back: {lists}"
     );
     lab.shutdown().await
 }

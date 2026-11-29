@@ -1,4 +1,4 @@
-{#- The access lists: each list with where it applies and its rules in the order the router checks them (not sortable: the order is the rule), then the IPv6 lists or why the page has none. A change sends the region again out of band. -#}
+{#- The access lists: each list with where it applies and its rules in the order the router checks them (not sortable: the order is the rule), a list with a line kcc cannot place shown read-only, then the IPv6 lists or why the page has none. A change sends the region again out of band. -#}
 <div class="routing-region firewall-lists" id="routing-region"{% if oob %} hx-swap-oob="true"{% endif %}>
   {%- if lists.is_empty() %}
   <p class="page__text">{{ t(keys::WEB_FIREWALL_LISTS_EMPTY) }}</p>
@@ -8,9 +8,9 @@
   <section class="firewall-list" aria-labelledby="acl-{{ item }}">
     <div class="firewall-list__head">
       <h2 class="firewall-list__title mono" id="acl-{{ item }}">{{ list.name() }}</h2>
-      {%- if rules || bind %}
+      {%- if (rules && list.placeable()) || bind %}
       <div class="firewall-list__actions">
-        {%- if rules %}
+        {%- if rules && list.placeable() %}
         <button class="button button--ghost" type="button" hx-get="{{ add_url(list) }}" hx-target="#dialog-content" aria-describedby="acl-{{ item }}">{{ t(keys::WEB_FIREWALL_ADD) }}</button>
         {%- endif %}
         {%- if bind %}
@@ -25,6 +25,9 @@
     {%- else %}
     <p class="firewall-list__applied"><span class="muted">{{ t(keys::WEB_FIREWALL_APPLIED) }}:</span>
       {%- for place in places %} <span class="flag" data-tone="info">{{ place }}</span>{% endfor %}</p>
+    {%- endif %}
+    {%- if !list.placeable() %}
+    <p class="notice" data-tone="info" role="note">{{ t(keys::WEB_FIREWALL_IPV6_READONLY) }} <a href="/ui/r/{{ router }}/explorer">{{ t(keys::WEB_FIREWALL_EXPLORER) }}</a></p>
     {%- endif %}
     {%- include "partials/kit_table.html" %}
   </section>

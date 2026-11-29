@@ -3,9 +3,11 @@
 //! Each check reads only the list the change targets. Rule checks are presence checks on
 //! the state after the write, so they cannot tell an applied write from an ignored one
 //! when the router already held the target state: adding a rule equal to one already in
-//! the list, or removing one of two equal rules, passes or fails on the other copy. The
-//! preflight refuses a property change or a move whose rule is no longer where it was
-//! read.
+//! the list, or removing one of two equal rules, passes or fails on the other copy. A
+//! removal is verified by the rule's key (decision, protocol, addresses and ports), so a
+//! rule that stays with other properties still fails it. A property is read at the rule's
+//! position and only from that same rule. The preflight refuses a property change or a
+//! move whose rule is no longer where it was read.
 
 use super::super::{
     model::{Direction, Rule},
@@ -115,24 +117,15 @@ impl Verification {
         }
     }
 
-    // cancel-safe: only reads; cancellation changes nothing on the router.
-    /// The list and the rule of a move.
-    pub(super) const fn moved(&self) -> Option<(&str, &ListedRule)> {
+    /// The list and the rule of a property change or a move.
+    pub(super) const fn changed_rule(&self) -> Option<(&str, &ListedRule)> {
         match self {
             Self::Property {
                 list,
                 before,
-                property: OwnedRuleProperty::Order(_),
+                property: _,
             } => Some((list.as_str(), before)),
-            Self::Property {
-                list: _,
-                before: _,
-                property:
-                    OwnedRuleProperty::Description(_)
-                    | OwnedRuleProperty::Disable(_)
-                    | OwnedRuleProperty::Schedule(_),
-            }
-            | Self::Add { list: _, rule: _ }
+            Self::Add { list: _, rule: _ }
             | Self::Remove { list: _, rule: _ }
             | Self::Binding {
                 interface: _,

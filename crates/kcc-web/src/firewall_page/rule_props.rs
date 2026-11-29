@@ -110,6 +110,7 @@ pub(crate) async fn describe(
                     let expect = Expect::Property {
                         list: named.list().to_owned(),
                         index: named.index(),
+                        words: entry.rule().words().to_vec(),
                         keyword: "description",
                         value: text,
                     };
@@ -203,6 +204,7 @@ pub(crate) async fn schedule(
                     let expect = Expect::Property {
                         list: named.list().to_owned(),
                         index: named.index(),
+                        words: entry.rule().words().to_vec(),
                         keyword: "schedule",
                         value: picked,
                     };
