@@ -35,8 +35,9 @@ use rustls::{
 
 use super::{
     SHORT, TestResult,
-    fixture::{Fixture, Setup, free_port},
+    fixture::{Fixture, Setup},
     hook,
+    ports::free_port,
 };
 use crate::server_listeners::{ListenerError, Restarted, RevertReason, supervisor::Stage};
 

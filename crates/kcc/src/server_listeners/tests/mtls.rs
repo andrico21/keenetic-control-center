@@ -39,8 +39,9 @@ use tokio::task::spawn_blocking;
 
 use super::{
     SHORT, TestResult,
-    fixture::{Fixture, Setup, free_port},
+    fixture::{Fixture, Setup},
     hook,
+    ports::free_port,
 };
 use crate::server_listeners::{
     ListenerError, Restarted, RevertReason, health::Probe, supervisor::Stage,
@@ -93,7 +94,7 @@ async fn restarts_into_client_certificate_sign_in_pass_the_health_check() -> Tes
     let (server, der, _key) = identity(files.path())?;
     let fixture = Fixture::start(Setup {
         server,
-        tail: format!("[mcp.dedicated]\nenabled = true\nport = {}\n", free_port()?),
+        dedicated: true,
         ..Setup::default()
     })
     .await?;

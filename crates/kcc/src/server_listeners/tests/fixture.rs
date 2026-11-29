@@ -7,7 +7,7 @@ extern crate alloc;
 
 use alloc::sync::Arc;
 use core::net::SocketAddr;
-use std::net::TcpListener;
+use std::io;
 
 use arc_swap::ArcSwap;
 use kcc_app::{
@@ -19,7 +19,7 @@ use kcc_app::{
     },
     permissions::{Role, load_roles},
     persist::StateStore,
-    settings::{Config, McpConfig},
+    settings::McpConfig,
 };
 use kcc_mcp::KccMcp;
 use kcc_telemetry::metrics::{instrumentation::SelfMetrics, service::MetricsExporter};
@@ -30,6 +30,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::{
     TestResult,
+    ports::{PORT_ATTEMPTS, config, free_port},
     services::{handler, web},
 };
 use crate::{
@@ -46,9 +47,12 @@ use crate::{
 /// The Web password of `alice`.
 pub(super) const PASSWORD: &str = "correct horse battery staple";
 
-/// A free loopback port, a moment ago.
-pub(super) fn free_port() -> TestResult<u16> {
-    Ok(TcpListener::bind(("127.0.0.1", 0))?.local_addr()?.port())
+/// What one start attempt observed.
+enum Attempt {
+    /// The fixture serves.
+    Started(Box<Fixture>),
+    /// A port the attempt picked was not bound; why.
+    NotBound(String),
 }
 
 /// What a fixture starts with.
@@ -56,6 +60,8 @@ pub(super) fn free_port() -> TestResult<u16> {
 pub(super) struct Setup {
     /// Extra `[mcp]` lines.
     pub(super) mcp: String,
+    /// Enables `[mcp.dedicated]` on a port the fixture picks.
+    pub(super) dedicated: bool,
     /// Extra kcc.toml text after `[mcp]` (for `[mcp.dedicated]` and the like).
     pub(super) tail: String,
     /// Extra `[server]` lines.
@@ -102,22 +108,44 @@ pub(super) struct Fixture {
 
 impl Fixture {
     /// Starts a supervisor as `setup` says, with `toolsets = ["core", "raw"]`,
-    /// `allow_destructive = true`, Web UI and metrics, and `server.shutdown_timeout = 1 s`.
+    /// `allow_destructive = true`, Web UI and metrics, and `server.shutdown_timeout = 1 s`,
+    /// on ports [`free_port`] picks.
     pub(super) async fn start(setup: Setup) -> TestResult<Self> {
+        Self::start_picking(&setup, &mut free_port).await
+    }
+
+    /// As [`Fixture::start`], with the ports `pick` returns, in this order: main, metrics
+    /// (unless `setup.metrics`), dedicated (when `setup.dedicated`).
+    ///
+    /// Todo 24 follow-up (CI flake): a picked port can be taken before the supervisor
+    /// binds it. A start whose main bind finds its port in use, or whose dedicated listener
+    /// was skipped on its picked port, is stopped and tried again on fresh ports, at most
+    /// [`PORT_ATTEMPTS`] times; a port the test chose itself is never retried.
+    pub(super) async fn start_picking<F>(setup: &Setup, pick: &mut F) -> TestResult<Self>
+    where
+        F: FnMut() -> TestResult<u16>,
+    {
+        let mut last = String::new();
+        for _attempt in 0..PORT_ATTEMPTS {
+            match Box::pin(Self::attempt(setup, pick)).await? {
+                Attempt::Started(fixture) => return Ok(*fixture),
+                Attempt::NotBound(reason) => last = reason,
+            }
+        }
+        Err(
+            format!("each of {PORT_ATTEMPTS} starts could not bind a port it picked: {last}")
+                .into(),
+        )
+    }
+
+    /// One start on freshly picked ports.
+    async fn attempt<F>(setup: &Setup, pick: &mut F) -> TestResult<Attempt>
+    where
+        F: FnMut() -> TestResult<u16>,
+    {
         let directory = TempDir::new()?;
         let state = StateStore::open(&directory.path().join("state"))?;
-        let metrics = match setup.metrics {
-            Some(address) => address,
-            None => SocketAddr::from(([127, 0, 0, 1], free_port()?)),
-        };
-        let config = Config::from_toml_str(&format!(
-            "[server]\nlisten_addr = \"127.0.0.1\"\nlisten_port = {}\nshutdown_timeout = \"1s\"\n{}\n\n[web]\nenabled = true\n\n[metrics]\nenabled = true\nbind = \"{metrics}\"\n\n[mcp]\nhttp_enabled = true\ntoolsets = [\"core\", \"raw\"]\nallow_destructive = true\n{}\n{}\n",
-            free_port()?,
-            setup.server,
-            setup.mcp,
-            setup.tail
-        ))?;
-        config.validate()?;
+        let (config, metrics) = config(setup, pick)?;
         let roles = load_roles(&state)?;
         let admin = roles
             .iter()
@@ -165,16 +193,27 @@ impl Fixture {
         });
         let (supervisor, queue, status) = ListenerSupervisor::channel();
         let (ready, first) = oneshot::channel();
-        let started = Box::pin(
+        let started = match Box::pin(
             Supervisor::new(Arc::clone(&shared), effective, status)
-                .with(setup.windows.unwrap_or_default(), setup.hook)
+                .with(setup.windows.unwrap_or_default(), setup.hook.clone())
                 .start(ready),
         )
-        .await?;
+        .await
+        {
+            Ok(started) => started,
+            Err(ServerError::Bind {
+                address: _,
+                port: _,
+                source,
+            }) if source.kind() == io::ErrorKind::AddrInUse => {
+                return Ok(Attempt::NotBound(source.to_string()));
+            }
+            Err(error) => return Err(error.into()),
+        };
         let terminate = CancellationToken::new();
         let fired = terminate.clone();
         let serving = tokio::spawn(started.serve(queue, async move { fired.cancelled().await }));
-        Ok(Self {
+        let fixture = Self {
             state,
             base,
             admin,
@@ -188,7 +227,14 @@ impl Fixture {
             serving,
             first,
             _directory: directory,
-        })
+        };
+        let serves = fixture.supervisor.status();
+        if setup.dedicated && serves.dedicated.is_none() {
+            let reason = serves.skipped.unwrap_or_default();
+            fixture.stop().await??;
+            return Ok(Attempt::NotBound(reason));
+        }
+        Ok(Attempt::Started(Box::new(fixture)))
     }
 
     /// The candidate setting what `change` sets, planned on the current settings.

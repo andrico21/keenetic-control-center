@@ -12,7 +12,8 @@ use reqwest::StatusCode;
 use super::{
     TestResult,
     client::{http, status},
-    fixture::{Fixture, Setup, free_port},
+    fixture::{Fixture, Setup},
+    ports::free_port,
 };
 use crate::server_listeners::build::{Keys, build};
 
@@ -25,7 +26,7 @@ fn dedicated_on(port: u16) -> String {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn only_the_main_listener_serves_metrics() -> TestResult {
     let fixture = Fixture::start(Setup {
-        tail: dedicated_on(free_port()?),
+        dedicated: true,
         ..Setup::default()
     })
     .await?;

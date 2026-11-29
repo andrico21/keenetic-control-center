@@ -16,7 +16,7 @@ use super::{
     SHORT, TestResult, bounded,
     client::{http, initialize_status},
     endpoint,
-    fixture::{Fixture, Setup, free_port},
+    fixture::{Fixture, Setup},
     holding,
 };
 use crate::{
@@ -39,14 +39,14 @@ async fn with_dedicated(
     windows: Windows,
 ) -> TestResult<(Fixture, super::Holds, u16)> {
     let (hook, holds) = holding(stages);
-    let port = free_port()?;
     let fixture = Fixture::start(Setup {
-        tail: format!("[mcp.dedicated]\nenabled = true\nport = {port}\n"),
+        dedicated: true,
         hook,
         windows: Some(windows),
         ..Setup::default()
     })
     .await?;
+    let port = fixture.dedicated()?.port();
     Ok((fixture, holds, port))
 }
 

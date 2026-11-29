@@ -32,8 +32,9 @@ use serde_json::json;
 use super::{
     SHORT, TestResult,
     client::http,
-    fixture::{Fixture, Setup, free_port},
+    fixture::{Fixture, Setup},
     hook,
+    ports::free_port,
 };
 use crate::server_listeners::{
     ListenerError, Restarted, RevertReason,

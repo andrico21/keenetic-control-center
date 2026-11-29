@@ -16,20 +16,16 @@ use url::Url;
 use super::{
     TestResult,
     client::{delete_error, http, initialize_status, session, tools},
-    fixture::{Fixture, Setup, free_port},
+    fixture::{Fixture, Setup},
+    ports::restart_on_free_port,
 };
 use crate::server_listeners::{Restarted, RevertReason};
-
-/// `[mcp.dedicated]` enabled on `port`.
-fn dedicated_on(port: u16) -> String {
-    format!("[mcp.dedicated]\nenabled = true\nport = {port}\n")
-}
 
 /// A fixture whose dedicated listener serves on a free port.
 async fn with_dedicated(mcp: &str) -> TestResult<Fixture> {
     Fixture::start(Setup {
         mcp: mcp.to_owned(),
-        tail: dedicated_on(free_port()?),
+        dedicated: true,
         ..Setup::default()
     })
     .await
@@ -40,12 +36,14 @@ async fn with_dedicated(mcp: &str) -> TestResult<Fixture> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_dedicated_listener_starts_answers_and_stops_on_disable() -> TestResult {
     let fixture = Fixture::start(Setup::default()).await?;
-    let port = free_port()?;
-    let mut enable = McpOverrides::default();
-    enable.dedicated.enabled = Some(true);
-    enable.dedicated.port = Some(port);
+    let enable = |port| {
+        let mut change = McpOverrides::default();
+        change.dedicated.enabled = Some(true);
+        change.dedicated.port = Some(port);
+        change
+    };
 
-    let started = fixture.supervisor.restart(fixture.plan(&enable)?).await?;
+    let (started, port) = restart_on_free_port(&fixture, enable).await?;
     let address = fixture.dedicated()?;
     let answered = initialize_status(&http()?, address, &fixture.key).await?;
     let registered = format!("{:?}", fixture.reload);
@@ -140,11 +138,14 @@ async fn a_mixed_save_tightens_an_open_session() -> TestResult {
     let main = fixture.main()?;
     let open = session(&client, main, &fixture.key).await?;
     let before = delete_error(&client, (main, &fixture.key), &open).await?;
-    let mut change = McpOverrides::default();
-    change.allow_destructive = Some(false);
-    change.dedicated.port = Some(free_port()?);
+    let mixed = |port| {
+        let mut change = McpOverrides::default();
+        change.allow_destructive = Some(false);
+        change.dedicated.port = Some(port);
+        change
+    };
 
-    let restarted = fixture.supervisor.restart(fixture.plan(&change)?).await?;
+    let (restarted, _port) = restart_on_free_port(&fixture, mixed).await?;
 
     assert!(matches!(restarted, Restarted::Applied), "{restarted:?}");
     assert_ne!(before, "destructive_disabled");

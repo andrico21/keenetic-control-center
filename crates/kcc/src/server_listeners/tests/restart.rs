@@ -25,8 +25,9 @@ use super::{
     SHORT, TestResult, bounded,
     client::{account, http, initialize_status, sign_in, status, text},
     endpoint,
-    fixture::{Fixture, Setup, free_port},
+    fixture::{Fixture, Setup},
     holding, hook,
+    ports::free_port,
 };
 use crate::server_listeners::{
     ListenerError, Restarted, RevertReason, build::BuildError, supervisor::Stage,
