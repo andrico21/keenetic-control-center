@@ -1,0 +1,25 @@
+{
+  "schedule-1": {
+    "action": [
+      {
+        "type": "start",
+        "time": "07:00",
+        "dow": "Mon",
+        "left": 3600,
+        "next": true
+      },
+      {
+        "type": "stop",
+        "time": "22:00",
+        "dow": "Mon",
+        "left": 57600
+      },
+      {
+        "type": "start",
+        "time": "07:00",
+        "dow": "Tue",
+        "left": 90000
+      }
+    ]
+  }
+}

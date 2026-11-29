@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, descriptor, planning::validate,
+    cli_token, descriptor, lenient, planning::validate,
 };
 
 /// Service-backed VPN server kind.
@@ -219,6 +219,8 @@ pub async fn read_servers(router: &RouterCtx) -> Result<VpnServerStatus> {
             .collect(),
         services: root
             .get("service")
+            .map(|found| lenient::keyed_scalars(found, "name", "enabled"))
+            .as_ref()
             .and_then(Value::as_array)
             .map_or_default(|services| {
                 services

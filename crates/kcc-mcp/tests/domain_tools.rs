@@ -82,7 +82,7 @@ mod tests {
         assert_eq!(reply.error(), Some("verification_failed"), "{reply:?}");
         assert_eq!(
             reply.failure().and_then(|failure| failure.get("field")),
-            Some(&json!("/service")),
+            Some(&json!("/service/iperf3")),
             "{reply:?}"
         );
         assert!(
@@ -351,6 +351,32 @@ mod tests {
                     && entry.target.as_deref() == Some("system description")),
             "the write is audited as the MCP identity"
         );
+        lab.stop().await
+    }
+
+    /// Todo 20: `kcc_keendns_read` keeps every previous key of the status and gains the
+    /// router's `domain` and `updated`.
+    #[tokio::test]
+    async fn keendns_read_gains_domain_and_updated() -> TestResult {
+        let lab = Lab::start(
+            vec![("lab-1", FakeRouter::builder(Profile::default()).build()?)],
+            admin(),
+        )
+        .await?;
+        let read = lab
+            .call(
+                "kcc_keendns_read",
+                json!({"host": "lab-1", "op": "status"}),
+                false,
+            )
+            .await?;
+        let status = read.value()?.get("value").cloned().ok_or("a value")?;
+        for key in ["name", "status", "booked"] {
+            assert!(status.get(key).is_some(), "{key} in {status}");
+        }
+        assert_eq!(status.get("booked"), Some(&json!(true)));
+        assert_eq!(status.get("domain"), Some(&json!("fixture.invalid")));
+        assert_eq!(status.get("updated"), Some(&json!(true)));
         lab.stop().await
     }
 

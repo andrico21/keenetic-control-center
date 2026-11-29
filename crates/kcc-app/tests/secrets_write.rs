@@ -88,7 +88,7 @@ mod tests {
             vec![command],
             vec![VerificationSpec::presence(
                 vec!["show".to_owned(), "rc".to_owned(), "user".to_owned()],
-                "/0/password/md5".to_owned(),
+                "/guest/password/md5/hash".to_owned(),
                 PresencePredicate::LengthRange {
                     minimum: 32,
                     maximum: 32,

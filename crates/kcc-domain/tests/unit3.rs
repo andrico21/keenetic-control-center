@@ -44,7 +44,10 @@ async fn keendns_status_and_remote_access_risk_are_typed() -> TestResult {
     for firmware in PROFILES {
         let fixture = Fixture::spawn(firmware).await?;
         let status = keendns::read_status(fixture.context()).await?;
-        assert_eq!(status.status.as_deref(), Some("registered"));
+        assert_eq!(
+            (status.booked, status.domain.as_deref()),
+            (Some(true), Some("fixture.invalid"))
+        );
         let cloud =
             keendns::plan_cloud_security_level(fixture.context(), RemoteSecurityLevel::Private)?;
         let proxy = keendns::plan_proxy(fixture.context(), "lan-host", true)?;

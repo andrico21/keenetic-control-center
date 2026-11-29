@@ -4,6 +4,7 @@ use alloc::{collections::BTreeMap, vec};
 
 use crate::descriptor::operation;
 
+mod name;
 #[cfg(test)]
 #[expect(
     clippy::missing_panics_doc,
@@ -23,6 +24,7 @@ use serde_json::{Value, json};
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
     cli_token::validate as validate_token,
+    lenient,
     planning::{plan_one, validate},
     read_show,
 };
@@ -32,12 +34,18 @@ use crate::{
 #[serde(default)]
 #[non_exhaustive]
 pub struct KeenDnsState {
-    /// Registered full name.
+    /// The booked name: the label on 5.1.10 (see `domain`), the full name on other firmware.
     pub name: Option<String>,
     /// Registration status.
     pub status: Option<String>,
-    /// Whether a name is booked.
+    /// Whether a name is booked: a boolean, or the booked label as text (5.1.10), where
+    /// an empty text means none.
+    #[serde(deserialize_with = "lenient::opt_boolean_from_text")]
     pub booked: Option<bool>,
+    /// The KeenDNS domain the name is booked under.
+    pub domain: Option<String>,
+    /// Whether the name's addresses are up to date.
+    pub updated: Option<bool>,
     /// Unmodelled router fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
@@ -160,7 +168,7 @@ pub fn plan_drop_name(router: &RouterCtx, name: &str, domain: &str) -> Result<Ch
     validate_token(name)?;
     validate_token(domain)?;
     let host = router.client.router_url().host();
-    let risk = if reached_by(host.as_deref(), &format!("{name}.{domain}")) {
+    let risk = if name::reached_by(host.as_deref(), &format!("{name}.{domain}")) {
         Risk::Management
     } else {
         Risk::Write
@@ -171,21 +179,6 @@ pub fn plan_drop_name(router: &RouterCtx, name: &str, domain: &str) -> Result<Ch
         &json!({"name":name,"domain":domain}),
         risk,
     )
-}
-
-/// Whether the router address `host` is the booked name or a name under it.
-fn reached_by(host: Option<&str>, booked: &str) -> bool {
-    host.map(|found| found.trim_suffix('.'))
-        .is_some_and(|found| {
-            found.eq_ignore_ascii_case(booked)
-                || found
-                    .len()
-                    .checked_sub(booked.len())
-                    .and_then(|start| found.split_at_checked(start))
-                    .is_some_and(|(label, rest)| {
-                        label.ends_with('.') && rest.eq_ignore_ascii_case(booked)
-                    })
-        })
 }
 
 /// Plans creation or deletion of one named HTTP proxy entry.

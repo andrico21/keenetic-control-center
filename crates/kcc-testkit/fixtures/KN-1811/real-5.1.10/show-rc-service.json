@@ -1,0 +1,17 @@
+{
+  "service": {
+    "dhcp": true,
+    "dns-proxy": true,
+    "http": true,
+    "igmp-proxy": true,
+    "mdns": true,
+    "mws": true,
+    "ntce": true,
+    "ntp": true,
+    "nvox": true,
+    "ssh": true,
+    "sstp-server": true,
+    "telnet": true,
+    "upnp": true
+  }
+}

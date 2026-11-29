@@ -1,10 +1,10 @@
 //! Read-back expectations for service and management listener writes.
 
-use kcc_app::workflow::VerificationSpec;
+use kcc_app::workflow::{PresencePredicate, VerificationSpec};
 use kcc_catalog::ValidatedRequest;
 use serde_json::{Value, json};
 
-use crate::{DomainError, Result, verification::action_without_state};
+use crate::{DomainError, Result, pointer, verification::action_without_state};
 
 /// Builds expectations from validated non-secret command arguments.
 ///
@@ -19,16 +19,7 @@ pub(super) fn specs(request: &ValidatedRequest) -> Result<Vec<VerificationSpec>>
     let path = vec!["show".to_owned(), "rc".to_owned()];
     let enabled = request.value().get("no") != Some(&Value::Bool(true));
     if let Some(name) = request.path.strip_prefix("service ") {
-        return Ok(vec![VerificationSpec::collection(
-            path,
-            "/service".to_owned(),
-            if enabled {
-                json!({"name":name,"enabled":true})
-            } else {
-                json!({"name":name})
-            },
-            enabled,
-        )]);
+        return Ok(vec![toggled(name, enabled)]);
     }
     let words = request.path.split_whitespace().collect::<Vec<_>>();
     let (field, expected) = match words.as_slice() {
@@ -58,4 +49,17 @@ pub(super) fn specs(request: &ValidatedRequest) -> Result<Vec<VerificationSpec>>
         field,
         expected.ok_or(DomainError::InvalidResponse)?,
     )])
+}
+
+/// The read-back of `service <name>` in the router's `show rc service`, an object of each
+/// enabled service's name to `true`: an enabled service shows `true`, a disabled one is
+/// absent.
+pub(crate) fn toggled(name: &str, enabled: bool) -> VerificationSpec {
+    let path = vec!["show".to_owned(), "rc".to_owned()];
+    let field = format!("/service/{}", pointer::escape(name));
+    if enabled {
+        VerificationSpec::new(path, field, Value::Bool(true))
+    } else {
+        VerificationSpec::presence(path, field, PresencePredicate::Absent)
+    }
 }

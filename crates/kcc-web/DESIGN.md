@@ -647,10 +647,12 @@ with the unsaved badge, one validation failure that sends nothing, one router er
   panel's step lines ending with Save offered.
 - Schedules. Primary action: Add schedule. Priorities: 1 name, 2 description, 3 state and
   Add action. Required content: the one-word rule in the dialogs, action start or stop,
-  time, days Monday to Sunday.
-- KeenDNS. Primary action: none. Priorities: 1 the name and its state with Book or
-  Release, 2 remote access, 3 web proxy entries. Left out on purpose: the current access
-  level (the router does not report it; the text says so).
+  time, days Monday to Sunday. Firmware 5.1.10 reports neither a description nor a state
+  in `show schedule`; both cells then read Not reported.
+- KeenDNS. Primary action: none. Priorities: 1 the name (label and domain, as 5.1.10
+  reports them separately) and its state with Book or Release, 2 remote access, 3 web
+  proxy entries. Left out on purpose: the current access level (the router does not
+  report it; the text says so).
 - Log. Primary action: none (Download is secondary). Priorities: 1 the latest lines, 2 the
   filter, 3 Download. Required content: the live note, the empty and no-match notes.
 - Diagnostics. Primary action: Start. Priorities: 1 the tool, 2 its fields, 3 the job's

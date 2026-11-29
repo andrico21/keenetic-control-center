@@ -189,9 +189,21 @@ captured); `show mws associations` answers `{}` when there are none.
   `ip hotspot policy <interface> <selection>` replaces only that interface's policy.
   `show rc ip hotspot` projects `default-policy` and the interface-keyed `policy`
   object from the mutable AST. **assumed**, added for task 67; no hardware capture.
-- `show rc schedule` projects schedule names, descriptions and configured action
-  times from the mutable AST. `show schedule` includes these configured rows.
-  This task 67 projection is **assumed**, not captured from hardware.
+- `show rc schedule` projects an object keyed by schedule name, each entry with its
+  `description` and an `action` list of `{action, min, hour, dow}` strings copied from the
+  configuration words; `show schedule` answers an object keyed by schedule name whose
+  `action` rows carry `type`, `time` (`HH:MM`), `dow` and `left` (the seed's fixture
+  schedule plus one row per configured action, `dow` the configured text and `left` 0).
+  `show schedule` is **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0** (the
+  configured-row values are assumed). `show rc schedule` is **assumed**: the capture has
+  no `show rc schedule` item.
+- `show rc user` projects an object keyed by login name, each entry with its `tag` list
+  (empty when none: **assumed**) and `password` as `{md5: {hash}, nt: {hash}}`;
+  `show rc service` projects an object of each configured `service <name>` line to `true`
+  (a service that is not configured, a disabled one included, is absent: **assumed**).
+  `show ndns` answers `name` (the label), `domain`,
+  `booked` as text (the label when booked), `updated`, `access`, `address` and `ttp`, and
+  no `status`. **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**
 - Management listener `show rc ip http|ssh|telnet` fields are projected from the
   mutable CLI AST: numeric ports, security levels and HTTP SSL enable/redirect/port.
   Absent SSL enable and redirect commands project false. **assumed**, not captured

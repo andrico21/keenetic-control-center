@@ -1,11 +1,12 @@
 //! Named account and tag expectations.
 
-use kcc_app::workflow::VerificationSpec;
-use serde_json::{Value, json};
+use kcc_app::workflow::{PresencePredicate, VerificationSpec};
+use serde_json::Value;
 
-use crate::{ChangeOp, DomainError, Result};
+use crate::{ChangeOp, DomainError, Result, pointer};
 
-/// Keeps secret checks and verifies the intended account and each changed tag.
+/// Keeps secret checks and verifies the intended account and each changed tag in the
+/// router's `show rc user`, an object keyed by login name whose `tag` is a list.
 ///
 /// # Errors
 ///
@@ -16,12 +17,17 @@ pub(super) fn specs(operation: &ChangeOp, name: &str) -> Result<Vec<Verification
         .requests
         .first()
         .ok_or(DomainError::InvalidResponse)?;
+    let path = || vec!["show".to_owned(), "rc".to_owned()];
+    let entry = format!("/user/{}", pointer::escape(name));
     let mut specs = operation.verify.clone();
-    specs.push(VerificationSpec::collection(
-        vec!["show".to_owned(), "rc".to_owned()],
-        "/user".to_owned(),
-        json!({"name":name}),
-        first.value().get("no") != Some(&Value::Bool(true)),
+    specs.push(VerificationSpec::presence(
+        path(),
+        entry.clone(),
+        if first.value().get("no") == Some(&Value::Bool(true)) {
+            PresencePredicate::Absent
+        } else {
+            PresencePredicate::Present
+        },
     ));
     for request in operation
         .requests
@@ -33,9 +39,9 @@ pub(super) fn specs(operation: &ChangeOp, name: &str) -> Result<Vec<Verification
             .get("tag")
             .ok_or(DomainError::InvalidResponse)?;
         specs.push(VerificationSpec::collection(
-            vec!["show".to_owned(), "rc".to_owned()],
-            "/user".to_owned(),
-            json!({"name":name,"tag":[tag]}),
+            path(),
+            format!("{entry}/tag"),
+            tag.clone(),
             request.value().get("no") != Some(&Value::Bool(true)),
         ));
     }

@@ -32,9 +32,10 @@ async fn each_role_sees_the_name_and_only_its_controls() -> TestResult {
     ] {
         let browser = fixture.login(account).await?;
         let page = text(fixture.get(PAGE, &browser).await?).await?;
-        for shown in ["router.fixture.invalid", "registered"] {
-            assert!(page.contains(shown), "{account} misses {shown}");
-        }
+        assert!(
+            page.contains("<span class=\"mono\">router.fixture.invalid</span>"),
+            "{account} misses the name"
+        );
         assert_eq!(page.contains(release), releases, "{account} release");
         assert_eq!(page.contains(access), manages, "{account} access");
         assert_eq!(page.contains(proxy), manages, "{account} proxy");

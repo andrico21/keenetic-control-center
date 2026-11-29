@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token::validate as validate_token, decode, descriptor, planning::validate,
+    cli_token::validate as validate_token, decode, descriptor, lenient, planning::validate,
     request_words::first_argument,
 };
 
@@ -23,7 +23,7 @@ use crate::{
     reason = "test assertions are not rendered API documentation"
 )]
 mod tests;
-mod verification;
+pub(crate) mod verification;
 
 /// Returns the shared service-toggle risk, preserving protection for both toggle directions.
 #[inline]
@@ -170,6 +170,10 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 
 /// Reads enabled router services.
 ///
+/// `show rc service` on 5.1.10 is an object of service name to `true`, which becomes rows
+/// `{name, enabled}`; the list of rows of other firmware still reads. Decode paths carry
+/// the row index, never the name.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
@@ -184,12 +188,12 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 )]
 pub async fn read_services(router: &RouterCtx) -> Result<Vec<ServiceState>> {
     let response = router.client.show_rc(json!({"service":{}})).await?;
-    decode::value::<ServiceProjection>(
-        router.client.log_id(),
-        "show rc service",
-        response.configuration_tree(),
-    )
-    .map(|projection| projection.service)
+    let configured = response.configuration_tree().get("service").map_or_else(
+        || json!({}),
+        |found| json!({"service": lenient::keyed_scalars(found, "name", "enabled")}),
+    );
+    decode::value::<ServiceProjection>(router.client.log_id(), "show rc service", &configured)
+        .map(|projection| projection.service)
 }
 
 /// Plans enabling or disabling one service present in the selected catalog.

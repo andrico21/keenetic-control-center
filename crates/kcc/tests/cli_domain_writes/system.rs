@@ -90,3 +90,24 @@ async fn ejecting_with_an_unread_entware_drive_is_refused() -> Result<(), Box<dy
     }
     Ok(())
 }
+
+/// Todo 20: `keendns status --json` keeps every previous key and gains the router's
+/// `domain` and `updated`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn keendns_status_gains_domain_and_updated() -> Result<(), Box<dyn Error>> {
+    let lab = Lab::spawn("").await?;
+
+    let status = lab.json(&["--router", "lab-1", "keendns", "status"])?;
+    lab.shutdown().await?;
+
+    for key in ["name", "status", "booked"] {
+        assert!(status.get(key).is_some(), "{key} in {status}");
+    }
+    assert_eq!(status.get("booked"), Some(&serde_json::json!(true)));
+    assert_eq!(
+        status.get("domain"),
+        Some(&serde_json::json!("fixture.invalid"))
+    );
+    assert_eq!(status.get("updated"), Some(&serde_json::json!(true)));
+    Ok(())
+}

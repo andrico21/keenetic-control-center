@@ -1,0 +1,32 @@
+{
+  "access": "cloud",
+  "access6": "cloud",
+  "address": "198.51.100.10",
+  "address6": "2001:db8::10",
+  "booked": "host-1",
+  "domain": "example.invalid",
+  "name": "host-1",
+  "ttp": {
+    "address": "198.51.100.11",
+    "address6": "2001:db8::11",
+    "direct": false,
+    "interface": "GigabitEthernet1",
+    "tunnel": [
+      {
+        "client": "host-2",
+        "default-fqdn": "host-1.example.invalid",
+        "destination": "198.51.100.12",
+        "dialback": "198.51.100.13",
+        "idle": 0,
+        "linger": 0,
+        "target": "198.51.100.14",
+        "target-local": "192.0.2.1",
+        "target-remote": "198.51.100.15",
+        "timeout": 30,
+        "uptime": 60
+      }
+    ]
+  },
+  "updated": true,
+  "xns": "host-1"
+}

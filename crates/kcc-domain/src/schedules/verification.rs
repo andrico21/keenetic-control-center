@@ -1,37 +1,65 @@
-//! Intended schedule fields, independent of collection ordering.
+//! Read-back of schedule writes in the assumed configuration shape (the capture has no
+//! `show rc schedule` item): an object keyed by schedule name whose `action` rows hold
+//! their numbers as text.
 
-use serde_json::{Map, Value, json};
+use kcc_app::workflow::{PresencePredicate, VerificationSpec};
+use serde_json::{Map, Value};
 
-use crate::{ChangeOp, DomainError, Result};
+use crate::{ChangeOp, DomainError, Result, pointer};
 
-/// Builds the requested row without unrelated schedule defaults.
+/// The schedule `name` exists, with each requested description and action.
 ///
 /// # Errors
 ///
 /// Returns an error when a reply or a plan does not have the expected shape
 /// ([`DomainError::InvalidResponse`]).
-pub(super) fn expected(operation: &ChangeOp, name: &str) -> Result<Value> {
-    let mut row = Map::new();
-    drop(row.insert("name".to_owned(), json!(name)));
+pub(super) fn specs(operation: &ChangeOp, name: &str) -> Result<Vec<VerificationSpec>> {
+    let path = || vec!["show".to_owned(), "rc".to_owned()];
+    let entry = format!("/schedule/{}", pointer::escape(name));
+    let mut specs = vec![VerificationSpec::presence(
+        path(),
+        entry.clone(),
+        PresencePredicate::Present,
+    )];
     for request in operation.requests.iter().skip(1) {
-        match request.path.as_str() {
-            "schedule description" => {
-                drop(
-                    row.insert(
-                        "description".to_owned(),
-                        request
-                            .value()
-                            .get("description")
-                            .cloned()
-                            .ok_or(DomainError::InvalidResponse)?,
-                    ),
-                );
-            }
-            "schedule action" => {
-                drop(row.insert("action".to_owned(), json!([request.value()])));
-            }
+        let value = request.value();
+        specs.push(match request.path.as_str() {
+            "schedule description" => VerificationSpec::new(
+                path(),
+                format!("{entry}/description"),
+                value
+                    .get("description")
+                    .cloned()
+                    .ok_or(DomainError::InvalidResponse)?,
+            ),
+            "schedule action" => VerificationSpec::collection(
+                path(),
+                format!("{entry}/action"),
+                action(value)?,
+                true,
+            ),
             _ => return Err(DomainError::InvalidResponse),
-        }
+        });
+    }
+    Ok(specs)
+}
+
+/// The configured action row of a `schedule action` request: its kind, minute, hour and
+/// days as the router's text.
+///
+/// # Errors
+///
+/// Returns [`DomainError::InvalidResponse`] when a field is missing or not text or a
+/// number.
+fn action(request: &Value) -> Result<Value> {
+    let mut row = Map::new();
+    for key in ["action", "min", "hour", "dow"] {
+        let text = match request.get(key) {
+            Some(Value::String(text)) => text.clone(),
+            Some(Value::Number(number)) => number.to_string(),
+            _ => return Err(DomainError::InvalidResponse),
+        };
+        drop(row.insert(key.to_owned(), Value::String(text)));
     }
     Ok(Value::Object(row))
 }

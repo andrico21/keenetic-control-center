@@ -4,7 +4,7 @@ use kcc_app::workflow::{PresencePredicate, VerificationSpec};
 use serde_json::{Value, json};
 
 use super::VpnServerChange;
-use crate::pointer;
+use crate::{pointer, services};
 
 /// Keeps context names in the read-back identity rather than relying on row order.
 pub(super) fn specs(
@@ -17,10 +17,10 @@ pub(super) fn specs(
         VpnServerChange::Service {
             service: _,
             enabled,
-        } => VerificationSpec::collection(
-            path,
-            "/service".to_owned(),
-            json!({"name":catalog_path.strip_prefix("service ").unwrap_or(catalog_path)}),
+        } => services::verification::toggled(
+            catalog_path
+                .strip_prefix("service ")
+                .unwrap_or(catalog_path),
             *enabled,
         ),
         VpnServerChange::WireGuardInterface { interface, enabled } => VerificationSpec::collection(

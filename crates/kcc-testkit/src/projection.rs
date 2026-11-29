@@ -10,6 +10,7 @@ mod ntp;
 mod policy;
 mod remote;
 mod schedule;
+mod service;
 mod system;
 mod vpn_server;
 
@@ -55,7 +56,7 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     insert_path(&mut root, &["dns-proxy"], dns_proxy(&command_lines));
     entware::extend(&mut root, &command_lines);
     insert_path(&mut root, &["user"], users(&command_lines));
-    insert_path(&mut root, &["service"], services(&command_lines));
+    insert_path(&mut root, &["service"], service::project(&command_lines));
     insert_path(&mut root, &["system"], system(&command_lines));
     insert_path(
         &mut root,
@@ -67,7 +68,11 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     remote::extend(&mut root, &command_lines);
     vpn_server::extend(&mut root, &command_lines);
     insert_path(&mut root, &["ntp"], ntp::project(&command_lines));
-    insert_path(&mut root, &["schedule"], schedule::rows(&command_lines));
+    insert_path(
+        &mut root,
+        &["schedule"],
+        schedule::configured(&command_lines),
+    );
     insert_path(
         &mut root,
         &["ip", "hotspot"],
@@ -81,7 +86,7 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
     let command_lines = lines(ast);
     match path {
         "mws/member" => Some(mesh::members(&command_lines, fixture)),
-        "schedule" => Some(append_rows(fixture, schedule::rows(&command_lines))),
+        "schedule" => Some(schedule::shown(fixture, &command_lines)),
         "ip/hotspot" => Some(hotspot(&command_lines, fixture)),
         "ip/dhcp/bindings" => Some(leases(&command_lines, fixture)),
         "ip/route" => Some(append_rows(fixture, route_rows(&command_lines))),
@@ -148,16 +153,6 @@ fn dns_proxy(command_lines: &[Vec<String>]) -> Value {
         drop(proxy.insert(kind.to_owned(), json!({"upstream":Value::Array(upstreams)})));
     }
     Value::Object(proxy)
-}
-
-/// Projects enabled services.
-fn services(command_lines: &[Vec<String>]) -> Value {
-    Value::Array(
-        matching(command_lines, &["service"])
-            .filter_map(|words| words.first())
-            .map(|name| json!({"name":name,"enabled":true}))
-            .collect(),
-    )
 }
 
 /// Projects NAT interface declarations.

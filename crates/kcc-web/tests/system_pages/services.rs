@@ -112,10 +112,11 @@ async fn configured(fixture: &Fixture) -> TestResult<Vec<String>> {
     Ok(reply
         .configuration_tree()
         .get("service")
-        .and_then(Value::as_array)
+        .and_then(Value::as_object)
         .into_iter()
         .flatten()
-        .filter_map(|service| service.get("name")?.as_str().map(str::to_owned))
+        .filter(|(_, enabled)| **enabled == Value::Bool(true))
+        .map(|(name, _)| name.clone())
         .collect())
 }
 

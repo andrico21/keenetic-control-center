@@ -240,9 +240,9 @@ pub(crate) async fn drop_name(
         }
     };
     let booked = (status.booked == Some(true))
-        .then_some(status.name)
+        .then(|| status.label_and_domain())
         .flatten();
-    let Some((name, zone)) = booked.as_deref().and_then(|full| full.split_once('.')) else {
+    let Some((name, zone)) = booked else {
         action.abandon("not_found").await;
         return Err(missing());
     };

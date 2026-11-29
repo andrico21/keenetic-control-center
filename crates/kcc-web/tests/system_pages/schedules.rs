@@ -8,7 +8,7 @@ use kcc_i18n::keys;
 
 use crate::support::{
     outcome::TestResult,
-    page::{en, form, header_text, text},
+    page::{en, form, header_text, row_headers, text},
     web::Fixture,
 };
 
@@ -23,13 +23,11 @@ async fn each_role_sees_the_schedules_and_only_its_controls() -> TestResult {
     for (account, changes) in [("viewer", false), ("operator", true), ("admin", true)] {
         let browser = fixture.login(account).await?;
         let page = text(fixture.get(PAGE, &browser).await?).await?;
-        for shown in [
-            ">Schedule0<".to_owned(),
-            "Fixture schedule".to_owned(),
-            en(keys::WEB_SYSTEM_SCHEDULES_ACTIVE),
-        ] {
-            assert!(page.contains(&shown), "{account} misses {shown}");
-        }
+        assert_eq!(
+            row_headers(&page),
+            ["Schedule0"],
+            "{account} sees the schedule"
+        );
         assert_eq!(page.contains(add), changes, "{account} add");
         assert_eq!(page.contains(action), changes, "{account} action");
     }

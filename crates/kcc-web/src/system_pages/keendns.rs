@@ -144,10 +144,14 @@ impl<'call> Viewer<'call> {
         })?;
         let allowed = controls(self.user, self.router, domain);
         let booked = found.booked.unwrap_or(false);
+        let name = found
+            .label_and_domain()
+            .map(|(label, zone)| format!("{label}.{zone}"))
+            .or_else(|| found.name.clone().filter(|name| !name.is_empty()));
         Ok(StatusPanel {
             shell: fragment_shell(self.user.locale()),
             router: self.router.to_owned(),
-            name: found.name.filter(|name| !name.is_empty()),
+            name,
             state: found.status,
             booked,
             offer: if booked && allowed.allows("drop_name") {

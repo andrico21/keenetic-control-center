@@ -6,29 +6,39 @@ use serde_json::{Map, Value, json};
 
 use super::matching;
 
-/// Projects users with password hashes only.
+/// Projects users keyed by login name, each with its `tag` list and its password hashes
+/// only, as `password: {md5: {hash}, nt: {hash}}`.
 pub(super) fn users(command_lines: &[Vec<String>]) -> Value {
     let mut projected = BTreeMap::<String, Map<String, Value>>::new();
     for words in matching(command_lines, &["user"]) {
         let Some((name, fields)) = words.split_first() else {
             continue;
         };
-        let user = projected.entry(name.clone()).or_insert_with(|| {
-            let mut initial = Map::new();
-            drop(initial.insert("name".to_owned(), Value::String(name.clone())));
-            initial
-        });
+        let user = projected
+            .entry(name.clone())
+            .or_insert_with(|| Map::from_iter([("tag".to_owned(), json!([]))]));
         match fields {
             [tag, value] if tag == "tag" => push_string(user, "tag", value),
             [password, format, digest]
                 if password == "password" && matches!(format.as_str(), "md5" | "nt") =>
             {
-                drop(user.insert("password".to_owned(), json!({format:digest})));
+                if let Some(hashes) = user
+                    .entry("password")
+                    .or_insert_with(|| json!({}))
+                    .as_object_mut()
+                {
+                    drop(hashes.insert(format.clone(), json!({"hash": digest})));
+                }
             }
             _ => {}
         }
     }
-    Value::Array(projected.into_values().map(Value::Object).collect())
+    Value::Object(
+        projected
+            .into_iter()
+            .map(|(name, user)| (name, Value::Object(user)))
+            .collect(),
+    )
 }
 
 /// Projects `show ip hotspot` in the router's `{"host":[...]}` envelope.

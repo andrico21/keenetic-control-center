@@ -17,7 +17,8 @@ use serde_json::{Value, json};
 use self::protection::OwnLogins;
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token::validate as validate_token, decode, descriptor, planning::validate,
+    cli_token::validate as validate_token, decode, descriptor, lenient, planning::validate,
+    pointer,
 };
 
 /// One secret-free router account returned by `show rc user`.
@@ -95,6 +96,10 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 
 /// Reads router accounts while discarding password hashes at the response boundary.
 ///
+/// `show rc user` on 5.1.10 is an object keyed by login name, which becomes each account's
+/// `name`; the list of named rows of other firmware still reads. Decode paths carry the
+/// row index, never the name.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
@@ -105,11 +110,11 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 #[inline]
 pub async fn read_users(router: &RouterCtx) -> Result<Vec<RouterUser>> {
     let response = router.client.show_rc(json!({"user":{}})).await?;
-    let projection: UserProjection = decode::value(
-        router.client.log_id(),
-        "show rc user",
-        response.configuration_tree(),
-    )?;
+    let users = response.configuration_tree().get("user").map_or_else(
+        || json!({}),
+        |found| json!({"user": lenient::keyed_rows(found, "name")}),
+    );
+    let projection: UserProjection = decode::value(router.client.log_id(), "show rc user", &users)?;
     Ok(projection
         .user
         .into_iter()
@@ -180,8 +185,9 @@ pub fn plan_tag(
 
 /// Plans a plaintext password write whose printable plan retains only a redacted projection.
 ///
-/// Its read-back requires the stored hash to differ from the one before the write, so
-/// setting the same password again fails verification.
+/// Its read-back requires the account's MD5 hash in `show rc user` and the stored hash to
+/// differ from the one before the write, so setting the same password again fails
+/// verification.
 ///
 /// # Errors
 ///
@@ -202,15 +208,14 @@ pub fn plan_password(
         .catalog
         .validate_secret("user password plain", "password", password)
         .map_err(|issues| DomainError::Validation { issues })?;
-    let mut verify = VerificationSpec::presence(
+    let verify = VerificationSpec::presence(
         vec!["show".to_owned(), "rc".to_owned(), "user".to_owned()],
-        "/password/md5".to_owned(),
+        format!("/{}/password/md5/hash", pointer::escape(name)),
         PresencePredicate::LengthRange {
             minimum: 32,
             maximum: 32,
         },
     );
-    verify.row = Some(("name".to_owned(), json!(name)));
     Ok(ChangeOp::new(
         vec![user, validated_password],
         vec![

@@ -19,18 +19,18 @@ use crate::{
 /// The page under test.
 pub(crate) const PAGE: &str = "/ui/r/home/system/users";
 
-/// The accounts the fake router's running configuration has: name and tags.
+/// The accounts the fake router's running configuration has, keyed by name as a 5.1.10
+/// router answers: name and tags.
 pub(crate) async fn configured(fixture: &Fixture) -> TestResult<Vec<(String, Vec<String>)>> {
     let client = fixture.registry().client(ROUTER).await?;
     let reply = client.show_rc(json!({"user": {}})).await?;
     Ok(reply
         .configuration_tree()
         .get("user")
-        .and_then(Value::as_array)
+        .and_then(Value::as_object)
         .into_iter()
         .flatten()
-        .filter_map(|user| {
-            let name = user.get("name")?.as_str()?.to_owned();
+        .map(|(name, user)| {
             let tags = user
                 .get("tag")
                 .and_then(Value::as_array)
@@ -39,7 +39,7 @@ pub(crate) async fn configured(fixture: &Fixture) -> TestResult<Vec<(String, Vec
                 .filter_map(Value::as_str)
                 .map(str::to_owned)
                 .collect();
-            Some((name, tags))
+            (name.clone(), tags)
         })
         .collect())
 }

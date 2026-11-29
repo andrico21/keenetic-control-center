@@ -1,6 +1,6 @@
 //! Which KeenDNS name kcc reaches the router by.
 
-use super::reached_by;
+use super::name::reached_by;
 
 /// W4-11: releasing the name kcc reaches the router by is a management change; any
 /// other name, an address or a name that only shares letters with it is not.

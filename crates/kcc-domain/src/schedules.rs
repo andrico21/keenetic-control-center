@@ -6,7 +6,7 @@ mod verification;
 
 use kcc_app::{
     permissions::Permission,
-    workflow::{CliChangeRequest, CliCommand as ValidatedCli, VerificationSpec},
+    workflow::{CliChangeRequest, CliCommand as ValidatedCli},
 };
 use kcc_catalog::{Risk, ValidatedRequest};
 use serde::{Deserialize, Serialize};
@@ -14,7 +14,8 @@ use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, cli_token::validate as validate_token, descriptor, planning::validate, read_show,
+    cli_token, cli_token::validate as validate_token, decode, descriptor, lenient,
+    planning::validate, read_show,
 };
 
 /// One configured schedule.
@@ -113,6 +114,9 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 
 /// Reads configured schedules.
 ///
+/// `show schedule` on 5.1.10 is an object keyed by schedule name, which becomes each row's
+/// `name`; the list of named rows of other firmware still reads.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
@@ -125,7 +129,12 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     reason = "the read is named after the router list it returns, like the reads of the other domain modules"
 )]
 pub async fn read_schedules(router: &RouterCtx) -> Result<Vec<ScheduleState>> {
-    read_show(&router.client, &["show", "schedule"]).await
+    let answer: Value = read_show(&router.client, &["show", "schedule"]).await?;
+    decode::value(
+        router.client.log_id(),
+        "show schedule",
+        &lenient::keyed_rows(&answer, "name"),
+    )
 }
 
 /// Plans schedule creation.
@@ -253,12 +262,7 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
     }
     Ok(CliChangeRequest::new(
         commands,
-        vec![VerificationSpec::collection(
-            vec!["show".to_owned(), "rc".to_owned()],
-            "/schedule".to_owned(),
-            verification::expected(operation, name)?,
-            true,
-        )],
+        verification::specs(operation, name)?,
         Permission::Write,
         json!({"operation":"schedule","name":name}),
     ))

@@ -43,11 +43,11 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
         ),
         (
             "schedule",
-            json!([{"name":"Schedule0","description":"Fixture schedule","active":true}]),
+            json!({"Schedule0":{"action":[{"type":"start","time":"07:00","dow":"Mon","left":3600_u32,"next":true},{"type":"stop","time":"22:00","dow":"Mon","left":57600_u32}]}}),
         ),
         (
             "ndns",
-            json!({"name":"router.fixture.invalid","status":"registered","booked":true}),
+            json!({"name":"router","domain":"fixture.invalid","booked":"router","updated":true,"access":"cloud","address":"203.0.113.11","ttp":{"direct":false,"interface":"ISP"}}),
         ),
         (
             "mws/member",
