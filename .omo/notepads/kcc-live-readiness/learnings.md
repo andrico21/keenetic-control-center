@@ -114,3 +114,6 @@ Reference only: no code is copied and no dependency is added. Local copy of its 
 - `cargo test` takes one TESTNAME before `--`; several filters go after `--` (`cargo test -p x --test t -- a b c`).
 - clippy nursery `too_long_first_doc_paragraph` fires on a 3-line first doc paragraph; `shadow_reuse` fires on `let operation = operation(router)?;` in tests too.
 - In the policy write path the generic `verification::complete` spec (running-config text, `command_present` prefix match) runs inside `apply_cli` before the domain `show rc` read-back; its absence check matches by exact words, so a removal with another value passes it, which is why the domain read-back has to verify removals by the setting's key.
+
+## 2026-11-29 Stack integration lesson (todos 21 + 19)
+- Each todo is verified alone against its own base; a STACK can still break the build through a manifest or import that one todo removed and another adds: todo 21 moved `tokio-util` from kcc-domain `[dependencies]` to `[dev-dependencies]` (its `read_log` no longer used it) while todo 19's new `components/read.rs` uses `tokio_util::sync::CancellationToken` in production code. The stack gate (clippy step) caught it; fix = restore the dependency in the commit that needs it, then correct any commit message that states the move. Always gate the stack tip, never only the parts.

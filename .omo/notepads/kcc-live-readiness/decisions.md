@@ -490,3 +490,23 @@ This catches the mutation at `prompt.rs:58`: passing `self.name.clone()` instead
 - Left as is: telemetry `keenetic_mesh_member_up` (real members carry no `online`; todo 15 decided no state is derived), capture tool fixtures (`kcc-testkit/tests/capture/fidelity.rs` bare lists are capture-tool inputs, not a reader).
 - Test moved to the real shape: `kcc/src/server_notify/tests/rig.rs::fake_with_visitor` (visitor in `{"host":[...]}` with an `interface` object, empty `name`, `hostname`); the privacy test `a_new_device_is_named_by_its_pseudonym_only` keeps its intent. The plan's references `kcc-telemetry/tests/metrics.rs:281`, `kcc-app/tests/poller.rs:236`, `kcc-testkit/tests/fake_router.rs:513` are request-path counts / an envelope pin on the default fake, which todo 13 already moved to the real shape: unchanged.
 - Test helper: `kcc-telemetry/tests/metrics.rs::rig_over(builder, metrics_toml, ids)` (rig over any fake builder).
+
+## [2026-11-29] Todo 29 fix round
+- Management evidence decodes `show ip hotspot` with a NARROW private row (`observed.rs` `HostRow`: `address` and `ip` as two `Option<IpAddr>` fields, `interface` through `clients::hotspot::interface_id`, now `pub(crate)` in a `pub(crate) mod hotspot`) over `lenient::unwrap_envelope(value, "host")`. Why: the full `Client` decoder (`clients::hotspot_rows`) drops the whole list when any row has an unrelated ill-typed field (`priority` text, `rssi` > i16, `rxbytes` text), turning base `Management` into `NotManagement` (probe N). Evidence needs only the address and the interface id; everything else is ignored, as the base `ObservedRow` did. The list still fails as a whole when an evidence field is ill-typed (an `ip` that is not an address), exactly as base, and logs DEBUG `management evidence unavailable` with the value-free path (`$[0].ip`).
+- `ArpRow` again has `address` and `ip` as two fields (`address.or(ip)`), as base `ObservedRow`: the round-1 `#[serde(alias = "ip")]` made a row with both keys a duplicate-field error that dropped the whole ARP list (probe U).
+- `clients::hotspot_rows`/`hotspot_row` keep their public names and behaviour; their bodies moved into `clients/hotspot.rs` (`rows`, `row`; `complete` private) so `clients.rs` is back to 250 pure LOC. No `pub use`.
+- Before/after probes (scratch, V5_1): differences from base are only F, O, P, T (plan-mandated: hotspot rows count when ARP gives nothing) and L, Q (more protective). U, N, M equal base again.
+
+## [2026-11-29] Todo 19 fix round
+- `components::read_pending` (`crates/kcc-domain/src/components/read.rs`, `pending` + `understood`/`statuses`/`size_only`) now ACCEPTS only:
+  a top-level object whose members are among `install`, `remove` (string lists, typed by the decoder), `status` (a list of objects, none with `"status": "error"`)
+  and `preview` (an object with exactly one member `size`, a string). `{"preview":{"size":..}}` alone, a status alone and the old `install`/`remove` lists
+  (optionally beside the size-only `preview`) read as before.
+- It REFUSES with a value-free `DomainError::UnreadableAnswer` (path `$`, `$.preview`, `$.preview.size`, `$.status[i]`, `$.install[i]`; problem `Other`
+  "a member kcc does not read" / `Mismatch` / `Missing preview`; never the member name or a value): `{"continued":true}`, any member under `preview`
+  other than `size`, a missing or non-text size, any unknown top-level member, non-string list entries, a non-object answer and a text body.
+- `{}` is REFUSED (`Missing { field: "preview" }`): no existing test needed it (the fake always answers the size, the replay answers the captured size),
+  and an empty answer is not the captured shape, so reading it as "nothing staged" would be a guess.
+- Effect: the commit start (Web, CLI, MCP through `start_commit_job`) and the Entware setup job's staged read fail BEFORE `components commit` is sent
+  when the router reports staged changes anywhere kcc does not read them.
+- The capture item name `show-components-pending` stays (committed capture format, manifest and render tests use it); only its `CALL_SITES` text changed.

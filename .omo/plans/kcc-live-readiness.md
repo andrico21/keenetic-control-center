@@ -455,7 +455,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(domain,testkit): read real UPnP, media and USB answers
   Recommended task executor category: deep-low - decoders with planner and Entware consumers
 
-- [ ] 19. Components through `components list`; Entware status works again
+- [x] 19. Components through `components list`; Entware status works again
   What to do / Must NOT do (procedure; capture items `components-list`, `components-preview`, `show-version`):
   - kcc-domain uses the background handle of todo 28 for `components list`: `client.start("components list", {})` then `poll` with a 30 s deadline (`RciError::Timeout` after it); the request goes through the logging helper of todo 2.
   - `components::read_components` (`crates/kcc-domain/src/components.rs:152-156`): decode the final answer's `component` (object keyed by name) through `lenient::keyed_rows(value, "name")` into `ComponentState { name, installed: key "installed" present, ... }` with new `version: Option<String>` (the `installed` value), `queued: Option<bool>`, `group: Option<String>`; keep the old array shape.
@@ -488,7 +488,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(domain,testkit): read real schedules, KeenDNS, users and services
   Recommended task executor category: deep-low - four decoders with planner consumers
 
-- [ ] 21. The log page reads the real log
+- [x] 21. The log page reads the real log
   What to do / Must NOT do (procedure; capture item `show-log`):
   - `diagnostics::read_log` (`crates/kcc-domain/src/diagnostics.rs:164-192`) keeps returning the router's raw text (its callers depend on it: the Entware setup watcher parses it as JSON, `crates/kcc-domain/src/entware/setup/watch.rs:49-60,138-143`; the MCP log tool and the CLI return it as is) and only adds `"once": true` to its request, so a `continued` answer never reaches `start()`.
   - The Web log page (`crates/kcc-web/src/system_pages/log_poller.rs:130-140`, `lines()`) turns a JSON answer with a `log` object into lines through `kcc_telemetry::logs::parser::parse_records_now` (`crates/kcc-telemetry/src/logs/parser.rs:75`), one line per record formatted `<timestamp> <level> <ident>: <message>` (fields from the record's `timestamp`, `message.level`, `ident`, `message.message`), oldest first; a text answer is split into lines as today.
@@ -614,7 +614,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(rci,domain,web,testkit): follow the router's session continuation for background commands
   Recommended task executor category: deep-low - protocol change in one module with both modes tested
 
-- [ ] 29. Planners and pollers that read the same resources work on the real shapes
+- [x] 29. Planners and pollers that read the same resources work on the real shapes
   What to do / Must NOT do (procedure steps 2-7; executes in wave W5 after todos 13, 16 and 20):
   - Management detection (`crates/kcc-domain/src/interfaces/management.rs:220-262`, `observed_sources`): decode `show ip hotspot` through the clients envelope and interface helpers of todo 13 (so `{"host":[...]}` rows with an `interface` object count as evidence); a read or decode failure logs DEBUG with the cause instead of being dropped. Tests: kcc's own address appears only in a real-shaped hotspot row -> `ManagementVerdict::Management` (`crates/kcc-domain/tests/management_detect.rs:215-231` style); with an empty ARP table, real-shaped hotspot rows on the bridge that do not include kcc's address give `NotManagement`, exactly the verdict ARP rows with the same content give today (the existing rule: evidence without kcc's address), and hotspot rows without an `interface` (offline hosts) are ignored as evidence; existing ARP-only tests stay green.
   - Dashboard client count (`crates/kcc-app/src/poller.rs:515-522`, `count_clients`): count the rows of the `host` array when the answer is an object with `host`, the array length for a bare array, else 0. Test with a real-shaped snapshot of three hosts -> 3 (the Web tile `crates/kcc-web/src/view.rs:157` and the MCP resource `clients_count`, `crates/kcc-mcp/src/support/resources.rs:106`).
