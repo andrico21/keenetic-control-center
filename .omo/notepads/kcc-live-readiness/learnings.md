@@ -121,3 +121,8 @@ Reference only: no code is copied and no dependency is added. Local copy of its 
 ## 2026-11-29 Hardware QA lesson (todo 23 first run)
 - An offline capture is only as faithful as its anonymizer: `anonymize/components.rs` turned a JSON number into a digit string and the fidelity check compared paths and kinds without noticing, so todo 19's strict decoder (written from the capture) rejected the real answer. Hardware caught it; no verifier could, because they all looked at the same stringified capture. Rule for later waves: decoders for numbers/booleans accept both kinds; the capture tool must preserve kinds and fail on a kind change.
 - The setup note for the diag container: a master-key secret with another name needs `-e KCC_MASTER_KEY_FILE=/run/secrets/<name>` (README gap, for todo 26).
+
+## [2026-11-29] Todo 26 (docs) notes
+- `docs/METRICS.md` is generated (`cargo xtask gen-metric-docs`, compared by `crates/kcc-telemetry/tests/monitoring.rs`): a prose note can only enter through the catalogue description string in `crates/kcc-telemetry/src/metrics/catalogue.rs`.
+- Todo 11 made the typed confirmation the router ID; USER_GUIDE/SECURITY still said "router name" in 8 places until todo 26.
+- The 5.1 evidence cell of the FIRMWARE table still reads "live verification not yet run" (unchanged on purpose); the todo 25 sentences go into FIRMWARE.md "Confirmed on hardware" and CHANGELOG Fixed.

@@ -264,7 +264,12 @@
         "opencode:ses_dd9b249cbffeNHetyxJgIqHzcC",
         "opencode:ses_dd9419f27ffe3tVRx2jgJtZgWb",
         "opencode:ses_dd91e27bdffe6wYnX1c9sgy7Ib",
-        "opencode:ses_dd91dd8a3ffej154n77I3qOmLF"
+        "opencode:ses_dd91dd8a3ffej154n77I3qOmLF",
+        "opencode:ses_dd8bcd416ffeJKoV932Sv0HXSG",
+        "opencode:ses_dd8bbdf1dffec4uMkNUjPpyIcX",
+        "opencode:ses_dd899f1a1ffe6lchVKS6Hen7zE",
+        "opencode:ses_dd899a1feffea4V5V41Ukbm2i3",
+        "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -383,12 +388,17 @@
         "opencode:ses_dd9b249cbffeNHetyxJgIqHzcC": "appended",
         "opencode:ses_dd9419f27ffe3tVRx2jgJtZgWb": "appended",
         "opencode:ses_dd91e27bdffe6wYnX1c9sgy7Ib": "appended",
-        "opencode:ses_dd91dd8a3ffej154n77I3qOmLF": "appended"
+        "opencode:ses_dd91dd8a3ffej154n77I3qOmLF": "appended",
+        "opencode:ses_dd8bcd416ffeJKoV932Sv0HXSG": "appended",
+        "opencode:ses_dd8bbdf1dffec4uMkNUjPpyIcX": "appended",
+        "opencode:ses_dd899f1a1ffe6lchVKS6Hen7zE": "appended",
+        "opencode:ses_dd899a1feffea4V5V41Ukbm2i3": "appended",
+        "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1": "appended"
       },
       "status": "active",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-11-29T10:38:06.315Z",
+      "updated_at": "2026-11-29T14:49:14.025Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
@@ -457,10 +467,10 @@
           "task_key": "todo:23",
           "task_label": "23",
           "task_title": "Diagnostic image and read-only QA on the owner's router",
-          "session_id": "opencode:ses_dd91dd8a3ffej154n77I3qOmLF",
+          "session_id": "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1",
           "agent": "Sisyphus-Junior",
-          "category": "deep-low",
-          "updated_at": "2026-11-29T10:38:06.315Z"
+          "category": "unspecified-high",
+          "updated_at": "2026-11-29T14:49:14.025Z"
         }
       }
     }
@@ -468,7 +478,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "active",
-  "updated_at": "2026-11-29T10:38:06.315Z",
+  "updated_at": "2026-11-29T14:49:14.025Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -586,7 +596,12 @@
     "opencode:ses_dd9b249cbffeNHetyxJgIqHzcC",
     "opencode:ses_dd9419f27ffe3tVRx2jgJtZgWb",
     "opencode:ses_dd91e27bdffe6wYnX1c9sgy7Ib",
-    "opencode:ses_dd91dd8a3ffej154n77I3qOmLF"
+    "opencode:ses_dd91dd8a3ffej154n77I3qOmLF",
+    "opencode:ses_dd8bcd416ffeJKoV932Sv0HXSG",
+    "opencode:ses_dd8bbdf1dffec4uMkNUjPpyIcX",
+    "opencode:ses_dd899f1a1ffe6lchVKS6Hen7zE",
+    "opencode:ses_dd899a1feffea4V5V41Ukbm2i3",
+    "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -705,7 +720,12 @@
     "opencode:ses_dd9b249cbffeNHetyxJgIqHzcC": "appended",
     "opencode:ses_dd9419f27ffe3tVRx2jgJtZgWb": "appended",
     "opencode:ses_dd91e27bdffe6wYnX1c9sgy7Ib": "appended",
-    "opencode:ses_dd91dd8a3ffej154n77I3qOmLF": "appended"
+    "opencode:ses_dd91dd8a3ffej154n77I3qOmLF": "appended",
+    "opencode:ses_dd8bcd416ffeJKoV932Sv0HXSG": "appended",
+    "opencode:ses_dd8bbdf1dffec4uMkNUjPpyIcX": "appended",
+    "opencode:ses_dd899f1a1ffe6lchVKS6Hen7zE": "appended",
+    "opencode:ses_dd899a1feffea4V5V41Ukbm2i3": "appended",
+    "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
@@ -775,10 +795,10 @@
       "task_key": "todo:23",
       "task_label": "23",
       "task_title": "Diagnostic image and read-only QA on the owner's router",
-      "session_id": "opencode:ses_dd91dd8a3ffej154n77I3qOmLF",
+      "session_id": "opencode:ses_dd837ef10ffeYhL0Kq7mg3TKV1",
       "agent": "Sisyphus-Junior",
-      "category": "deep-low",
-      "updated_at": "2026-11-29T10:38:06.315Z"
+      "category": "unspecified-high",
+      "updated_at": "2026-11-29T14:49:14.025Z"
     }
   },
   "agent": "atlas",
