@@ -221,3 +221,56 @@ async fn a_documented_member_kcc_does_not_write_does_not_block_a_write() -> Test
     );
     Ok(())
 }
+
+/// The configured policy `Policy7` holding one route to `198.51.100.0/24` through `ISP`
+/// with the extra members `flags`.
+fn flagged_route(flags: &Value) -> TestResult<Value> {
+    let mut row = json!({"network": "198.51.100.0", "mask": "255.255.255.0", "interface": "ISP"});
+    let (Some(fields), Some(extra)) = (row.as_object_mut(), flags.as_object()) else {
+        return Err("a route row and its flags are objects".into());
+    };
+    fields.extend(extra.clone());
+    Ok(json!({"route": [row]}))
+}
+
+/// Todo 16 follow-up: a policy route the router keeps as `auto` or `reject` never reads
+/// back as kcc's plain route, which writes neither word.
+///
+/// Adding the plain route over such a row fails, a row with both flags `false` verifies
+/// it, a flag that is not a boolean is refused, and removing the plain route still fails
+/// while a row with its destination and next hop remains, flagged or not.
+#[tokio::test]
+async fn a_policy_route_reads_back_with_its_auto_and_reject_flags() -> TestResult {
+    let added = |router: &RouterCtx| {
+        let route = PolicyRoute::network("198.51.100.0", "255.255.255.0", "ISP");
+        plan::route(router, "Policy7", &route, true)
+    };
+    let policy = Some("/ip/policy/Policy7".to_owned());
+
+    for flags in [json!({"reject": true}), json!({"auto": true})] {
+        let entry = flagged_route(&flags)?;
+        assert_eq!(failed_field(entry, added).await?, policy, "add {flags}");
+    }
+    for flags in [json!({}), json!({"auto": false, "reject": false})] {
+        let entry = flagged_route(&flags)?;
+        assert_eq!(failed_field(entry, added).await?, None, "add {flags}");
+    }
+    for flags in [json!({"reject": "true"}), json!({"auto": 1_u32})] {
+        let tree = json!({"Policy7": flagged_route(&flags)?});
+        let refused = applied(tree, added).await?;
+        let invalid = matches!(refused, Err(DomainError::InvalidResponse));
+        assert!(invalid, "{flags}: {refused:?}");
+    }
+    for flags in [
+        json!({"reject": true}),
+        json!({"auto": true, "metric": 5_u32, "reject": true}),
+    ] {
+        let entry = flagged_route(&flags)?;
+        let removed = failed_field(entry, removed_route(None)).await?;
+        assert_eq!(removed, policy, "remove {flags}");
+    }
+    let other_hop = json!({"route": [{"network": "198.51.100.0", "mask": "255.255.255.0",
+        "interface": "PPPoE0", "reject": true}]});
+    assert_eq!(failed_field(other_hop, removed_route(None)).await?, None);
+    Ok(())
+}

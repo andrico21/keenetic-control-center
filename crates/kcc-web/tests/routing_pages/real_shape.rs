@@ -146,10 +146,30 @@ fn with_member(member: &str, value: Value) -> TestResult<Value> {
     Ok(configured)
 }
 
+/// The contents of the data cells of the policy row headed `name` on `page`, in order.
+fn data_cells<'page>(page: &'page str, name: &str) -> TestResult<Vec<&'page str>> {
+    let head = format!(">{name}</th>");
+    let row = page
+        .split_once(&head)
+        .and_then(|(_, rest)| rest.split_once("</tr>"))
+        .ok_or_else(|| format!("no row for {name}"))?
+        .0;
+    row.split("<td")
+        .skip(1)
+        .map(|cell| {
+            cell.split_once('>')
+                .and_then(|(_, rest)| rest.split_once("</td>"))
+                .map(|(inner, _)| inner)
+                .ok_or_else(|| format!("an unclosed cell in {name}").into())
+        })
+        .collect()
+}
+
 /// Todo 16: a configured policy with a member kcc does not know is unreadable on its own.
 ///
 /// Its row says so and offers no action, its dialogs and changes are refused, and every
-/// other policy keeps its interfaces, its actions, its dialogs and its changes.
+/// other policy keeps its interfaces, its actions, its dialogs and its changes. Todo 16
+/// follow-up: its multipath cell states no value kcc could not read.
 #[tokio::test]
 async fn a_configured_policy_with_an_unknown_member_is_unreadable_alone() -> TestResult {
     let (fixture, admin) = policies_fixture(with_member("member-9", Value::Bool(true))?).await?;
@@ -169,6 +189,18 @@ async fn a_configured_policy_with_an_unknown_member_is_unreadable_alone() -> Tes
         assert!(page.contains(&html(&href)), "{href}: {page}");
     }
     assert!(!page.contains("?name=Policy1"), "{page}");
+    let muted = |key| format!(r#"<span class="muted">{}</span>"#, en(key));
+    for (name, multipath) in [
+        ("Policy0", muted(keys::COMMON_DISABLED)),
+        ("Policy1", muted(keys::WEB_KIT_NOT_REPORTED)),
+    ] {
+        let cells = data_cells(&page, name)?;
+        assert_eq!(
+            cells.get(2).copied(),
+            Some(multipath.as_str()),
+            "{name}: {cells:?}"
+        );
+    }
     for (name, refused) in [("Policy0", false), ("Policy1", true)] {
         let dialog = format!("/ui/r/home/routing/policy/permit?name={name}");
         let opened = get(&fixture, &admin, &dialog, StatusCode::OK).await?;

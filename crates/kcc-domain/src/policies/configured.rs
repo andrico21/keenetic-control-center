@@ -38,16 +38,17 @@ const IGNORED: [&str; 1] = ["ipv6"];
 /// member (a row's position is not read as an order). A `permit` row without an
 /// interface that is `auto` reads as `permit auto` (`ip policy <name> permit auto`). A
 /// `rate-limit` row reads as one line per direction, `auto` or its rate. `multipath` and
-/// `standalone` read when `true`, a `route` row is read like a row of `show rc ip route`,
-/// and the `ipv6` member (the policy's IPv6 routes) is ignored.
+/// `standalone` read when `true`, a `route` row is read like a row of `show rc ip route`
+/// (with its `auto` and `reject` words when they are `true`), and the `ipv6` member (the
+/// policy's IPv6 routes) is ignored.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::InvalidResponse`] when the entry or one of its rows has another
 /// shape, when the object has a member other than `description`, `permit`, `rate-limit`,
 /// `multipath`, `standalone`, `route` and `ipv6`, or when a flag (`auto`, `enabled`, `no`,
-/// `multipath`, `standalone`) is not a boolean: a setting kcc cannot read must not read as
-/// absent, which would let its removal verify.
+/// `reject`, `multipath`, `standalone`) is not a boolean: a setting kcc cannot read must
+/// not read as absent, which would let its removal verify.
 #[inline]
 pub fn lines(entry: &Value) -> Result<Vec<Vec<String>>> {
     match entry {
@@ -235,12 +236,16 @@ fn rate_limits(row: &Map<String, Value>) -> Result<Vec<Vec<String>>> {
         .collect()
 }
 
-/// `route <network> <mask>|<host> <gateway>|<interface> [<metric>]`.
+/// `route <network> <mask>|<host> <gateway>|<interface> [auto] [<metric>] [reject]`.
+///
+/// The `auto` and `reject` words are read from the row's flags when they are `true`, so a
+/// route the router keeps as automatic or rejecting never reads as the plain route kcc
+/// writes.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::InvalidResponse`] when the destination or the next hop is
-/// missing.
+/// missing, or when `auto` or `reject` is not a boolean.
 fn route(row: &Map<String, Value>) -> Result<Vec<String>> {
     let mut words = vec!["route".to_owned()];
     if let Some(network) = row.get("network") {
@@ -257,8 +262,14 @@ fn route(row: &Map<String, Value>) -> Result<Vec<String>> {
         Some(next_hop) => next_hop,
         None => field(row, "interface")?,
     });
+    if flag(row, "auto")? == Some(true) {
+        words.push("auto".to_owned());
+    }
     if let Some(metric) = row.get("metric") {
         words.push(text(metric)?);
+    }
+    if flag(row, "reject")? == Some(true) {
+        words.push("reject".to_owned());
     }
     Ok(words)
 }
@@ -269,7 +280,7 @@ fn route(row: &Map<String, Value>) -> Result<Vec<String>> {
     reason = "test code is not rendered API documentation"
 )]
 mod tests {
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use super::lines;
 
@@ -337,5 +348,41 @@ mod tests {
             lines(&flags).ok(),
             Some(vec![vec!["standalone".to_owned()]])
         );
+    }
+
+    /// Todo 16 follow-up: a route row reads its `auto` and `reject` flags as the words of
+    /// the command form, in the catalog's order, and refuses a flag that is not a boolean.
+    #[test]
+    fn a_route_row_reads_its_auto_and_reject_flags() {
+        let route = |flags: Value| {
+            let mut row =
+                json!({"network": "198.51.100.0", "mask": "255.255.255.0", "interface": "ISP"});
+            if let (Some(fields), Value::Object(extra)) = (row.as_object_mut(), flags) {
+                fields.extend(extra);
+            }
+            json!({"route": [row]})
+        };
+        let words = |tail: &[&str]| {
+            let mut line = ["route", "198.51.100.0", "255.255.255.0", "ISP"].to_vec();
+            line.extend(tail);
+            json!([line])
+        };
+
+        for (flags, tail) in [
+            (json!({"auto": false, "reject": false}), &[][..]),
+            (json!({"reject": true}), &["reject"][..]),
+            (json!({"auto": true}), &["auto"][..]),
+            (
+                json!({"auto": true, "metric": 5_u32, "reject": true}),
+                &["auto", "5", "reject"][..],
+            ),
+        ] {
+            let from_object = lines(&route(flags.clone())).ok();
+            assert!(from_object.is_some(), "{flags}");
+            assert_eq!(from_object, lines(&words(tail)).ok(), "{flags}");
+        }
+        for flags in [json!({"reject": "true"}), json!({"auto": 1_u32})] {
+            assert_eq!(lines(&route(flags.clone())).ok(), None, "{flags}");
+        }
     }
 }

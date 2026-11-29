@@ -237,10 +237,15 @@ pub(crate) fn policies_view(
     }
     for (index, policy) in table.rows().iter().enumerate() {
         let item = index.saturating_add(1);
-        let multipath = if policy.multipath() {
-            Piece::text(said(locale, keys::COMMON_ENABLED))
+        let multipath = if !policy.readable() {
+            Cell::missing(locale, keys::WEB_KIT_NOT_REPORTED)
+        } else if policy.multipath() {
+            Cell::of(vec![Piece::text(said(locale, keys::COMMON_ENABLED))])
         } else {
-            Piece::span("muted", said(locale, keys::COMMON_DISABLED))
+            Cell::of(vec![Piece::span(
+                "muted",
+                said(locale, keys::COMMON_DISABLED),
+            )])
         };
         let mut cells = vec![
             Cell::code(policy.name().to_owned())
@@ -248,7 +253,7 @@ pub(crate) fn policies_view(
                 .head(),
             Cell::optional(policy.description().map(str::to_owned)),
             permits_cell(router, (policy, item), (controls, locale)),
-            Cell::of(vec![multipath]),
+            multipath,
         ];
         if editable {
             cells.push(if policy.readable() {
