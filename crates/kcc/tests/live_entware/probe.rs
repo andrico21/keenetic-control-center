@@ -1,8 +1,11 @@
 //! The read-only probe: the router facts the Entware code relies on, recorded as the
 //! router reports them, plus `kcc entware status`.
 
+use core::time::Duration;
+
 use kcc_rci::{RciBody, RciClient, RciError, RciPath};
 use serde_json::{Map, Value, json};
+use tokio_util::sync::CancellationToken;
 
 use super::{
     Reach, TestResult,
@@ -13,6 +16,9 @@ use super::{
 
 /// One read, or why it failed.
 type Reading = Result<Value, String>;
+
+/// The longest the probe waits for the router's component list.
+const LIST_DEADLINE: Duration = Duration::from_secs(30);
 
 /// Runs the probe: the gate, the reads, the anonymized capture.
 // NOT cancel-safe: a sign-in dropped mid-way can leave an orphaned router session; reads only.
@@ -29,7 +35,7 @@ pub(crate) async fn run(read: Read<'_>, reach: &Reach) -> TestResult {
     let log_path = RciPath::from_segments(["show", "log"])?;
     let capture = json!({
         "media": media(show(client, &["show", "media"]).await),
-        "components": components(show(client, &["show", "components", "list"]).await),
+        "components": components(listed(client).await),
         "rc_opkg": rc_opkg(client).await,
         "version": version(show(client, &["show", "version"]).await),
         "log": log_shape(client.post(&log_path, &json!({"max-lines": 1_u32})).await),
@@ -48,6 +54,23 @@ pub(crate) async fn show(client: &RciClient, segments: &[&str]) -> Reading {
     let path =
         RciPath::from_segments(segments.iter().copied()).map_err(|error| error.to_string())?;
     match client.show(&path, &()).await {
+        Ok(RciBody::Json(response)) => Ok(response.value),
+        Ok(RciBody::Text(text)) => Err(format!("text reply of {} bytes", text.len())),
+        Ok(_) => Err("unknown reply kind".to_owned()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// The final answer of `components list`, which the router continues in the session.
+// NOT cancel-safe: the command runs in a dedicated router session; a read.
+async fn listed(client: &RciClient) -> Reading {
+    let path = RciPath::from_segments(["components", "list"]).map_err(|error| error.to_string())?;
+    let handle = client
+        .start(path, &json!({}))
+        .await
+        .map_err(|error| error.to_string())?
+        .with_deadline(LIST_DEADLINE);
+    match handle.poll(&CancellationToken::new()).await {
         Ok(RciBody::Json(response)) => Ok(response.value),
         Ok(RciBody::Text(text)) => Err(format!("text reply of {} bytes", text.len())),
         Ok(_) => Err("unknown reply kind".to_owned()),
@@ -131,7 +154,7 @@ fn components(reading: Reading) -> Value {
     reading.map_or_else(
         |error| json!({"error": error}),
         |value| {
-            let listed = entries(&value)
+            let listed = entries(value.get("component").unwrap_or(&value))
                 .into_iter()
                 .map(|(key, entry)| json!({"name": name(&key, entry), "installed": entry.get("installed")}))
                 .collect::<Vec<_>>();
@@ -140,9 +163,12 @@ fn components(reading: Reading) -> Value {
                     .iter()
                     .any(|entry| entry.get("name").and_then(Value::as_str) == Some(wanted))
             };
-            let not_installed = listed
-                .iter()
-                .any(|entry| entry.get("installed") == Some(&Value::Bool(false)));
+            let not_installed = listed.iter().any(|entry| {
+                matches!(
+                    entry.get("installed"),
+                    None | Some(Value::Null | Value::Bool(false))
+                )
+            });
             json!({
                 "shape": kind(&value),
                 "opkg_listed": has("opkg"),

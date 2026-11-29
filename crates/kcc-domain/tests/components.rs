@@ -15,9 +15,15 @@ use alloc::sync::Arc;
 use core::time::Duration;
 
 use kcc_app::jobs::{JobEvent, JobProgress, JobRunner, JobStatus};
-use kcc_domain::components::{self, CommitError, QueueAction};
-use kcc_testkit::{FaultInjection, model::Firmware};
-use serde_json::Value;
+use kcc_domain::{
+    DomainError,
+    components::{self, CommitError, QueueAction},
+};
+use kcc_testkit::{
+    FakeRouter, FaultInjection, Handle,
+    model::{Firmware, Model, Profile},
+};
+use serde_json::{Value, json};
 use tokio::{sync::broadcast::Receiver, time::timeout};
 
 use crate::support::{Fixture, PROFILES, TestResult, administrator};
@@ -217,6 +223,76 @@ async fn unconfirmed_commit_sends_no_request() -> TestResult {
         assert!(matches!(result, Err(CommitError::ConfirmationRequired)));
         assert_eq!(fixture.handle().request_count(), before);
         fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// The `components commit` lines `handle` received.
+fn commits(handle: &Handle) -> usize {
+    handle
+        .request_log()
+        .iter()
+        .flat_map(|record| {
+            record
+                .commands()
+                .flatten()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .filter(|line| line == "components commit")
+        .count()
+}
+
+/// Todo 19: a commit over a preview kcc does not understand never starts.
+///
+/// The router keeps `ftp` staged but reports it where kcc does not read it (under
+/// `preview`, or as a continued answer) and would discard it on commit: the commit start
+/// refuses the preview, sends no `components commit` and no job can complete.
+#[tokio::test]
+async fn a_preview_kcc_does_not_understand_commits_nothing() -> TestResult {
+    for firmware in PROFILES {
+        for answer in [
+            json!({"continued": true}),
+            json!({"preview": {"size": "1", "install": ["ftp"], "remove": ["ipsec"]}}),
+        ] {
+            let builder = FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?)
+                .faults(FaultInjection::default().components_commit_discards(true))
+                .continued_fixture("components/preview", vec![answer]);
+            let fixture = Fixture::spawn_builder(builder, None).await?;
+            let operation = components::plan_queue(fixture.context(), QueueAction::Install, "ftp")?;
+            let mut queue = fixture.changes().await?;
+            let queued = queue
+                .apply_cli(components::change_request(&operation)?)
+                .await;
+            assert!(queued.is_err(), "{firmware}: the read-back is loud");
+            drop(queue);
+            let jobs = fixture.jobs().await?;
+
+            let started = components::start_commit_job(
+                &jobs,
+                fixture.registry(),
+                "router".to_owned(),
+                &administrator(),
+                fixture.changes().await?,
+                &fixture.context().catalog,
+                true,
+            )
+            .await;
+
+            assert!(
+                matches!(
+                    started,
+                    Err(CommitError::Domain(
+                        DomainError::UnreadableAnswer(_) | DomainError::InvalidResponse
+                    ))
+                ),
+                "{firmware}: {started:?}"
+            );
+            assert_eq!(commits(fixture.handle()), 0, "{firmware}");
+            let after = fixture.registry().poll_info("router").await?;
+            assert!(!after.components.contains("ftp"), "{firmware}");
+            fixture.shutdown().await?;
+        }
     }
     Ok(())
 }

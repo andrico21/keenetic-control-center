@@ -1,7 +1,7 @@
 //! Firmware components, update policy, and rebooting component commits.
 
 use alloc::{collections::BTreeMap, sync::Arc, vec};
-use core::result::Result as CoreResult;
+use core::{result::Result as CoreResult, time::Duration};
 
 use kcc_app::{
     jobs::{JobError, JobRunner},
@@ -15,13 +15,17 @@ use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, descriptor::operation, planning::validate, read_show, request_words::first_argument,
+    cli_token, descriptor::operation, planning::validate, request_words::first_argument,
     verification,
 };
 
 pub(crate) mod commit;
+mod read;
 
-/// One component returned by `show components list`.
+/// One component returned by `components list`.
+///
+/// The router keys its components by name; a component is installed when the router
+/// reports its installed version, never because it is only queued.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 #[non_exhaustive]
@@ -30,6 +34,13 @@ pub struct ComponentState {
     pub name: Option<String>,
     /// Whether the component is installed.
     pub installed: Option<bool>,
+    /// The installed version, when the router reports one (its `installed` member).
+    pub version: Option<String>,
+    /// The router's `queued` flag, as it reports it; it does not make a component
+    /// installed.
+    pub queued: Option<bool>,
+    /// The router's group of the component.
+    pub group: Option<String>,
     /// Unmodelled router fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
@@ -138,34 +149,56 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     required_components: &[],
 };
 
-/// Reads installed components.
+/// Reads the installed and available components through `components list`, waiting at
+/// most 30 seconds for the router's list.
 ///
 /// # Errors
 ///
-/// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, a single read request; cancellation changes nothing on the router.
+/// Returns an error when a router request fails or the deadline passes
+/// ([`DomainError::Rci`]), or when its reply does not decode
+/// ([`DomainError::InvalidResponse`], [`DomainError::UnreadableAnswer`]).
+// NOT cancel-safe: the command runs in a dedicated router session; dropped mid-way, the session's
+// sign-out is left to the handle's drop. Apart from that, it only reads.
 #[inline]
 #[expect(
     clippy::module_name_repetitions,
     reason = "the read is named after the router list it returns, like the reads of the other domain modules"
 )]
 pub async fn read_components(router: &RouterCtx) -> Result<Vec<ComponentState>> {
-    read_show(&router.client, &["show", "components", "list"]).await
+    read::list(router, read::LIST_DEADLINE).await
 }
 
-/// Reads staged component changes.
+/// Reads the components as [`read_components`] does, waiting at most `deadline`.
 ///
 /// # Errors
 ///
-/// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// As [`read_components`]; [`kcc_rci::RciError::Timeout`] once `deadline` passes.
+// NOT cancel-safe: as `read_components`.
+#[inline]
+pub async fn read_components_within(
+    router: &RouterCtx,
+    deadline: Duration,
+) -> Result<Vec<ComponentState>> {
+    read::list(router, deadline).await
+}
+
+/// Reads staged component changes through `components preview`.
+///
+/// The firmware size alone or a status alone stages nothing; staged changes are the
+/// top-level `install` and `remove` lists. Any other answer, an empty one included, is
+/// refused rather than read as nothing staged, so a commit never starts on changes kcc
+/// could not see.
+///
+/// # Errors
+///
+/// Returns an error when a router request fails or its reply is not one kcc understands
+/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`], [`DomainError::UnreadableAnswer`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, a single read request; cancellation changes nothing on the router.
+// session. Apart from that, a single request that stages nothing; cancellation changes nothing on
+// the router.
 #[inline]
 pub async fn read_pending(router: &RouterCtx) -> Result<PendingComponents> {
-    read_show(&router.client, &["show", "components", "pending"]).await
+    read::pending(&router.client).await
 }
 
 /// Plans an update-availability check.
@@ -261,11 +294,7 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
             "components install" | "components remove"
         ) {
             vec![VerificationSpec::collection(
-                vec![
-                    "show".to_owned(),
-                    "components".to_owned(),
-                    "pending".to_owned(),
-                ],
+                vec!["components".to_owned(), "preview".to_owned()],
                 format!(
                     "/{}",
                     request

@@ -148,8 +148,9 @@ impl Lab {
     }
 
     /// What could have changed the router: every request carrying a parser line, every
-    /// method other than GET and POST (a structured root POST is a `show` tree), and a
-    /// running configuration that differs from the one at start.
+    /// method other than GET and POST (a structured root POST is a `show` tree) except a
+    /// sign-out (`DELETE /auth`, which ends a background read's session), and a running
+    /// configuration that differs from the one at start.
     pub(crate) fn writes(&self) -> Vec<String> {
         let mut writes = self
             .handle
@@ -157,7 +158,9 @@ impl Lab {
             .iter()
             .filter(|record| {
                 record.commands().next().is_some()
-                    || !(record.method() == "GET" || record.method() == "POST")
+                    || !(record.method() == "GET"
+                        || record.method() == "POST"
+                        || (record.method() == "DELETE" && record.path() == "/auth"))
             })
             .map(|record| format!("{} {}", record.method(), record.path()))
             .collect::<Vec<_>>();

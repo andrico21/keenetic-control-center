@@ -324,7 +324,7 @@ pub const CALL_SITES: &[(&str, &str)] = &[
     ),
     (
         "show-components-pending",
-        "kcc_domain::components::read_pending",
+        "none: kcc_domain::components::read_pending reads components-preview",
     ),
     ("show-clock-date", "kcc_domain::system::read_clock_date"),
     ("show-ntp-status", "kcc_domain::system::read_ntp_status"),
@@ -368,7 +368,11 @@ pub const CALL_SITES: &[(&str, &str)] = &[
         "components-list",
         "kcc_domain::components::read_components; kcc_domain::entware",
     ),
-    ("components-preview", "kcc_domain::components preview"),
+    (
+        "components-preview",
+        "kcc_domain::components::read_pending; kcc_domain::components commit; \
+         kcc_domain::entware setup",
+    ),
     (
         "tools-ping",
         "kcc_domain::diagnostics ping (Web and MCP diagnostics)",

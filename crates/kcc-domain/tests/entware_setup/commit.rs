@@ -7,9 +7,15 @@ use kcc_app::{
 };
 use kcc_domain::{
     configuration,
-    entware::{self, setup::SetupFailure},
+    entware::{
+        self,
+        setup::{SetupFailure, SetupStep},
+    },
 };
-use kcc_testkit::model::{Model, Profile};
+use kcc_testkit::{
+    FaultInjection,
+    model::{Model, Profile},
+};
 
 use super::{AARCH64_URL, DRIVE, Lab, kn1811_with, on_drive, on_profile, step};
 use crate::support::{PROFILES, TestResult, administrator};
@@ -122,5 +128,45 @@ async fn a_lease_taken_during_the_restart_ends_with_run_setup_again() -> TestRes
     assert!(!lines.iter().any(|line| line.starts_with("opkg disk")));
     let after = lab.fixture.registry().poll_info("router").await?;
     assert!(after.components.contains("opkg") && after.components.contains("ext"));
+    Ok(())
+}
+
+/// Todo 19: a restart that lost the staged components fails the setup in step
+/// components.
+///
+/// The job commits what `components preview` reports as staged (`opkg` and `ext`) and
+/// checks the restarted router for them: a router that discards them fails the job in step
+/// components, before any `opkg disk`.
+#[tokio::test(start_paused = true)]
+async fn a_restart_without_the_staged_components_fails_in_step_components() -> TestResult {
+    let prefix = SetupFailure::Step {
+        step: SetupStep::Components,
+        reason: String::new(),
+    }
+    .to_string();
+    for firmware in PROFILES {
+        let faults = FaultInjection::default().components_commit_discards(true);
+        let lab =
+            Lab::spawn(on_profile(Profile::new(Model::Kn1811, firmware)?).faults(faults)).await?;
+        let mark = lab.handle().request_log().len();
+
+        let id = lab.start(on_drive()).await?;
+        let record = lab.finished(&id).await?;
+
+        assert_eq!(record.status, JobStatus::Failed, "{firmware}");
+        let message = record.message.unwrap_or_default();
+        assert!(message.starts_with(&prefix), "{firmware}: {message}");
+        let lines = lab.lines_since(mark);
+        assert_eq!(
+            component_lines(&lines),
+            [
+                "components install opkg",
+                "components install ext",
+                "components commit"
+            ],
+            "{firmware}"
+        );
+        assert!(!lines.iter().any(|line| line.starts_with("opkg disk")));
+    }
     Ok(())
 }

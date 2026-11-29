@@ -381,7 +381,8 @@ impl FaultInjection {
     }
 
     /// Answers the next `times` reads containing `substring` with HTTP 500: a `show`
-    /// path such as `show/media`, the body of a root `POST` such as `"rc":{"user"`, or a
+    /// path such as `show/media`, the POST of a components read (`components/list`,
+    /// `components/preview`), the body of a root `POST` such as `"rc":{"user"`, or a
     /// configuration file name such as `running-config.txt`. Parser lines are never matched.
     #[inline]
     #[must_use]
@@ -666,7 +667,7 @@ impl FakeRouterBuilder {
     ///
     /// `tools *`, the `show log` stream and `mws log` then start a process: the POST answers
     /// `{"process":{"id":..}}`, `GET ?id=` polls it until a final `reply`, and
-    /// `DELETE ?id=` stops it.
+    /// `DELETE ?id=` stops it; `components list` answers the list at once.
     ///
     /// By default they follow the session continuation of KN-1811 on 5.1.10: the POST
     /// answers the first output chunk with `"continued": true`, each `GET` of the same

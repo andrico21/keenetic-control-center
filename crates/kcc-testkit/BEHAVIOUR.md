@@ -289,8 +289,20 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
   it (`continued` three times, then a final `reply`), and `DELETE ?id=` stops it. This mode
   is **assumed (R-CLI documentation, not live-verified - see
   `spikes/live-router/RESULT.md`)**.
+- `components list` answers its list in the captured shape (**captured: KN-1811 5.1.10**,
+  item `components-list`; assumed: other models, 4.3, 5.0): an object with `changelog`,
+  `component`, `firmware`, `group`, `local` and `sandbox`, whose `component` is an object
+  keyed by component name; each entry has the offered `version`, `queued`, `group`, `size`
+  and `order`, and `installed` (the installed version, text) only when installed. Which
+  components are `queued` is **assumed**: installed and staged-for-installation components
+  are, components staged for removal are not. `show components list` and
+  `show components pending` answer 404 by GET and POST (**captured**: not found). A
+  `components/list` show fixture replaces the list the command answers.
+- `components preview` answers `{"preview": {"size": "<text>"}}` (**captured**, nothing
+  staged); with staged changes it adds `install` and `remove` lists of names (**assumed**:
+  not captured).
 - `components install <name>` and `components remove <name>` stage additions/removals,
-  visible through `show components list` and `show components pending`. `components commit`
+  visible through `components preview` and `components list`. `components commit`
   clears every session immediately and opens a five-second temporary-unreachable window:
   every HTTP request receives 503 until the injectable `Clock` reaches the deadline. The
   first request after expiry atomically applies the staged set, bumps the final firmware

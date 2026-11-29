@@ -27,7 +27,7 @@ use self::{
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
     components::{self, ComponentState},
-    decode, descriptor, dns, storage, system, verification,
+    decode, descriptor, dns, rc_nodes, storage, system, verification,
 };
 
 /// Entware read inventory: the router reads the status combines.
@@ -45,7 +45,8 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     required_components: &["usb", "storage"],
 };
 
-/// Reads the `opkg` settings from the running configuration.
+/// Reads the `opkg` settings from the running configuration; a router without any `opkg`
+/// setting (it answers the node "not found") has the default settings.
 ///
 /// # Errors
 ///
@@ -55,10 +56,14 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_settings(router: &RouterCtx) -> Result<EntwareSettings> {
-    let response = router.client.show_rc(json!({"opkg":{}})).await?;
-    response.configuration_tree().get("opkg").map_or_else(
+    let node = rc_nodes::read(router, &[("opkg", json!({}))])
+        .await?
+        .into_iter()
+        .flatten()
+        .next();
+    node.map_or_else(
         || Ok(EntwareSettings::default()),
-        |tree| decode::value(router.client.log_id(), "show rc opkg", tree),
+        |tree| decode::value(router.client.log_id(), "show rc opkg", &tree),
     )
 }
 

@@ -923,7 +923,7 @@ impl Shared {
         match self.continued.get(session, path)? {
             continuation::Running::Components => {
                 self.continued.finish(session, path);
-                self.show(continuation::COMPONENTS, None)
+                Some(self.components_list())
             }
             continuation::Running::Process { id, lines } => {
                 let kind = ProcessKind::from_path(path)?;
@@ -996,8 +996,26 @@ impl Shared {
         removed
     }
 
+    /// The `components list` answer: the `components/list` show fixture, else the
+    /// simulated list.
+    fn components_list(&self) -> Value {
+        self.show
+            .get(continuation::COMPONENTS)
+            .cloned()
+            .unwrap_or_else(|| lock(&self.components).list())
+    }
+
     /// Answers one show request below `show/`, or `None` when no fixture exists.
+    ///
+    /// `show components list` and `show components pending` are not found, as on the
+    /// captured router.
     fn show(&self, path: &str, selector: Option<Selector<'_>>) -> Option<Value> {
+        if matches!(
+            path.trim_end_matches('/'),
+            "components/list" | "components/pending"
+        ) {
+            return None;
+        }
         if let Some(replayed) = self.replay.verbatim() {
             return replayed
                 .get(path.trim_end_matches('/'))
@@ -1010,13 +1028,6 @@ impl Shared {
         let normalized_path = path.trim_end_matches('/');
         let component_answer = match normalized_path {
             "internet/status" => Some(serde_json::json!({"internet":true})),
-            "components/list" => Some(
-                self.show
-                    .get("components/list")
-                    .cloned()
-                    .unwrap_or_else(|| lock(&self.components).list()),
-            ),
-            "components/pending" => Some(lock(&self.components).pending()),
             "version" => self
                 .show
                 .get("version")
@@ -1639,7 +1650,11 @@ async fn rci_post(
     {
         return empty(StatusCode::NOT_FOUND);
     }
-    if path.starts_with("show/") && shared.reject_read(&path) {
+    let component_read = matches!(
+        path.trim_end_matches('/'),
+        continuation::COMPONENTS | "components/preview"
+    );
+    if (path.starts_with("show/") || component_read) && shared.reject_read(&path) {
         return empty(StatusCode::INTERNAL_SERVER_ERROR);
     }
     if path.starts_with("show/") || path == "whoami" {
@@ -1669,13 +1684,17 @@ async fn rci_post(
         return Json(shared.start_process(kind, &path, shared.session_id(&headers)))
             .into_response();
     }
-    if path == continuation::COMPONENTS && !shared.process_ids {
-        return Json(shared.start_components(shared.session_id(&headers))).into_response();
-    }
-    if path == "components/list"
-        && let Some(listed) = shared.show.get("components/list")
-    {
-        return Json(listed.clone()).into_response();
+    match path.trim_end_matches('/') {
+        continuation::COMPONENTS if shared.process_ids => {
+            return Json(shared.components_list()).into_response();
+        }
+        continuation::COMPONENTS => {
+            return Json(shared.start_components(shared.session_id(&headers))).into_response();
+        }
+        "components/preview" => {
+            return Json(lock(&shared.components).preview()).into_response();
+        }
+        _ => {}
     }
     if shared.silent_noop(&path) {
         return Json(tree::status("message", "saved.")).into_response();

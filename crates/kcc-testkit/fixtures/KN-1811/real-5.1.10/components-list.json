@@ -1,0 +1,202 @@
+[
+  {
+    "continued": true
+  },
+  {
+    "continued": true
+  },
+  {
+    "changelog": "changelog-1",
+    "component": {
+      "component-1": {
+        "depend": "ext",
+        "description": {
+          "DA": "description-1-da",
+          "DE": "description-1-de",
+          "EN": "description-1-en",
+          "ES": "description-1-es",
+          "FI": "description-1-fi",
+          "FR": "description-1-fr",
+          "IT": "description-1-it",
+          "PL": "description-1-pl",
+          "PT": "description-1-pt",
+          "RU": "description-1-ru",
+          "SV": "description-1-sv",
+          "TR": "description-1-tr",
+          "UK": "description-1-uk"
+        },
+        "details": {
+          "DA": "details-1-da",
+          "DE": "details-1-de",
+          "EN": "details-1-en",
+          "ES": "details-1-es",
+          "FI": "details-1-fi",
+          "FR": "details-1-fr",
+          "IT": "details-1-it",
+          "PL": "details-1-pl",
+          "PT": "details-1-pt",
+          "RU": "details-1-ru",
+          "SV": "details-1-sv",
+          "TR": "details-1-tr",
+          "UK": "details-1-uk"
+        },
+        "group": "group-1",
+        "hash": "0000000000000001",
+        "installed": "5.1.10",
+        "libndm": "libndm-1",
+        "order": 1,
+        "preset": [
+          "preset-1",
+          "preset-2"
+        ],
+        "priority": "priority-1",
+        "queued": true,
+        "regions": "region-1",
+        "script": [
+          {
+            "mode": "router",
+            "script": "script-1"
+          },
+          {
+            "mode": "extender",
+            "script": "script-2"
+          }
+        ],
+        "size": "1000",
+        "version": "5.1.10"
+      },
+      "ext": {
+        "description": {
+          "DA": "description-2-da",
+          "DE": "description-2-de",
+          "EN": "description-2-en",
+          "ES": "description-2-es",
+          "FI": "description-2-fi",
+          "FR": "description-2-fr",
+          "IT": "description-2-it",
+          "PL": "description-2-pl",
+          "PT": "description-2-pt",
+          "RU": "description-2-ru",
+          "SV": "description-2-sv",
+          "TR": "description-2-tr",
+          "UK": "description-2-uk"
+        },
+        "details": {
+          "DA": "details-2-da",
+          "DE": "details-2-de",
+          "EN": "details-2-en",
+          "ES": "details-2-es",
+          "FI": "details-2-fi",
+          "FR": "details-2-fr",
+          "IT": "details-2-it",
+          "PL": "details-2-pl",
+          "PT": "details-2-pt",
+          "RU": "details-2-ru",
+          "SV": "details-2-sv",
+          "TR": "details-2-tr",
+          "UK": "details-2-uk"
+        },
+        "group": "group-2",
+        "hash": "0000000000000002",
+        "installed": "5.1.9",
+        "order": 2,
+        "priority": "priority-1",
+        "queued": true,
+        "size": "2000",
+        "version": "5.1.10"
+      },
+      "opkg": {
+        "depend": "ext",
+        "description": {
+          "DA": "description-3-da",
+          "DE": "description-3-de",
+          "EN": "description-3-en",
+          "ES": "description-3-es",
+          "FI": "description-3-fi",
+          "FR": "description-3-fr",
+          "IT": "description-3-it",
+          "PL": "description-3-pl",
+          "PT": "description-3-pt",
+          "RU": "description-3-ru",
+          "SV": "description-3-sv",
+          "TR": "description-3-tr",
+          "UK": "description-3-uk"
+        },
+        "group": "group-2",
+        "hash": "0000000000000003",
+        "order": 3,
+        "preset": [
+          "preset-1"
+        ],
+        "priority": "priority-2",
+        "queued": true,
+        "size": "3000",
+        "version": "5.1.10"
+      }
+    },
+    "firmware": {
+      "title": "5.1.10",
+      "version": "5.1.10"
+    },
+    "group": {
+      "group-1": {
+        "description": {
+          "DA": "group-description-1-da",
+          "DE": "group-description-1-de",
+          "EN": "group-description-1-en",
+          "ES": "group-description-1-es",
+          "FI": "group-description-1-fi",
+          "FR": "group-description-1-fr",
+          "IT": "group-description-1-it",
+          "PL": "group-description-1-pl",
+          "PT": "group-description-1-pt",
+          "RU": "group-description-1-ru",
+          "SV": "group-description-1-sv",
+          "TR": "group-description-1-tr",
+          "UK": "group-description-1-uk"
+        },
+        "details": {
+          "DA": "group-details-1-da",
+          "DE": "group-details-1-de",
+          "EN": "group-details-1-en",
+          "ES": "group-details-1-es",
+          "FI": "group-details-1-fi",
+          "FR": "group-details-1-fr",
+          "IT": "group-details-1-it",
+          "PL": "group-details-1-pl",
+          "PT": "group-details-1-pt",
+          "RU": "group-details-1-ru",
+          "SV": "group-details-1-sv",
+          "TR": "group-details-1-tr",
+          "UK": "group-details-1-uk"
+        },
+        "max-select": 1,
+        "order": 1
+      },
+      "group-2": {
+        "description": {
+          "DA": "group-description-2-da",
+          "DE": "group-description-2-de",
+          "EN": "group-description-2-en",
+          "ES": "group-description-2-es",
+          "FI": "group-description-2-fi",
+          "FR": "group-description-2-fr",
+          "IT": "group-description-2-it",
+          "PL": "group-description-2-pl",
+          "PT": "group-description-2-pt",
+          "RU": "group-description-2-ru",
+          "SV": "group-description-2-sv",
+          "TR": "group-description-2-tr",
+          "UK": "group-description-2-uk"
+        },
+        "order": 2
+      }
+    },
+    "local": {
+      "sandbox": "sandbox-1",
+      "title": "5.1.10",
+      "version": "5.1.10"
+    },
+    "sandbox": "sandbox-1"
+  }
+]

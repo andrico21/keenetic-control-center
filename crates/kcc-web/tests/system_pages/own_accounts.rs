@@ -167,7 +167,7 @@ async fn existence_checks_that_cannot_read_the_router_answer_unreachable() -> Te
             "web.router_user_create",
         ),
         (
-            "show/components/list",
+            "components/list",
             format!("{SYSTEM}/components/queue?name=ntfs&action=install"),
             &confirmed[..],
             "web.components_install",

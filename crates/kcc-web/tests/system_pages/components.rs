@@ -26,9 +26,9 @@ const PAGE: &str = "/ui/r/home/system/components";
 /// The components the fake router has queued for removal.
 async fn removing(fixture: &Fixture) -> TestResult<Vec<String>> {
     let client = fixture.registry().client(ROUTER).await?;
-    let path = RciPath::from_segments(["show", "components", "pending"])?;
-    let RciBody::Json(reply) = client.show(&path, &()).await? else {
-        return Err("show components pending is not JSON".into());
+    let path = RciPath::from_segments(["components", "preview"])?;
+    let RciBody::Json(reply) = client.post(&path, &serde_json::json!({})).await? else {
+        return Err("components preview is not JSON".into());
     };
     Ok(reply
         .value
@@ -205,8 +205,8 @@ async fn the_commit_needs_the_router_name_and_runs_as_a_job() -> TestResult {
 async fn every_failed_components_read_is_logged() -> TestResult {
     let (captured, _guard) = log_capture::start();
     let faults = FaultInjection::default()
-        .fail_read_matching("show/components/list", 100)
-        .fail_read_matching("show/components/pending", 100);
+        .fail_read_matching("components/list", 100)
+        .fail_read_matching("components/preview", 100);
     let fixture = Fixture::with_faults(faults).await?;
     let viewer = fixture.login("viewer").await?;
 

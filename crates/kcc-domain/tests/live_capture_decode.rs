@@ -67,6 +67,17 @@ fn fixture_directory() -> PathBuf {
     )
 }
 
+/// The maps keyed by name in the captured item `item`, whose entries compare as one.
+///
+/// `components list` answers about a hundred components and their groups; a small fixture
+/// carries every field they have, under synthetic names.
+fn keyed_maps(item: &str) -> &'static [&'static str] {
+    match item {
+        "components-list" => &["$[].component", "$[].group"],
+        _ => &[],
+    }
+}
+
 /// Compares every `.json` real-shape fixture with the captured item of the same name.
 fn parity() -> TestResult {
     let Some(directory) = capture::directory()? else {
@@ -94,7 +105,7 @@ fn parity() -> TestResult {
         let fixture: Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
         match captured.json(item) {
             Some(answer) => problems.extend(
-                differences(&fixture, answer)
+                differences(&fixture, answer, keyed_maps(item))
                     .into_iter()
                     .map(|difference| format!("{item}: {difference}")),
             ),
@@ -170,7 +181,7 @@ fn shape_differences_name_paths_and_kinds_without_values() {
         "host": [{"mac": "a"}, {"mac": "b"}, {"mac": "c"}]
     });
 
-    let found = differences(&fixture, &captured);
+    let found = differences(&fixture, &captured, &[]);
 
     assert_eq!(
         found,
@@ -184,4 +195,36 @@ fn shape_differences_name_paths_and_kinds_without_values() {
     assert!(!found.iter().any(|line| line.contains("Odd Key 9")
         || line.contains("planted")
         || line.contains("4711")));
+}
+
+/// Todo 19: the entries of a map keyed by name compare as one entry.
+///
+/// A small fixture with other names and the union of the captured fields matches; a field
+/// no entry of the fixture has still differs, and the map's names never appear.
+#[test]
+fn entries_of_a_name_keyed_map_compare_as_one() {
+    let captured = json!([{"component": {
+        "planted-component-7": {"queued": true, "installed": "x"},
+        "planted-component-8": {"queued": false, "size": "1"}
+    }}]);
+    let fixture = json!([{"component": {
+        "component-1": {"queued": true, "installed": "y", "size": "2"}
+    }}]);
+    let missing = json!([{"component": {"component-1": {"queued": true}}}]);
+    let keyed = &["$[].component"];
+
+    let same = differences(&fixture, &captured, keyed);
+    let found = differences(&missing, &captured, keyed);
+    let unkeyed = differences(&fixture, &captured, &[]);
+
+    assert_eq!(same, Vec::<String>::new());
+    assert_eq!(
+        found,
+        [
+            "$[].component.*.installed (string) only in the capture",
+            "$[].component.*.size (string) only in the capture"
+        ]
+    );
+    assert_ne!(unkeyed, Vec::<String>::new());
+    assert!(!found.iter().any(|line| line.contains("planted")));
 }

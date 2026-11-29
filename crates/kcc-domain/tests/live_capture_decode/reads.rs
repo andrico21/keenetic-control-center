@@ -155,7 +155,32 @@ async fn live_system_version() -> TestResult {
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_components_list() -> TestResult {
-    decodes(async |router: &RouterCtx| components::read_components(router).await).await
+    decodes(async |router: &RouterCtx| {
+        let listed = components::read_components(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        let installed = listed
+            .iter()
+            .filter(|component| component.installed == Some(true))
+            .count();
+        let versioned = listed
+            .iter()
+            .filter(|component| component.installed == Some(true) && component.version.is_some())
+            .count();
+        let named = listed.iter().all(|component| component.name.is_some());
+        tracing::info!(rows = listed.len(), installed, "components listed");
+        // Counts only: the captured router lists installed and available components, each
+        // installed one with its version.
+        if named && installed > 0 && installed < listed.len() && versioned == installed {
+            Ok(listed)
+        } else {
+            Err(format!(
+                "components: {} rows, {installed} installed, {versioned} with a version, all named: {named}",
+                listed.len()
+            ))
+        }
+    })
+    .await
 }
 
 #[tokio::test]
@@ -167,7 +192,18 @@ async fn live_components_pending() -> TestResult {
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_entware_status() -> TestResult {
-    decodes(async |router: &RouterCtx| entware::read_status(router).await).await
+    decodes(async |router: &RouterCtx| {
+        let status = entware::read_status(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        // The capture refused `show rc opkg` (no opkg settings): the defaults.
+        if status.settings == entware::models::EntwareSettings::default() {
+            Ok(status)
+        } else {
+            Err("the refused opkg node did not read as the default settings".to_owned())
+        }
+    })
+    .await
 }
 
 #[tokio::test]

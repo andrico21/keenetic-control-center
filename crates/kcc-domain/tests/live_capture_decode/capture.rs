@@ -145,9 +145,9 @@ impl Capture {
     /// configuration, and each continued item its continued exchange. A `show rc` item of
     /// one root the router refused replays that root as its error status (the captured
     /// ident and code); a refused item of several roots does not say which root failed and
-    /// stays absent. The final answer of `components-list` also answers `show components
-    /// list`, which kcc reads. The one-shot `show-log` item answers a `show log` read with
-    /// `once: true` (kcc's log read), `show-log-stream` a read without `once`.
+    /// stays absent. Components are replayed as continued fixtures only. The one-shot
+    /// `show-log` item answers a `show log` read with `once: true` (kcc's log read),
+    /// `show-log-stream` a read without `once`.
     fn builder(&self) -> TestResult<FakeRouterBuilder> {
         let mut builder =
             FakeRouter::builder(Profile::new(Model::Kn1811, Firmware::V5_1)?).replayed();
@@ -177,11 +177,6 @@ impl Capture {
                 }
                 (Request::Continued(path, _, _), Body::Json(Value::Array(answers))) => {
                     builder = builder.continued_fixture(*path, answers.clone());
-                    if *path == "components/list"
-                        && let Some(last) = answers.last()
-                    {
-                        builder = builder.show_fixture("components/list", last.clone());
-                    }
                 }
                 // kcc's reads under test replay no other item.
                 _ => {}

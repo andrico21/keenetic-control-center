@@ -15,9 +15,8 @@ mod tests {
 
     use axum::{
         Router,
-        body::{Body, to_bytes},
+        body::Body,
         http::{Method, Request, StatusCode, header},
-        response::Response,
     };
     use kcc_rci::{RouterUrl, auth::Credentials, capabilities::RouterInfo};
     use kcc_testkit::{
@@ -74,13 +73,6 @@ mod tests {
         Ok(cookie)
     }
 
-    /// Reads one response body as JSON.
-    async fn json_body(response: Response) -> TestResult<Value> {
-        Ok(serde_json::from_slice(
-            &to_bytes(response.into_body(), usize::MAX).await?,
-        )?)
-    }
-
     /// Commit is unreachable until clock advance, then applies components and invalidates cookies.
     #[tokio::test]
     async fn commit_applies_after_clock_window_and_redetects_router() -> TestResult {
@@ -111,7 +103,7 @@ mod tests {
                 .await?,
         );
         let pending = manager
-            .get("/rci/show/components/pending")
+            .post("/rci/components/preview", &json!({}))
             .await?
             .json::<Value>()
             .await?;
@@ -146,17 +138,22 @@ mod tests {
         assert!(after.components.contains("ftp"));
         assert!(!after.components.contains("ipsec"));
         assert_ne!(after.components, before.components);
-        let listed = app
-            .oneshot(
-                Request::get("/rci/show/components/list")
-                    .header(header::COOKIE, login(&fake.router(), fake.realm()).await?)
-                    .body(Body::empty())?,
-            )
+        let started = refreshed
+            .post("/rci/components/list", &json!({}))
+            .await?
+            .json::<Value>()
             .await?;
-        let list = json_body(listed).await?;
-        assert!(list.as_array().is_some_and(|rows| rows.iter().any(|row| {
-            row.get("name") == Some(&json!("ftp")) && row.get("installed") == Some(&json!(true))
-        })));
+        assert_eq!(started, json!({"continued": true}));
+        let list = refreshed
+            .get("/rci/components/list")
+            .await?
+            .json::<Value>()
+            .await?;
+        assert_eq!(
+            list.pointer("/component/ftp/installed"),
+            Some(&json!("5.1.4"))
+        );
+        assert_eq!(list.pointer("/component/ipsec"), None);
         handle.shutdown().await?;
         Ok(())
     }

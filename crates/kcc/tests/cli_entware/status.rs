@@ -79,3 +79,50 @@ async fn status_needs_read() -> TestResult {
     }
     Ok(())
 }
+
+/// Todo 19: `kcc components list` and `kcc entware status` each start `components list`
+/// once, read the list the router continues with, and never read `show components list`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn each_command_asks_for_the_components_once() -> TestResult {
+    let lab = Lab::spawn("viewer").await?;
+    let started = |opened: &Lab| {
+        opened
+            .fake
+            .request_log()
+            .iter()
+            .filter(|record| {
+                record.method().as_str() == "POST" && record.path() == "/rci/components/list"
+            })
+            .count()
+    };
+
+    let listed = lab.json(&["components", "list"])?;
+    let after_list = started(&lab);
+    let status = lab.json(&["entware", "status"])?;
+    let after_status = started(&lab);
+
+    let opkg = listed
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|row| row.get("name") == Some(&Value::from("opkg")));
+    assert_eq!(
+        opkg.and_then(|row| row.get("installed")),
+        Some(&Value::from(true)),
+        "{listed}"
+    );
+    assert_eq!(
+        status.get("opkg_component"),
+        Some(&Value::from("installed")),
+        "{status}"
+    );
+    assert_eq!((after_list, after_status), (1, 2));
+    let shown = lab
+        .fake
+        .request_log()
+        .iter()
+        .filter(|record| record.path() == "/rci/show/components/list")
+        .count();
+    assert_eq!(shown, 0);
+    lab.shutdown().await
+}

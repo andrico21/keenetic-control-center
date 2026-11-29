@@ -3,10 +3,19 @@
 use alloc::collections::BTreeSet;
 use core::{mem, time::Duration};
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 /// Components the router offers for installation when not installed.
 const AVAILABLE: [&str; 2] = ["ext", "opkg"];
+
+/// The group every simulated component belongs to.
+const GROUP: &str = "fixture-group";
+
+/// The update channel the simulated list reports.
+const SANDBOX: &str = "stable";
+
+/// The firmware size `components preview` reports.
+const PREVIEW_SIZE: &str = "16000000";
 
 /// Duration for which component commit makes the router unreachable.
 pub(crate) const REBOOT_WINDOW: Duration = Duration::from_secs(5);
@@ -132,24 +141,57 @@ impl Components {
         false
     }
 
-    /// Returns installed and available component rows.
+    /// Returns the `components list` answer in the captured shape.
+    ///
+    /// The components are keyed by name, each with the offered `version`, `queued`,
+    /// `group`, `size` and `order`, and `installed` (the installed version) only when
+    /// installed. Installed and staged components are queued, except those staged for
+    /// removal.
     pub(crate) fn list(&self) -> Value {
-        let available = AVAILABLE
+        let offered = AVAILABLE
             .into_iter()
-            .filter(|name| !self.installed.contains(*name))
-            .map(|name| json!({"name":name,"installed":false}));
-        Value::Array(
-            self.installed
-                .iter()
-                .map(|name| json!({"name":name,"installed":true}))
-                .chain(available)
-                .collect(),
-        )
+            .map(str::to_owned)
+            .chain(self.install.iter().cloned())
+            .chain(self.installed.iter().cloned());
+        let names: BTreeSet<String> = offered.collect();
+        let component: Map<String, Value> = names
+            .into_iter()
+            .zip(1_u32..)
+            .map(|(name, order)| {
+                let installed = self.installed.contains(&name);
+                let queued =
+                    (installed || self.install.contains(&name)) && !self.remove.contains(&name);
+                let mut entry = json!({"group": GROUP, "order": order, "queued": queued,
+                    "size": "1000", "version": self.title});
+                if installed && let Some(fields) = entry.as_object_mut() {
+                    drop(fields.insert("installed".to_owned(), Value::String(self.title.clone())));
+                }
+                (name, entry)
+            })
+            .collect();
+        json!({
+            "changelog": "",
+            "component": component,
+            "firmware": {"title": self.title, "version": self.title},
+            "group": {GROUP: {"description": {"EN": "Fixture components"}, "order": 1}},
+            "local": {"sandbox": SANDBOX, "title": self.title, "version": self.title},
+            "sandbox": SANDBOX
+        })
     }
 
-    /// Returns staged component additions and removals.
-    pub(crate) fn pending(&self) -> Value {
-        json!({"install":self.install,"remove":self.remove})
+    /// Returns the `components preview` answer: the firmware size (**captured** shape),
+    /// plus the staged `install` and `remove` lists when something is staged (**assumed**).
+    pub(crate) fn preview(&self) -> Value {
+        let mut answer = json!({"preview": {"size": PREVIEW_SIZE}});
+        if let Some(fields) = answer.as_object_mut() {
+            if !self.install.is_empty() {
+                drop(fields.insert("install".to_owned(), json!(self.install)));
+            }
+            if !self.remove.is_empty() {
+                drop(fields.insert("remove".to_owned(), json!(self.remove)));
+            }
+        }
+        answer
     }
 
     /// Overlays mutable firmware and installed-component fields onto `show version`.

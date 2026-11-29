@@ -19,8 +19,8 @@ use kcc_rci::capabilities::RouterInfo;
 use serde_json::{Value, json};
 use tokio::time::{sleep, timeout};
 
-use super::{CommitError, CommitProgress, PendingComponents};
-use crate::{DomainError, read_show};
+use super::{CommitError, CommitProgress, PendingComponents, read};
+use crate::DomainError;
 
 /// Delay between restart probes; cancellation remains observable between probes.
 const PROBE_INTERVAL: Duration = Duration::from_secs(1);
@@ -56,8 +56,7 @@ pub(super) async fn start(
         return Err(CommitError::ConfirmationRequired);
     }
     let request = commit_request(catalog)?;
-    let staged: PendingComponents =
-        read_show(&changes.client(), &["show", "components", "pending"]).await?;
+    let staged = read::pending(&changes.client()).await?;
     let before = registry.poll_info(&router_name).await?;
     let before_progress = serialized(&commit_progress("committing", &before, None));
     let job_router = router_name.clone();
