@@ -440,7 +440,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(domain,web): page active connections locally and show the router's fields
   Recommended task executor category: deep-low - paging contract change across domain, Web, CLI and MCP
 
-- [ ] 18. UPnP, storage and USB read the real answers; Entware sees real drives
+- [x] 18. UPnP, storage and USB read the real answers; Entware sees real drives
   What to do / Must NOT do (procedure; capture items `show-upnp-redirect`, `show-media`, `show-usb`):
   - `firewall::read::upnp_redirects` (`crates/kcc-domain/src/firewall/read.rs:138-139`): `{}` is no redirects; accept a bare array and an object with exactly one array member.
   - `storage::read_media` (`crates/kcc-domain/src/storage.rs:104-105`): from the object keyed by media name produce one `MediaVolume` per partition with `id` = the MEDIA key on every volume (unchanged meaning: every consumer that names a medium keeps comparing `volume.id` with a media name), new `partition: Option<String>` = the partition `id`, `label`, `filesystem` <- `fstype`, `size` <- `total`, `free` <- `free` (decimal strings parsed, F1), `extra` = the partition's other fields (all but `id`, `label`, `fstype`, `total` and `free`, which the typed fields carry; `uuid` stays, `drives.rs` reads it) plus the media's `initialize-supported`, `bus`, `removable`, `ejectable` and `state` (a partition field of the same name wins), never a key named like a typed field (`id`, `label`, `filesystem`, `size`, `free`, `partition`), so every key is serialized once; a media without partitions gives one volume with `partition: None`; keep accepting the old array.
@@ -471,7 +471,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(domain,rci): read components through components list and unblock Entware
   Recommended task executor category: deep-low - new engine call plus two decoders and Entware
 
-- [ ] 20. Schedules, KeenDNS, router users and services read the real answers
+- [x] 20. Schedules, KeenDNS, router users and services read the real answers
   What to do / Must NOT do (procedure; capture items `show-schedule`, `show-ndns`, `show-rc-user`, `show-rc-service`):
   - `schedules::read_schedules` (`crates/kcc-domain/src/schedules.rs:127-128`): object keyed by schedule name -> `ScheduleState { name: key, extra: {action: [...]} }` through `lenient::keyed_rows` (F4); keep the array.
   - `KeenDnsState.booked` (`crates/kcc-domain/src/keendns.rs:30-44`): bool, or string (non-empty -> true, empty -> false) (F1); new `domain: Option<String>`, `updated: Option<bool>`.
@@ -502,7 +502,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(domain,testkit): read the router log once and render its records
   Recommended task executor category: deep-low - protocol detail plus record rendering
 
-- [ ] 22. VPN servers: ask for whole configuration nodes
+- [x] 22. VPN servers: ask for whole configuration nodes
   What to do / Must NOT do (procedure; capture items `show-rc-vpn-server`, `show-rc-sstp-server`, `show-rc-oc-server`, `show-rc-wireguard-server`, `show-rc-crypto`):
   - `vpn_servers::read_servers` (`crates/kcc-domain/src/vpn_servers.rs:193-215`): request `{"vpn-server":{},"sstp-server":{},"oc-server":{},"wireguard-server":{},"crypto":{"map":{}},"service":{}}` and take `interface`, `pool-range`, `dns-servers`, `mtu`, `mru`, `multi-login` from each returned node; a node answered by a "not found" status is "not configured". Decode the captured `sstp-server` node (`interface`, `pool-range {begin, size}`, `lcp {echo}`, `config {nat, pool-start, pool-size, interface, multi-login, session-preempt, camouflage, users}`) into the existing status model plus additive fields.
   - Whole nodes can carry secret-named leaves (the SSTP `config.users` map, keys): apply `kcc_config::mask::mask_json(&mut node, "<redacted>")` to every returned node before decoding, and decode only the listed fields (the function stays a minimal, non-secret read as its doc comment says, `vpn_servers.rs:184-192`); a test plants `"password":"PLANTED-PW"` inside the fake's `sstp-server` node and asserts it appears in no decoded value, error text or log line.
