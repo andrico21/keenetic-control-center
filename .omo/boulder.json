@@ -273,7 +273,15 @@
         "opencode:ses_dd809fc64ffeFYGgo2DOUstrSF",
         "opencode:ses_dd77a0cc7ffe2XZz9FjPcbmZX7",
         "opencode:ses_dd778bfb3ffeevBNpl4hrca7Z8",
-        "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ"
+        "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ",
+        "opencode:ses_dd7035323ffeMUCw7T7PziYgjQ",
+        "opencode:ses_dd6b010c1ffepwd7GGGb2D4842",
+        "opencode:ses_dd6ae741fffeI9d2YtVrMAIRJF",
+        "opencode:ses_dd6ab8caaffeHeptc8h7hmx5oS",
+        "opencode:ses_dd66067baffeuCM0fwSOgWg2N0",
+        "opencode:ses_dd3591aa3ffeGhVoG6l5CTATzc",
+        "opencode:ses_dd3555a06ffeqo8YOfEagetxT7",
+        "opencode:ses_dd338a609ffeXiYED1sTFEHEvG"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -401,26 +409,34 @@
         "opencode:ses_dd809fc64ffeFYGgo2DOUstrSF": "appended",
         "opencode:ses_dd77a0cc7ffe2XZz9FjPcbmZX7": "appended",
         "opencode:ses_dd778bfb3ffeevBNpl4hrca7Z8": "appended",
-        "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ": "appended"
+        "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ": "appended",
+        "opencode:ses_dd7035323ffeMUCw7T7PziYgjQ": "appended",
+        "opencode:ses_dd6b010c1ffepwd7GGGb2D4842": "appended",
+        "opencode:ses_dd6ae741fffeI9d2YtVrMAIRJF": "appended",
+        "opencode:ses_dd6ab8caaffeHeptc8h7hmx5oS": "appended",
+        "opencode:ses_dd66067baffeuCM0fwSOgWg2N0": "appended",
+        "opencode:ses_dd3591aa3ffeGhVoG6l5CTATzc": "appended",
+        "opencode:ses_dd3555a06ffeqo8YOfEagetxT7": "appended",
+        "opencode:ses_dd338a609ffeXiYED1sTFEHEvG": "appended"
       },
       "status": "active",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-11-29T19:34:33.662Z",
+      "updated_at": "2026-11-30T14:06:32.779Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
           "task_key": "todo:1",
           "task_label": "1",
-          "task_title": "Clippy `doc_markdown` errors (`-D clippy::pedantic`) in `crates/kcc-web/tests/explorer_pages/destructive_management/named.rs`: line 15 `/// The explorer endpoint's DestructiveManagement request (bridge removal).` and line 61 `/// ... a labelled router's DestructiveManagement field help asks for the id.`: put the word `DestructiveManagement` in backticks in both doc comments. Check the rest of that file and the other test files touched by the stack for the same lint by running clippy (below).",
-          "session_id": "opencode:ses_de1bfc2feffe9L9Gh1cF1RfvBX",
+          "task_title": "In `/home/andrico/kcc-wt/live-26/docs/USER_GUIDE.md`, in the DNS page paragraph about the Remove action, the sentence that says `kcc then removes only that entry, reads the router back and says so if the router still lists it (\"The router answered but did not apply the change\").` states as fact that the router removes only that entry. That is NOT established on hardware (it is listed as assumed in `docs/BACKLOG.md`). Reword ONLY that clause to: `kcc then sends a removal that names only that entry, reads the router back and says so if the router still lists it or its answer cannot be read (\"The router answered but did not apply the change\").` Keep the line wrapping style of the file (about 90 columns), and keep every other word of the paragraph.",
+          "session_id": "opencode:ses_dd338a609ffeXiYED1sTFEHEvG",
           "agent": "Sisyphus-Junior",
           "category": "quick",
           "started_at": "2026-11-26T05:39:52.261Z",
           "ended_at": "2026-11-26T11:52:10.163Z",
           "elapsed_ms": 22337902,
           "status": "completed",
-          "updated_at": "2026-11-27T18:24:17.027Z"
+          "updated_at": "2026-11-30T14:06:32.779Z"
         },
         "todo:2": {
           "task_key": "todo:2",
@@ -475,10 +491,12 @@
           "task_key": "todo:23",
           "task_label": "23",
           "task_title": "Diagnostic image and read-only QA on the owner's router",
-          "session_id": "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ",
+          "session_id": "opencode:ses_dd3591aa3ffeGhVoG6l5CTATzc",
           "agent": "Sisyphus-Junior",
-          "category": "deep-high",
-          "updated_at": "2026-11-29T19:34:33.662Z"
+          "category": "unspecified-high",
+          "started_at": "2026-11-29T21:54:03.187Z",
+          "status": "running",
+          "updated_at": "2026-11-30T13:31:06.357Z"
         }
       }
     }
@@ -486,7 +504,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "active",
-  "updated_at": "2026-11-29T19:34:33.662Z",
+  "updated_at": "2026-11-30T14:06:32.779Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -613,7 +631,15 @@
     "opencode:ses_dd809fc64ffeFYGgo2DOUstrSF",
     "opencode:ses_dd77a0cc7ffe2XZz9FjPcbmZX7",
     "opencode:ses_dd778bfb3ffeevBNpl4hrca7Z8",
-    "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ"
+    "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ",
+    "opencode:ses_dd7035323ffeMUCw7T7PziYgjQ",
+    "opencode:ses_dd6b010c1ffepwd7GGGb2D4842",
+    "opencode:ses_dd6ae741fffeI9d2YtVrMAIRJF",
+    "opencode:ses_dd6ab8caaffeHeptc8h7hmx5oS",
+    "opencode:ses_dd66067baffeuCM0fwSOgWg2N0",
+    "opencode:ses_dd3591aa3ffeGhVoG6l5CTATzc",
+    "opencode:ses_dd3555a06ffeqo8YOfEagetxT7",
+    "opencode:ses_dd338a609ffeXiYED1sTFEHEvG"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -741,22 +767,30 @@
     "opencode:ses_dd809fc64ffeFYGgo2DOUstrSF": "appended",
     "opencode:ses_dd77a0cc7ffe2XZz9FjPcbmZX7": "appended",
     "opencode:ses_dd778bfb3ffeevBNpl4hrca7Z8": "appended",
-    "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ": "appended"
+    "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ": "appended",
+    "opencode:ses_dd7035323ffeMUCw7T7PziYgjQ": "appended",
+    "opencode:ses_dd6b010c1ffepwd7GGGb2D4842": "appended",
+    "opencode:ses_dd6ae741fffeI9d2YtVrMAIRJF": "appended",
+    "opencode:ses_dd6ab8caaffeHeptc8h7hmx5oS": "appended",
+    "opencode:ses_dd66067baffeuCM0fwSOgWg2N0": "appended",
+    "opencode:ses_dd3591aa3ffeGhVoG6l5CTATzc": "appended",
+    "opencode:ses_dd3555a06ffeqo8YOfEagetxT7": "appended",
+    "opencode:ses_dd338a609ffeXiYED1sTFEHEvG": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
     "todo:1": {
       "task_key": "todo:1",
       "task_label": "1",
-      "task_title": "Clippy `doc_markdown` errors (`-D clippy::pedantic`) in `crates/kcc-web/tests/explorer_pages/destructive_management/named.rs`: line 15 `/// The explorer endpoint's DestructiveManagement request (bridge removal).` and line 61 `/// ... a labelled router's DestructiveManagement field help asks for the id.`: put the word `DestructiveManagement` in backticks in both doc comments. Check the rest of that file and the other test files touched by the stack for the same lint by running clippy (below).",
-      "session_id": "opencode:ses_de1bfc2feffe9L9Gh1cF1RfvBX",
+      "task_title": "In `/home/andrico/kcc-wt/live-26/docs/USER_GUIDE.md`, in the DNS page paragraph about the Remove action, the sentence that says `kcc then removes only that entry, reads the router back and says so if the router still lists it (\"The router answered but did not apply the change\").` states as fact that the router removes only that entry. That is NOT established on hardware (it is listed as assumed in `docs/BACKLOG.md`). Reword ONLY that clause to: `kcc then sends a removal that names only that entry, reads the router back and says so if the router still lists it or its answer cannot be read (\"The router answered but did not apply the change\").` Keep the line wrapping style of the file (about 90 columns), and keep every other word of the paragraph.",
+      "session_id": "opencode:ses_dd338a609ffeXiYED1sTFEHEvG",
       "agent": "Sisyphus-Junior",
       "category": "quick",
       "started_at": "2026-11-26T05:39:52.261Z",
       "ended_at": "2026-11-26T11:52:10.163Z",
       "elapsed_ms": 22337902,
       "status": "completed",
-      "updated_at": "2026-11-27T18:24:17.027Z"
+      "updated_at": "2026-11-30T14:06:32.779Z"
     },
     "todo:2": {
       "task_key": "todo:2",
@@ -811,10 +845,12 @@
       "task_key": "todo:23",
       "task_label": "23",
       "task_title": "Diagnostic image and read-only QA on the owner's router",
-      "session_id": "opencode:ses_dd732b5a5ffeSpDppWxDdcAgRJ",
+      "session_id": "opencode:ses_dd3591aa3ffeGhVoG6l5CTATzc",
       "agent": "Sisyphus-Junior",
-      "category": "deep-high",
-      "updated_at": "2026-11-29T19:34:33.662Z"
+      "category": "unspecified-high",
+      "started_at": "2026-11-29T21:54:03.187Z",
+      "status": "running",
+      "updated_at": "2026-11-30T13:31:06.357Z"
     }
   },
   "agent": "atlas",
