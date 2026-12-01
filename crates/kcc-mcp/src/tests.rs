@@ -18,4 +18,5 @@ mod persists;
 mod privacy;
 mod random;
 mod shaping;
+mod shaping_pages;
 mod strategies;

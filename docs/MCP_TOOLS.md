@@ -12,6 +12,19 @@ does not apply fails with
 `verification_failed` and the `field` that read back unchanged; `validation_failed`
 means the input was refused before anything was sent. No tool saves implicitly.
 
+A `kcc_<area>_read` tool answers `{op, value}`. A result longer than `[mcp]
+max_result_bytes` is cut: it keeps `op`, the largest list (`value`, or the `rows` of a
+`sessions` page with its `offset` and `total`) up to what fits, and adds `truncated:
+true`, `bytes`, `total` and `kept`. Where following it advances (a list `value`, a
+`sessions` page) it adds `next_cursor`: passing it as `cursor` (or as the `sessions`
+`offset`) until it is absent reaches every item once of a table that does not change
+meanwhile (the NAT table is read afresh for each page). A list inside an object answer
+that is not paged, such as the proxy list of `dns_proxy`, is cut without
+`next_cursor`. When not even the first item fits, `kept` is 0 and `oversized_row: true`
+says so; raise `max_result_bytes` or narrow the items with `fields`. `limit` (at most
+100) sets the page size and `fields` keeps only the named members of each item, also
+inside an object `value`.
+
 Every mutating raw tool, including `kcc_cli_parse`, requires confirmation and the server
 switch for management or destructive requests, and the `Destructive` role permission for
 destructive ones. The recovery timer kcc arms around a management change is authorized

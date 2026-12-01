@@ -103,7 +103,7 @@ pub(crate) fn shape(
     if encoded.len() <= cap {
         return Ok(encoded);
     }
-    shaping.cut(&value, cap)
+    shaping.cut(&value, encoded.len(), cap)
 }
 
 #[cfg(test)]

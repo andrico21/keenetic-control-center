@@ -21,6 +21,18 @@ pub fn markdown() -> String {
          does not apply fails with\n\
          `verification_failed` and the `field` that read back unchanged; `validation_failed`\n\
          means the input was refused before anything was sent. No tool saves implicitly.\n\n\
+         A `kcc_<area>_read` tool answers `{op, value}`. A result longer than `[mcp]\n\
+         max_result_bytes` is cut: it keeps `op`, the largest list (`value`, or the `rows` of a\n\
+         `sessions` page with its `offset` and `total`) up to what fits, and adds `truncated:\n\
+         true`, `bytes`, `total` and `kept`. Where following it advances (a list `value`, a\n\
+         `sessions` page) it adds `next_cursor`: passing it as `cursor` (or as the `sessions`\n\
+         `offset`) until it is absent reaches every item once of a table that does not change\n\
+         meanwhile (the NAT table is read afresh for each page). A list inside an object answer\n\
+         that is not paged, such as the proxy list of `dns_proxy`, is cut without\n\
+         `next_cursor`. When not even the first item fits, `kept` is 0 and `oversized_row: true`\n\
+         says so; raise `max_result_bytes` or narrow the items with `fields`. `limit` (at most\n\
+         100) sets the page size and `fields` keeps only the named members of each item, also\n\
+         inside an object `value`.\n\n\
          Every mutating raw tool, including `kcc_cli_parse`, requires confirmation and the server\n\
          switch for management or destructive requests, and the `Destructive` role permission for\n\
          destructive ones. The recovery timer kcc arms around a management change is authorized\n\

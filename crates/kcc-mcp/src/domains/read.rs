@@ -11,10 +11,14 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::table::Area;
+use super::{read_page::paged, table::Area};
 use crate::{
     KccMcp, McpFailure,
-    support::{errors::map_domain, route::parse},
+    support::{
+        errors::map_domain,
+        route::parse,
+        validate::{parse_cursor, validate_fields},
+    },
 };
 
 /// Arguments of every read tool; `op` is restricted per tool.
@@ -34,6 +38,16 @@ pub(crate) struct ReadInput {
     /// Log lines for `system_log`, 1 to 1000 (default 100).
     #[serde(default)]
     max_lines: Option<u32>,
+    /// Decimal offset cursor of a list read: the `next_cursor` of the previous page (for
+    /// `sessions`, the table row, in place of `offset`).
+    #[serde(default)]
+    cursor: Option<String>,
+    /// Page size of a list read, at most 100 (50 when only `cursor` is given).
+    #[serde(default)]
+    limit: Option<u16>,
+    /// Projected fields of the list items.
+    #[serde(default)]
+    fields: Option<Vec<String>>,
 }
 
 /// Read operations of `area`.
@@ -120,20 +134,38 @@ pub(crate) async fn read(
     {
         return Err(McpFailure::InvalidArguments);
     }
+    validate_fields(input.fields.as_deref())?;
+    let cursor = input
+        .cursor
+        .as_deref()
+        .map(|cursor| parse_cursor(Some(cursor)))
+        .transpose()?;
+    let start = match (cursor, input.offset) {
+        (Some(_), Some(_)) => return Err(McpFailure::InvalidArguments),
+        (Some(position), None) => position,
+        (None, offset) => {
+            usize::try_from(offset.unwrap_or(0)).map_err(|_error| McpFailure::InvalidArguments)?
+        }
+    };
     let (_identity, host) = server.authorize_host(Permission::Read, input.host.clone())?;
     let ctx = server.router_ctx(&host).await?;
-    let value = dispatch(&ctx, area, &input).await?;
-    Ok(serde_json::json!({ "op": input.op, "value": value }))
+    let value = dispatch(&ctx, area, &input, start).await?;
+    paged(&input.op, value, input.cursor.as_deref(), input.limit)
 }
 
-/// Calls the curated reader of `area` and `input.op`.
+/// Calls the curated reader of `area` and `input.op`; `sessions` reads from row `start`.
 ///
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
 // NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
 // dropped mid-way can leave an orphaned router session.
-async fn dispatch(ctx: &RouterCtx, area: Area, input: &ReadInput) -> Result<Value, McpFailure> {
+async fn dispatch(
+    ctx: &RouterCtx,
+    area: Area,
+    input: &ReadInput,
+    start: usize,
+) -> Result<Value, McpFailure> {
     match area {
         Area::System => system_read(ctx, &input.op).await,
         Area::Diagnostics => {
@@ -158,7 +190,7 @@ async fn dispatch(ctx: &RouterCtx, area: Area, input: &ReadInput) -> Result<Valu
         | Area::Interfaces
         | Area::Wan
         | Area::Wifi
-        | Area::Mesh => network_read(ctx, area, input).await,
+        | Area::Mesh => network_read(ctx, area, input, start).await,
         Area::Storage | Area::Schedules | Area::Logging => Err(McpFailure::InvalidArguments),
     }
 }
@@ -185,14 +217,19 @@ async fn system_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpFailure> {
     }
 }
 
-/// Network-area reads.
+/// Network-area reads; `sessions` reads from row `start`.
 ///
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
 // NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
 // dropped mid-way can leave an orphaned router session.
-async fn network_read(ctx: &RouterCtx, area: Area, input: &ReadInput) -> Result<Value, McpFailure> {
+async fn network_read(
+    ctx: &RouterCtx,
+    area: Area,
+    input: &ReadInput,
+    start: usize,
+) -> Result<Value, McpFailure> {
     match (area, input.op.as_str()) {
         (Area::Dhcp, "pools") => json(dhcp::read_pools(ctx).await),
         (Area::Dhcp, "static_leases") => json(dhcp::read_static_leases(ctx).await),
@@ -204,9 +241,7 @@ async fn network_read(ctx: &RouterCtx, area: Area, input: &ReadInput) -> Result<
         (Area::Nat, "forwards") => json(nat::read::running_forwards(ctx).await),
         (Area::Nat, "interfaces") => json(nat::read::interfaces(ctx).await),
         (Area::Nat, _) => {
-            let offset = usize::try_from(input.offset.unwrap_or(0))
-                .map_err(|_error| McpFailure::InvalidArguments)?;
-            let page = nat::read::sessions_page(ctx, offset)
+            let page = nat::read::sessions_page(ctx, start)
                 .await
                 .map_err(map_domain)?;
             Ok(serde_json::json!({ "offset": page.offset, "total": page.total, "rows": page.rows }))

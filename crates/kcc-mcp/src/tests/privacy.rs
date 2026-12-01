@@ -101,3 +101,65 @@ async fn setting_off_changes_nothing() -> Result<(), Box<dyn Error>> {
     assert_eq!(shaped(false, clients_result()).await?, clients_result());
     Ok(())
 }
+
+/// The members a cut result may carry next to `value`.
+const CUT_MEMBERS: [&str; 9] = [
+    "op",
+    "value",
+    "total",
+    "kept",
+    "next_cursor",
+    "truncated",
+    "bytes",
+    "request_id",
+    "offset",
+];
+
+/// Todo 30: masking and pseudonyms run before the cut.
+///
+/// A cut page of a clients list with a planted secret and raw MACs carries neither the
+/// secret (setting on or off) nor a raw MAC (setting on), and nothing but the envelope
+/// members sits next to `value`.
+#[tokio::test]
+async fn a_cut_page_carries_no_secret_and_no_raw_mac() -> Result<(), Box<dyn Error>> {
+    let clients = (0_u32..60)
+        .map(|index| {
+            json!({
+                "mac": format!("02:00:00:00:30:{index:02x}"),
+                "name": format!("host-{index}"),
+                "password": "planted-secret-30",
+                "psk": "planted-psk-30",
+                "description": "x".repeat(80)
+            })
+        })
+        .collect::<Vec<_>>();
+    for redact in [false, true] {
+        let mut config = McpConfig::default();
+        config.max_result_bytes = 2048;
+        let mut privacy = PrivacyConfig::default();
+        privacy.redact_clients_in_mcp = redact;
+        let fixture = Fixture::spawn(config, privacy).await?;
+        let shaping = Shaping::new(Some("request")).with_input(&[], Some(0));
+        let text = shape(
+            fixture.server(),
+            json!({"op": "list", "value": clients}),
+            shaping,
+        )
+        .map_err(|error| format!("shape failed: {error:?}"))?;
+        fixture.shutdown().await?;
+        let value: Value = serde_json::from_str(&text)?;
+        assert_eq!(value.get("truncated"), Some(&json!(true)), "{text}");
+        let page = value.get("value").and_then(Value::as_array).ok_or("page")?;
+        assert!(!page.is_empty(), "{text}");
+        assert!(!text.contains("planted-"), "secret leaked: {text}");
+        assert_eq!(text.contains("02:00:00:00:30:"), !redact, "{text}");
+        let members = value.as_object().ok_or("object")?;
+        assert!(
+            members
+                .keys()
+                .all(|key| CUT_MEMBERS.contains(&key.as_str())),
+            "{text}"
+        );
+    }
+    Ok(())
+}

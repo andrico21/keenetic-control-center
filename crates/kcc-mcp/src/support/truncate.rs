@@ -5,8 +5,9 @@ use serde_json::{Map, Value, json};
 use crate::McpFailure;
 
 /// Scalar members a cut result keeps: the failure code, the fail-safe message and field,
-/// the outcome flags of a write, and the handle and state of a job.
-const KEPT: [&str; 12] = [
+/// the outcome flags of a write, the handle and state of a job, the operation of a read,
+/// and a list's own total.
+const KEPT: [&str; 14] = [
     "error",
     "message",
     "field",
@@ -19,7 +20,12 @@ const KEPT: [&str; 12] = [
     "factory_reset",
     "job_id",
     "status",
+    "op",
+    "total",
 ];
+
+/// The member of a read result that holds the answer.
+const VALUE: &str = "value";
 
 /// Reply member that reports router statuses; a projection never strips it.
 const STATUSES: &str = "statuses";
@@ -54,7 +60,8 @@ impl<'call> Shaping<'call> {
         }
     }
 
-    /// Keeps only the requested members of every object item of a top-level array.
+    /// Keeps only the requested members of every object item of a top-level array, or of
+    /// an array inside a `value` object.
     pub(super) fn project(&self, value: &mut Value) {
         if self.fields.is_empty() {
             return;
@@ -67,23 +74,48 @@ impl<'call> Shaping<'call> {
                 continue;
             }
             if let Value::Array(items) = member {
-                for item in items {
-                    if let Value::Object(members) = item {
-                        members.retain(|name, _nested| self.fields.contains(name));
-                    }
-                }
+                self.keep_fields(items);
+                continue;
+            }
+            if let Value::Object(inner) = member
+                && key == VALUE
+            {
+                inner
+                    .values_mut()
+                    .filter_map(Value::as_array_mut)
+                    .for_each(|items| self.keep_fields(items));
             }
         }
     }
 
-    /// The result cut to `cap` bytes: the kept scalar members, a `truncated` flag, and the
-    /// longest prefix of the bulkiest array that fits, with the next offset when the tool
-    /// pages. Refused when the kept scalars alone exceed `cap`.
+    /// Keeps only the requested members of every object in `items`.
+    fn keep_fields(&self, items: &mut [Value]) {
+        for item in items {
+            if let Value::Object(members) = item {
+                members.retain(|name, _nested| self.fields.contains(name));
+            }
+        }
+    }
+
+    /// The result cut to `cap` bytes: the kept scalar members, a `truncated` flag, the
+    /// `bytes` of the whole result, and the longest prefix of the bulkiest array that fits,
+    /// whether it sits at the top level or inside `value`. A cut array adds its `total`
+    /// and the items `kept`, and `oversized_row` when not even its first item fits; it adds
+    /// the next offset only where following it advances: an array inside `value` reports
+    /// its own offset (a NAT sessions page), an array that is the whole `value`, or a
+    /// top-level member, continues from the call's cursor. The object around an array
+    /// inside `value` keeps its scalars, such as a page's offset. Refused when the kept
+    /// scalars alone exceed `cap`.
     ///
     /// # Errors
     ///
     /// Returns an `McpFailure` naming the refusal or failure to report to the client.
-    pub(super) fn cut(&self, value: &Value, cap: usize) -> Result<String, McpFailure> {
+    pub(super) fn cut(
+        &self,
+        value: &Value,
+        bytes: usize,
+        cap: usize,
+    ) -> Result<String, McpFailure> {
         let object = value.as_object();
         let mut kept = Map::new();
         for key in KEPT {
@@ -98,21 +130,28 @@ impl<'call> Shaping<'call> {
         if !kept.contains_key("request_id") {
             drop(kept.insert("request_id".to_owned(), json!(self.request_id)));
         }
-        let base = encode(&Value::Object(kept.clone()), cap).ok_or(McpFailure::Internal)?;
-        let Some((key, items)) = object.and_then(bulkiest_array) else {
-            return Ok(base);
+        drop(kept.insert("bytes".to_owned(), json!(bytes)));
+        let Some(bulk) = object.and_then(Bulk::find) else {
+            return encode(&Value::Object(kept), cap).ok_or(McpFailure::Internal);
         };
+        if !kept.contains_key("total") {
+            let total = bulk.reported("total").unwrap_or(bulk.items.len());
+            drop(kept.insert("total".to_owned(), json!(total)));
+        }
+        let base = encode(&Value::Object(kept.clone()), cap).ok_or(McpFailure::Internal)?;
+        let start = bulk.start(self.cursor);
         let page = |count: usize| {
             let mut cut = kept.clone();
-            drop(cut.insert(
-                key.clone(),
-                Value::Array(items.iter().take(count).cloned().collect()),
-            ));
-            let following = match self.cursor {
-                Some(offset) if count > 0 && count < items.len() => {
-                    Some(json!(offset.saturating_add(count).to_string()))
-                }
-                Some(_offset) if count == items.len() => object
+            drop(cut.insert(bulk.member.to_owned(), bulk.with(count)));
+            drop(cut.insert("kept".to_owned(), json!(count)));
+            if count == 0 && !bulk.items.is_empty() {
+                drop(cut.insert("oversized_row".to_owned(), Value::Bool(true)));
+            }
+            let following = match start {
+                Some(offset) if count > 0 && count < bulk.items.len() => offset
+                    .checked_add(count)
+                    .map(|next| json!(next.to_string())),
+                Some(_offset) if count == bulk.items.len() => object
                     .and_then(|members| members.get("next_cursor"))
                     .cloned(),
                 Some(_) | None => None,
@@ -122,7 +161,7 @@ impl<'call> Shaping<'call> {
             }
             encode(&Value::Object(cut), cap)
         };
-        let (mut low, mut high, mut best) = (0, items.len(), None);
+        let (mut low, mut high, mut best) = (0, bulk.items.len(), None);
         while low <= high {
             let middle = low.midpoint(high);
             if let Some(text) = page(middle) {
@@ -138,6 +177,87 @@ impl<'call> Shaping<'call> {
     }
 }
 
+/// The bulkiest array of a result and where it sits.
+struct Bulk<'result> {
+    /// The top-level member that holds the array, or the object around it.
+    member: &'result str,
+    /// The object around the array inside `member` and the array's key in it.
+    within: Option<(&'result Map<String, Value>, &'result str)>,
+    /// The array's items.
+    items: &'result [Value],
+}
+
+impl<'result> Bulk<'result> {
+    /// The bulkiest of the top-level arrays outside the kept members and the arrays of a
+    /// `value` object.
+    fn find(object: &'result Map<String, Value>) -> Option<Self> {
+        let top = bulkiest_array(object).map(|(size, member, items)| {
+            (
+                size,
+                Self {
+                    member,
+                    within: None,
+                    items,
+                },
+            )
+        });
+        let inner = object
+            .get(VALUE)
+            .and_then(Value::as_object)
+            .and_then(|inner| {
+                bulkiest_array(inner).map(|(size, key, items)| {
+                    (
+                        size,
+                        Self {
+                            member: VALUE,
+                            within: Some((inner, key)),
+                            items,
+                        },
+                    )
+                })
+            });
+        top.into_iter()
+            .chain(inner)
+            .max_by_key(|(size, _bulk)| *size)
+            .map(|(_size, bulk)| bulk)
+    }
+
+    /// The member's value holding the first `count` items, inside the scalars of the object
+    /// around them.
+    fn with(&self, count: usize) -> Value {
+        let prefix = Value::Array(self.items.iter().take(count).cloned().collect());
+        let Some((inner, key)) = self.within else {
+            return prefix;
+        };
+        let mut around = inner
+            .iter()
+            .filter(|(_name, member)| !member.is_array() && !member.is_object())
+            .map(|(name, member)| (name.clone(), member.clone()))
+            .collect::<Map<_, _>>();
+        drop(around.insert(key.to_owned(), prefix));
+        Value::Object(around)
+    }
+
+    /// The offset from which a client continues after the first `count` items: for an
+    /// array inside `value`, the offset the answer itself reports, since only a read that
+    /// pages reports one; otherwise the call's own `cursor`, which a tool with a `cursor`
+    /// input applies to the array that is the whole `value` or a top-level member.
+    fn start(&self, cursor: Option<usize>) -> Option<usize> {
+        if self.within.is_some() {
+            self.reported("offset")
+        } else {
+            cursor
+        }
+    }
+
+    /// The count the object around the array reports as `name`, such as a page's
+    /// `offset` or `total`.
+    fn reported(&self, name: &str) -> Option<usize> {
+        let (inner, _key) = self.within?;
+        usize::try_from(inner.get(name)?.as_u64()?).ok()
+    }
+}
+
 /// `value` encoded, when it fits `cap` bytes.
 fn encode(value: &Value, cap: usize) -> Option<String> {
     serde_json::to_string(value)
@@ -145,11 +265,17 @@ fn encode(value: &Value, cap: usize) -> Option<String> {
         .filter(|text| text.len() <= cap)
 }
 
-/// The top-level array member with the largest encoding, outside the kept members.
-fn bulkiest_array(object: &Map<String, Value>) -> Option<(String, &Vec<Value>)> {
+/// The array member of `object` with the largest encoding, outside the kept members, with
+/// that encoding's length.
+fn bulkiest_array(object: &Map<String, Value>) -> Option<(usize, &str, &[Value])> {
     object
         .iter()
         .filter(|(key, _member)| !KEPT.contains(&key.as_str()))
-        .filter_map(|(key, member)| member.as_array().map(|items| (key.clone(), items)))
-        .max_by_key(|(_key, items)| serde_json::to_string(items).map_or(0, |text| text.len()))
+        .filter_map(|(key, member)| {
+            member.as_array().map(|items| {
+                let size = serde_json::to_string(items).map_or(0, |text| text.len());
+                (size, key.as_str(), items.as_slice())
+            })
+        })
+        .max_by_key(|(size, _key, _items)| *size)
 }

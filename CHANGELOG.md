@@ -112,6 +112,19 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **MCP reads at real sizes come back in pages instead of cut to nothing.** At the default
+  32 KiB `max_result_bytes`, a full 200-row page of `kcc_nat_read` `sessions` reached the
+  client as `{request_id, truncated}` with no rows, and `kcc_clients_read` and
+  `kcc_components_read` returned a fraction of 246 clients and 105 components without saying
+  how many were missing or how to get the rest. A cut result now keeps `op` and the page's
+  `offset` and `total`, keeps as many rows as fit and says how much was dropped (`total`,
+  `kept`, `bytes`) and where to continue (`next_cursor`). The read tools take `cursor`,
+  `limit` and `fields`, so following `next_cursor` reaches every row once of a table that
+  does not change meanwhile (NAT sessions are read afresh for each page, so on a busy router
+  a row can shift between pages); a list inside an object answer that is not paged, such as
+  the proxy list of `dns_proxy`, is cut without `next_cursor`, and a result whose first row
+  does not fit says `oversized_row`. An answer that fits the cap is unchanged, except that
+  `fields` now also projects the lists inside an object `value` of `kcc_rci_read`.
 - **Every page that failed on a real router reads its answer.** On a KN-1811 on 5.1.10,
   clients, DHCP leases (`expires: infinity` included) with device names from the hotspot,
   ARP and lease names, Wi-Fi stations, mesh members and associations, IPv4 and IPv6 routes,
