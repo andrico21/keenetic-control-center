@@ -1,0 +1,72 @@
+# Every variant of the domains' change enums and how the operations replay drives it (value-free).
+#   <Enum> | <Variant> | <DomainId>/<registry op> ... | replayed
+#   <Enum> | <Variant> | <DomainId>/<registry op> ... | not driven: <reason>
+# The whole_config variants test fails on a variant of an enum with no row, on a row the enum
+# lacks, and (through the operations replay) on a replayed row that produced no outcome and on
+# an outcome of a variant not marked replayed.
+
+DnsChange | TlsUpstream | Dns/tls_upstream | replayed
+DnsChange | HttpsUpstream | Dns/https_upstream | replayed
+DnsChange | FilterEngine | Dns/filter_engine | replayed
+DnsChange | FilterProfile | Dns/filter_profile | replayed
+DnsChange | FilterProfileDescription | Dns/filter_profile | replayed
+DnsChange | AssignHostPreset | Dns/filter_profile | replayed
+DnsChange | AssignHostProfile | Dns/filter_profile | replayed
+DnsChange | AssignInterfacePreset | Dns/filter_profile | replayed
+DnsChange | AssignInterfaceProfile | Dns/filter_profile | replayed
+DnsChange | Intercept | Dns/intercept | replayed
+DnsChange | RebindProtect | Dns/rebind_protect | replayed
+DnsChange | MaxTtl | Dns/max_ttl | replayed
+DnsChange | Route | Dns/route | replayed
+DnsChange | NameServer | Dns/name_server | replayed
+DnsChange | StaticHost | Dns/static_host | replayed
+DnsChange | FqdnGroup | Dns/fqdn_group | replayed
+DnsChange | FqdnDescription | Dns/fqdn_group | replayed
+DnsChange | FqdnInclude | Dns/fqdn_group | replayed
+DnsChange | FqdnExclude | Dns/fqdn_group | replayed
+DnsChange | NextDnsHost | Dns/nextdns_assign | replayed
+DnsChange | NextDnsInterface | Dns/nextdns_assign | replayed
+DnsChange | RemoveHttpsUpstream | Dns/https_upstream | replayed
+DnsChange | RemoveTlsUpstream | Dns/tls_upstream | replayed
+DnsChange | RemoveNameServer | Dns/name_server | replayed
+VpnClientChange | Create | VpnClients/create | replayed
+VpnClientChange | Delete | VpnClients/delete | replayed
+VpnClientChange | Enabled | VpnClients/enabled | replayed
+VpnClientChange | GenerateWireGuardPrivateKey | VpnClients/wireguard_generate_key | replayed
+VpnClientChange | WireGuardListenPort | VpnClients/wireguard_listen_port | replayed
+VpnClientChange | WireGuardPeer | VpnClients/wireguard_peer | replayed
+VpnClientChange | WireGuardEndpoint | VpnClients/wireguard_endpoint | replayed
+VpnClientChange | WireGuardAllowedIp | VpnClients/wireguard_allowed_ip | replayed
+VpnClientChange | WireGuardKeepalive | VpnClients/wireguard_keepalive | replayed
+VpnClientChange | WireGuardAsc | VpnClients/wireguard_asc | replayed
+VpnClientChange | ZeroTierNetwork | VpnClients/zerotier_network | replayed
+VpnClientChange | ZeroTierAcceptAddresses | VpnClients/zerotier_routes | replayed
+VpnClientChange | ZeroTierAcceptRoutes | VpnClients/zerotier_routes | replayed
+VpnClientChange | OpenVpnAcceptRoutes | VpnClients/openvpn_routes | replayed
+VpnClientChange | OpenVpnNameServers | VpnClients/openvpn_routes | replayed
+VpnClientChange | OpenConnectProtocol | VpnClients/openconnect_protocol | replayed
+VpnClientChange | OpenConnectAcceptAddresses | VpnClients/openconnect_protocol | replayed
+VpnClientChange | OpenConnectAcceptRoutes | VpnClients/openconnect_protocol | replayed
+VpnClientChange | ProxyProtocol | VpnClients/proxy_protocol | replayed
+VpnClientChange | ProxyUpstream | VpnClients/proxy_upstream | replayed
+VpnClientChange | IkePolicy | VpnClients/ike_policy | replayed
+VpnClientChange | IkeProposal | VpnClients/ike_proposal | replayed
+VpnClientChange | IpsecProfile | VpnClients/ipsec_profile | replayed
+VpnClientChange | IpsecTransformSet | VpnClients/ipsec_transform | replayed
+VpnClientChange | CryptoMap | VpnClients/crypto_map | replayed
+VpnServerChange | Service | VpnServers/vpn_service VpnServers/sstp_service VpnServers/ipsec_service VpnServers/openconnect_service | replayed
+VpnServerChange | VpnInterface | VpnServers/vpn_interface | replayed
+VpnServerChange | VpnPool | VpnServers/vpn_pool | replayed
+VpnServerChange | VpnDns | VpnServers/vpn_pool | replayed
+VpnServerChange | SstpInterface | VpnServers/sstp_interface | replayed
+VpnServerChange | SstpPool | VpnServers/sstp_pool | replayed
+VpnServerChange | SstpDns | VpnServers/sstp_pool | replayed
+VpnServerChange | WireGuardInterface | VpnServers/wireguard_interface | replayed
+VpnServerChange | OpenConnectInterface | VpnServers/openconnect_interface | replayed
+VpnServerChange | OpenConnectPool | VpnServers/openconnect_pool | replayed
+VpnServerChange | OpenConnectRoute | VpnServers/openconnect_pool | replayed
+VpnServerChange | OpenConnectDns | VpnServers/openconnect_pool | replayed
+VpnServerChange | IpsecMap | VpnServers/ipsec_virtual_ip | replayed
+VpnServerChange | IpsecVirtualIp | VpnServers/ipsec_virtual_ip | replayed
+VpnServerChange | IpsecVirtualIpPool | VpnServers/ipsec_virtual_ip | replayed
+VpnServerChange | IpsecVirtualIpDns | VpnServers/ipsec_virtual_ip | replayed

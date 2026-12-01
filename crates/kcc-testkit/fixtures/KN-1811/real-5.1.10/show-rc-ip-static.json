@@ -1,0 +1,38 @@
+{
+  "ip": {
+    "static": [
+      {
+        "comment": "text-10",
+        "index": "0",
+        "interface": "PPPoE0",
+        "port": "8080",
+        "protocol": "tcp",
+        "to-host": "02:00:00:00:31:01",
+        "to-port": "80"
+      },
+      {
+        "comment": "text-11",
+        "index": "1",
+        "interface": "PPPoE0",
+        "port": "5000",
+        "protocol": "udp",
+        "to-host": "02:00:00:00:31:02",
+        "to-port": "5000",
+        "disable": true
+      },
+      {
+        "comment": "text-12",
+        "index": "2",
+        "interface": "Bridge0",
+        "to-interface": "PPPoE0"
+      },
+      {
+        "address": "192.0.2.0",
+        "comment": "text-13",
+        "index": "3",
+        "mask": "255.255.255.0",
+        "to-interface": "PPPoE0"
+      }
+    ]
+  }
+}

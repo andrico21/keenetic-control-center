@@ -27,10 +27,11 @@ use core::fmt::Display;
 use std::{env, fs, path::PathBuf};
 
 use kcc_domain::{RouterCtx, clients};
+use kcc_testkit::capture::replay::Replay;
 use serde_json::{Value, json};
 
 use crate::{
-    capture::{CAPTURE_DIR, Capture, TestResult},
+    capture::{CAPTURE_DIR, TestResult},
     shape::{differences, optional_paths},
 };
 
@@ -50,7 +51,7 @@ where
     let Some(directory) = capture::directory()? else {
         return Ok(());
     };
-    let (router, handle) = Capture::load(&directory)?.spawn().await?;
+    let (router, handle) = capture::spawn(&Replay::load(&directory)?).await?;
     let outcome = read(&router).await;
     handle.shutdown().await?;
     outcome
@@ -76,9 +77,17 @@ fn fixture_directory() -> PathBuf {
 fn keyed_maps(item: &str) -> &'static [&'static str] {
     match item {
         "components-list" => &["$[].component", "$[].group"],
+        "show-rc-object-group" => &["$.object-group.fqdn"],
         _ => &[],
     }
 }
+
+/// The item a fixture may hold a part of.
+///
+/// `rci-root` is the whole configuration tree and a fixture names only the nodes a check
+/// needs, so what only the capture holds is not a difference (a path only the fixture
+/// holds still is one).
+const PARTIAL_ITEM: &str = "rci-root";
 
 /// Compares every `.json` real-shape fixture with the captured item of the same name, or
 /// with its node of `rci-root` when the capture asks no item for it.
@@ -91,7 +100,7 @@ fn parity() -> TestResult {
         tracing::info!("no real-shape fixture directory yet: nothing to compare");
         return Ok(());
     }
-    let captured = Capture::load(&directory)?;
+    let captured = Replay::load(&directory)?;
     let mut names: Vec<PathBuf> = fs::read_dir(&fixtures)?
         .map(|entry| entry.map(|found| found.path()))
         .collect::<Result<_, _>>()?;
@@ -114,6 +123,9 @@ fn parity() -> TestResult {
             Some(answer) => problems.extend(
                 differences(&fixture, &answer, keyed_maps(item), optional_paths(item))
                     .into_iter()
+                    .filter(|difference| {
+                        item != PARTIAL_ITEM || !difference.ends_with(" only in the capture")
+                    })
                     .map(|difference| format!("{item}: {difference}")),
             ),
             None => match captured.refusal(item) {

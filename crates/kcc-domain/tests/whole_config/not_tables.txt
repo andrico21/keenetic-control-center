@@ -1,0 +1,26 @@
+# The registry reads that return no table of items (value-free): <DomainId>/<op> | <reason>
+Components/list | a list assembled from continued answers; its replay is checked by the components real-shape tests
+Components/pending | one object of pending changes
+Configuration/last_change | one object (the unsaved-changes and fail-safe state)
+Diagnostics/system_log | log lines, not configuration items
+Dns/dns_proxy | one object (the resolver's status)
+Dns/nextdns | one object (the NextDNS assignment)
+Entware/components | the Entware status joins a drive read and an SSH read, not a router table
+Entware/media | the Entware status joins a drive read and an SSH read, not a router table
+Entware/version | the Entware status joins a drive read and an SSH read, not a router table
+Firewall/ipv6_access_lists | declared in the registry with no typed reader and no page: IPv6 access lists are unmodelled
+Interfaces/get | one interface by name
+Interfaces/statistics | counters per interface, answered one interface at a time in the capture
+Interfaces/traffic_history | a history series per interface, not a table of items
+Internet/internet_status | one object
+Internet/ping_check | one object
+Segments/read_segments | the segments kcc created, found by its own ownership marker; a router kcc never configured has none
+System/clock_date | one object
+System/ntp_status | one object
+System/system | one object
+System/system_mode | one object
+System/version | one object
+VpnServers/configuration | one object of service states
+Wifi/access_point | one access point by name
+KeenDns/status | one object (the KeenDNS name state)
+Logging/read | log lines, not configuration items

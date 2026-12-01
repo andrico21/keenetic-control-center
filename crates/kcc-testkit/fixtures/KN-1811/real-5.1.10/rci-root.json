@@ -1,0 +1,8 @@
+{
+  "ip": {
+    "name-server": [
+      {"address": "192.0.2.53", "domain": "example.invalid"},
+      {"address": "198.51.100.53", "domain": "example.invalid", "interface": "PPPoE0"}
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "object-group": {
+    "fqdn": {
+      "group-1": {
+        "description": "text-13",
+        "include": [
+          {"address": "example.invalid"},
+          {"address": "host-5.example.invalid"}
+        ]
+      }
+    }
+  }
+}

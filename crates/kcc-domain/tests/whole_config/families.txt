@@ -1,0 +1,69 @@
+# How kcc covers each configuration family of a real KN-1811 on 5.1.10 (value-free).
+#
+# One row per family of the running configuration and per root of the `show rc` tree:
+#   <family> | <DomainId> | <page, CLI or MCP read that shows it> | <registry write operations>
+# or, for a family no kcc domain decodes, shows or changes:
+#   <family> | UNMODELLED | <reason> |
+# The whole_config inventory test fails on a family without a row, on a row whose domain
+# or operation the registry lacks, and on a row no replayed family or root uses.
+
+access-list | Firewall | web firewall; mcp firewall.access_lists | rule binding
+cifs | UNMODELLED | Windows file sharing settings have no kcc domain |
+cloud | KeenDns | web system KeenDNS; mcp keendns.status | cloud_security_level
+components | Components | web system components; mcp components.list | auto_update_channel auto_update_schedule
+crypto | VpnServers | web vpn servers (IPsec); mcp vpn_servers.configuration | ipsec_service ipsec_virtual_ip ike_psk
+dns-proxy | Dns | web dns; mcp dns.dns_proxy, dns.running_configuration | tls_upstream https_upstream filter_engine filter_profile intercept rebind_protect max_ttl route nextdns_assign
+dyndns | UNMODELLED | third-party dynamic DNS profiles have no kcc domain |
+easyconfig | UNMODELLED | the initial-setup wizard state has no kcc domain |
+interface Bridge | Segments | web network segments; mcp segments.read_segments | create delete
+interface GigabitEthernet | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
+interface GigabitEthernet/Vlan | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
+interface GigabitEthernet/port | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
+interface PPPoE | Wan | web internet; mcp wan.connections | create delete identity password connect_via priority mtu default_route
+interface WifiMaster | Wifi | web wifi radios; mcp wifi.radios | channel channel_width power country_code band_steering
+interface WifiMaster/AccessPoint | Wifi | web wifi; mcp wifi.access_point | ssid wpa_psk encryption_enable encryption_wpa2 encryption_wpa3 hide_ssid up schedule
+interface WifiMaster/WifiStation | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
+interface Wireguard | VpnClients | web vpn; mcp vpn_clients.interfaces | create delete enabled wireguard_generate_key wireguard_import wireguard_peer_psk wireguard_listen_port wireguard_peer wireguard_endpoint wireguard_allowed_ip wireguard_keepalive wireguard_asc
+ip conntrack | UNMODELLED | connection tracking limits have no kcc domain |
+ip dhcp | Dhcp | web network DHCP; mcp dhcp.pools, dhcp.static_leases | pool static_lease
+ip host | Dns | web dns static records; mcp dns.running_configuration | static_host
+ip hotspot | Clients | web clients; mcp clients.list | access schedule policy priority default_policy interface_policy
+ip http | Services | web system services; mcp services.list | management_port management_security_level http_ssl
+ip name-server | Dns | web dns servers; mcp dns.running_configuration | name_server
+ip nat | Nat | web nat; mcp nat.interfaces | interface
+ip policy | Policies | web policies; mcp policies.list | policy description permit multipath rate_limit_input rate_limit_output standalone
+ip route | Routing | web routing; mcp routing.ipv4_routes | ipv4_route
+ip ssh | Services | web system services; mcp services.list | management_port management_security_level
+ip static | Nat | web nat forwards; mcp nat.forwards | forward
+ip telnet | Services | web system services; mcp services.list | management_port management_security_level
+ip traffic-shape | UNMODELLED | per-host rate limits have no kcc domain |
+iperf3 | UNMODELLED | the iperf3 server port has no kcc domain (its service toggles) |
+ipv6 subnet | UNMODELLED | IPv6 LAN subnets have no kcc domain |
+known | Clients | web clients; mcp clients.list | register remove
+mdns | UNMODELLED | the mDNS reflector has no kcc domain |
+monitor | UNMODELLED | packet capture sessions have no kcc domain |
+mws | Mesh | web mesh; mcp mesh.members | acquire member_reboot update_check update_start
+nextdns | Dns | web dns filtering; mcp dns.running_configuration | nextdns_assign
+ntce | UNMODELLED | traffic classification (QoS categories, statistics) has no kcc domain |
+nvox | UNMODELLED | telephony (FXS, SIP, DECT) has no kcc domain |
+object-group fqdn | Dns | web dns domain lists; mcp dns.running_configuration | fqdn_group
+oc-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | openconnect_service openconnect_interface openconnect_pool
+ppe | UNMODELLED | packet processing engine switches have no kcc domain |
+schedule | Schedules | web system schedules; mcp system.schedules | create description action
+service dhcp | Services | web system services; mcp services.list | set_service
+service dns-proxy | Services | web system services; mcp services.list | set_service
+service http | Services | web system services; mcp services.list | set_service
+service igmp-proxy | Services | web system services; mcp services.list | set_service
+service ntce | Services | web system services; mcp services.list | set_service
+service ntp | Services | web system services; mcp services.list | set_service
+service nvox | Services | web system services; mcp services.list | set_service
+service ssh | Services | web system services; mcp services.list | set_service
+service sstp-server | Services | web system services; mcp services.list | set_service
+service telnet | Services | web system services; mcp services.list | set_service
+service upnp | Services | web system services; mcp services.list | set_service
+sstp-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | sstp_service sstp_interface sstp_pool
+system | System | web system general; mcp system.system | hostname domainname description timezone ntp_server ntp_master ntp_sync_period
+upnp | Firewall | web firewall UPnP; mcp firewall.upnp_redirects | 
+user | RouterUsers | web system users; mcp router_users.list | create set_tag set_password delete
+vpn-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | vpn_service vpn_interface vpn_pool
+wireguard-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | wireguard_interface

@@ -8,8 +8,10 @@
 
 mod continued;
 mod detector;
+pub mod families;
 pub mod fidelity;
 pub mod identifiers_out;
+pub mod replay;
 pub mod self_check;
 mod sources;
 mod vocabulary;

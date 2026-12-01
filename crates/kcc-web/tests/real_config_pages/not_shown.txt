@@ -1,0 +1,134 @@
+# The members the router fills for a table page's rows that the page does not show (value-free).
+#   <page path> | <member> | <reason>
+# The check fails on a member missing here that the page does not show. The list holds the
+# members of the committed fixtures and of the capture together.
+
+/ui/r/home/clients | access | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | ap | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/clients | description | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | dhcp | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/clients | firmware | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | first-seen | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | http-host | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | ip6 | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | link | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | mws | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/clients | region | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/clients | roam | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/clients | rxbytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/clients | security | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | speed | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/clients | ssid | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | system-mode | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | traffic-shape | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/clients | txbytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/clients | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/dhcp/bindings | device | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/dhcp/bindings | expires | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/dhcp/bindings | mode | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/dns/routes | comment | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/dns/routes | index | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/firewall | description | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/firewall | index | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/firewall | protocol | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/firewall/upnp | bytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/firewall/upnp | interface | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/firewall/upnp | policy | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | ac-mac | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/internet | fail | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | ipv6 | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | last-change | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/internet | mac | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | mask | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | mtu | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | port | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | remote | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | role | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | security-level | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | session-id | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/internet | summary | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/internet | traits | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/internet | tx-queue-length | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/internet | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/internet | usedby | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/mesh | backhaul | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/mesh | cid | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/mesh | cloud-agent-state | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/mesh | fqdn | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/mesh | fw-release | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/mesh | fw-release-available | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/mesh | fw-update-sandbox | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/mesh | fw-update-sandboxes | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/mesh | license | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/mesh | port | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/mesh | system | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/nat/sessions | bytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/nat/sessions | bytes-out | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/nat/sessions | packets-out | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/network | ac-mac | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/network | ap | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/network | bandwidth | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/network | bitrate | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/network | duplex | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/network | encryption | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | fail | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | ipv6 | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | last-change | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/network | last-overflow | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/network | link | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | mac | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | mask | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | mtu | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | priority | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | remote | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | role | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | security-level | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | session-id | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | speed | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/network | ssid | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | state | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/network | summary | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/network | traits | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/network | tx-queue-length | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/network | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/routing/policies | rate-limit | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/system/schedules | action | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/system/storage | DEVICE | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/system/storage | DEVPATH | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/system/storage | manufacturer | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/system/storage | product | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/system/storage | serial | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/system/storage | size | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/system/storage | state | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/system/storage | usb-version | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/system/users | password | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/vpn | address | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/vpn | description | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/vpn | link | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/vpn | mask | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/vpn | mtu | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/vpn | priority | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/vpn | security-level | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/vpn | state | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/vpn | summary | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/vpn | traits | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/vpn | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/vpn | wireguard | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/wifi | bitrate | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/wifi | description | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/wifi | group | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/wifi | ipv6 | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/wifi | link | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/wifi | mtu | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/wifi | opaque key | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/wifi | roam | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/wifi | rxbytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/wifi | security | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/wifi | security-level | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/wifi | state | its text is not on the page: no column for it, or shown translated or formatted; owner review
+/ui/r/home/wifi | summary | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/wifi | traits | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/wifi | tx-queue-length | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/wifi | txbytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/wifi | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
+/ui/r/home/wifi | usedby | an internal handle or vendor detail; its text is not on the page

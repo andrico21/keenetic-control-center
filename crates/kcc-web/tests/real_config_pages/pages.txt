@@ -1,0 +1,39 @@
+# The table pages of the Web UI and the items of the real configuration each must show (value-free).
+#   <page path> | <source of its items>
+# A source is `?` (none yet: the page's rows are reported, not compared) or terms joined by `+`:
+#   rc:<pointer>                 rows at the pointer of the `show rc` tree
+#   item:<name>:<pointer>        rows at the pointer of a captured item (`show-interface`)
+#   type:<name>:<kind>,<kind>    entries of a captured item of a `type`, compared lowercase
+#   config:<prefix>              lines of the running configuration starting with the prefix
+# `#has=<member>` after a pointer keeps the rows that carry the member.
+/ui/r/home/clients | item:show-ip-hotspot:/host
+/ui/r/home/dhcp | config:ip dhcp pool
+/ui/r/home/dhcp/leases | rc:/ip/dhcp/host
+/ui/r/home/dhcp/bindings | item:show-ip-dhcp-bindings:/lease
+/ui/r/home/dhcp/arp | item:show-ip-arp:
+/ui/r/home/network | item:show-interface:
+/ui/r/home/internet | type:show-interface:gigabitethernet,ethernet,ipoe,pppoe,l2tp,pptp
+/ui/r/home/wifi | type:show-interface:wifimaster+type:show-interface:accesspoint+item:show-associations:/station
+/ui/r/home/routing | rc:/ip/route
+/ui/r/home/routing/ipv6 | item:show-ipv6-route:/route6
+/ui/r/home/routing/table | item:show-ip-route:
+/ui/r/home/routing/policies | rc:/ip/policy
+/ui/r/home/firewall | rc:/access-list#has=action
+/ui/r/home/firewall/interfaces | config:ip access-group
+/ui/r/home/firewall/upnp | item:show-upnp-redirect:/entry
+/ui/r/home/nat | rc:/ip/static
+/ui/r/home/nat/interfaces | rc:/ip/nat#has=interface
+/ui/r/home/nat/sessions | item:show-ip-nat:
+/ui/r/home/dns | rc:/ip/name-server+rc:/dns-proxy/tls/upstream+rc:/dns-proxy/https/upstream
+/ui/r/home/dns/records | rc:/ip/host
+/ui/r/home/dns/lists | rc:/object-group/fqdn
+/ui/r/home/dns/routes | rc:/dns-proxy/route
+/ui/r/home/vpn | type:show-interface:wireguard
+/ui/r/home/vpn/servers | ?
+/ui/r/home/mesh | item:show-mws-member:
+/ui/r/home/system/users | rc:/user
+/ui/r/home/system/schedules | rc:/schedule
+/ui/r/home/system/services | ?
+/ui/r/home/system/components | ?
+/ui/r/home/system/storage | item:show-media:+item:show-usb:/device
+/ui/r/home/system/keendns | ?

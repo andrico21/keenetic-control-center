@@ -1,0 +1,127 @@
+# How each registry write operation is replayed against the real configuration (value-free).
+#   <DomainId> | <operation> | replayed
+#   <DomainId> | <operation> | not driven: <reason>
+# The whole_config operations test fails on a registry write without a row, on a row the
+# registry lacks, on a replayed row that produced no outcome and on an outcome of a row
+# that is not marked replayed.
+
+Clients | register | replayed
+Clients | remove | replayed
+Clients | access | replayed
+Clients | schedule | replayed
+Clients | policy | replayed
+Clients | priority | replayed
+Clients | default_policy | replayed
+Clients | interface_policy | replayed
+Clients | wake | replayed
+Components | check_update | replayed
+Components | install | replayed
+Components | remove | replayed
+Components | commit | not driven: a confirmed job that reboots the router and waits for it to return, not a request a static replay can answer
+Components | auto_update_channel | replayed
+Components | auto_update_schedule | replayed
+Configuration | save | not driven: the arm, keep-alive, commit and rollback changes read back a state they just changed (the fail-safe timer), which a static replay never shows; the real shape of its read is checked by the real-shape harness
+Configuration | fail_safe_arm | not driven: the arm, keep-alive, commit and rollback changes read back a state they just changed (the fail-safe timer), which a static replay never shows; the real shape of its read is checked by the real-shape harness
+Configuration | fail_safe_keep_alive | not driven: the arm, keep-alive, commit and rollback changes read back a state they just changed (the fail-safe timer), which a static replay never shows; the real shape of its read is checked by the real-shape harness
+Configuration | fail_safe_commit | not driven: the arm, keep-alive, commit and rollback changes read back a state they just changed (the fail-safe timer), which a static replay never shows; the real shape of its read is checked by the real-shape harness
+Configuration | fail_safe_rollback | not driven: the arm, keep-alive, commit and rollback changes read back a state they just changed (the fail-safe timer), which a static replay never shows; the real shape of its read is checked by the real-shape harness
+Dhcp | pool | replayed
+Dhcp | static_lease | replayed
+Diagnostics | ping | not driven: a diagnostic tool run that reads and writes no configuration
+Diagnostics | ping6 | not driven: a diagnostic tool run that reads and writes no configuration
+Diagnostics | traceroute | not driven: a diagnostic tool run that reads and writes no configuration
+Diagnostics | arping | not driven: a diagnostic tool run that reads and writes no configuration
+Diagnostics | iperf3 | not driven: a diagnostic tool run that reads and writes no configuration
+Firewall | rule | replayed
+Entware | chroot | not driven: needs an Entware drive and its SSH host, which a replay has not
+Entware | dns_override | not driven: needs an Entware drive and its SSH host, which a replay has not
+Entware | initrc | not driven: needs an Entware drive and its SSH host, which a replay has not
+Entware | remove | not driven: needs an Entware drive and its SSH host, which a replay has not
+Entware | setup | not driven: needs an Entware drive and its SSH host, which a replay has not
+Entware | timezone | not driven: needs an Entware drive and its SSH host, which a replay has not
+Firewall | binding | replayed
+Interfaces | up | replayed
+Interfaces | down | replayed
+Interfaces | description | replayed
+Interfaces | security_level | replayed
+KeenDns | book_name | replayed
+KeenDns | drop_name | replayed
+KeenDns | proxy | replayed
+KeenDns | proxy_upstream | replayed
+KeenDns | cloud_security_level | replayed
+Logging | server | replayed
+Logging | reduction | replayed
+Logging | suppress | replayed
+Logging | clear | replayed
+Mesh | acquire | replayed
+Mesh | member_reboot | replayed
+Mesh | update_check | replayed
+Mesh | update_start | replayed
+Nat | forward | replayed
+Nat | interface | replayed
+Policies | policy | replayed
+Policies | description | replayed
+Policies | permit | replayed
+Policies | multipath | replayed
+Policies | route | replayed
+Policies | rate_limit_input | replayed
+Policies | rate_limit_output | replayed
+Policies | standalone | replayed
+RouterUsers | create | replayed
+RouterUsers | set_tag | replayed
+RouterUsers | set_password | replayed
+RouterUsers | delete | replayed
+Routing | ipv4_route | replayed
+Routing | ipv6_route | replayed
+Schedules | create | replayed
+Schedules | description | replayed
+Schedules | action | replayed
+Segments | create | replayed
+Segments | delete | replayed
+Services | set_service | replayed
+Services | management_port | replayed
+Services | management_security_level | replayed
+Services | http_ssl | replayed
+Storage | eject | not driven: a confirmed destructive action on a drive named by the caller, with no read of its own and no configuration item
+Storage | initialize | not driven: a confirmed destructive action on a drive named by the caller, with no read of its own and no configuration item
+System | hostname | replayed
+System | domainname | replayed
+System | description | replayed
+System | timezone | replayed
+System | ntp_server | replayed
+System | ntp_master | replayed
+System | ntp_sync_period | replayed
+System | reboot | not driven: an action without readable state (reboots the router)
+System | factory_reset | not driven: an action without readable state (erases the configuration)
+VpnClients | wireguard_import | replayed
+VpnClients | wireguard_peer_psk | replayed
+VpnClients | ppp_password | replayed
+VpnClients | ipsec_psk | replayed
+VpnClients | ike_psk | replayed
+VpnClients | profile_psk | replayed
+VpnClients | profile_xauth | replayed
+VpnServers | ike_psk | replayed
+VpnServers | password | replayed
+Wan | create | replayed
+Wan | delete | replayed
+Wan | address_static | replayed
+Wan | address_dhcp | replayed
+Wan | identity | replayed
+Wan | password | replayed
+Wan | connect_via | replayed
+Wan | priority | replayed
+Wan | mtu | replayed
+Wan | default_route | replayed
+Wifi | ssid | replayed
+Wifi | wpa_psk | replayed
+Wifi | encryption_enable | replayed
+Wifi | encryption_wpa2 | replayed
+Wifi | encryption_wpa3 | replayed
+Wifi | hide_ssid | replayed
+Wifi | up | replayed
+Wifi | schedule | replayed
+Wifi | channel | replayed
+Wifi | channel_width | replayed
+Wifi | power | replayed
+Wifi | country_code | replayed
+Wifi | band_steering | replayed

@@ -37,6 +37,10 @@ const SINGLE_PROFILE: &[(&str, &str)] = &[
         "real_shape_clients",
         "replays the real-shape KN-1811 5.1.10 fixtures verbatim; their firmware is the capture's own",
     ),
+    (
+        "whole_config",
+        "replays one real KN-1811 5.1.10 configuration, the capture or its committed real-shape fixtures; its firmware is the capture's own",
+    ),
 ];
 
 /// Firmware lines the fake router models for the fixture's model but `PROFILES` leaves

@@ -1,0 +1,292 @@
+! $$$ Model: Keenetic Ultra
+! $$$ Version: 5.1.10
+! $$$ Agent: http/rci
+! $$$ Last change: Sat, 1 Jan 2000 00:00:00 GMT
+! $$$ Username: user-1
+
+system
+ set net.ipv4.ip_forward 1
+ set net.ipv4.tcp_fin_timeout 30
+ domainname example.invalid
+ hostname host-1
+ clock timezone Etc/UTC
+ description text-1
+ button button-1 on click action-1 text-2
+ caption default
+!
+ntce
+ qos category surfing priority 1
+ qos category streaming priority 2
+ qos category calling priority 3
+ qos category gaming priority 4
+ qos category work priority 5
+ qos category other priority 6
+ qos enable
+!
+known host host-2 02:00:00:00:31:01
+known host host-3 02:00:00:00:31:02
+ip conntrack max-entries 16384
+ip dhcp pool pool-1
+ range 192.0.2.10 192.0.2.50
+ default-router 192.0.2.1
+ dns-server 192.0.2.1 198.51.100.1
+ lease 3600
+ bind Bridge0
+ enable
+!
+ip dhcp host 02:00:00:00:31:01 192.0.2.11
+ip dhcp host 02:00:00:00:31:02 192.0.2.12
+access-list acl-1
+ permit tcp 192.0.2.0 255.255.255.0 0.0.0.0 0.0.0.0 port eq 443
+ permit udp 192.0.2.0 255.255.255.0 0.0.0.0 0.0.0.0
+ permit icmp 0.0.0.0 0.0.0.0 0.0.0.0 0.0.0.0
+ permit description text-3
+ permit disable
+ auto-delete
+!
+access-list acl-2
+ permit tcp 192.0.2.0 255.255.255.0 0.0.0.0 0.0.0.0 port range 1000 2000
+ permit ip 0.0.0.0 0.0.0.0 192.0.2.0 255.255.255.0
+!
+interface GigabitEthernet0
+ up
+!
+interface GigabitEthernet0/0
+ rename 1
+ switchport mode access
+ switchport access vlan 1
+ up
+!
+interface GigabitEthernet0/1
+ rename 2
+ switchport mode trunk
+ switchport trunk vlan 10
+ up
+!
+interface GigabitEthernet0/Vlan1
+ description text-4
+ security-level private
+ ip dhcp client dns-routes
+ up
+!
+interface GigabitEthernet1
+ rename 0
+ role inet
+ ip address dhcp
+ ip dhcp client dns-routes
+ security-level public
+ ip access-group acl-1 in
+ up
+!
+interface WifiMaster0
+ country-code ZZ
+ compatibility BGN
+ channel 1
+ channel width 20
+ band-steering
+ beamforming explicit
+ downlink-mumimo
+ up
+!
+interface WifiMaster0/AccessPoint0
+ rename AccessPoint
+ description text-5
+ mac access-list type none
+ security-level private
+ wmm
+ ssid ssid-1
+ authentication wpa-psk ns3 AAAAAAAAAAAAAAAA
+ encryption enable
+ encryption wpa2
+ ft mdid 0001
+ ft enable
+ rrm
+ up
+!
+interface WifiMaster0/WifiStation0
+ security-level public
+ ip address dhcp
+ encryption enable
+ down
+!
+interface Bridge0
+ rename Home
+ description text-6
+ inherit GigabitEthernet0/Vlan1
+ include WifiMaster0/AccessPoint0
+ mac access-list type none
+ security-level private
+ ip address 192.0.2.1 255.255.255.0
+ ip dhcp client dns-routes
+ iapp key ns3 AAAAAAAAAAAAAAAA
+ igmp downstream
+ up
+!
+interface PPPoE0
+ description text-7
+ role inet
+ no ipv6cp
+ lcp echo 30 3
+ ipcp default-route
+ ipcp dns-routes
+ ipcp address
+ no ccp
+ security-level public
+ authentication identity user-2
+ authentication password ns3 AAAAAAAAAAAAAAAA
+ ip dhcp client dns-routes
+ ip mtu 1400
+ ip global 1000
+ ip tcp adjust-mss pmtu
+ connect via GigabitEthernet1
+ igmp upstream
+ up
+!
+interface Wireguard0
+ description text-8
+ security-level public
+ ip address 198.51.100.2 255.255.255.255
+ ip mtu 1324
+ ip global 900
+ ip tcp adjust-mss pmtu
+ wireguard listen-port 51820
+ wireguard peer peer-key-1 peer-1
+  endpoint host-4.example.invalid:51820
+  keepalive-interval 25
+  allow-ips 0.0.0.0 0.0.0.0
+  connect
+ !
+ up
+!
+ip route 198.51.100.0 255.255.255.0 198.51.100.1 Wireguard0 auto reject text-9
+ip route 203.0.113.1 Wireguard0 auto reject
+ip name-server 192.0.2.53 example.invalid
+ip name-server 198.51.100.53 example.invalid on PPPoE0
+ip nat Bridge0
+ip nat sstp
+ip static tcp PPPoE0 8080 02:00:00:00:31:01 80 text-10
+ip static udp PPPoE0 5000 02:00:00:00:31:02 5000 text-11
+ip static Bridge0 PPPoE0
+ip static disable
+ip http port 80
+ip http security-level private
+ip http lockout-policy 5 15 3
+ip http ssl enable
+ip http ssl redirect
+ip http webdav
+ip ssh
+ security-level private
+ lockout-policy 5 15 3
+!
+ip telnet
+ security-level private
+ lockout-policy 5 15 3
+!
+ip traffic-shape host 02:00:00:00:31:01 rate 1000
+ip policy Policy0
+ description text-12
+ permit global PPPoE0
+ permit global Wireguard0
+ no permit global GigabitEthernet1
+ rate-limit PPPoE0 input auto
+ rate-limit PPPoE0 output auto
+!
+ip hotspot
+ policy Bridge0 permit
+ host 02:00:00:00:31:01 permit
+ host 02:00:00:00:31:01 policy Policy0
+ host 02:00:00:00:31:02 deny
+ host 02:00:00:00:31:02 priority 6
+!
+ipv6 subnet Default
+ bind Bridge0
+ number 0
+ mode slaac
+!
+object-group fqdn group-1
+ description text-13
+ include example.invalid
+ include host-5.example.invalid
+!
+ppe software
+ppe hardware
+upnp lan Bridge0
+dns-proxy
+ tls upstream 192.0.2.67 853 dot-1.example.invalid on PPPoE0
+ filter engine public
+ filter assign host preset 02:00:00:00:31:01 preset-1
+ rebind-protect auto
+ route object-group group-1 198.51.100.1 Wireguard0 auto reject
+!
+mws
+ auto-ap-shutdown
+ wlan wlan0
+ zone 02:00:00:00:31:03 zone-1
+ member 02:00:00:00:31:04 update channel stable
+!
+sstp-server
+ interface Bridge0
+ pool-range 192.0.2.100 10
+ ssl redirect
+!
+cifs
+ automount
+ permissive
+!
+mdns
+ reflector disable
+!
+components
+ auto-update disable
+ auto-update channel stable
+!
+cloud control2 security-level public
+service dhcp
+service dns-proxy
+service http
+service igmp-proxy
+service ntce
+service ntp
+service nvox
+service ssh
+service sstp-server
+service telnet
+service upnp
+user user-1
+ password md5 00000000000000000000000000000000
+ password nt 00000000000000000000000000000000
+ tag cli
+ tag http
+!
+user user-3
+ password md5 00000000000000000000000000000000
+ password nt 00000000000000000000000000000000
+ tag sstp
+!
+schedule schedule-1
+ description text-14
+ action start 0 7 1234567
+ action stop 0 23 1234567
+!
+dyndns profile profile-1
+nvox
+ call-history length 50
+ fxs
+  port 1
+  port 2
+ !
+ phone
+  cadence 1 2 3 4 5 6 7
+  intercom-cadence 1
+  paging-cadence 1
+ !
+!
+monitor
+ capture capture-1
+  interface PPPoE0
+  filter text-15
+  timeout 60
+  buffer-size 1024
+ !
+!
+easyconfig disable
