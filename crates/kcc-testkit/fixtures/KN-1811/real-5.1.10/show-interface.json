@@ -51,7 +51,7 @@
     "uptime": 1
   },
   "Bridge1": {
-    "address": "192.0.2.24",
+    "address": "198.51.100.24",
     "admin-only": false,
     "auth-type": "none",
     "bridge": {
@@ -67,7 +67,7 @@
     "global": false,
     "id": "Bridge1",
     "index": 1,
-    "interface-name": "Bridge1",
+    "interface-name": "net-2",
     "ipv6": {
       "addresses": [
         {

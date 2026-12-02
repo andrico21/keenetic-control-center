@@ -32,6 +32,8 @@ pub use validate::{HttpMethod, RawAuthorization, RequestOptions, ValidationIssue
 #[cfg(test)]
 mod cli_tests;
 #[cfg(test)]
+mod number_keyword_tests;
+#[cfg(test)]
 mod persists_tests;
 #[cfg(test)]
 mod risk_tests;

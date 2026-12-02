@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::{DnsChange, FilterEngine, HttpsUpstream, RebindProtection, TlsUpstream, readback};
+use super::{DnsChange, FilterEngine, HttpsUpstream, TlsUpstream, readback, rebind};
 
 /// The catalog path and body of one DNS change.
 pub(super) fn catalog_input(change: &DnsChange) -> (&'static str, Value) {
@@ -42,10 +42,7 @@ pub(super) fn catalog_input(change: &DnsChange) -> (&'static str, Value) {
                 json!({"no":true})
             },
         ),
-        DnsChange::RebindProtect(mode) => (
-            "dns-proxy rebind-protect",
-            json!({"mode":rebind_name(*mode)}),
-        ),
+        DnsChange::RebindProtect(mode) => ("dns-proxy rebind-protect", rebind::body(*mode)),
         DnsChange::MaxTtl(value) => (
             "dns-proxy max-ttl",
             value.map_or_else(|| json!({"no":true}), |ttl| json!({"max-ttl":ttl})),
@@ -173,13 +170,5 @@ const fn engine_name(engine: FilterEngine) -> &'static str {
         FilterEngine::Opkg => "opkg",
         FilterEngine::Public => "public",
         FilterEngine::SkyDns => "skydns",
-    }
-}
-
-/// The router name of a rebind protection mode.
-const fn rebind_name(mode: RebindProtection) -> &'static str {
-    match mode {
-        RebindProtection::Auto => "auto",
-        RebindProtection::Strict => "strict",
     }
 }

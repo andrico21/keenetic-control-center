@@ -4,7 +4,8 @@
 //! catalog's argument names (`address`, `port` as a number, `fqdn`, `interface` for TLS:
 //! captured; `url`, `format` for HTTPS: observed once on KN-1811 5.1.10, not in the retained
 //! captures), and only the arguments the line gives; `hash` and `domain` follow the same
-//! rule (assumed). A protocol without upstreams has no member.
+//! rule (assumed). A protocol without upstreams has no member. `rebind-protect` is the
+//! keyword of its line set `true` (captured as `{"auto": true}`), and absent without a line.
 //! `show rc ip name-server` rows are `{address, domain, interface}` with only the given
 //! arguments; an empty domain stays an empty string. `show dns-proxy` answers
 //! `proxy-status` rows whose `proxy-tls.server-tls` and `proxy-https.server-https` list the
@@ -29,7 +30,8 @@ const HTTPS_PAIRS: &[(&str, &str)] = &[("sni", "hash"), ("on", "interface"), ("d
 /// The TLS port the router uses when a line gives none.
 const DEFAULT_PORT: u16 = 853;
 
-/// Projects the `dns-proxy` node of `show rc`: the encrypted upstreams that are configured.
+/// Projects the `dns-proxy` node of `show rc`: the encrypted upstreams that are configured and
+/// the rebind protection.
 pub(super) fn configured(lines: &[Vec<String>]) -> Value {
     let mut proxy = Map::new();
     let tls: Vec<Value> = matching(lines, &["dns-proxy", "tls", "upstream"])
@@ -44,6 +46,12 @@ pub(super) fn configured(lines: &[Vec<String>]) -> Value {
         if !rows.is_empty() {
             drop(proxy.insert(kind.to_owned(), json!({ "upstream": rows })));
         }
+    }
+    if let Some(mode) =
+        matching(lines, &["dns-proxy", "rebind-protect"]).find_map(|words| words.first())
+    {
+        let member = Map::from_iter([(mode.clone(), Value::Bool(true))]);
+        drop(proxy.insert("rebind-protect".to_owned(), Value::Object(member)));
     }
     Value::Object(proxy)
 }

@@ -95,10 +95,7 @@ fn request(command: DnsCommand) -> Request {
         DnsCommand::Intercept { state } => DnsChange::Intercept {
             enabled: state.enabled(),
         },
-        DnsCommand::RebindProtect { mode } => DnsChange::RebindProtect(match mode {
-            RebindChoice::Auto => RebindProtection::Auto,
-            RebindChoice::Strict => RebindProtection::Strict,
-        }),
+        DnsCommand::RebindProtect { mode } => DnsChange::RebindProtect(rebind(mode)),
         DnsCommand::MaxTtl { seconds } => DnsChange::MaxTtl(seconds),
         DnsCommand::Route {
             group,
@@ -150,6 +147,15 @@ fn request(command: DnsCommand) -> Request {
         ),
     };
     Request::Change(change)
+}
+
+/// The domain's rebind protection mode of the command line's choice.
+const fn rebind(mode: RebindChoice) -> RebindProtection {
+    match mode {
+        RebindChoice::Auto => RebindProtection::Auto,
+        RebindChoice::Strict => RebindProtection::Strict,
+        RebindChoice::Off => RebindProtection::Off,
+    }
 }
 
 /// The route of the domain list `group` through `gateway` and `interface`, with the `auto`

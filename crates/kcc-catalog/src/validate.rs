@@ -238,6 +238,40 @@ pub(crate) fn child_names(catalog: &Catalog, path: &str) -> BTreeSet<String> {
         .collect()
 }
 
+/// The word the manuals' value tables give for a whole number next to the keywords of an
+/// argument (the Wi-Fi channel: `auto`, `number`). It names a kind of value, not a word to
+/// type.
+const NUMBER_KIND: &str = "number";
+
+/// The keywords an argument takes as words: its documented values but the number kind.
+fn words(argument: &Argument) -> impl Iterator<Item = &str> {
+    argument
+        .values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| *value != NUMBER_KIND)
+}
+
+/// Whether a keyword argument also takes a whole number, as its documented values say.
+fn takes_number(argument: &Argument) -> bool {
+    argument.kind == ArgumentKind::Keyword
+        && argument.values.iter().any(|value| value == NUMBER_KIND)
+}
+
+/// Whether `value` is a whole number from 1: a JSON integer, or its text as plain digits
+/// without a sign or a leading zero.
+fn whole_number(value: &Value) -> bool {
+    match value {
+        Value::Number(number) => number.as_i64().is_some_and(|whole| whole >= 1),
+        Value::String(text) => {
+            text.bytes().all(|byte| byte.is_ascii_digit())
+                && !text.starts_with('0')
+                && text.parse::<i64>().is_ok()
+        }
+        Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => false,
+    }
+}
+
 /// Maps one catalog argument to a structural JSON Schema fragment.
 pub(crate) fn argument_schema(argument: &Argument) -> Value {
     match argument.kind {
@@ -260,6 +294,10 @@ pub(crate) fn argument_schema(argument: &Argument) -> Value {
             "pattern": "^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$"
         }),
         ArgumentKind::ObjectName => json!({ "type": "string", "minLength": 1, "maxLength": 64 }),
+        ArgumentKind::Keyword if takes_number(argument) => json!({ "oneOf": [
+            { "type": "string", "enum": words(argument).collect::<Vec<_>>() },
+            { "type": "integer", "minimum": 1 }
+        ] }),
         ArgumentKind::Keyword => json!({ "type": "string", "enum": argument.values }),
         ArgumentKind::String => json!({ "type": "string" }),
         ArgumentKind::Password => json!({ "type": "string", "writeOnly": true, "maxLength": 256 }),
@@ -284,12 +322,11 @@ pub(crate) fn valid_argument(argument: &Argument, value: &Value) -> bool {
         ArgumentKind::ObjectName => value
             .as_str()
             .is_some_and(|text| ObjectName::from_str(text).is_ok()),
-        ArgumentKind::Keyword => value.as_str().is_some_and(|text| {
-            argument
-                .values
-                .iter()
-                .any(|candidate| candidate.eq_ignore_ascii_case(text))
-        }),
+        ArgumentKind::Keyword => {
+            value.as_str().is_some_and(|text| {
+                words(argument).any(|candidate| candidate.eq_ignore_ascii_case(text))
+            }) || (takes_number(argument) && whole_number(value))
+        }
         ArgumentKind::String => value.is_string(),
         ArgumentKind::Password => value
             .as_str()
@@ -340,7 +377,7 @@ fn valid_mask(text: &str) -> bool {
 
 /// Returns keyword values that RCI also accepts as `{ "keyword": true }`.
 pub(crate) fn boolean_keyword_forms(argument: &Argument) -> impl Iterator<Item = &str> {
-    argument.values.iter().map(String::as_str).filter(|value| {
+    words(argument).filter(|value| {
         value
             .bytes()
             .all(|byte| byte.is_ascii_lowercase() || byte == b'-')

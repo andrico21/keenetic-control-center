@@ -286,3 +286,44 @@ async fn a_long_network_name_is_refused_before_anything_is_sent() -> TestResult 
     );
     Ok(())
 }
+
+/// Todo 34: a radio's channel number is applied and read back; one that is no channel is
+/// refused before anything is sent.
+#[tokio::test]
+async fn a_channel_number_is_applied_and_a_wrong_one_is_refused() -> TestResult {
+    let fixture = Fixture::new().await?;
+    let operator = fixture.login("operator").await?;
+    drop(fixture.get(PAGE, &operator).await?);
+    let before = fixture.handle().request_count();
+    let refused = fixture
+        .post(
+            &format!("{PAGE}/edit/channel?name=WifiMaster1"),
+            &operator,
+            &form(&[("value", "0")]),
+        )
+        .await?;
+    assert_eq!(
+        refused.status(),
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "field error"
+    );
+    assert_eq!(fixture.handle().request_count(), before, "nothing sent");
+
+    let applied = fixture
+        .post(
+            &format!("{PAGE}/edit/channel?name=WifiMaster1"),
+            &operator,
+            &form(&[("value", "36")]),
+        )
+        .await?;
+
+    assert_eq!(applied.status(), StatusCode::OK, "applied");
+    assert!(
+        fixture
+            .handle()
+            .running_config_text()
+            .contains("channel 36"),
+        "the router has the channel"
+    );
+    Ok(())
+}

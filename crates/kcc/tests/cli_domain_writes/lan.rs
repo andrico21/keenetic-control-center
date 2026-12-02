@@ -289,3 +289,66 @@ async fn hostile_reported_client_name_is_registered_as_one_word() -> TestResult 
     );
     lab.shutdown().await
 }
+
+/// Todo 34: `dhcp static-lease` writes a lease on a pool bound by the interface's name.
+///
+/// `show interface` of the real shape names `Bridge1` `net-2`, and the pool binds that name,
+/// as 2 of the 4 pools of a real KN-1811 on 5.1.10 do.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_static_lease_is_written_on_a_pool_bound_by_the_interface_name() -> TestResult {
+    let interfaces: Value = serde_json::from_str(include_str!(
+        "../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-interface.json"
+    ))?;
+    let lab = Lab::with_show("interface", interfaces).await?;
+    drop(lab.json(&[
+        "dhcp",
+        "pool",
+        "Pool26",
+        "--begin",
+        "198.51.100.10",
+        "--end",
+        "198.51.100.50",
+        "--gateway",
+        "198.51.100.24",
+        "--interface",
+        "net-2",
+    ])?);
+
+    let applied = lab.json(&[
+        "dhcp",
+        "static-lease",
+        "--mac",
+        "02:00:00:00:34:aa",
+        "--address",
+        "198.51.100.77",
+    ])?;
+
+    assert_eq!(
+        applied.get("applied"),
+        Some(&Value::Bool(true)),
+        "{applied}"
+    );
+    let leases = lab.json(&["dhcp", "leases"])?;
+    assert!(leases.to_string().contains("198.51.100.77"), "{leases}");
+    lab.shutdown().await
+}
+
+/// Todo 34: `wifi channel` writes a channel number, and refuses a value that is no channel.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_wifi_channel_number_is_written_and_a_wrong_one_is_refused() -> TestResult {
+    let lab = Lab::spawn("").await?;
+    let applied = lab.json(&["wifi", "channel", "--ap", "WifiMaster1", "36"])?;
+    assert_eq!(
+        applied.get("applied"),
+        Some(&Value::Bool(true)),
+        "{applied}"
+    );
+    let running = lab.fake.running_config_text();
+    assert!(running.contains("channel 36"), "{running}");
+
+    let refused = lab.run(&["wifi", "channel", "--ap", "WifiMaster1", "0"])?;
+
+    assert_ne!(refused.code, 0_i32, "{refused:?}");
+    assert_eq!(lab.fake.running_config_text(), running, "nothing sent");
+    lab.shutdown().await
+}

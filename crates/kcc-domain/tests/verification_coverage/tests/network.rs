@@ -3,8 +3,7 @@
 use core::net::Ipv4Addr;
 
 use kcc_domain::{
-    DomainError, DomainId, RouterCtx, dns, firewall, interfaces::ManagementVerdict, policies,
-    routing, wan, wifi,
+    DomainId, RouterCtx, dns, firewall, interfaces::ManagementVerdict, policies, routing, wan, wifi,
 };
 
 use crate::{administration::secret, support::TestResult, tests::checked};
@@ -163,15 +162,7 @@ fn dns_plan(router: &RouterCtx, op: &str) -> TestResult {
         },
         _ => return Err("uncovered DNS operation".into()),
     };
-    let planned = dns::plan_change(router, &change);
-    if op == "rebind_protect" {
-        assert!(
-            matches!(planned, Err(DomainError::Validation { issues: _ })),
-            "the catalog lacks the planner's mode argument; it must refuse before dispatch"
-        );
-        return Ok(());
-    }
-    checked(dns::change_request(&planned?)?)
+    checked(dns::change_request(&dns::plan_change(router, &change)?)?)
 }
 
 /// Covers policy leaf and context planners.

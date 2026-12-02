@@ -159,13 +159,12 @@ fn none(count: usize, what: &str) -> TestResult {
     }
 }
 
-/// Todo 31, known defect: a static lease of the real router is planned.
+/// Todo 34: a static lease of the real router is planned.
 ///
-/// A pool the router binds to an interface by its name (an alias) is never found among the
-/// interface ids of `show interface`, so every lease is judged outside every pool and the
-/// planner refuses it before anything is sent.
+/// A pool the router binds to an interface by its name (an alias) is placed by the
+/// `interface-name` of `show interface`, so a lease inside that interface's subnet is
+/// planned and none is refused as outside its pool.
 #[tokio::test]
-#[ignore = "todo 31 finding F5: a static lease is refused as outside its pool when the pool binds its interface by name"]
 async fn static_leases_are_not_refused_as_outside_their_pool() -> TestResult {
     none(
         refused("Dhcp/static_lease", "DomainError::StaticLeaseOutsidePool").await?,
@@ -173,12 +172,11 @@ async fn static_leases_are_not_refused_as_outside_their_pool() -> TestResult {
     )
 }
 
-/// Todo 31, known defect: the DNS rebind protection can be changed.
+/// Todo 34: the DNS rebind protection can be changed.
 ///
-/// The planner names a `mode` argument the catalog's `dns-proxy rebind-protect` lacks (auto
-/// and strict are keywords of its synopsis), so the catalog refuses every change unsent.
+/// The catalog's `dns-proxy rebind-protect` has no argument (`auto` and `strict` are
+/// keywords of its synopsis), so the planner names none: the keyword is in the line.
 #[tokio::test]
-#[ignore = "todo 31 finding F6: the DNS rebind protection change is refused by the catalog (no mode argument)"]
 async fn dns_rebind_protect_is_not_refused_by_the_catalog() -> TestResult {
     none(
         refused("DnsChange/RebindProtect", "DomainError::Validation").await?,
@@ -186,12 +184,11 @@ async fn dns_rebind_protect_is_not_refused_by_the_catalog() -> TestResult {
     )
 }
 
-/// Todo 31, known defect: a Wi-Fi channel number can be set.
+/// Todo 34: a Wi-Fi channel number can be set.
 ///
-/// The catalog types the `interface channel` argument as the keywords `auto` and `number`, so
-/// a channel number is refused unsent and only `auto` can be set.
+/// The catalog's value table lists `number` next to `auto` as the kind of the other value,
+/// so a channel number is a valid argument, not only `auto`.
 #[tokio::test]
-#[ignore = "todo 31 finding F7: a Wi-Fi channel number is refused by the catalog (the argument is typed as the keywords auto and number)"]
 async fn a_wifi_channel_number_is_not_refused_by_the_catalog() -> TestResult {
     none(
         refused("Wifi/channel", "DomainError::Validation").await?,

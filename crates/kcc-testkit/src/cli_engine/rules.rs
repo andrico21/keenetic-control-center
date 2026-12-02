@@ -256,6 +256,10 @@ fn ordinary_shape(command: &[String]) -> Option<Shape> {
         || starts_with(command, &["ip", "telnet"])
     {
         command.len().saturating_sub(1)
+    } else if starts_with(command, &["dns-proxy", "rebind-protect"])
+        && matches!(command.len(), 2 | 3)
+    {
+        2
     } else if starts_with(command, &["dns-proxy", "tls", "upstream"])
         || starts_with(command, &["dns-proxy", "https", "upstream"])
         || starts_with(command, &["ip", "host"])

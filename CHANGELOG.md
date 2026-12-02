@@ -311,6 +311,22 @@ All notable changes to this project are documented in this file. The format is b
   MCP); a stale Remove no longer answers 200 with a notice. `kcc nat forwards` and
   `kcc_nat_read` show the named members next to `command`.
 
+- **A static lease can be added on a pool bound by name, and the DNS rebind protection and
+  Wi-Fi channel numbers can be changed on 5.1.** A static lease could not be added or saved
+  on a router whose DHCP pool binds its interface by the interface's name (an alias), as 2
+  of the 4 pools of a real KN-1811 on 5.1.10 do: the planner looked the name up among the
+  interface ids and refused every lease as outside its pool. It now places the pool by id
+  or by name, still refuses a lease outside it, and fails with the unreadable-answer error
+  (the command and the path, never a name) when a pool binds a name that no single interface
+  answers to. The DNS rebind protection could not be changed, because the planner sent a
+  `mode` argument that the 5.1 catalog's `dns-proxy rebind-protect` does not have and the
+  catalog refused every change before it was sent. It now sends the `auto` or `strict`
+  keyword, or `no`, and reads the change back from the `rebind-protect` member the router
+  keeps; `kcc dns rebind-protect` and the MCP `rebind_protect` write take `off` as well. A
+  Wi-Fi channel number could not be set, only `auto`, because the catalog's value table lists
+  the word `number` next to `auto` and its validator took both as words; the channel is now
+  `auto` or a whole number from 1, and the word `number` is refused.
+
 ### Upgrade notes
 
 - **To go back to 1.0.0, remove router names first.** 1.0.0 refuses the `label` key, in

@@ -24,10 +24,12 @@ pub enum EngineChoice {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 #[non_exhaustive]
 pub enum RebindChoice {
-    /// Let the router choose.
+    /// Block the addresses of the private segments (the router's default).
     Auto,
-    /// Strict protection.
+    /// Block the addresses of the IANA special-purpose registry.
     Strict,
+    /// Switch the protection off.
+    Off,
 }
 
 /// DNS commands.

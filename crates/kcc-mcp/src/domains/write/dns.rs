@@ -48,7 +48,7 @@ pub(super) struct DnsInput {
     /// domain list of `route`.
     #[serde(default)]
     name: Option<String>,
-    /// Upstream URL, filter engine, or rebind mode (`auto` or `strict`).
+    /// Upstream URL, filter engine, or rebind mode (`auto`, `strict` or `off`).
     #[serde(default)]
     value: Option<String>,
     /// Address for `name_server`, `tls_upstream`, `static_host`, and `fqdn_group`; the
@@ -217,6 +217,7 @@ fn change(input: &DnsInput) -> Result<DnsChange, McpFailure> {
         "rebind_protect" => DnsChange::RebindProtect(match text(input.value.as_deref())? {
             "auto" => RebindProtection::Auto,
             "strict" => RebindProtection::Strict,
+            "off" => RebindProtection::Off,
             _ => return Err(McpFailure::InvalidArguments),
         }),
         "max_ttl" => DnsChange::MaxTtl(input.number),

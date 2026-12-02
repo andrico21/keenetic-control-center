@@ -4,7 +4,7 @@
 
 use axum::http::StatusCode;
 use kcc_i18n::{keys, locale::Locale};
-use kcc_testkit::{FaultInjection, log_capture};
+use kcc_testkit::{FakeRouter, FaultInjection, log_capture, model::Profile};
 
 use crate::{
     row,
@@ -125,6 +125,53 @@ async fn a_pool_and_a_static_lease_are_applied_and_read_back() -> TestResult {
             .iter()
             .any(|entry| entry.action == "web.dhcp_static_lease" && entry.outcome == "success"),
         "audited"
+    );
+    Ok(())
+}
+
+/// Todo 34: the DHCP page adds a static lease on a pool bound by the interface's name.
+///
+/// `show interface` of the real shape names `Bridge1` `net-2` and the pool binds that name,
+/// as 2 of the 4 pools of a real KN-1811 on 5.1.10 do; the lease is applied and read back.
+#[tokio::test]
+async fn a_static_lease_is_added_on_a_pool_bound_by_the_interface_name() -> TestResult {
+    let interfaces: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-interface.json"
+    ))?;
+    let fixture = Fixture::with_router(
+        FakeRouter::builder(Profile::default())
+            .show_fixture("interface", interfaces)
+            .reached_directly()
+            .build()?,
+    )
+    .await?;
+    let operator = fixture.login("operator").await?;
+    let pool = form(&[
+        ("name", "Pool27"),
+        ("begin", "198.51.100.10"),
+        ("end", "198.51.100.50"),
+        ("gateway", "198.51.100.24"),
+        ("dns", "198.51.100.24"),
+        ("lease", "3600"),
+        ("interface", "net-2"),
+        ("enabled", "on"),
+    ]);
+    let created = fixture
+        .post(&format!("{PAGE}/pools/edit"), &operator, &pool)
+        .await?;
+    assert_eq!(created.status(), StatusCode::OK, "pool applied");
+
+    let lease = form(&[("mac", "02:00:00:00:34:aa"), ("address", "198.51.100.77")]);
+    let added = fixture
+        .post(&format!("{PAGE}/leases/new"), &operator, &lease)
+        .await?;
+
+    assert_eq!(added.status(), StatusCode::OK, "lease applied");
+    let read_back = text(added).await?;
+    let reserved = row(&read_back, "02:00:00:00:34:aa").ok_or("lease read back")?;
+    assert!(
+        reserved.contains("198.51.100.77"),
+        "the address: {reserved}"
     );
     Ok(())
 }

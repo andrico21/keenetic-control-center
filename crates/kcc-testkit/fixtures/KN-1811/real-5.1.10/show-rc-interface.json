@@ -528,7 +528,7 @@
         "explicit": true
       },
       "channel": {
-        "channel": "text",
+        "channel": "1",
         "width": "text"
       },
       "compatibility": [
@@ -551,7 +551,7 @@
         "explicit": true
       },
       "channel": {
-        "channel": "text",
+        "channel": "36",
         "width": "text"
       },
       "compatibility": [

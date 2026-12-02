@@ -66,15 +66,23 @@ const OVERLAP: [(&str, Expected, Expected); 11] = [
     ),
 ];
 
-/// The pairs a capture shows apart and nobody has explained yet (never on the committed
-/// fixtures): the pair and what is known.
-const OPEN_ON_CAPTURE: [(&str, &str); 1] = [(
-    "ip static",
-    "the capture's text has more `ip static` lines than its tree has rows",
-)];
+/// The flags the router prints on a line of its own after the rule they belong to, by item
+/// kind: a flag line is no item.
+const FLAG_LINES: [(&str, &str); 1] = [("ip static", "ip static disable")];
+
+/// The flag lines of `kind` in the configuration text of `replay`.
+fn flags(replay: &Replay, kind: &str) -> usize {
+    replay.running_config().map_or(0, |text| {
+        FLAG_LINES
+            .iter()
+            .filter(|(flagged, _)| *flagged == kind)
+            .map(|(_, flag)| text.lines().filter(|line| line == flag).count())
+            .sum()
+    })
+}
 
 /// The problems of the overlap of `replay` and its value-free table: each item kind whose two
-/// counts differ, unless it is open on a capture.
+/// counts differ.
 fn problems(replay: &Replay, name: &str) -> (Vec<String>, String) {
     let tree = replay.rc_tree();
     let mut text_table = format!(
@@ -82,18 +90,13 @@ fn problems(replay: &Replay, name: &str) -> (Vec<String>, String) {
     );
     let mut found = Vec::new();
     for (kind, in_text, in_tree) in OVERLAP {
-        let lines = expected(replay, &tree, in_text);
+        let lines = expected(replay, &tree, in_text).saturating_sub(flags(replay, kind));
         let items = expected(replay, &tree, in_tree);
         let _written = writeln!(text_table, "| {kind} | {lines} | {items} |");
         if lines != items {
-            match OPEN_ON_CAPTURE.iter().find(|(open, _)| *open == kind) {
-                Some((_, known)) if name == "capture" => {
-                    let _noted = writeln!(text_table, "|  ^ open: {known} | | |");
-                }
-                Some(_) | None => found.push(format!(
-                    "{kind}: {lines} top-level lines in the configuration text, {items} items in the tree"
-                )),
-            }
+            found.push(format!(
+                "{kind}: {lines} top-level lines in the configuration text, {items} items in the tree"
+            ));
         }
     }
     (found, text_table)
@@ -104,8 +107,10 @@ fn problems(replay: &Replay, name: &str) -> (Vec<String>, String) {
 /// The committed fixtures stand for one router, so a section both list (users, policies,
 /// domain lists, routes, forwards, static leases, schedules, name servers, records, WireGuard
 /// connections) has as many items in each; a fixture edit that leaves them apart fails here
-/// instead of skewing a count check. On a capture the same pairs are compared, and the one
-/// pair known to differ is reported as open, not failed.
+/// instead of skewing a count check. On a capture the same pairs are compared. A port
+/// forward the router lists as disabled has a flag line of its own, `ip static disable`,
+/// right after its rule line, so the text counts the rule lines only: the capture's 30 text
+/// lines are its 24 rules and the flags of the 6 disabled ones.
 #[test]
 fn the_text_and_the_tree_list_the_same_items() -> TestResult {
     let (replay, name) = source()?;

@@ -22,6 +22,8 @@ mod dns_entries;
 mod firewall;
 #[path = "live_capture_decode/interfaces.rs"]
 mod interfaces;
+#[path = "live_capture_decode/planned.rs"]
+mod planned;
 #[path = "live_capture_decode/reads.rs"]
 mod reads;
 #[path = "live_capture_decode/shape.rs"]

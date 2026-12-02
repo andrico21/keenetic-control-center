@@ -21,7 +21,7 @@ use alloc::{format, vec};
 use kcc_app::workflow::VerificationSpec;
 use serde_json::{Map, Value, json};
 
-use super::{DnsChange, DnsRoute, configured, readback};
+use super::{DnsChange, DnsRoute, configured, readback, rebind};
 use crate::{DomainError, Result, RouterCtx, cli_token};
 
 /// The line of a change written inside its context or with keywords the catalog body does
@@ -55,6 +55,8 @@ pub(super) fn line(change: &DnsChange) -> Result<Option<String>> {
                 cli_token::token(group)?,
                 cli_token::token(interface)?
             )
+        } else if let DnsChange::RebindProtect(mode) = change {
+            rebind::line(*mode)
         } else {
             return Ok(None);
         },
@@ -64,6 +66,9 @@ pub(super) fn line(change: &DnsChange) -> Result<Option<String>> {
 /// The read-back of `change`; none for a change the running configuration check of its
 /// line verifies.
 pub(super) fn verify(change: &DnsChange) -> Vec<VerificationSpec> {
+    if let DnsChange::RebindProtect(mode) = change {
+        return rebind::verify(*mode);
+    }
     let spec = if let DnsChange::HttpsUpstream(upstream) = change {
         readback::https(upstream)
     } else if let DnsChange::TlsUpstream(upstream) = change {
@@ -240,7 +245,7 @@ fn member_removed(name: &str, kind: &str, address: &str) -> VerificationSpec {
 }
 
 /// The `show rc` resource of `nodes`.
-fn resource(nodes: &[&str]) -> Vec<String> {
+pub(super) fn resource(nodes: &[&str]) -> Vec<String> {
     ["show", "rc"]
         .iter()
         .chain(nodes)

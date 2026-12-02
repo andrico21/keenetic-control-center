@@ -30,8 +30,6 @@ mod execution;
 #[cfg(test)]
 #[expect(
     clippy::missing_errors_doc,
-    clippy::missing_panics_doc,
-    clippy::panic_in_result_fn,
     reason = "test helpers assert the real planner contract"
 )]
 mod network;

@@ -174,3 +174,34 @@ async fn a_removal_the_router_ignores_exits_six() -> Result<(), Box<dyn Error>> 
     lab.shutdown().await?;
     Ok(())
 }
+
+/// Todo 34: `kcc dns rebind-protect` sets `auto`, `strict` and `off` on a router that keeps
+/// the real shape (`rebind-protect auto`), each read back, and refuses another mode.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_rebind_protection_is_set_both_ways_and_an_unknown_mode_is_refused()
+-> Result<(), Box<dyn Error>> {
+    let lab = Lab::spawn("").await?;
+    assert!(lab.fake.configure("dns-proxy rebind-protect auto"));
+    for (mode, expected) in [
+        ("off", None),
+        ("strict", Some("rebind-protect strict")),
+        ("auto", Some("rebind-protect auto")),
+    ] {
+        let run = lab.run(&["--router", "lab-1", "dns", "rebind-protect", mode])?;
+
+        assert_eq!(run.code, 0_i32, "{mode}: {run:?}");
+        let running = lab.fake.running_config_text();
+        match expected {
+            Some(line) => assert!(running.contains(line), "{mode}: {running}"),
+            None => assert!(!running.contains("rebind-protect"), "{mode}: {running}"),
+        }
+    }
+    let before = lab.fake.running_config_text();
+
+    let unknown = lab.run(&["--router", "lab-1", "dns", "rebind-protect", "loose"])?;
+
+    assert_eq!(unknown.code, 2_i32, "{unknown:?}");
+    assert_eq!(lab.fake.running_config_text(), before, "nothing sent");
+    lab.shutdown().await?;
+    Ok(())
+}

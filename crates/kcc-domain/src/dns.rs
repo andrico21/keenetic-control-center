@@ -7,6 +7,7 @@ pub mod configured;
 mod entries;
 mod operations;
 mod readback;
+mod rebind;
 mod render;
 
 use alloc::collections::BTreeMap;
@@ -97,14 +98,17 @@ pub enum FilterEngine {
     SkyDns,
 }
 
-/// DNS rebinding protection mode.
+/// DNS rebinding protection mode: the router's `auto` and `strict` keywords of
+/// `dns-proxy rebind-protect`, or the protection switched off with `no`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum RebindProtection {
-    /// Automatically select protection behavior.
+    /// Block the addresses of the private segments (the router's default).
     Auto,
-    /// Enforce strict protection.
+    /// Block the addresses of the IANA special-purpose registry.
     Strict,
+    /// Switch the protection off (`no dns-proxy rebind-protect`).
+    Off,
 }
 
 /// DNS-over-TLS upstream settings.

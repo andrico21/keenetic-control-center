@@ -34,8 +34,16 @@ ip dhcp pool pool-1
  bind Bridge0
  enable
 !
-ip dhcp host 02:00:00:00:31:01 192.0.2.11
-ip dhcp host 02:00:00:00:31:02 192.0.2.12
+ip dhcp pool pool-2
+ range 198.51.100.10 198.51.100.50
+ default-router 198.51.100.24
+ lease 3600
+ bind net-2
+ enable
+!
+ip dhcp host 02:00:00:00:13:01 192.0.2.31
+ip dhcp host 02:00:00:00:13:03 192.0.2.33
+ip dhcp host 02:00:00:00:13:05 198.51.100.31
 access-list acl-1
  permit tcp 192.0.2.0 255.255.255.0 0.0.0.0 0.0.0.0 port eq 443
  permit udp 192.0.2.0 255.255.255.0 0.0.0.0 0.0.0.0
@@ -86,6 +94,12 @@ interface WifiMaster0
  band-steering
  beamforming explicit
  downlink-mumimo
+ up
+!
+interface WifiMaster1
+ country-code ZZ
+ channel 36
+ channel width 20
  up
 !
 interface WifiMaster0/AccessPoint0
@@ -192,8 +206,9 @@ ip nat Bridge0
 ip nat sstp
 ip static tcp PPPoE0 8080 02:00:00:00:31:01 80 text-10
 ip static udp PPPoE0 5000 02:00:00:00:31:02 5000 text-11
-ip static Bridge0 PPPoE0
 ip static disable
+ip static Bridge0 PPPoE0
+ip static 192.0.2.0 255.255.255.0 PPPoE0 text-13
 ip http port 80
 ip http security-level private
 ip http lockout-policy 5 15 3

@@ -34,8 +34,9 @@ pub(super) fn validated(validated: &ValidatedRequest) -> Result<String> {
         "dns-proxy filter assign interface profile" => {
             line_2(&validated.path, value, "interface", "profile")
         }
-        "dns-proxy intercept enable" => Ok(negated(value, validated.path.clone())),
-        "dns-proxy rebind-protect" => line_1(&validated.path, value, "mode"),
+        "dns-proxy intercept enable" | "dns-proxy rebind-protect" => {
+            Ok(negated(value, validated.path.clone()))
+        }
         "dns-proxy max-ttl" => optional_line(&validated.path, value, "max-ttl"),
         "dns-proxy route object-group" => route(value),
         "ip name-server" => name_server(value),

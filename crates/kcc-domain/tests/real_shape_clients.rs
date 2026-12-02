@@ -178,7 +178,14 @@ async fn real_arp_rows_and_static_leases_decode() -> TestResult {
         .iter()
         .map(|lease| lease.address.as_deref())
         .collect();
-    assert_eq!(reserved, [Some("192.0.2.31"), Some("192.0.2.33")]);
+    assert_eq!(
+        reserved,
+        [
+            Some("192.0.2.31"),
+            Some("192.0.2.33"),
+            Some("198.51.100.31")
+        ]
+    );
     handle.shutdown().await?;
     Ok(())
 }

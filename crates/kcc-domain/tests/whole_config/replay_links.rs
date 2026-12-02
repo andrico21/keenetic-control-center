@@ -13,7 +13,7 @@ use serde_json::Value;
 use crate::{
     capture::TestResult,
     outcome,
-    replay_ops::{Outcomes, Replayed, go, keys},
+    replay_ops::{Outcomes, Replayed, go, keys, text},
     support::Fixture,
 };
 
@@ -134,11 +134,16 @@ async fn wifi_more(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestRes
             .await?;
         }
         if name.starts_with("WifiMaster") && !name.contains('/') {
+            // The radio's own channel, so the static replay's read-back can show it.
+            let channel = rc
+                .pointer(&format!("/interface/{name}/channel"))
+                .and_then(|node| text(node, "channel"))
+                .unwrap_or_else(|| "6".to_owned());
             go(
                 fixture,
                 out,
                 (domain, "channel"),
-                request(wifi::plan_channel(router, &object, "6")),
+                request(wifi::plan_channel(router, &object, &channel)),
             )
             .await?;
             go(

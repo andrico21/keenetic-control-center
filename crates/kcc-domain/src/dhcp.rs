@@ -1,14 +1,11 @@
 //! DHCP pools, static leases, bindings, and ARP neighbours.
 
+mod binding;
 mod command;
 mod lease;
 pub mod model;
 
-use core::{
-    net::Ipv4Addr,
-    result::Result as CoreResult,
-    str::{FromStr as _, from_utf8},
-};
+use core::{net::Ipv4Addr, result::Result as CoreResult, str::from_utf8};
 
 use kcc_app::workflow::{ChangeSet, CliChangeResult, WorkflowError};
 use kcc_catalog::ValidationIssue;
@@ -163,10 +160,15 @@ pub fn plan_pool(router: &RouterCtx, pool: &PoolConfig) -> Result<ChangeOp> {
 
 /// Plans a static lease only after validating the bound pool subnet and duplicate address.
 ///
+/// A pool binds its interface by the interface's id or by its name (`interface-name` in
+/// `show interface`), as a real KN-1811 on 5.1.10 does for a renamed interface.
+///
 /// # Errors
 ///
 /// Returns an error when the lease is outside its pool
-/// ([`DomainError::StaticLeaseOutsidePool`]), when the address is leased to another MAC
+/// ([`DomainError::StaticLeaseOutsidePool`]), when a pool binds a name that no single
+/// interface answers to and no other pool holds the address
+/// ([`DomainError::UnreadableAnswer`]), when the address is leased to another MAC
 /// ([`DomainError::StaticLeaseAddressInUse`]), when the catalog refuses a planned request
 /// ([`DomainError::Validation`]), or when a router request fails or its reply does not
 /// decode ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
@@ -183,13 +185,7 @@ pub async fn plan_static_lease(
     let bindings = read_bindings(router).await?;
     let leases = read_static_leases(router).await?;
     let interfaces: Value = read_show(&router.client, &["show", "interface"]).await?;
-    let inside = pools.iter().any(|pool| {
-        pool.interface.as_deref().is_some_and(|interface| {
-            interface_subnet(&interfaces, interface)
-                .is_some_and(|(network, mask)| network == u32::from(address) & mask)
-        })
-    });
-    if !inside {
+    if !binding::contains(&pools, &interfaces, address)? {
         return Err(DomainError::StaticLeaseOutsidePool);
     }
     let address_text = address.to_string();
@@ -255,13 +251,4 @@ where
         .ok_or(DomainError::InvalidResponse)?;
     let resource = format!("show rc{}", pointer.replace('/', " "));
     decode::value(router, &resource, rows)
-}
-
-/// Returns the network and mask for an interface show row.
-fn interface_subnet(interfaces: &Value, interface: &str) -> Option<(u32, u32)> {
-    let row = interfaces.get(interface)?;
-    let address = Ipv4Addr::from_str(row.get("address")?.as_str()?).ok()?;
-    let mask = Ipv4Addr::from_str(row.get("mask")?.as_str()?).ok()?;
-    let mask_bits = u32::from(mask);
-    Some((u32::from(address) & mask_bits, mask_bits))
 }
