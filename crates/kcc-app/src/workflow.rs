@@ -28,6 +28,8 @@ mod batch;
 mod cli;
 #[path = "workflow_credential.rs"]
 mod credential;
+#[path = "workflow_fail_safe.rs"]
+pub mod fail_safe;
 #[path = "workflow_output.rs"]
 mod output;
 #[path = "workflow_receipts.rs"]
@@ -42,6 +44,8 @@ mod replay;
 mod rows;
 #[path = "workflow_verify.rs"]
 mod verification;
+#[path = "workflow_write_cause.rs"]
+pub mod write_cause;
 pub use cli::command::{CliCommand, SecretCommandError};
 pub use replay::{ReplayCompletionError, ReplayOutcome, ReplayPolicy, ReplayResult};
 use tokio::{
@@ -49,7 +53,7 @@ use tokio::{
     time::{Instant, sleep},
 };
 
-use self::{credential::Baseline, receipts::Receipts, recovery::Refresh};
+use self::{credential::Baseline, receipts::Receipts, recovery::Refresh, write_cause::Written};
 use crate::{
     accounts::{Clock as _, SystemClock},
     audit::{
@@ -166,6 +170,12 @@ pub enum PresencePredicate {
     Present,
     /// The pointer contains a nonempty string.
     NonEmpty,
+    /// The pointer holds the `fail-safe` object of `show last-change`, which reports an
+    /// armed timer ([`fail_safe::armed`]); an object that does not say is not armed.
+    FailSafeArmed,
+    /// The pointer holds the `fail-safe` object of `show last-change`, which reports a
+    /// timer that is off ([`fail_safe::armed`]); an object that does not say is not off.
+    FailSafeDisarmed,
     /// String byte length is inside an inclusive range.
     LengthRange {
         /// Inclusive lower bound.
@@ -1155,10 +1165,16 @@ impl ChangeSet {
             ChangeMethod::Post => self.client.post(&path, wire.expose_secret()).await,
             ChangeMethod::Delete => self.client.delete(&path, wire.expose_secret()).await,
         };
-        drop(sent.map_err(|error| scrub_error(validated.protected_value(), error))?);
-        for verification in &request.verify {
-            verification::verify(&self.client, verification, &baseline).await?;
-        }
+        let written = Written::new(&self.router, [&validated]);
+        drop(sent.map_err(|error| {
+            written.failed(WorkflowError::Rci(scrub_error(
+                validated.protected_value(),
+                error,
+            )))
+        })?);
+        written
+            .verified(&self.client, &request.verify, &baseline)
+            .await?;
         self.expected = read_last_change(&self.client).await?;
         let (action, outcome, unsaved) = match request.method {
             ChangeMethod::Post if validated.risk == Risk::Read => (
@@ -1226,7 +1242,8 @@ impl ChangeSet {
         let mut responses = match self.client.batch(values).await {
             Ok(responses) => responses,
             Err(failure) => {
-                return Err(self.interrupted_batch(&request, &validated, failure).await);
+                let error = self.interrupted_batch(&request, &validated, failure).await;
+                return Err(Written::new(&self.router, &validated).failed(error));
             }
         };
         for response in &mut responses {
@@ -1237,9 +1254,15 @@ impl ChangeSet {
                 }
             }
         }
-        for verification in &request.verify {
-            verification::verify(&self.client, verification, &baseline).await?;
+        let written = Written::new(&self.router, &validated);
+        for (item, response) in validated.iter().zip(&responses) {
+            if let Err(error) = response {
+                written.item_rci(item, error);
+            }
         }
+        written
+            .verified(&self.client, &request.verify, &baseline)
+            .await?;
         self.expected = read_last_change(&self.client).await?;
         let timestamp = SystemClock.unix_seconds();
         let completion =
@@ -1363,7 +1386,19 @@ impl ChangeSet {
         } else {
             Baseline::capture(&self.client, &request.verify).await?
         };
-        let answers = self.dispatch_cli(&request.commands).await?;
+        let written = Written::new(
+            &self.router,
+            request.commands.iter().map(CliCommand::validated),
+        );
+        let answers = self
+            .dispatch_cli(&request.commands)
+            .await
+            .map_err(|error| written.failed(error))?;
+        for (command, answer) in request.commands.iter().zip(&answers) {
+            if let Err(error) = answer {
+                written.item(command.validated(), error);
+            }
+        }
         let completion = batch::completion(
             request
                 .commands
@@ -1401,9 +1436,9 @@ impl ChangeSet {
         let (action, outcome) = if request.terminal {
             ("router.change_cli_terminal", "applied_state_unknown")
         } else {
-            for verification in &request.verify {
-                verification::verify(&self.client, verification, &baseline).await?;
-            }
+            written
+                .verified(&self.client, &request.verify, &baseline)
+                .await?;
             match refresh {
                 Refresh::Required => self.expected = read_last_change(&self.client).await?,
                 Refresh::Optional => {

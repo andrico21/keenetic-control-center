@@ -5,7 +5,10 @@ use core::result::Result as CoreResult;
 
 use kcc_app::{
     permissions::Permission,
-    workflow::{CliChangeRequest, CliCommand as ValidatedCli, VerificationSpec, WorkflowError},
+    workflow::{
+        CliChangeRequest, CliCommand as ValidatedCli, PresencePredicate, VerificationSpec,
+        WorkflowError, fail_safe,
+    },
 };
 use kcc_catalog::HttpMethod;
 use serde_json::{Value, json};
@@ -71,26 +74,27 @@ impl Timer {
         }
     }
 
-    /// The read-back of the step: the native timer's state; a scheduled reboot has none.
+    /// The read-back of the step: the native timer's state in the `fail-safe` object of
+    /// `show last-change`, which must say the timer is armed after an arm or a keep-alive and
+    /// off after a disarm (an object that says nothing fails both); a scheduled reboot has
+    /// none.
     fn verify(self) -> Vec<VerificationSpec> {
-        let active = match self {
+        let path = vec!["show".to_owned(), "last-change".to_owned()];
+        let field = fail_safe::POINTER.to_owned();
+        let expected = match self {
             Self::Arm {
                 mode: SafetyMode::Router,
                 seconds: _,
             }
-            | Self::KeepAlive => true,
-            Self::Disarm(SafetyMode::Router) => false,
+            | Self::KeepAlive => PresencePredicate::FailSafeArmed,
+            Self::Disarm(SafetyMode::Router) => PresencePredicate::FailSafeDisarmed,
             Self::Arm {
                 mode: SafetyMode::ScheduledReboot,
                 seconds: _,
             }
             | Self::Disarm(SafetyMode::ScheduledReboot) => return Vec::new(),
         };
-        vec![VerificationSpec::new(
-            vec!["show".to_owned(), "last-change".to_owned()],
-            "/fail-safe/active".to_owned(),
-            json!(active),
-        )]
+        vec![VerificationSpec::presence(path, field, expected)]
     }
 }
 

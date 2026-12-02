@@ -53,6 +53,7 @@ mod domains;
 pub mod entry;
 mod exit;
 mod exit_from;
+mod exit_workflow;
 pub(crate) mod files;
 mod fleet;
 mod issues;

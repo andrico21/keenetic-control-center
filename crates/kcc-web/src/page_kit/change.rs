@@ -11,6 +11,7 @@ use kcc_app::{
     permissions::Permission,
     workflow::{
         BatchChangeRequest, ChangeRequest, ChangeSet, CliChangeRequest, CliCommand, WorkflowError,
+        write_cause::WriteCause,
     },
 };
 use kcc_catalog::{Catalog, HttpMethod, ValidatedRequest};
@@ -275,7 +276,12 @@ impl Refused {
                 if let WorkflowError::Rci(rci) = self.error.as_ref() {
                     messages.extend(router_message(rci));
                 }
-                let failure = Failure::new(tr(locale, key, None), audit).with_router_said(messages);
+                let mut text = tr(locale, key, None);
+                if let Some(cause) = WriteCause::of(&self.error) {
+                    text.push(' ');
+                    text.push_str(&tr(locale, cause.message_key(), None));
+                }
+                let failure = Failure::new(text, audit).with_router_said(messages);
                 if armed {
                     failure.with_fail_safe_armed()
                 } else {

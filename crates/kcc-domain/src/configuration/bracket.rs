@@ -45,10 +45,9 @@
 use kcc_app::{
     audit::receipt::BRACKET_AUDIT_WAIT,
     permissions::Permission,
-    workflow::{ChangeSet, WorkflowError},
+    workflow::{ChangeSet, WorkflowError, fail_safe},
 };
 use kcc_i18n::{bundle::MessageKey, keys};
-use serde_json::Value;
 
 use super::{
     MANAGEMENT_SECONDS, SafetyMode, SafetyNet,
@@ -118,7 +117,7 @@ where
 {
     let refused = |error: WorkflowError| recovery::refused(E::from(error));
     changes.audit_alive().map_err(refused)?;
-    if changes.baseline().fail_safe.get("active") == Some(&Value::Bool(true)) {
+    if fail_safe::armed(&changes.baseline().fail_safe) == Some(true) {
         return Err(recovery::timer_in_use(E::from(
             WorkflowError::RecoveryTimerInUse,
         )));

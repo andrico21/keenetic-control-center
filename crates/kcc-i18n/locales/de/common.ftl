@@ -94,3 +94,7 @@ notify-scheduled-reason-preset-failed-armed = die Vorlage konnte nicht angewende
 notify-scheduled-reason-preset-rolled-back = die Änderungen ließen sich nicht bestätigen und wurden auf die gespeicherte Konfiguration zurückgesetzt
 notify-scheduled-reason-preset-restored = der Lauf konnte nicht abgeschlossen werden; der Router hat seine gespeicherte Konfiguration wiederhergestellt
 notify-scheduled-reason-preset-state-unknown = der Lauf konnte nicht abgeschlossen werden, und der Zustand des Routers ist unbekannt; prüfen Sie den Router
+
+write-cause-refused = Ursache: Der Router hat die Änderung abgelehnt.
+write-cause-not-applied = Ursache: Der Router hat die Änderung angenommen, aber das erneute Auslesen zeigt sie nicht als übernommen.
+write-cause-unreadable = Ursache: kcc konnte die Antwort des Routers auf die Änderung nicht lesen.

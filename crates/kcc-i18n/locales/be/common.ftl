@@ -96,3 +96,7 @@ notify-scheduled-reason-preset-failed-armed = шаблон не ўдалося �
 notify-scheduled-reason-preset-rolled-back = змяненні не прайшлі праверку і адкочаны да захаванай канфігурацыі
 notify-scheduled-reason-preset-restored = запуск не ўдалося завяршыць; роўтар аднавіў захаваную канфігурацыю
 notify-scheduled-reason-preset-state-unknown = запуск не ўдалося завяршыць, і стан роўтара невядомы; праверце роўтар
+
+write-cause-refused = Прычына: роўтар адхіліў змяненне.
+write-cause-not-applied = Прычына: роўтар прыняў змяненне, але паўторнае чытанне не паказала, што яно ўжыта.
+write-cause-unreadable = Прычына: kcc не змог прачытаць адказ роўтара на змяненне.

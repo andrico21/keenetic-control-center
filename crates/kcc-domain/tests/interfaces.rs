@@ -204,7 +204,7 @@ async fn bridge_down_applies_unsaved_without_arming_or_saving() -> TestResult {
             last_change
                 .fail_safe
                 .as_ref()
-                .and_then(|state| state.active),
+                .map(configuration::FailSafeState::armed),
             Some(false)
         );
         assert_eq!(fixture.handle().startup_config_text(), startup);
@@ -251,7 +251,7 @@ async fn unarmed_fail_safe_refuses_the_bracketed_change_unsent() -> TestResult {
             matches!(
                 DomainError::from(failure.into_source()),
                 DomainError::Workflow(WorkflowError::VerificationFailed { field })
-                    if field == "/fail-safe/active"
+                    if field == "/fail-safe"
             ),
             "the refusal names the unarmed fail-safe"
         );

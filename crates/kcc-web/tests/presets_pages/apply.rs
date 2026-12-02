@@ -122,8 +122,8 @@ mod tests {
         }
         let state = last_change(&fixture, "lab-1").await?;
         assert_eq!(
-            state.pointer("/fail-safe/active"),
-            Some(&Value::Bool(false)),
+            state.pointer("/fail-safe/action"),
+            Some(&Value::String(String::new())),
             "the fail-safe timer is disarmed: {state}"
         );
         assert_eq!(state.get("unsaved"), Some(&Value::Bool(true)), "unsaved");

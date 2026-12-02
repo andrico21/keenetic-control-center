@@ -38,6 +38,8 @@ mod cli_logging;
 mod dns;
 #[path = "cli/failsafe.rs"]
 mod failsafe;
+#[path = "cli/failsafe_state.rs"]
+mod failsafe_state;
 #[path = "cli/failures.rs"]
 mod failures;
 #[path = "cli/finish_failures.rs"]

@@ -1,0 +1,14 @@
+{
+  "date": "2026-01-01T00:00:00.000Z",
+  "agent": "http/rci",
+  "user": "user-1",
+  "checksum": "00000000",
+  "easyconfig": false,
+  "fail-safe": {
+    "action": "",
+    "unsaved": false,
+    "time-left": 0,
+    "rollback": false,
+    "blocked": false
+  }
+}

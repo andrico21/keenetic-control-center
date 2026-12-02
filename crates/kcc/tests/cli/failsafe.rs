@@ -20,7 +20,7 @@ use kcc_testkit::{
 use super::support::{Env, Run, TestResult, router};
 
 /// A fake router in `mode`, with a controllable clock, as `lab-1`.
-async fn lab(mode: &str) -> Result<(Env, Handle, Arc<MockClock>), Box<dyn Error>> {
+pub(super) async fn lab(mode: &str) -> Result<(Env, Handle, Arc<MockClock>), Box<dyn Error>> {
     let mut scenario = migration::Fixture::default();
     scenario.mode = Some(mode.to_owned());
     let clock = Arc::new(MockClock::new());
@@ -39,7 +39,7 @@ async fn lab(mode: &str) -> Result<(Env, Handle, Arc<MockClock>), Box<dyn Error>
 
 /// Asserts that `run` succeeded and printed `headline` in `locale`, and no headline of an
 /// ordinary change.
-fn says(run: &Run, locale: Locale, headline: MessageKey) {
+pub(super) fn says(run: &Run, locale: Locale, headline: MessageKey) {
     assert_eq!(run.code, 0_i32, "{run:?}");
     assert!(
         run.stdout.contains(&tr(locale, headline, None)),

@@ -5,7 +5,7 @@ use askama::Template;
 use fluent_bundle::FluentArgs;
 use kcc_domain::{
     RouterCtx,
-    configuration::{self, LastChangeState},
+    configuration::{self, FailSafeState, LastChangeState},
 };
 use kcc_i18n::{bundle::tr, format, keys, locale::Locale};
 
@@ -49,9 +49,9 @@ impl Facts {
         Self {
             unsaved: state.unsaved.unwrap_or(false),
             changed_by,
-            armed: safe.and_then(|timer| timer.active).unwrap_or(false),
+            armed: safe.is_some_and(FailSafeState::armed),
             left: safe
-                .and_then(|timer| timer.remaining)
+                .and_then(FailSafeState::seconds_left)
                 .map(|seconds| format::duration(locale, seconds)),
         }
     }

@@ -17,7 +17,7 @@ use kcc_app::{
     workflow::{CliChangeRequest, CliCommand as ValidatedCli, WorkflowError},
 };
 use kcc_catalog::HttpMethod;
-use kcc_domain::configuration;
+use kcc_domain::configuration::{self, FailSafeState};
 use kcc_i18n::{keys, locale::Locale};
 use serde_json::json;
 
@@ -197,11 +197,7 @@ async fn with_timer(action: Action<'_>, needed: Timer) -> Result<Action<'_>, Ans
     let domain = action.context().await?;
     let (problem, audit) = match status::last_change(&domain).await {
         Ok(found) => {
-            let running = found
-                .fail_safe
-                .as_ref()
-                .and_then(|timer| timer.active)
-                .unwrap_or(false);
+            let running = found.fail_safe.as_ref().is_some_and(FailSafeState::armed);
             match (needed, running) {
                 (Timer::Running, true) | (Timer::Idle, false) => return Ok(action),
                 (Timer::Running, false) => (keys::WEB_CONFIG_NOT_ARMED.into(), "not_armed"),

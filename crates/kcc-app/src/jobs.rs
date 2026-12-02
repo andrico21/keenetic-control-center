@@ -25,6 +25,7 @@ use crate::{
     blocking,
     persist::{StateError, StateStore, create_private_dir, io_error, write_atomic},
     registry::{RegistryError, RouterRegistry},
+    workflow::fail_safe,
 };
 
 /// Longest wait for one router's `show last-change` during startup recovery.
@@ -600,8 +601,8 @@ impl JobRunner {
         };
         let active = response
             .value
-            .pointer("/fail-safe/active")
-            .and_then(Value::as_bool)
+            .get("fail-safe")
+            .and_then(fail_safe::armed)
             .unwrap_or(false);
         let scheduled_reboot = response
             .value

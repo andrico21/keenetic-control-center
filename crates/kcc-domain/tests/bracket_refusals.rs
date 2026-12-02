@@ -22,14 +22,13 @@ use kcc_app::{
 use kcc_domain::{
     RouterCtx,
     configuration::{
-        SafetyMode, SafetyNet,
+        MANAGEMENT_SECONDS, SafetyMode, SafetyNet,
         bracket::guarded,
         read_last_change,
         recovery::{Failure, Fate},
     },
 };
 use kcc_testkit::FaultInjection;
-use serde_json::Value;
 
 use crate::support::{Fixture, PROFILES, TestResult};
 
@@ -84,11 +83,14 @@ async fn a_bracket_leaves_an_operator_timer_to_its_owner() -> TestResult {
 
         assert_eq!(fixture.handle().request_count(), before, "{firmware}: sent");
         assert!(fixture.handle().recovery_armed(), "{firmware}: disarmed");
-        let timer = read_last_change(fixture.context())
+        let left = read_last_change(fixture.context())
             .await?
             .fail_safe
-            .and_then(|state| state.extra.get("timeout").and_then(Value::as_u64));
-        assert_eq!(timer, Some(OPERATOR_SECONDS), "{firmware}: replaced");
+            .and_then(|state| state.seconds_left());
+        assert!(
+            left.is_some_and(|seconds| seconds > MANAGEMENT_SECONDS),
+            "{firmware}: replaced by kcc's own timer: {left:?}"
+        );
         assert_eq!(failure.fate(), None, "{firmware}");
         assert_eq!(failure.outcome(), Fate::TimerInUse, "{firmware}");
         assert!(

@@ -95,7 +95,7 @@ async fn management_changes_run_under_the_fail_safe_timer() -> TestResult {
         .await?;
     assert!(
         matches!(&state, RciBody::Json(response)
-            if response.value.pointer("/fail-safe/active") == Some(&Value::Bool(false))),
+            if response.value.pointer("/fail-safe/action") == Some(&Value::String(String::new()))),
         "disarmed: {state:?}"
     );
     Ok(())

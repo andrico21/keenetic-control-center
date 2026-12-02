@@ -177,9 +177,16 @@ work, disarm and report the same way.
   which reads the change set's captured facts) picks the mechanism: router mode uses the
   native `system configuration fail-safe timer`; extender, access-point and repeater
   modes use a cancellable scheduled reboot; a router that reports no mode gets the native
-  timer only when `show last-change` carries a fail-safe object with a boolean `active`
-  member. Any other router is refused before anything is sent (CLI exit 10, MCP
-  `router_mode_unknown`, Web toast `management-mode-unknown`).
+  timer only when the `fail-safe` object of `show last-change` says whether the timer is
+  armed. An armed timer names its `action` (`reboot`) and an idle one has it empty; that is
+  verified on one real KN-1811 on 5.1.10 only, whose object has `action`, `time-left`,
+  `unsaved`, `rollback` and `blocked` and no `active`. When the object has no `action`, a
+  boolean `active` decides (armed when true, off when false), which is how the manuals of
+  4.3 and 5.0 describe it and is documentation-based. `action` always wins; an object with
+  neither, or with a value of another kind, is unknown, which is never read as armed or as
+  off: the arm, its keep-alive and the disarm read back only what the router says. Any
+  other router is refused before anything is sent (CLI exit 10, MCP `router_mode_unknown`,
+  Web toast `management-mode-unknown`).
 - **What a failure says.** A failed bracket carries `recovery::Failure`, whose `fate()` is
   `None` when the timer is off, or an `ArmedFate` when it may still be armed: `NotSent`
   (the arm and its disarm both failed, nothing else was sent), `Applied` (the change was

@@ -94,3 +94,7 @@ notify-scheduled-reason-preset-failed-armed = үлгіні қолдану мүм
 notify-scheduled-reason-preset-rolled-back = өзгерістер тексеруден өтпей, сақталған конфигурацияға қайтарылды
 notify-scheduled-reason-preset-restored = іске қосуды аяқтау мүмкін болмады; роутер сақталған конфигурациясын қалпына келтірді
 notify-scheduled-reason-preset-state-unknown = іске қосуды аяқтау мүмкін болмады, роутердің күйі белгісіз; роутерді тексеріңіз
+
+write-cause-refused = Себебі: роутер өзгерісті қабылдамады.
+write-cause-not-applied = Себебі: роутер өзгерісті қабылдады, бірақ қайта оқу оның қолданылғанын көрсетпеді.
+write-cause-unreadable = Себебі: kcc роутердің өзгеріске берген жауабын оқи алмады.

@@ -47,8 +47,8 @@ async fn keep_unsaved_leaves_startup_unchanged_and_the_timer_disarmed() -> TestR
     assert_eq!(reply.code, 0_i32, "{reply:?}");
     let state = stdout_json(&reply)?;
     assert_eq!(
-        state.pointer("/fail-safe/active"),
-        Some(&json!(false)),
+        state.pointer("/fail-safe/action"),
+        Some(&json!("")),
         "{state}"
     );
     assert_eq!(state.get("unsaved"), Some(&json!(true)), "{state}");

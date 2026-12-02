@@ -2,7 +2,7 @@
 
 use axum::http::StatusCode;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
-use kcc_testkit::{FaultInjection, bracket::Recovery};
+use kcc_testkit::{FaultInjection, bracket::Recovery, log_capture};
 use serde_json::json;
 
 use super::fixture;
@@ -83,5 +83,41 @@ async fn batch_completion_controls_recovery_message() -> TestResult {
             assert_eq!(entry.outcome, "failed", "{label}");
         }
     }
+    Ok(())
+}
+
+/// Todo 32: a refused raw batch item leaves one `router write failed` warning that names
+/// the item's catalog family and the router's refusal, and none of the router's words.
+// NOT cancel-safe: the fixture owns router and HTTP tasks.
+#[tokio::test]
+async fn a_refused_batch_item_warns_once_with_its_family() -> TestResult {
+    let (captured, _guard) = log_capture::start();
+    let faults = FaultInjection::default().refuse_batch_pointer("/ip/http/port".to_owned());
+    let fixture = fixture("router", faults).await?;
+    let browser = fixture.login("admin").await?;
+    let body = serde_json::to_string(&[json!({"ip":{"http":{"port":{"port":8430_u16}}}})])?;
+    let request = form(&[
+        ("method", "POST"),
+        ("path", ""),
+        ("body", &body),
+        ("confirm", "yes"),
+    ]);
+
+    let response = fixture
+        .post("/ui/r/home/console/rci/send", &browser, &request)
+        .await?;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let warned = captured
+        .lines_at("WARN")
+        .into_iter()
+        .filter(|line| line.contains("router write failed"))
+        .collect::<Vec<_>>();
+    assert_eq!(warned.len(), 1, "{warned:?}");
+    let warn = warned.first().ok_or("one warning")?;
+    for part in ["family=\"ip http port\"", "cause=\"refused\""] {
+        assert!(warn.contains(part), "{part} in {warn}");
+    }
+    assert!(!warn.contains("injected batch refusal"), "{warn}");
     Ok(())
 }

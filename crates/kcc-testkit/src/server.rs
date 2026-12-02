@@ -425,11 +425,7 @@ impl Shared {
 
     /// Whether native or scheduled recovery remains armed.
     pub(crate) fn recovery_armed(&self) -> bool {
-        lock(&self.fail_safe)
-            .as_json(self.clock.now())
-            .get("active")
-            == Some(&Value::Bool(true))
-            || lock(&self.scheduled_reboot).active()
+        lock(&self.fail_safe).armed() || lock(&self.scheduled_reboot).active()
     }
 
     /// The session cookie name.
@@ -702,7 +698,7 @@ impl Shared {
                 seconds,
             ] => match seconds.parse::<u64>() {
                 Ok(value)
-                    if self.faults.fail_safe_arm_noop
+                    if self.faults.fail_safe_ignored.arm()
                         || lock(&self.fail_safe).arm(self.clock.now(), value) =>
                 {
                     tree::status("message", "fail-safe armed.")
@@ -727,10 +723,7 @@ impl Shared {
                 self.reboot();
                 tree::status("message", "rolling back.")
             }
-            ["no", "system", "configuration", "fail-safe", "timer"] => {
-                lock(&self.fail_safe).disarm();
-                tree::status("message", "fail-safe disabled.")
-            }
+            ["no", "system", "configuration", "fail-safe", "timer"] => self.disarm_fail_safe(),
             _ => {
                 if self.silent_noop("parse") {
                     return tree::status("message", "saved.");
@@ -743,6 +736,15 @@ impl Shared {
                 result
             }
         }
+    }
+
+    /// Answers `no system configuration fail-safe timer`: the timer is disarmed unless the
+    /// simulator is told to acknowledge the command without carrying it out.
+    fn disarm_fail_safe(&self) -> Value {
+        if !self.faults.fail_safe_ignored.disarm() {
+            lock(&self.fail_safe).disarm();
+        }
+        tree::status("message", "fail-safe disabled.")
     }
 
     /// An explicitly empty admin credential models passwordless initial setup.
@@ -849,7 +851,8 @@ impl Shared {
         self.expire_reboots();
         let now = self.clock.now();
         let fail_safe = *lock(&self.fail_safe);
-        let mut answer = lock(&self.config).last_change(&fail_safe.as_json(now));
+        let mut answer =
+            lock(&self.config).last_change(&fail_safe.as_json(now, &self.faults.fail_safe_shape));
         if lock(&self.migration).omits_fail_safe()
             && let Some(object) = answer.as_object_mut()
         {

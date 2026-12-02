@@ -87,6 +87,18 @@ All notable changes to this project are documented in this file. The format is b
 - **The new strings in ru, uk, de, be and kk are machine-drafted** and await a native
   speaker's review, like the other messages of those locales
   ([docs/I18N.md](docs/I18N.md), [docs/BACKLOG.md](docs/BACKLOG.md)).
+- **Every refused, not-applied or unreadable write logs one warning that names its cause.**
+  A change the router refused, accepted without applying (its read-back does not show it)
+  or whose answer or read-back kcc could not read logs one WARN, `router write failed`,
+  from the one place every surface writes through (Web, command line, MCP, migrations,
+  presets, and the disarm of a recovery bracket whose error the bracket drops). It carries
+  the router's ID, the catalog family of the write (`user tag`, `ip route`, `raw` for a raw
+  line), the cause class (`refused`, `not_applied` or `unreadable`), the resource a failed
+  read-back read (`show rc`), and the router's ident and code. It never carries the
+  router's message, a name, a value, an address or any part of a raw command; the router's
+  own words stay at DEBUG on the pages that show them, with MAC addresses replaced. The Web
+  message, and the command line under an armed-timer headline, add one sentence naming the
+  class.
 
 ### Changed
 
@@ -141,6 +153,22 @@ All notable changes to this project are documented in this file. The format is b
   the proxy list of `dns_proxy`, is cut without `next_cursor`, and a result whose first row
   does not fit says `oversized_row`. An answer that fits the cap is unchanged, except that
   `fields` now also projects the lists inside an object `value` of `kcc_rci_read`.
+- **Changes under the recovery timer work on a real router.** On a KN-1811 on 5.1.10 every
+  change that runs under the recovery timer (router users, management listeners and
+  services, access lists, static routes, interface up and down, security level and access
+  groups, system mode) ended "Nothing was changed, but the router may still be counting
+  down" and sent nothing: the timer's read-back looked for an `active` member in the
+  `fail-safe` object of `show last-change`, which that router does not have (it reports
+  `action`, `time-left`, `unsaved`, `rollback` and `blocked`), so the arm and the disarm
+  both read as failed although the router had accepted both. An armed timer is now the one
+  that names its `action`, and one rule serves the arm, its keep-alive, the disarm and every
+  reader of the timer (the Web configuration page and its commit guard, `kcc config state`,
+  `kcc_config_state`, the Entware setup check, the migration and preset settle, the
+  `keenetic_failsafe_armed` metric). A router that sends no `action` but a boolean `active`,
+  as the manuals of 4.3 and 5.0 describe, is read as before; a router that sends neither is
+  never believed armed or off. This is verified on one real KN-1811 on 5.1.10 for the idle
+  timer only, and the armed shape still needs a retry on a test device
+  ([docs/BACKLOG.md](docs/BACKLOG.md)).
 - **Every page that failed on a real router reads its answer.** On a KN-1811 on 5.1.10,
   clients, DHCP leases (`expires: infinity` included) with device names from the hotspot,
   ARP and lease names, Wi-Fi stations, mesh members and associations, IPv4 and IPv6 routes,

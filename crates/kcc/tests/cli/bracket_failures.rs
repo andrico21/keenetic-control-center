@@ -50,8 +50,45 @@ const ARMED_KEYS: [MessageKey; 3] = [
     keys::MANAGEMENT_OUTCOME_UNKNOWN_ARMED,
 ];
 
+/// Whether `stderr` names the router's ident exactly when the failure behind the fate `key`
+/// of a `mode` row is the router's refusal.
+fn names_refusal(stderr: &str, mode: &str, key: MessageKey) -> bool {
+    let refused = [
+        keys::MANAGEMENT_NOT_SENT_ARMED,
+        keys::MANAGEMENT_NOT_APPLIED,
+        keys::CLI_ERROR_ROUTER,
+    ]
+    .contains(&key)
+        || (key == keys::MANAGEMENT_DISARM_FAILED && mode == "router");
+    stderr.contains("FakeRouter") == refused
+}
+
+/// Whether `stderr` carries exactly the cause sentence the fate `key` of a `mode` row shows.
+///
+/// An armed headline is followed by the router's refusal or by an answer kcc could not read;
+/// a headline that does not say the timer may be armed has no cause sentence.
+fn names_its_cause(stderr: &str, mode: &str, key: MessageKey) -> bool {
+    let refused = key == keys::MANAGEMENT_NOT_SENT_ARMED
+        || (key == keys::MANAGEMENT_DISARM_FAILED && mode == "router");
+    let cause = match (ARMED_KEYS.contains(&key), refused) {
+        (false, _) => None,
+        (true, true) => Some(keys::WRITE_CAUSE_REFUSED),
+        (true, false) => Some(keys::WRITE_CAUSE_UNREADABLE),
+    };
+    [
+        keys::WRITE_CAUSE_REFUSED,
+        keys::WRITE_CAUSE_NOT_APPLIED,
+        keys::WRITE_CAUSE_UNREADABLE,
+    ]
+    .into_iter()
+    .all(|class| stderr.contains(&tr(Locale::En, class, None)) == (cause == Some(class)))
+}
+
 /// Each fate prints its message with exit 6, flags the audit entry when the timer may be
 /// armed, and keeps the router's own refusal when the disarm closed the timer.
+///
+/// Todo 32: an armed fate also keeps the failure behind it, so a refusal names the
+/// router's ident, and it names the cause class.
 // NOT cancel-safe: the fixture owns router tasks.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_failed_bracket_names_the_timer_fate() -> TestResult {
@@ -111,6 +148,8 @@ async fn a_failed_bracket_names_the_timer_fate() -> TestResult {
         assert_eq!(handle.recovery_armed(), running, "{label}");
         assert_eq!(run.code, 6_i32, "{label}");
         assert!(run.stderr.contains(&tr(Locale::En, key, None)), "{label}");
+        assert!(names_refusal(&run.stderr, mode, key), "{label}");
+        assert!(names_its_cause(&run.stderr, mode, key), "{label}");
         for other in ARMED_KEYS.into_iter().filter(|other| *other != key) {
             assert!(
                 !run.stderr.contains(&tr(Locale::En, other, None)),

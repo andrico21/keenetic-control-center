@@ -1302,6 +1302,15 @@ pub const NOTIFY_SCHEDULED_REASON_PRESET_RESTORED: MessageKey =
 pub const NOTIFY_SCHEDULED_REASON_PRESET_STATE_UNKNOWN: MessageKey =
     MessageKey::new("notify-scheduled-reason-preset-state-unknown");
 
+/// `write-cause-refused` in `common.ftl`.
+pub const WRITE_CAUSE_REFUSED: MessageKey = MessageKey::new("write-cause-refused");
+
+/// `write-cause-not-applied` in `common.ftl`.
+pub const WRITE_CAUSE_NOT_APPLIED: MessageKey = MessageKey::new("write-cause-not-applied");
+
+/// `write-cause-unreadable` in `common.ftl`.
+pub const WRITE_CAUSE_UNREADABLE: MessageKey = MessageKey::new("write-cause-unreadable");
+
 /// `domains-system` in `domains.ftl`.
 pub const DOMAINS_SYSTEM: MessageKey = MessageKey::new("domains-system");
 
@@ -9714,7 +9723,7 @@ pub const WEB_DNS_ROUTE_REJECT: MessageKey = MessageKey::new("web-dns-route-reje
 pub const WEB_DNS_ROUTE_FLAGS_HELP: MessageKey = MessageKey::new("web-dns-route-flags-help");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 2992] = [
+pub static ALL: [MessageKey; 2995] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10124,6 +10133,9 @@ pub static ALL: [MessageKey; 2992] = [
     NOTIFY_SCHEDULED_REASON_PRESET_ROLLED_BACK,
     NOTIFY_SCHEDULED_REASON_PRESET_RESTORED,
     NOTIFY_SCHEDULED_REASON_PRESET_STATE_UNKNOWN,
+    WRITE_CAUSE_REFUSED,
+    WRITE_CAUSE_NOT_APPLIED,
+    WRITE_CAUSE_UNREADABLE,
     DOMAINS_SYSTEM,
     DOMAINS_UPTIME,
     DOMAINS_FIRMWARE,

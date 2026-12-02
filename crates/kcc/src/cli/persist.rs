@@ -42,8 +42,7 @@ pub(crate) async fn config_state(ctx: &Ctx) -> Outcome {
     let fail_safe = state
         .fail_safe
         .as_ref()
-        .and_then(|timer| timer.active)
-        .unwrap_or(false);
+        .is_some_and(configuration::FailSafeState::armed);
     let human = [
         out.tr(
             keys::CLI_CONFIG_UNSAVED,

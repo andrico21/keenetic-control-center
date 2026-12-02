@@ -400,8 +400,14 @@ rule applied to the system mode and `show last-change` that the change set read 
 began, never from a cache: router mode arms the native fail-safe timer; extender,
 access-point and repeater modes arm a scheduled reboot; a router that reports no mode
 (KeeneticOS 4.3 and 5.0, read-only credentials) gets the native timer only when its
-`fail-safe` object has a boolean `active` member. A mode kcc does not know, or an
-unreported mode without that object, is refused before anything is sent: exit code 10
+`fail-safe` object says whether the timer is armed: an armed timer names its `action`
+(`reboot`) and an idle one has it empty, as one real KN-1811 on 5.1.10 reports it (that
+line is the only one verified on hardware; the object has no `active` there). With no
+`action`, a boolean `active` decides, which is how the manuals of 4.3 and 5.0 describe it
+and is documentation-based. `action` always wins, and an object with neither is unknown:
+the timer's arm, keep-alive and disarm read back only what the router says, so a timer is
+never believed armed or off on an answer that does not say so. A mode kcc does not know,
+or an unreported mode without that object, is refused before anything is sent: exit code 10
 on the CLI, `router_mode_unknown` over MCP, a refusal message in the Web UI and
 `ModeUnknown` for migration and preset applies. The timer is 300 seconds on every surface.
 

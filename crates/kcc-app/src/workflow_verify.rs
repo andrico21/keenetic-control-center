@@ -11,6 +11,7 @@ use zeroize::Zeroize as _;
 use super::{
     PresencePredicate, VerificationSpec, WorkflowError,
     credential::{self, Baseline},
+    fail_safe,
     rows::{contains, contains_any, holds, keyed_apart},
 };
 
@@ -65,6 +66,13 @@ pub(super) async fn verify(
             .await?
             .text()
             .is_some_and(|text| !text.is_empty()),
+        Some(timer @ (PresencePredicate::FailSafeArmed | PresencePredicate::FailSafeDisarmed)) => {
+            Readback::fetch(client, spec)
+                .await?
+                .field()
+                .and_then(fail_safe::armed)
+                == Some(timer == PresencePredicate::FailSafeArmed)
+        }
         Some(PresencePredicate::LengthRange { minimum, maximum }) => Readback::fetch(client, spec)
             .await?
             .text()

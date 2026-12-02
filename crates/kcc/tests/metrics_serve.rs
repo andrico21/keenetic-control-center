@@ -137,6 +137,8 @@ fn promtool_check(text: &str, directory: &Path) -> TestResult {
 
 /// The exporter serves router families from the shared poller's cache on the kit
 /// listener, and the exposition passes promtool.
+///
+/// Todo 32: the fail-safe timer gauge reads the router's own `show last-change` shape.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn serve_exposes_router_metrics_on_the_kit_listener() -> TestResult {
     drop(tracing_subscriber::fmt().with_test_writer().try_init());
@@ -170,6 +172,7 @@ async fn serve_exposes_router_metrics_on_the_kit_listener() -> TestResult {
     for expected in [
         "keenetic_up{router=\"fake\"} 1",
         "keenetic_config_unsaved{router=\"fake\"} 0",
+        "keenetic_failsafe_armed{router=\"fake\"} 0",
         "kcc_build_info{version=\"",
         "kcc_router_requests_total{outcome=\"ok\",router=\"fake\"}",
     ] {

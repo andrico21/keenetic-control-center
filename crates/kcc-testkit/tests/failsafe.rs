@@ -118,7 +118,7 @@ mod tests {
         )
         .await?;
         let state: Value = serde_json::from_str(&state_body)?;
-        assert_eq!(state.pointer("/fail-safe/active"), Some(&json!(true)));
+        assert_eq!(state.pointer("/fail-safe/action"), Some(&json!("reboot")));
         assert_eq!(state.get("unsaved"), Some(&json!(true)));
 
         clock.advance(Duration::from_secs(61));

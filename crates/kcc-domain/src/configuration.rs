@@ -5,7 +5,7 @@ use core::{ops::RangeInclusive, result::Result as CoreResult};
 
 use kcc_app::{
     permissions::Permission,
-    workflow::{ChangeSet, CliChangeResult, LastChange, WorkflowError},
+    workflow::{ChangeSet, CliChangeResult, LastChange, WorkflowError, fail_safe},
 };
 use kcc_catalog::Risk;
 use kcc_rci::capabilities::SystemMode;
@@ -29,17 +29,48 @@ pub mod recovery;
 mod timer;
 
 /// Tolerant fail-safe state nested in `show last-change`.
+///
+/// A 5.1.10 router reports `action`, `time-left`, `unsaved`, `rollback` and `blocked`;
+/// [`FailSafeState::armed`] and [`FailSafeState::seconds_left`] read that shape, and the
+/// boolean `active` of the older manuals only when there is no `action`.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 #[non_exhaustive]
 pub struct FailSafeState {
-    /// Whether fail-safe is active.
+    /// The boolean `active` member of the older manuals, which a 5.1.10 router does not
+    /// send; read [`FailSafeState::armed`], which takes it only without an `action`.
     pub active: Option<bool>,
-    /// Remaining seconds, when reported.
+    /// A `remaining` member, which a 5.1.10 router does not send; read
+    /// [`FailSafeState::seconds_left`] instead.
     pub remaining: Option<u64>,
+    /// What the armed timer does (`reboot`); empty while the timer is off.
+    pub action: Option<String>,
+    /// Seconds before the armed timer fires, when reported.
+    #[serde(rename = "time-left")]
+    pub time_left: Option<u64>,
     /// Unmodelled router fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
+}
+
+impl FailSafeState {
+    /// Whether the timer is armed: its `action` names what it does; without an `action`, a
+    /// true `active`. An `action` of `null` reads as absent here, and an object with neither
+    /// is not armed.
+    #[inline]
+    #[must_use]
+    pub fn armed(&self) -> bool {
+        self.action
+            .as_deref()
+            .map_or_else(|| self.active == Some(true), fail_safe::action_armed)
+    }
+
+    /// Seconds before the armed timer fires, when reported.
+    #[inline]
+    #[must_use]
+    pub const fn seconds_left(&self) -> Option<u64> {
+        self.time_left
+    }
 }
 
 /// Tolerant `show last-change` model.
@@ -90,7 +121,7 @@ impl SafetyMode {
     /// `show last-change`.
     ///
     /// A router that reports no mode uses the fail-safe timer only when its last-change state
-    /// carries a fail-safe object with a boolean `active` member.
+    /// carries a fail-safe object that says whether the timer is armed ([`fail_safe::armed`]).
     ///
     /// # Errors
     ///
@@ -106,13 +137,7 @@ impl SafetyMode {
             Some(SystemMode::Extender | SystemMode::Ap | SystemMode::Repeater) => {
                 Ok(Self::ScheduledReboot)
             }
-            None if baseline
-                .fail_safe
-                .get("active")
-                .is_some_and(Value::is_boolean) =>
-            {
-                Ok(Self::Router)
-            }
+            None if fail_safe::armed(&baseline.fail_safe).is_some() => Ok(Self::Router),
             Some(_) | None => Err(ModeUnknown),
         }
     }
@@ -318,54 +343,4 @@ pub fn workflow_last_change(state: &LastChangeState) -> Result<LastChange> {
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::missing_panics_doc,
-    reason = "test code is not rendered API documentation"
-)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    fn baseline(fail_safe: Value) -> LastChange {
-        LastChange::new(
-            String::new(),
-            String::new(),
-            String::new(),
-            false,
-            fail_safe,
-        )
-    }
-
-    #[test]
-    fn decide_follows_the_recovery_table() {
-        let timer = baseline(json!({"active": false}));
-        let none = baseline(json!({}));
-        let other = SystemMode::Other("bridge".to_owned());
-        let rows = [
-            (Some(SystemMode::Router), &none, Ok(SafetyMode::Router)),
-            (
-                Some(SystemMode::Extender),
-                &timer,
-                Ok(SafetyMode::ScheduledReboot),
-            ),
-            (
-                Some(SystemMode::Ap),
-                &timer,
-                Ok(SafetyMode::ScheduledReboot),
-            ),
-            (
-                Some(SystemMode::Repeater),
-                &none,
-                Ok(SafetyMode::ScheduledReboot),
-            ),
-            (Some(other), &timer, Err(ModeUnknown)),
-            (None, &timer, Ok(SafetyMode::Router)),
-            (None, &none, Err(ModeUnknown)),
-            (None, &baseline(json!({"active": "yes"})), Err(ModeUnknown)),
-        ];
-        for (mode, baseline, expected) in rows {
-            assert_eq!(SafetyMode::decide(mode.as_ref(), baseline), expected);
-        }
-    }
-}
+mod tests;

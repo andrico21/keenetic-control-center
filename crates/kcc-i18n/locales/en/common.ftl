@@ -94,3 +94,7 @@ notify-scheduled-reason-preset-failed-armed = the preset could not be applied; t
 notify-scheduled-reason-preset-rolled-back = the changes did not verify and were rolled back to the saved configuration
 notify-scheduled-reason-preset-restored = the run could not finish; the router restored its saved configuration
 notify-scheduled-reason-preset-state-unknown = the run could not finish and the router's state is unknown; check the router
+
+write-cause-refused = Cause: the router refused the change.
+write-cause-not-applied = Cause: the router accepted the change, but reading it back did not show it applied.
+write-cause-unreadable = Cause: kcc could not read the router's answer to the change.

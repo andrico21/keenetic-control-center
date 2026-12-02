@@ -81,7 +81,7 @@ pub(super) async fn check(
     if last.unsaved != Some(false) {
         return Err(SetupError::Unsaved);
     }
-    if last.fail_safe.and_then(|fail_safe| fail_safe.active) == Some(true) {
+    if last.fail_safe.is_some_and(|fail_safe| fail_safe.armed()) {
         return Err(SetupError::FailSafeActive);
     }
     let commit = if queue.is_empty() {

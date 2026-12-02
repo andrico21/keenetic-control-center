@@ -37,7 +37,7 @@ mod config_state;
 mod connection_fault;
 pub mod entware_install;
 pub mod entware_ssh;
-mod failsafe;
+pub mod failsafe;
 pub mod fake_elasticsearch;
 pub mod fake_idp;
 pub mod fake_loki;
@@ -146,8 +146,10 @@ pub struct FaultInjection {
     fail_read_matching: Vec<(String, usize)>,
     /// Whether one single-route removal wipes every static route in that address family.
     route_wipe_on_remove: bool,
-    /// Acknowledge `fail-safe timer reboot` without arming the timer.
-    fail_safe_arm_noop: bool,
+    /// The timer commands acknowledged without being carried out.
+    fail_safe_ignored: failsafe::Ignored,
+    /// How `show last-change` reports the fail-safe timer.
+    fail_safe_shape: failsafe::FailSafeShape,
     /// Root batch items containing this JSON pointer return an error without applying.
     refuse_batch_pointer: Option<String>,
     /// Show resources whose `GET` answers 404 while `POST` answers normally.
@@ -407,7 +409,25 @@ impl FaultInjection {
     #[inline]
     #[must_use]
     pub const fn fail_safe_arm_noop(mut self, enabled: bool) -> Self {
-        self.fail_safe_arm_noop = enabled;
+        self.fail_safe_ignored = self.fail_safe_ignored.ignoring_arm(enabled);
+        self
+    }
+
+    /// Acknowledges `no system configuration fail-safe timer` as disarmed while the timer
+    /// stays armed, so `show last-change` keeps reporting it armed.
+    #[inline]
+    #[must_use]
+    pub const fn fail_safe_disarm_noop(mut self, enabled: bool) -> Self {
+        self.fail_safe_ignored = self.fail_safe_ignored.ignoring_disarm(enabled);
+        self
+    }
+
+    /// Makes `show last-change` report the fail-safe timer in `shape` instead of a 5.1.10
+    /// router's.
+    #[inline]
+    #[must_use]
+    pub fn fail_safe_shape(mut self, shape: failsafe::FailSafeShape) -> Self {
+        self.fail_safe_shape = shape;
         self
     }
 

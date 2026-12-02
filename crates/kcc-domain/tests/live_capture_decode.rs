@@ -26,6 +26,8 @@ mod interfaces;
 mod reads;
 #[path = "live_capture_decode/shape.rs"]
 mod shape;
+#[path = "live_capture_decode/users.rs"]
+mod users;
 
 use core::fmt::Display;
 use std::{env, fs, path::PathBuf};

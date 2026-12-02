@@ -1,11 +1,13 @@
 //! Recovery outcome when preflight stops after the recovery timer was armed.
 
-use kcc_app::{permissions::Permission, workflow::ChangeSet};
+use kcc_app::{
+    permissions::Permission,
+    workflow::{ChangeSet, fail_safe},
+};
 use kcc_domain::{
     RouterCtx,
     configuration::{SafetyMode, SafetyNet},
 };
-use serde_json::Value;
 
 use super::ApplyError;
 
@@ -76,7 +78,7 @@ impl Stop {
                 }
             }
             Self::Rebooted(error) => match changes.current_last_change().await {
-                Ok(state) if state.fail_safe.get("active") != Some(&Value::Bool(true)) => error,
+                Ok(state) if fail_safe::armed(&state.fail_safe) != Some(true) => error,
                 Ok(_) | Err(_) => ApplyError::FinishFailed,
             },
         }

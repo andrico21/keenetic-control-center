@@ -30,8 +30,8 @@ pub(crate) async fn config_state(server: &KccMcp, arguments: Value) -> Result<Va
         "host": router.as_str(),
         "unsaved": state.unsaved,
         "fail_safe": {
-            "active": fail_safe.active.unwrap_or(false),
-            "remaining_seconds": fail_safe.remaining
+            "active": fail_safe.armed(),
+            "remaining_seconds": fail_safe.seconds_left()
         },
         "last_change": {
             "agent": state.agent,

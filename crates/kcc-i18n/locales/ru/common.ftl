@@ -96,3 +96,7 @@ notify-scheduled-reason-preset-failed-armed = шаблон не удалось �
 notify-scheduled-reason-preset-rolled-back = изменения не прошли проверку и откачены к сохранённой конфигурации
 notify-scheduled-reason-preset-restored = запуск не удалось завершить; роутер восстановил сохранённую конфигурацию
 notify-scheduled-reason-preset-state-unknown = запуск не удалось завершить, и состояние роутера неизвестно; проверьте роутер
+
+write-cause-refused = Причина: роутер отклонил изменение.
+write-cause-not-applied = Причина: роутер принял изменение, но повторное чтение не показало, что оно применено.
+write-cause-unreadable = Причина: kcc не смог прочитать ответ роутера на изменение.

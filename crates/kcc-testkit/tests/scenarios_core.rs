@@ -171,17 +171,14 @@ mod tests {
         );
         let path = RciPath::from_segments(["show", "last-change"])?;
         let armed = json(client.show(&path, &()).await?)?;
-        assert_eq!(armed.pointer("/fail-safe/active"), Some(&Value::Bool(true)));
+        assert_eq!(armed.pointer("/fail-safe/action"), Some(&json!("reboot")));
         drop(
             client
                 .parse("no system configuration fail-safe timer")
                 .await?,
         );
         let disarmed = json(client.show(&path, &()).await?)?;
-        assert_eq!(
-            disarmed.pointer("/fail-safe/active"),
-            Some(&Value::Bool(false))
-        );
+        assert_eq!(disarmed.pointer("/fail-safe/action"), Some(&json!("")));
         assert_eq!(disarmed.get("unsaved"), Some(&Value::Bool(true)));
         assert_eq!(handle.startup_config_text(), startup);
         handle.shutdown().await?;

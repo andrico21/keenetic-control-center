@@ -4,7 +4,7 @@
     reason = "unit conversions of router-reported values into Prometheus f64 samples"
 )]
 
-use kcc_app::poller::Snapshot;
+use kcc_app::{poller::Snapshot, workflow::fail_safe};
 use kcc_rci::capabilities::{Brand, RouterInfo};
 use serde_json::Value;
 
@@ -90,10 +90,7 @@ fn configuration(sink: &Sink, router: &str, last_change: &Value) {
     if let Some(unsaved) = flag(last_change, "unsaved") {
         sink.put("keenetic_config_unsaved", &[router], gauge(unsaved));
     }
-    if let Some(armed) = last_change
-        .get("fail-safe")
-        .and_then(|fail_safe| flag(fail_safe, "active"))
-    {
+    if let Some(armed) = last_change.get("fail-safe").and_then(fail_safe::armed) {
         sink.put("keenetic_failsafe_armed", &[router], gauge(armed));
     }
 }

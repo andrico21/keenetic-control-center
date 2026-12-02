@@ -102,8 +102,8 @@ async fn bridge0_down_asks_then_runs_inside_the_fail_safe_timer() -> TestResult 
     );
     let state = last_change(&fixture).await?;
     assert_eq!(
-        state.pointer("/fail-safe/active"),
-        Some(&Value::Bool(false)),
+        state.pointer("/fail-safe/action"),
+        Some(&Value::String(String::new())),
         "disarmed: {state}"
     );
     assert_eq!(
@@ -156,8 +156,8 @@ async fn a_refusal_under_the_guard_still_disarms_the_timer() -> TestResult {
     );
     let state = last_change(&fixture).await?;
     assert_eq!(
-        state.pointer("/fail-safe/active"),
-        Some(&Value::Bool(false)),
+        state.pointer("/fail-safe/action"),
+        Some(&Value::String(String::new())),
         "disarmed: {state}"
     );
     let bridge = interface(&fixture, "Bridge0").await?;
