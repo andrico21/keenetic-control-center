@@ -214,6 +214,7 @@ async fn a_router_refusal_shows_only_what_the_router_said() -> TestResult {
 #[tokio::test]
 async fn a_route_by_domain_list_goes_through_the_change_workflow() -> TestResult {
     let fixture = Fixture::new().await?;
+    assert!(fixture.handle().configure("object-group fqdn video"));
     let operator = fixture.login("operator").await?;
     let route = form(&[("list", "video"), ("interface", "Wireguard0")]);
     let response = fixture
@@ -221,17 +222,21 @@ async fn a_route_by_domain_list_goes_through_the_change_workflow() -> TestResult
         .await?;
     assert_eq!(response.status(), StatusCode::OK, "answered");
     let body = text(response).await?;
-    // The fake router has no DNS routes, so it refuses the catalog-valid line.
     assert!(
-        body.contains(&said(Locale::En, keys::WEB_KIT_REJECTED)),
+        body.contains(&said(Locale::En, keys::WEB_KIT_DONE_UNSAVED)),
         "the outcome in the page: {body}"
     );
     let audit = fixture.audit()?;
     assert!(
         audit
             .iter()
-            .any(|entry| entry.action == "web.dns_route" && entry.outcome == "rci_error"),
+            .any(|entry| entry.action == "web.dns_route" && entry.outcome == "success"),
         "the page's record"
+    );
+    assert!(
+        audit.iter().any(|entry| entry.action == "router.change_cli"
+            && entry.target.as_deref() == Some("dns-proxy route object-group")),
+        "the change workflow's own entry"
     );
     let invalid = form(&[("list", "video list"), ("interface", "Wireguard0")]);
     let refused = fixture

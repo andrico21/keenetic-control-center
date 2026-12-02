@@ -346,6 +346,14 @@ pub enum DomainError {
     /// removal names; nothing was sent.
     #[error("the router lists no such port forward or translated interface")]
     NatEntryAbsent,
+    /// The router lists no static record, domain list, list entry or route by domain list
+    /// with the key a removal names; nothing was sent.
+    #[error("the router lists no such DNS entry")]
+    DnsEntryAbsent,
+    /// The router already lists a domain list, or a route of the list through the
+    /// interface, with the key an addition names; nothing was sent.
+    #[error("the router already lists this DNS entry")]
+    DnsEntryExists,
     /// A fresh running configuration did not contain the expected full rule identity.
     #[error("firewall rule verification failed")]
     FirewallVerificationFailed,

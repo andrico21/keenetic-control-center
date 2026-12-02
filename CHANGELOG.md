@@ -65,6 +65,22 @@ All notable changes to this project are documented in this file. The format is b
   the router back and fails if the server is still listed or the router's answer cannot be
   read. Removing a server the router does not list is refused before anything is sent: exit
   code 4 on the command line, `validation_failed` over MCP, a 404 on the Web.
+- **Static DNS records, domain lists, list entries and DNS routes can be removed.** Each
+  record, list, list entry (included or excluded domain) and route has a Remove action on the
+  Web for a role that may change it, which asks you to type the record's or entry's domain, or
+  the list's name, back before it sends anything; `kcc dns remove-static-host`,
+  `remove-fqdn-group` (the whole list, or one `--include` or `--exclude` domain) and
+  `remove-route --interface`, and the `remove` flag of `kcc_dns_write` (operations
+  `static_host`, `fqdn_group` and `route`) do the same from the command line and MCP. A
+  removal reads the router back by the entry's own key and fails if it is still listed or the
+  router's answer cannot be read; a key the router does not list is refused before anything
+  is sent (a 404 on the Web, exit code 4 on the command line, `validation_failed` over MCP),
+  and over MCP a removal of a whole list that also carries `enabled`, `description` or
+  `value` is `invalid_arguments`. A route without an interface can't be removed with kcc.
+  **Add route** takes a gateway, an interface, `auto` and `reject` on the Web, with `kcc dns
+  route --auto --reject` and with the `route` operation of `kcc_dns_write`; adding a domain
+  list the router already lists, or a route of a list through an interface it already lists,
+  is refused before anything is sent.
 - **The first hardware-confirmed firmware.** A KN-1811 on 5.1.10 was read through kcc
   read-only and captured; the read pages, the simulator and the committed fixtures now follow
   its answers (see [docs/FIRMWARE.md](docs/FIRMWARE.md#confirmed-on-hardware)).
@@ -137,6 +153,13 @@ All notable changes to this project are documented in this file. The format is b
   over MCP, scheduled policy switches and their eligibility check, the VPN server account
   list, the firewall rule and Wi-Fi schedule pickers, the telemetry client and lease
   metrics) follow.
+- **The Domain lists tab and Add route were hidden on a real router.** A KN-1811 on 5.1.10
+  keeps its domain lists (`object-group fqdn`) as a map keyed by the list's name, and the DNS
+  page read it as rows that carry a `name`, so it listed no list and offered no Add route
+  whatever the router held. Domain lists, static records and routes are now decoded by their
+  own readers: every list is shown with its description, included and excluded domains, and
+  a row kcc cannot decode shows an unread notice on its own tab instead of being skipped
+  without a word.
 - **The VPN servers read works on 5.1.10.** The router answers the single `show rc` tree
   kcc asked for with HTTP 500 when two of its nodes are absent; kcc now reads each node of
   the VPN, SSTP, OpenConnect and WireGuard servers, `crypto` and the services on its own

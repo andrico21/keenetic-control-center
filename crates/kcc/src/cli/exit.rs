@@ -366,6 +366,8 @@ impl From<DomainError> for Failure {
             | DomainError::StaticLeaseAddressInUse
             | DomainError::InvalidCliToken
             | DomainError::DnsServerAbsent
+            | DomainError::DnsEntryAbsent
+            | DomainError::DnsEntryExists
             | _ => Exit::Validation,
         };
         Self::text(exit, &error)

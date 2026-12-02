@@ -181,6 +181,18 @@ marked captured below follow the capture. It contains:
   and `proxy-https.server-https[]` (`uri`, `format`, `spki`, `interface`, `domain`) list
   the upstreams with `""` for an unset field (`{}` when there are none); it has no `tls` or
   `https` member.
+- DNS entries: `show rc object-group` answers `{"fqdn": {<list>: {description,
+  include[{address}], exclude[{address}]}}}`, a map keyed by list name with only the
+  members the list has (captured: `description`, `include`; **assumed**: `exclude` alike);
+  `show rc dns-proxy` `route[]` rows are `{group, gateway, interface, auto, reject,
+  comment, index}` (captured with both flags set, `comment` `""` and a 32-hex-digit
+  `index`; **assumed**: an unset flag is absent, the fake's `index` is the MD5 of the
+  route's words). A route line `dns-proxy route object-group <list> [<gateway>]
+  [<interface>] [auto] [reject]` replaces the route of the same list and interface, and
+  `no dns-proxy route object-group <list> [<interface>]` removes that route (or every
+  route of the list without an interface): **assumed**. `show rc ip host` rows are
+  `{domain, address}`, the catalog's argument names (**assumed**: no captured router had a
+  static record). A fresh router has none of these members.
 
 `show interface bands` and `show system mode` remain absent and return 404. Dynamic AST
 projections for hotspot, DHCP bindings, routes, DNS proxy and interfaces layer over these

@@ -17,7 +17,9 @@
 //! - `GET /ui/r/{router}/dns` and `GET /ui/r/{router}/dns/{filtering|records|lists|routes}`:
 //!   the DNS tabs; `GET|POST /ui/r/{router}/dns/form/{form}`: a dialog and its change;
 //!   `POST /ui/r/{router}/dns/intercept`: interception on or off;
-//!   `GET|POST /ui/r/{router}/dns/server/remove`: a server removed, the server typed.
+//!   `GET|POST /ui/r/{router}/dns/server/remove`: a server removed, the server typed;
+//!   `GET|POST /ui/r/{router}/dns/remove/{record|list|entry|route}`: a static record, a
+//!   domain list, one list entry or a route removed, its domain or list name typed.
 //! - `GET /ui/r/{router}/vpn`, `GET /ui/r/{router}/vpn/servers` and
 //!   `GET /ui/r/{router}/vpn/peers/{tunnel}`: the VPN pages;
 //!   `GET|POST /ui/r/{router}/vpn/form/{create|import|peer|pool|dns|ipsec}`: a dialog and
@@ -27,6 +29,9 @@
 
 mod check;
 mod dns_checks;
+mod dns_entry_remove;
+mod dns_entry_tabs;
+mod dns_entry_target;
 mod dns_filtering;
 mod dns_forms;
 mod dns_pages;
@@ -73,6 +78,10 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/dns/server/remove",
             get(dns_server_remove::dialog).post(dns_server_remove::remove),
+        )
+        .route(
+            "/ui/r/{router}/dns/remove/{what}",
+            get(dns_entry_remove::dialog).post(dns_entry_remove::remove),
         )
         .route("/ui/r/{router}/dns/{tab}", get(dns_pages::tab))
         .route("/ui/r/{router}/vpn", get(vpn_pages::connections))

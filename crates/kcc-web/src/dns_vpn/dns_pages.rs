@@ -14,8 +14,9 @@ use kcc_domain::{
 use kcc_i18n::keys;
 
 use super::{
+    dns_checks::Planned as Checked,
     dns_forms::{Choices, DnsForm},
-    dns_read::{DnsState, Entry},
+    dns_read::DnsState,
     dns_tabs,
     flow::{Answers, Closed, InRegion, Viewer, Visit, unreadable},
     region::Region,
@@ -32,7 +33,7 @@ use crate::{
         context::Caller,
         failure::plan_failure,
         family::Family,
-        form::FormDialog,
+        form::{Errors, FormDialog},
         gate::Controls,
         read_failure::domain_problem,
         request::{Params, missing, shown_query},
@@ -152,7 +153,10 @@ pub(crate) async fn submit(
     let values = Params::of(pairs);
     let action = form.operation(&values).open(&state, &user, &router).await?;
     let locale = action.locale();
-    let checked = form.check(&values);
+    let checked = match form.check(&values) {
+        Ok(planned) => unlisted(form, &action, planned).await?,
+        Err(refused) => Err(refused),
+    };
     let invalid = match &checked {
         Ok(_) => None,
         Err(_) => Some(again(form, &action, &values).await?),
@@ -218,6 +222,39 @@ pub(crate) async fn intercept(
         .await)
 }
 
+/// `planned`, or the field error of a domain list or route the router already lists.
+///
+/// # Errors
+///
+/// Answers the failure, in the page's outcome region, when the router cannot be read.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+async fn unlisted(
+    form: DnsForm,
+    action: &Action<'_>,
+    planned: Checked,
+) -> Result<Result<Checked, Errors>, Answer> {
+    let Checked::Change(change) = &planned else {
+        return Ok(Ok(planned));
+    };
+    let ctx = action.context().await?;
+    match dns::require_listed(&ctx, change).await {
+        Ok(()) => Ok(Ok(planned)),
+        Err(DomainError::DnsEntryExists) => {
+            let field = if form == DnsForm::Route {
+                "list"
+            } else {
+                "name"
+            };
+            Ok(Err(vec![(field, keys::WEB_DNS_ERROR_EXISTS)]))
+        }
+        Err(error) => {
+            let failure = plan_failure(Family::Changes, action.locale(), &error);
+            Err(Answer::from(unreadable(failure, action.locale())))
+        }
+    }
+}
+
 /// What the role may change on `router` through the DNS domain, as `ctx`'s catalog has it.
 pub(super) fn controls(ctx: &RouterCtx, user: &CurrentUser, router: &str) -> Controls {
     Controls::new(user.role(), router)
@@ -261,16 +298,16 @@ pub(super) async fn offered(form: DnsForm, ctx: &RouterCtx) -> Result<Choices, D
         return Ok(Choices::default());
     }
     let state = DnsState::read(ctx).await?;
-    let names = |entries: Vec<Entry>| {
-        entries
-            .iter()
-            .map(|entry| entry.name().to_owned())
-            .collect()
-    };
+    let lists = state
+        .lists()?
+        .iter()
+        .map(|list| list.name.clone())
+        .collect();
+    let profiles = state
+        .profiles()
+        .iter()
+        .map(|entry| entry.name().to_owned())
+        .collect();
     let found = interfaces::read_interfaces(ctx).await?;
-    Ok(Choices::new(
-        names(state.lists()),
-        names(state.profiles()),
-        found.into_keys().collect(),
-    ))
+    Ok(Choices::new(lists, profiles, found.into_keys().collect()))
 }

@@ -19,7 +19,8 @@ pub(super) fn validated(validated: &ValidatedRequest) -> Result<String> {
         "dns-proxy tls upstream" => upstream(value, "dns-proxy tls upstream", tls_tail),
         "dns-proxy https upstream" => upstream(value, "dns-proxy https upstream", https_tail),
         "dns-proxy filter engine" => line_1(&validated.path, value, "engine"),
-        "dns-proxy filter profile" | "object-group fqdn" => line_1(&validated.path, value, "name"),
+        "dns-proxy filter profile" => line_1(&validated.path, value, "name"),
+        "object-group fqdn" => Ok(negated(value, line_1(&validated.path, value, "name")?)),
         "dns-proxy filter profile description" => Ok(format!(
             "dns-proxy filter profile {} description {}",
             required_text(value, "name")?,
@@ -38,7 +39,10 @@ pub(super) fn validated(validated: &ValidatedRequest) -> Result<String> {
         "dns-proxy max-ttl" => optional_line(&validated.path, value, "max-ttl"),
         "dns-proxy route object-group" => route(value),
         "ip name-server" => name_server(value),
-        "ip host" => line_2(&validated.path, value, "domain", "address"),
+        "ip host" => Ok(negated(
+            value,
+            line_2(&validated.path, value, "domain", "address")?,
+        )),
         "nextdns assign" => nextdns(value),
         _ => Err(DomainError::InvalidResponse),
     }
@@ -120,7 +124,7 @@ fn name_server(value: &Value) -> Result<String> {
     Ok(negated(value, parts.join(" ")))
 }
 
-/// The `dns-proxy route` line of `value`.
+/// The `dns-proxy route` line of `value`, or its `no` form.
 ///
 /// # Errors
 ///
@@ -133,7 +137,7 @@ fn route(value: &Value) -> Result<String> {
     ];
     push_optional(&mut parts, value, "gateway", None)?;
     push_optional(&mut parts, value, "interface", None)?;
-    Ok(parts.join(" "))
+    Ok(negated(value, parts.join(" ")))
 }
 
 /// The `nextdns` line of `value`.

@@ -2,6 +2,7 @@
 
 mod access_list;
 mod dns;
+mod dns_entries;
 mod entware;
 mod hosts;
 mod hotspot_policy;
@@ -59,6 +60,15 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     insert_path(&mut root, &["dns-proxy"], dns::configured(&command_lines));
     if let Some(servers) = dns::name_servers(&command_lines) {
         insert_path(&mut root, &["ip", "name-server"], servers);
+    }
+    if let Some(rows) = dns_entries::routes(&command_lines) {
+        insert_path(&mut root, &["dns-proxy", "route"], rows);
+    }
+    if let Some(rows) = dns_entries::hosts(&command_lines) {
+        insert_path(&mut root, &["ip", "host"], rows);
+    }
+    if let Some(groups) = dns_entries::object_groups(&command_lines) {
+        insert_path(&mut root, &["object-group"], groups);
     }
     entware::extend(&mut root, &command_lines);
     insert_path(&mut root, &["user"], users(&command_lines));

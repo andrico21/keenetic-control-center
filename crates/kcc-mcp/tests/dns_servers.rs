@@ -97,8 +97,7 @@ mod tests {
         let refused = lab
             .call(
                 "kcc_dns_write",
-                json!({"host":"lab-1","op":"static_host","name":"nas.lan",
-                    "address":"192.0.2.40","remove":true}),
+                json!({"host":"lab-1","op":"max_ttl","number":60_u32,"remove":true}),
                 false,
             )
             .await?;

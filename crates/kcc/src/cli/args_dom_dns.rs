@@ -132,6 +132,21 @@ pub enum DnsCommand {
         /// Egress interface.
         #[arg(long)]
         interface: Option<String>,
+        /// Add the route's `auto` keyword.
+        #[arg(long)]
+        auto: bool,
+        /// Add the route's `reject` keyword.
+        #[arg(long)]
+        reject: bool,
+    },
+    /// Remove the route of an FQDN object group through an interface, named as
+    /// `kcc dns config` lists it.
+    RemoveRoute {
+        /// FQDN object-group name.
+        group: String,
+        /// The route's interface, as listed.
+        #[arg(long)]
+        interface: String,
     },
     /// Add a plain DNS server.
     NameServer {
@@ -168,6 +183,25 @@ pub enum DnsCommand {
         domain: String,
         /// Address.
         address: String,
+    },
+    /// Remove a static DNS record, named by its domain and address.
+    RemoveStaticHost {
+        /// Domain name.
+        domain: String,
+        /// Address.
+        address: String,
+    },
+    /// Remove an FQDN object group with its entries, or one included or excluded domain.
+    #[command(group = ArgGroup::new("entry").multiple(false))]
+    RemoveFqdnGroup {
+        /// Group name.
+        name: String,
+        /// Remove only this included domain pattern.
+        #[arg(long, group = "entry")]
+        include: Option<String>,
+        /// Remove only this excluded domain pattern.
+        #[arg(long, group = "entry")]
+        exclude: Option<String>,
     },
     /// Create an FQDN object group, describe it, or include or exclude a domain.
     #[command(group = ArgGroup::new("member").multiple(false))]

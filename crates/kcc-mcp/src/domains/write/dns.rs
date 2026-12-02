@@ -10,8 +10,9 @@ use serde_json::Value;
 use super::common::{apply_cli, check_op, needed, open, text};
 use crate::{KccMcp, McpFailure, domains::table::Area, support::route::parse};
 
-/// DNS write operations. `route` is not offered: its domain input has no public
-/// constructor.
+mod entries;
+
+/// DNS write operations.
 pub(super) const DNS_OPS: &[&str] = &[
     "tls_upstream",
     "https_upstream",
@@ -20,6 +21,7 @@ pub(super) const DNS_OPS: &[&str] = &[
     "intercept",
     "rebind_protect",
     "max_ttl",
+    "route",
     "name_server",
     "static_host",
     "fqdn_group",
@@ -28,6 +30,10 @@ pub(super) const DNS_OPS: &[&str] = &[
 
 /// Arguments of `kcc_dns_write`.
 #[derive(Debug, Deserialize, JsonSchema)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of the tool's JSON arguments"
+)]
 #[serde(deny_unknown_fields)]
 pub(super) struct DnsInput {
     /// Router profile id.
@@ -38,13 +44,15 @@ pub(super) struct DnsInput {
     #[serde(default)]
     confirm: bool,
     /// Profile, group, or domain name; the TLS server name for `tls_upstream`; the
-    /// server's domain for `name_server` with `remove` (empty for an empty one).
+    /// server's domain for `name_server` with `remove` (empty for an empty one); the
+    /// domain list of `route`.
     #[serde(default)]
     name: Option<String>,
     /// Upstream URL, filter engine, or rebind mode (`auto` or `strict`).
     #[serde(default)]
     value: Option<String>,
-    /// Address for `name_server`, `tls_upstream`, `static_host`, and `fqdn_group`.
+    /// Address for `name_server`, `tls_upstream`, `static_host`, and `fqdn_group`; the
+    /// gateway of `route`.
     #[serde(default)]
     address: Option<String>,
     /// Description for `filter_profile` and `fqdn_group`.
@@ -68,10 +76,18 @@ pub(super) struct DnsInput {
     /// Maximum TTL (absent clears it), `NextDNS` token, or the `tls_upstream` port.
     #[serde(default)]
     number: Option<u32>,
-    /// Removes the server instead of adding it (`name_server`, `tls_upstream`,
-    /// `https_upstream`), named as `running_configuration` lists it.
+    /// Removes the entry instead of adding it (`name_server`, `tls_upstream`,
+    /// `https_upstream`, `static_host`, `route`; `fqdn_group` removes the group, which then
+    /// takes no `enabled`, `description` or `value`, or with `address` the included domain,
+    /// or the excluded one with `enabled: false`), named as `running_configuration` lists it.
     #[serde(default)]
     remove: bool,
+    /// Adds the `auto` keyword to a `route`.
+    #[serde(default)]
+    auto: bool,
+    /// Adds the `reject` keyword to a `route`.
+    #[serde(default)]
+    reject: bool,
 }
 
 /// An owned bounded text argument.
@@ -170,6 +186,9 @@ fn server(input: &DnsInput) -> Result<Option<DnsChange>, McpFailure> {
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
 fn change(input: &DnsInput) -> Result<DnsChange, McpFailure> {
+    if let Some(found) = entries::entry(input)? {
+        return Ok(found);
+    }
     if let Some(found) = server(input)? {
         return Ok(found);
     }

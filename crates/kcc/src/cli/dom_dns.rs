@@ -104,12 +104,18 @@ fn request(command: DnsCommand) -> Request {
             group,
             gateway,
             interface,
-        } => {
-            let mut route = DnsRoute::new(&group);
-            route.gateway = gateway;
-            route.interface = interface;
-            DnsChange::Route(route)
+            auto,
+            reject,
+        } => route(&group, (gateway, interface), (auto, reject)),
+        DnsCommand::RemoveRoute { group, interface } => DnsChange::RemoveRoute { group, interface },
+        DnsCommand::RemoveStaticHost { domain, address } => {
+            DnsChange::RemoveStaticHost { domain, address }
         }
+        DnsCommand::RemoveFqdnGroup {
+            name,
+            include,
+            exclude,
+        } => fqdn_removal(name, (include, exclude)),
         DnsCommand::NameServer { address } => DnsChange::NameServer { address },
         DnsCommand::RemoveNameServer {
             address,
@@ -144,6 +150,30 @@ fn request(command: DnsCommand) -> Request {
         ),
     };
     Request::Change(change)
+}
+
+/// The route of the domain list `group` through `gateway` and `interface`, with the `auto`
+/// and `reject` keywords it carries.
+fn route(
+    group: &str,
+    (gateway, interface): (Option<String>, Option<String>),
+    (auto, reject): (bool, bool),
+) -> DnsChange {
+    let mut route = DnsRoute::new(group);
+    route.gateway = gateway;
+    route.interface = interface;
+    route.auto = auto;
+    route.reject = reject;
+    DnsChange::Route(route)
+}
+
+/// The removal of the domain list `name`, or of its `include` or `exclude` domain.
+fn fqdn_removal(name: String, (include, exclude): (Option<String>, Option<String>)) -> DnsChange {
+    match (include, exclude) {
+        (Some(address), _) => DnsChange::RemoveFqdnInclude { name, address },
+        (None, Some(address)) => DnsChange::RemoveFqdnExclude { name, address },
+        (None, None) => DnsChange::RemoveFqdnGroup { name },
+    }
 }
 
 /// The DNS-over-TLS upstream at `address` and `port`, with its server name, SPKI hash,

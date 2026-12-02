@@ -1,7 +1,11 @@
 //! DNS proxy, resolver, static-record, and domain-list operations.
 
+mod body;
 mod builders;
 mod change;
+pub mod configured;
+mod entries;
+mod operations;
 mod readback;
 mod render;
 
@@ -11,10 +15,7 @@ use kcc_app::workflow::CliChangeRequest;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{
-    ChangeOp, DomainDescriptor, DomainId, OperationDescriptor, Result, RouterCtx, decode,
-    descriptor, rc_nodes, read_show,
-};
+use crate::{ChangeOp, DomainDescriptor, DomainId, Result, RouterCtx, read_show};
 
 /// Tolerant encrypted-upstream collection.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
@@ -154,6 +155,10 @@ pub struct DnsRoute {
     pub gateway: Option<String>,
     /// Egress interface.
     pub interface: Option<String>,
+    /// Whether the route carries the catalog's `auto` keyword.
+    pub auto: bool,
+    /// Whether the route carries the catalog's `reject` keyword.
+    pub reject: bool,
 }
 
 /// One typed DNS configuration mutation.
@@ -295,36 +300,47 @@ pub enum DnsChange {
         /// Interface the server is bound to.
         interface: Option<String>,
     },
+    /// Remove one static DNS record (`no ip host`), named by its domain and address.
+    RemoveStaticHost {
+        /// Domain name.
+        domain: String,
+        /// Resolved address.
+        address: String,
+    },
+    /// Remove an FQDN object group with its entries (`no object-group fqdn`).
+    RemoveFqdnGroup {
+        /// Group name.
+        name: String,
+    },
+    /// Remove one included domain pattern from an FQDN object group.
+    RemoveFqdnInclude {
+        /// Group name.
+        name: String,
+        /// Included domain pattern.
+        address: String,
+    },
+    /// Remove one excluded domain pattern from an FQDN object group.
+    RemoveFqdnExclude {
+        /// Group name.
+        name: String,
+        /// Excluded domain pattern.
+        address: String,
+    },
+    /// Remove the route of an FQDN object group through an interface
+    /// (`no dns-proxy route object-group <group> <interface>`).
+    RemoveRoute {
+        /// FQDN object-group name.
+        group: String,
+        /// Egress interface, as the router lists the route.
+        interface: String,
+    },
 }
-
-/// DNS reads.
-const READS: &[OperationDescriptor] = &[
-    descriptor::read("dns_proxy", "show dns-proxy"),
-    descriptor::read("running_configuration", "dns-proxy"),
-    descriptor::read("nextdns", "nextdns"),
-];
-
-/// DNS writes.
-const WRITES: &[OperationDescriptor] = &[
-    descriptor::write("tls_upstream", "dns-proxy tls upstream"),
-    descriptor::write("https_upstream", "dns-proxy https upstream"),
-    descriptor::write("filter_engine", "dns-proxy filter engine"),
-    descriptor::write("filter_profile", "dns-proxy filter profile"),
-    descriptor::write("intercept", "dns-proxy intercept enable"),
-    descriptor::write("rebind_protect", "dns-proxy rebind-protect"),
-    descriptor::write("max_ttl", "dns-proxy max-ttl"),
-    descriptor::write("route", "dns-proxy route object-group"),
-    descriptor::write("name_server", "ip name-server"),
-    descriptor::write("static_host", "ip host"),
-    descriptor::write("fqdn_group", "object-group fqdn"),
-    descriptor::write("nextdns_assign", "nextdns assign"),
-];
 
 /// DNS domain metadata.
 pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     id: DomainId::Dns,
-    read_ops: READS,
-    write_ops: WRITES,
+    read_ops: operations::READS,
+    write_ops: operations::WRITES,
     required_components: &[],
 };
 
@@ -356,23 +372,7 @@ pub async fn read_dns_proxy(router: &RouterCtx) -> Result<DnsProxyState> {
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_configuration(router: &RouterCtx) -> Result<DnsConfiguration> {
-    let requested = [
-        ("dns-proxy", serde_json::json!({})),
-        ("ip", serde_json::json!({"host": {}, "name-server": {}})),
-        ("object-group", serde_json::json!({"fqdn": {}})),
-        ("nextdns", serde_json::json!({})),
-    ];
-    let nodes = rc_nodes::read(router, &requested).await?;
-    let tree: serde_json::Map<String, Value> = requested
-        .iter()
-        .zip(nodes)
-        .filter_map(|((name, _), node)| Some(((*name).to_owned(), node?)))
-        .collect();
-    decode::value(
-        router.client.log_id(),
-        "show rc dns-proxy ip object-group nextdns",
-        &Value::Object(tree),
-    )
+    operations::read_configuration(router).await
 }
 
 /// Plans one catalog-validated DNS mutation.
@@ -386,22 +386,29 @@ pub fn plan_change(router: &RouterCtx, change: &DnsChange) -> Result<ChangeOp> {
     change::plan(router, change)
 }
 
-/// Refuses the removal of a DNS server the router does not list, before anything is sent.
+/// Refuses a removal of a DNS entry the router does not list, and an addition of one it
+/// already lists, before anything is sent.
 ///
-/// The router must list the row the removal names: an HTTPS upstream by URL, a TLS
-/// upstream by address and port, a plain server by its exact address, domain and
-/// interface. Any other change passes without a read.
+/// A removal needs the row it names: an HTTPS upstream by URL, a TLS upstream by address
+/// and port, a plain server by its exact address, domain and interface, a static record by
+/// domain and address, a domain list by name, a list entry by list, kind and domain, a
+/// route by list and interface. A domain list, or a route of a list through an interface,
+/// is added only when the router does not list it yet. Any other change passes without a
+/// read.
 ///
 /// # Errors
 ///
 /// Returns [`crate::DomainError::DnsServerAbsent`] when the router lists no such server,
-/// and [`crate::DomainError::Workflow`] or [`crate::DomainError::Rci`] when the router
-/// cannot be read.
+/// [`crate::DomainError::DnsEntryAbsent`] when it lists no such record, list, entry or
+/// route, [`crate::DomainError::DnsEntryExists`] when it already lists the list or route,
+/// and [`crate::DomainError::Workflow`], [`crate::DomainError::Rci`] or
+/// [`crate::DomainError::UnreadableAnswer`] when the router cannot be read.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, a single read request; cancellation changes nothing on the router.
+// session. Apart from that, reads only; cancellation changes nothing on the router.
 #[inline]
 pub async fn require_listed(router: &RouterCtx, change: &DnsChange) -> Result<()> {
-    readback::listed(router, change).await
+    readback::listed(router, change).await?;
+    entries::listed(router, change).await
 }
 
 /// Converts a DNS plan into the only supported protected execution request.

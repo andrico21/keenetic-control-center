@@ -9662,8 +9662,59 @@ pub const WEB_VPN_PEER_EDIT_TITLE: MessageKey = MessageKey::new("web-vpn-peer-ed
 /// `web-vpn-error-peer-changed` in `web.ftl`.
 pub const WEB_VPN_ERROR_PEER_CHANGED: MessageKey = MessageKey::new("web-vpn-error-peer-changed");
 
+/// `web-dns-record-remove` in `web.ftl`.
+pub const WEB_DNS_RECORD_REMOVE: MessageKey = MessageKey::new("web-dns-record-remove");
+
+/// `web-dns-record-remove-title` in `web.ftl`.
+pub const WEB_DNS_RECORD_REMOVE_TITLE: MessageKey = MessageKey::new("web-dns-record-remove-title");
+
+/// `web-dns-record-remove-text` in `web.ftl`.
+pub const WEB_DNS_RECORD_REMOVE_TEXT: MessageKey = MessageKey::new("web-dns-record-remove-text");
+
+/// `web-dns-list-remove` in `web.ftl`.
+pub const WEB_DNS_LIST_REMOVE: MessageKey = MessageKey::new("web-dns-list-remove");
+
+/// `web-dns-list-remove-title` in `web.ftl`.
+pub const WEB_DNS_LIST_REMOVE_TITLE: MessageKey = MessageKey::new("web-dns-list-remove-title");
+
+/// `web-dns-list-remove-text` in `web.ftl`.
+pub const WEB_DNS_LIST_REMOVE_TEXT: MessageKey = MessageKey::new("web-dns-list-remove-text");
+
+/// `web-dns-entry-remove` in `web.ftl`.
+pub const WEB_DNS_ENTRY_REMOVE: MessageKey = MessageKey::new("web-dns-entry-remove");
+
+/// `web-dns-entry-remove-title` in `web.ftl`.
+pub const WEB_DNS_ENTRY_REMOVE_TITLE: MessageKey = MessageKey::new("web-dns-entry-remove-title");
+
+/// `web-dns-entry-remove-text` in `web.ftl`.
+pub const WEB_DNS_ENTRY_REMOVE_TEXT: MessageKey = MessageKey::new("web-dns-entry-remove-text");
+
+/// `web-dns-route-remove` in `web.ftl`.
+pub const WEB_DNS_ROUTE_REMOVE: MessageKey = MessageKey::new("web-dns-route-remove");
+
+/// `web-dns-route-remove-title` in `web.ftl`.
+pub const WEB_DNS_ROUTE_REMOVE_TITLE: MessageKey = MessageKey::new("web-dns-route-remove-title");
+
+/// `web-dns-route-remove-text` in `web.ftl`.
+pub const WEB_DNS_ROUTE_REMOVE_TEXT: MessageKey = MessageKey::new("web-dns-route-remove-text");
+
+/// `web-dns-error-exists` in `web.ftl`.
+pub const WEB_DNS_ERROR_EXISTS: MessageKey = MessageKey::new("web-dns-error-exists");
+
+/// `web-dns-gateway-help` in `web.ftl`.
+pub const WEB_DNS_GATEWAY_HELP: MessageKey = MessageKey::new("web-dns-gateway-help");
+
+/// `web-dns-route-auto` in `web.ftl`.
+pub const WEB_DNS_ROUTE_AUTO: MessageKey = MessageKey::new("web-dns-route-auto");
+
+/// `web-dns-route-reject` in `web.ftl`.
+pub const WEB_DNS_ROUTE_REJECT: MessageKey = MessageKey::new("web-dns-route-reject");
+
+/// `web-dns-route-flags-help` in `web.ftl`.
+pub const WEB_DNS_ROUTE_FLAGS_HELP: MessageKey = MessageKey::new("web-dns-route-flags-help");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 2975] = [
+pub static ALL: [MessageKey; 2992] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12639,4 +12690,21 @@ pub static ALL: [MessageKey; 2975] = [
     WEB_VPN_FINGERPRINT,
     WEB_VPN_PEER_EDIT_TITLE,
     WEB_VPN_ERROR_PEER_CHANGED,
+    WEB_DNS_RECORD_REMOVE,
+    WEB_DNS_RECORD_REMOVE_TITLE,
+    WEB_DNS_RECORD_REMOVE_TEXT,
+    WEB_DNS_LIST_REMOVE,
+    WEB_DNS_LIST_REMOVE_TITLE,
+    WEB_DNS_LIST_REMOVE_TEXT,
+    WEB_DNS_ENTRY_REMOVE,
+    WEB_DNS_ENTRY_REMOVE_TITLE,
+    WEB_DNS_ENTRY_REMOVE_TEXT,
+    WEB_DNS_ROUTE_REMOVE,
+    WEB_DNS_ROUTE_REMOVE_TITLE,
+    WEB_DNS_ROUTE_REMOVE_TEXT,
+    WEB_DNS_ERROR_EXISTS,
+    WEB_DNS_GATEWAY_HELP,
+    WEB_DNS_ROUTE_AUTO,
+    WEB_DNS_ROUTE_REJECT,
+    WEB_DNS_ROUTE_FLAGS_HELP,
 ];

@@ -2,13 +2,18 @@
 //! records, the domain lists and the routes by domain list (the servers are in
 //! `dns_servers`).
 //!
-//! The domain keeps the running configuration as untyped trees. The members read here
-//! follow the catalog's argument names (`address`, `domain`, `name`, `group`, ...) and a
-//! missing member leaves its value unreported; real-router shapes are not verified yet.
+//! The records, lists and routes are the domain's typed reads of the running
+//! configuration (`dns::configured`), decoded when a tab asks for them: a row the domain
+//! cannot decode fails the read of its own family, never the other tabs. The filtering
+//! settings stay untyped trees whose members follow the catalog's argument names; a
+//! missing member leaves its value unreported.
 
 use kcc_domain::{
     Result as DomainResult, RouterCtx,
-    dns::{self, DnsConfiguration, DnsProxyState},
+    dns::{
+        self, DnsConfiguration, DnsProxyState,
+        configured::{self, FqdnList, ListRoute, StaticRecord},
+    },
 };
 use serde_json::Value;
 
@@ -19,8 +24,6 @@ pub(crate) struct Entry {
     name: String,
     /// Further values, in column order; `None` where the router reported nothing.
     values: Vec<Option<String>>,
-    /// Addresses or domains the entry holds.
-    lists: Vec<Vec<String>>,
 }
 
 impl Entry {
@@ -33,16 +36,13 @@ impl Entry {
     pub(crate) fn value(&self, index: usize) -> Option<&str> {
         self.values.get(index).and_then(Option::as_deref)
     }
-
-    /// List `index`.
-    pub(crate) fn list(&self, index: usize) -> Vec<String> {
-        self.lists.get(index).cloned().unwrap_or_default()
-    }
 }
 
 /// The DNS state of one router: `show dns-proxy` and the running DNS configuration.
 #[derive(Debug, Clone)]
 pub(crate) struct DnsState {
+    /// The router, as its reads are logged.
+    router: String,
     /// The DNS proxy as shown.
     proxy: DnsProxyState,
     /// The running configuration.
@@ -60,13 +60,43 @@ impl DnsState {
     pub(crate) async fn read(ctx: &RouterCtx) -> DomainResult<Self> {
         let proxy = dns::read_dns_proxy(ctx).await?;
         let config = dns::read_configuration(ctx).await?;
-        Ok(Self { proxy, config })
+        Ok(Self::new(ctx.client.log_id(), proxy, config))
     }
 
-    /// The state of `proxy` and `config`, for tests of what the tabs show.
-    #[cfg(test)]
-    pub(crate) const fn of(proxy: DnsProxyState, config: DnsConfiguration) -> Self {
-        Self { proxy, config }
+    /// The state of `proxy` and `config` of the router logged as `router`.
+    pub(crate) fn new(router: &str, proxy: DnsProxyState, config: DnsConfiguration) -> Self {
+        Self {
+            router: router.to_owned(),
+            proxy,
+            config,
+        }
+    }
+
+    /// The static records.
+    ///
+    /// # Errors
+    ///
+    /// Returns the domain's error when a record does not decode.
+    pub(crate) fn records(&self) -> DomainResult<Vec<StaticRecord>> {
+        configured::records(&self.router, &self.config)
+    }
+
+    /// The domain lists.
+    ///
+    /// # Errors
+    ///
+    /// Returns the domain's error when a list does not decode.
+    pub(crate) fn lists(&self) -> DomainResult<Vec<FqdnList>> {
+        configured::lists(&self.router, &self.config)
+    }
+
+    /// The routes by domain list.
+    ///
+    /// # Errors
+    ///
+    /// Returns the domain's error when a route does not decode.
+    pub(crate) fn routes(&self) -> DomainResult<Vec<ListRoute>> {
+        configured::routes(&self.router, &self.config)
     }
 
     /// The DNS proxy as shown.
@@ -77,49 +107,6 @@ impl DnsState {
     /// The running DNS configuration.
     pub(crate) const fn configuration(&self) -> &DnsConfiguration {
         &self.config
-    }
-
-    /// Static records: the domain and its address.
-    pub(crate) fn records(&self) -> Vec<Entry> {
-        items(self.config.ip.as_ref().and_then(|ip| ip.get("host")))
-            .into_iter()
-            .filter_map(|item| {
-                let domain = text(item, &["domain", "name"])?;
-                Some(entry(domain, vec![text(item, &["address"])], Vec::new()))
-            })
-            .collect()
-    }
-
-    /// Domain lists: the name, the description, the included and excluded domains.
-    pub(crate) fn lists(&self) -> Vec<Entry> {
-        let groups = self.config.object_group.as_ref();
-        items(groups.and_then(|group| group.get("fqdn")))
-            .into_iter()
-            .filter_map(|item| {
-                let name = text(item, &["name"])?;
-                let lists = ["include", "exclude"]
-                    .iter()
-                    .map(|member| texts(item.get(*member)))
-                    .collect();
-                Some(entry(name, vec![text(item, &["description"])], lists))
-            })
-            .collect()
-    }
-
-    /// Routes by domain list: the list, the interface, the gateway.
-    pub(crate) fn routes(&self) -> Vec<Entry> {
-        let route = self.proxy_tree("route");
-        let entries = route
-            .and_then(|tree| tree.get("object-group"))
-            .map_or_else(|| items(route), |groups| items(Some(groups)));
-        entries
-            .into_iter()
-            .filter_map(|item| {
-                let group = text(item, &["group", "object-group", "name"])?;
-                let values = vec![text(item, &["interface"]), text(item, &["gateway"])];
-                Some(entry(group, values, Vec::new()))
-            })
-            .collect()
     }
 
     /// The filtering engine, when one is set.
@@ -152,7 +139,7 @@ impl DnsState {
             .into_iter()
             .filter_map(|item| {
                 let name = text(item, &["name"])?;
-                Some(entry(name, vec![text(item, &["description"])], Vec::new()))
+                Some(entry(name, vec![text(item, &["description"])]))
             })
             .collect()
     }
@@ -167,7 +154,7 @@ impl DnsState {
             for item in items(assign.and_then(|tree| tree.get(member))) {
                 if let Some(target) = text(item, &[member]) {
                     let applied = text(item, &["profile", "preset"]);
-                    found.push((host, entry(target, vec![applied], Vec::new())));
+                    found.push((host, entry(target, vec![applied])));
                 }
             }
         }
@@ -180,13 +167,9 @@ impl DnsState {
     }
 }
 
-/// An entry named `name` with `values` and `lists`.
-const fn entry(name: String, values: Vec<Option<String>>, lists: Vec<Vec<String>>) -> Entry {
-    Entry {
-        name,
-        values,
-        lists,
-    }
+/// An entry named `name` with `values`.
+const fn entry(name: String, values: Vec<Option<String>>) -> Entry {
+    Entry { name, values }
 }
 
 /// The items of `value`: an array's members, or an object as the only item.
@@ -213,21 +196,6 @@ fn scalar(value: &Value) -> Option<String> {
         Value::String(string) => Some(string.clone()),
         Value::Number(number) => Some(number.to_string()),
         Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
-    }
-}
-
-/// Every text of a list member: strings, or objects' `address` members.
-fn texts(value: Option<&Value>) -> Vec<String> {
-    match value {
-        Some(Value::Array(members)) => members
-            .iter()
-            .filter_map(|member| scalar(member).or_else(|| text(member, &["address"])))
-            .collect(),
-        Some(single @ (Value::Object(_) | Value::String(_))) => scalar(single)
-            .or_else(|| text(single, &["address"]))
-            .into_iter()
-            .collect(),
-        Some(Value::Null | Value::Bool(_) | Value::Number(_)) | None => Vec::new(),
     }
 }
 

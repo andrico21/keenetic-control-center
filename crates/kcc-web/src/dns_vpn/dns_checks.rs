@@ -5,7 +5,7 @@ use kcc_app::permissions::Permission;
 use kcc_catalog::{HttpMethod, Risk};
 use kcc_domain::{
     ChangeOp, DomainError, Result as DomainResult, RouterCtx,
-    dns::{self, DnsChange, FilterEngine, HttpsUpstream},
+    dns::{self, DnsChange, DnsRoute, FilterEngine, HttpsUpstream},
 };
 use kcc_i18n::keys;
 use serde_json::{Map, Value};
@@ -29,8 +29,6 @@ pub(crate) enum Planned {
     Change(DnsChange),
     /// A DNS-over-TLS server: address, port and TLS server name.
     Tls(String, Option<u16>, Option<String>),
-    /// A route of the domain list through the interface.
-    Route(String, String),
 }
 
 impl Planned {
@@ -42,9 +40,8 @@ impl Planned {
     pub(crate) fn plan(&self, ctx: &RouterCtx) -> DomainResult<ChangeOp> {
         match self {
             Self::Change(change) => dns::plan_change(ctx, change),
-            // The DNS domain's DoT and route settings cannot be built outside it (their
-            // structs have private constructors), so the catalog validates them here and
-            // the domain renders the line (`dns::change_request`).
+            // The catalog validates the DoT settings here and the domain renders the line
+            // (`dns::change_request`).
             Self::Tls(address, port, server_name) => {
                 let mut body = Map::new();
                 drop(body.insert("address".to_owned(), Value::from(address.clone())));
@@ -55,12 +52,6 @@ impl Planned {
                     drop(body.insert("fqdn".to_owned(), Value::from(name.clone())));
                 }
                 validated(ctx, "dns-proxy tls upstream", &Value::Object(body))
-            }
-            Self::Route(group, interface) => {
-                let mut body = Map::new();
-                drop(body.insert("group".to_owned(), Value::from(group.clone())));
-                drop(body.insert("interface".to_owned(), Value::from(interface.clone())));
-                validated(ctx, "dns-proxy route object-group", &Value::Object(body))
             }
         }
     }
@@ -135,18 +126,28 @@ pub(crate) fn check(form: DnsForm, values: &Params) -> Result<Planned, Errors> {
                 _ => Planned::Change(DnsChange::FqdnInclude { name, address }),
             }
         }
-        DnsForm::Route => Planned::Route(
-            field(
+        DnsForm::Route => {
+            let group = field(
                 "list",
                 check::object(values.text("list")),
                 keys::WEB_DNS_ERROR_CHOICE,
-            ),
-            field(
+            );
+            let interface = field(
                 "interface",
                 check::object(values.text("interface")),
                 keys::WEB_DNS_ERROR_CHOICE,
-            ),
-        ),
+            );
+            let mut route = DnsRoute::new(&group);
+            route.interface = Some(interface);
+            route.gateway =
+                check::optional(values.text("gateway"), check::ip).unwrap_or_else(|_invalid| {
+                    errors.push(("gateway", keys::WEB_DNS_ERROR_ADDRESS));
+                    None
+                });
+            route.auto = values.text("auto") == "on";
+            route.reject = values.text("reject") == "on";
+            Planned::Change(DnsChange::Route(route))
+        }
         DnsForm::Engine => match ENGINES
             .iter()
             .find(|(name, _)| *name == values.text("engine"))

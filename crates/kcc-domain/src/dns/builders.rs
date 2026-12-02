@@ -51,8 +51,8 @@ impl HttpsUpstream {
 }
 
 impl DnsRoute {
-    /// Creates a DNS-based route for the FQDN object group `group` with no gateway or
-    /// interface.
+    /// Creates a DNS-based route for the FQDN object group `group` with no gateway,
+    /// interface, `auto` or `reject`.
     #[inline]
     #[must_use]
     pub fn new(group: &str) -> Self {
@@ -60,6 +60,8 @@ impl DnsRoute {
             group: group.to_owned(),
             gateway: None,
             interface: None,
+            auto: false,
+            reject: false,
         }
     }
 }

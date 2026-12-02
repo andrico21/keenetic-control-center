@@ -259,7 +259,7 @@ read-only, because no firmware catalog has `ipv6 access-list`.
 
 `/ui/r/<router>/dns` has tabs for upstream servers (plain, DNS over TLS, DNS over
 HTTPS), filtering (engine, profiles, assignments, intercept), static records, FQDN
-lists and DNS routes. Removing records, lists, routes or profiles isn't offered yet.
+lists and DNS routes. Removing filter profiles isn't offered yet.
 
 The Servers tab lists the three kinds of server in one table, each with its protocol and
 further arguments: DNS-over-TLS and DNS-over-HTTPS servers as the router's configuration
@@ -273,6 +273,24 @@ server the router does not list (for example one removed in the meantime) gets a
 page ("not found") and nothing is sent. `kcc dns remove-https-upstream`,
 `remove-tls-upstream` and `remove-name-server` and the `remove` flag of `kcc_dns_write` do
 the same; they refuse a server the router does not list before sending anything.
+
+Each static record, domain list, list entry (an included or excluded domain) and route by
+domain has a Remove action for a role that may change it. It asks you to type the record's
+or entry's domain, or the list's name, back before it sends anything; a mistyped entry is
+asked again. A key the router does not list gets the same plain 404 page and nothing is
+sent. kcc reads the router back by the entry's own key and says so if the entry is still
+listed or the answer cannot be read, and the change stays unsaved until you save the
+configuration. A route without an interface (one added with a gateway only, from the command
+line or over MCP) has no Remove, and the command line and MCP removals need its interface,
+so kcc cannot remove it. Add route takes a list, an interface (required on the Web), a
+gateway and the `auto` and `reject` options; `kcc dns route` and the `route` operation of
+`kcc_dns_write` also take a gateway without an interface. The Domain lists tab shows every
+list the router holds, with its description and its included and excluded domains.
+`kcc dns remove-static-host`, `remove-fqdn-group` (the whole list, or one `--include` or
+`--exclude` domain) and `remove-route --interface` and the `remove` flag of `kcc_dns_write`
+name the key instead of asking for it to be typed back, and refuse a key the router does not
+list before sending anything; over MCP the removal of a whole list takes no `enabled`,
+`description` or `value`.
 
 ## VPN
 

@@ -17,6 +17,8 @@ mod admin;
 mod coverage;
 #[path = "cli_domain_writes/dns.rs"]
 mod dns;
+#[path = "cli_domain_writes/dns_entries.rs"]
+mod dns_entries;
 #[path = "cli_domain_writes/exposed.rs"]
 mod exposed;
 #[path = "cli_domain_writes/gate.rs"]

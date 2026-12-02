@@ -46,6 +46,9 @@ pub(crate) fn apply(ast: &mut Ast, line: &str) -> bool {
     if super::acl_rules::apply(ast, positive_words, negated) {
         return true;
     }
+    if super::dns_routes::apply(ast, positive_words, negated) {
+        return true;
+    }
     let Some(shape) = classify(positive_words) else {
         return false;
     };

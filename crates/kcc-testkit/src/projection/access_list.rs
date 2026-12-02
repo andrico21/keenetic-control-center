@@ -166,7 +166,7 @@ where
 }
 
 /// The lowercase hex MD5 digest of `seed`.
-fn hex(seed: &str) -> String {
+pub(super) fn hex(seed: &str) -> String {
     let mut text = String::new();
     for byte in Md5::digest(seed.as_bytes()) {
         let _result = write!(text, "{byte:02x}");

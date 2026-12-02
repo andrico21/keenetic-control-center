@@ -12,7 +12,8 @@ use crate::{dns_vpn::dns_read::DnsState, page_kit::request::Params};
 
 /// The DNS state of `proxy` and `config`.
 fn state(proxy: Value, config: Value) -> DnsState {
-    DnsState::of(
+    DnsState::new(
+        "test",
         serde_json::from_value::<DnsProxyState>(proxy).unwrap_or_default(),
         serde_json::from_value::<DnsConfiguration>(config).unwrap_or_default(),
     )

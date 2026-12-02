@@ -185,7 +185,15 @@ impl DnsForm {
                 .with_input(
                     Input::text("interface", keys::WEB_DNS_INTERFACE)
                         .select(plain(&choices.interfaces)),
-                ),
+                )
+                .with_input(
+                    Input::text("gateway", keys::WEB_DNS_GATEWAY).help(keys::WEB_DNS_GATEWAY_HELP),
+                )
+                .with_input(
+                    Input::check("auto", keys::WEB_DNS_ROUTE_AUTO, false)
+                        .help(keys::WEB_DNS_ROUTE_FLAGS_HELP),
+                )
+                .with_input(Input::check("reject", keys::WEB_DNS_ROUTE_REJECT, false)),
             Self::Engine => dialog(keys::WEB_DNS_ENGINE_TITLE)
                 .with_input(Input::text("engine", keys::WEB_DNS_ENGINE).select(engines(locale))),
             Self::Profile => dialog(keys::WEB_DNS_PROFILE_ADD)
