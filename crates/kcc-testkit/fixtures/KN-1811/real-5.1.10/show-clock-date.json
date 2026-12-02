@@ -1,0 +1,28 @@
+{
+  "day": 1,
+  "dst": "text",
+  "hour": 0,
+  "min": 0,
+  "month": 1,
+  "msec": 0,
+  "sec": 0,
+  "tz": [
+    {
+      "country": [
+        {"code": "XA", "pref": true},
+        {"code": "XB", "pref": false},
+        {"code": "XC", "pref": false},
+        {"code": "XD", "pref": false},
+        {"code": "XE", "pref": false}
+      ],
+      "custom": false,
+      "dstoffset": 0,
+      "locality": "Etc/UTC",
+      "rule": "text",
+      "stdoffset": 0,
+      "usesdst": false
+    }
+  ],
+  "weekday": 6,
+  "year": 2000
+}

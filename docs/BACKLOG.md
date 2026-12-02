@@ -79,7 +79,10 @@ the manuals and the fake router only.
   `DEVICE`, `DEVPATH`, `manufacturer`, `product`, `serial`, `size`, `state`, `usb-version`. VPN:
   `address`, `description`, `link`, `mask`, `mtu`, `priority`,
   `security-level`, `state`, `wireguard`. Wi-Fi: `description`, `ipv6`, `link`, `mtu`, `security`,
-  `security-level`, `state`.
+  `security-level`, `state`. Found when the check began to read the text of table cells instead of
+  the whole page: Clients: `dns-filter`. Interfaces: `auth-type`, `description`, `group`, `usedby`, `via`.
+  Internet: `auth-type`, `description`, `id`, `interface-name`, `via`. Wi-Fi: `auth-type`, `type`.
+  Firewall: `acl`. VPN: `type`. Storage: `subsystem`.
 - Whole-node removal: a read-back of a change that removes a top-level node entirely (for
   example the last WireGuard server interface) gets the not-found status from the router and
   fails with an RCI error instead of verifying the removal (`crates/kcc-app/src/workflow_verify.rs`,

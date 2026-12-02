@@ -511,7 +511,45 @@ mod tests {
             &[],
         )?;
         assert_eq!(items[0].disposition, Disposition::Copy);
-        assert_eq!(items[0].rule_id, "default-copy");
+        assert_eq!(items[0].rule_id, "copy-registered-secret");
+        Ok(())
+    }
+
+    /// Todo 31: a secret the registry redacts and no rule names is still a secret copy.
+    ///
+    /// A WireGuard peer's preshared key, as a real router writes it (the peer has a name),
+    /// and a plain user hash copy as secrets: the copy keeps the line, the report and the
+    /// plan show it redacted, and no such line is counted as a plain default copy.
+    #[test]
+    #[expect(
+        clippy::missing_errors_doc,
+        reason = "integration-test assertions define the task contract"
+    )]
+    fn a_registered_plain_secret_is_a_secret_copy_not_a_default_copy() -> Result<(), Box<dyn Error>>
+    {
+        let text =
+            "interface Wireguard0 wireguard peer peerkey0 peername0 preshared-key plain-secret\n";
+        let items = classify(text)?;
+        assert_eq!(items[0].disposition, Disposition::Copy);
+        assert_eq!(items[0].rule_id, "copy-registered-secret");
+        assert!(
+            !items[0].before.contains("plain-secret"),
+            "{:?}",
+            items[0].before
+        );
+        assert!(
+            items[0]
+                .after
+                .as_deref()
+                .is_some_and(|after| !after.contains("plain-secret"))
+        );
+        assert_eq!(
+            items[0].output.as_ref().map(ExposeSecret::expose_secret),
+            Some(text.trim_end())
+        );
+
+        let plain = classify("interface Wireguard0 wireguard listen-port 51820\n")?;
+        assert_eq!(plain[0].rule_id, "default-copy");
         Ok(())
     }
 

@@ -14,6 +14,8 @@ extern crate alloc;
 mod columns;
 #[path = "real_config_pages/html.rs"]
 mod html;
+#[path = "real_config_pages/pages.rs"]
+mod pages;
 #[path = "real_config_pages/sources.rs"]
 mod sources;
 #[expect(
@@ -32,17 +34,15 @@ mod support;
 mod tests {
     use alloc::collections::BTreeSet;
     use core::fmt::Write as _;
-    use std::{env, path::PathBuf};
 
     use kcc_catalog::Catalog;
     use kcc_i18n::keys;
-    use kcc_testkit::capture::replay::Replay;
     use serde_json::Value;
 
     use crate::{
         columns,
         html::{open_all, reached},
-        sources,
+        pages::{PAGES, Page, grown, pages, report, source},
         support::{
             outcome::TestResult,
             page::{body_rows, en},
@@ -50,24 +50,11 @@ mod tests {
         },
     };
 
-    /// The page table: `<path> | <source>`.
-    const PAGES: &str = include_str!("real_config_pages/pages.txt");
-
     /// The members the pages do not show: `<page path> | <member> | <reason>`.
     const NOT_SHOWN: &str = include_str!("real_config_pages/not_shown.txt");
 
     /// The services page.
     const SERVICES: &str = "/ui/r/home/system/services";
-
-    /// The pages of the defects found on a real router that other fixes still owe, by page
-    /// path and colon.
-    ///
-    /// The domain lists (an `object-group fqdn` map keyed by name) and a WireGuard
-    /// connection's peers are fixed by the DNS and VPN fixes.
-    const KNOWN: &[(&str, &str)] = &[
-        ("/ui/r/home/dns/lists:", "domain lists are not shown"),
-        ("/ui/r/home/vpn/peers/", "WireGuard peers are not shown"),
-    ];
 
     /// `Ok` when `problems` is empty, else the failure naming them under `what`.
     fn none(problems: &[String], what: &str) -> TestResult {
@@ -78,83 +65,10 @@ mod tests {
         }
     }
 
-    /// The replayed source: the capture when `KCC_LIVE_CAPTURE_DIR` is set.
-    fn source() -> TestResult<Replay> {
-        Ok(match env::var_os("KCC_LIVE_CAPTURE_DIR") {
-            Some(directory) => Replay::load(&PathBuf::from(directory))?,
-            None => Replay::committed()?,
-        })
-    }
-
-    /// The number of items at `pointer` of `value`.
-    fn count(value: &Value, pointer: &str) -> usize {
-        match value.pointer(pointer) {
-            Some(Value::Array(rows)) => rows.len(),
-            Some(Value::Object(members)) => members.len(),
-            Some(Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_)) | None => 0,
-        }
-    }
-
-    /// One table page: its path, the items it must show (`None` without a source) and the
-    /// router's rows for them.
-    struct Page {
-        /// Path of the page.
-        path: String,
-        /// The number of items the configuration has.
-        wanted: Option<usize>,
-        /// The router's rows of those items.
-        rows: Vec<Value>,
-    }
-
-    /// The pages of the table with the items each must show.
-    fn pages(replay: &Replay) -> Vec<Page> {
-        let rc = replay.rc_tree();
-        let mut found: Vec<Page> = PAGES
-            .lines()
-            .filter(|line| !line.trim().is_empty() && !line.starts_with('#'))
-            .filter_map(|line| {
-                let (path, expression) = line.split_once(" | ")?;
-                let found = sources::items(replay, &rc, expression.trim());
-                Some(Page {
-                    path: path.trim().to_owned(),
-                    wanted: found.as_ref().map(|items| items.count),
-                    rows: found.map_or_default(|items| items.rows),
-                })
-            })
-            .collect();
-        for (name, node) in rc
-            .get("interface")
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-            .filter(|(name, _)| name.starts_with("Wireguard"))
-        {
-            found.push(Page {
-                path: format!("/ui/r/home/vpn/peers/{name}"),
-                wanted: Some(count(node, "/wireguard/peer")),
-                rows: node
-                    .pointer("/wireguard/peer")
-                    .map_or_default(|peers| columns::rows(peers).into_iter().cloned().collect()),
-            });
-        }
-        found
-    }
-
-    /// Appends `section` to the report file `KCC_COVERAGE_REPORT` names, when it is set.
-    fn report(section: &str) -> TestResult {
-        use std::{fs::OpenOptions, io::Write as _};
-
-        let Some(path) = env::var_os("KCC_COVERAGE_REPORT") else {
-            return Ok(());
-        };
-        let mut file = OpenOptions::new().create(true).append(true).open(path)?;
-        file.write_all(section.as_bytes())?;
-        Ok(file.write_all(b"\n")?)
-    }
-
-    /// Every table page whose row count differs from the configuration's items.
+    /// Every table page whose row count differs from the configuration's items, the
+    /// pagers followed through tables that run past a page.
     async fn problems() -> TestResult<Vec<String>> {
-        let replay = source()?;
+        let replay = grown(source()?);
         let fixture = Fixture::with_router(replay.builder()?.build()?).await?;
         let viewer = fixture.login("viewer").await?;
         let mut found = Vec::new();
@@ -180,43 +94,35 @@ mod tests {
         Ok(found)
     }
 
-    /// Whether `problem` is a known defect's page.
-    fn known(problem: &str) -> bool {
-        KNOWN.iter().any(|(page, _)| problem.starts_with(page))
-    }
-
-    /// Todo 31: every listed table page shows one row per configured item of its kind; the
-    /// known defects' pages are reported, not failed.
+    /// Todo 31, defects fixed by todo 32: the domain lists tab and the WireGuard peers pages
+    /// show every configured item.
     #[tokio::test]
-    async fn table_pages_show_every_configured_item() -> TestResult {
-        let (known_pages, other): (Vec<String>, Vec<String>) = problems()
-            .await?
-            .into_iter()
-            .partition(|problem| known(problem));
-        tracing::warn!(pages = known_pages.len(), "known defects");
-        none(&other, "table pages")?;
-        Ok(())
-    }
-
-    /// Todo 31, known defects: the domain lists tab and the WireGuard peers pages show
-    /// every configured item.
-    #[tokio::test]
-    #[ignore = "todo 32: domain lists and WireGuard peers are not shown"]
-    async fn known_defects_domain_lists_and_peers_are_shown() -> TestResult {
+    async fn domain_lists_and_peers_are_shown() -> TestResult {
         let hits: Vec<String> = problems()
             .await?
             .into_iter()
-            .filter(|problem| known(problem))
+            .filter(|problem| {
+                ["/ui/r/home/dns/lists:", "/ui/r/home/vpn/peers/"]
+                    .iter()
+                    .any(|page| problem.starts_with(page))
+            })
             .collect();
-        none(&hits, "known defect pages")?;
+        none(&hits, "domain list and peer pages")?;
         Ok(())
     }
 
-    /// Todo 33: the static routes and the port forwards of the configuration are listed,
-    /// one body row each, and the configuration has some: an empty page that agrees with an
+    /// Todo 31: every listed table page shows one row per configured item of its kind.
+    #[tokio::test]
+    async fn table_pages_show_every_configured_item() -> TestResult {
+        none(&problems().await?, "table pages")
+    }
+
+    /// Todo 33, defects fixed by todo 33: the static routes and the port forwards are listed.
+    ///
+    /// One body row each, and the configuration has some: an empty page that agrees with an
     /// empty source proves nothing.
     #[tokio::test]
-    async fn known_defects_routes_and_forwards_are_shown() -> TestResult {
+    async fn routes_and_forwards_are_shown() -> TestResult {
         let replay = source()?;
         let fixture = Fixture::with_router(replay.builder()?.build()?).await?;
         let viewer = fixture.login("viewer").await?;
@@ -341,33 +247,86 @@ mod tests {
             })
             .collect();
         let mut problems = Vec::new();
+        let mut section = String::from(
+            "## Web page members\n\nA member is shown when a cell of a table of the page holds one of its values as a whole token; a member with no value of four or more characters is unchecked, not shown.\n\n| page | members | shown in a cell | listed as not shown | unchecked |\n|---|---|---|---|---|\n",
+        );
+        let mut by_column = String::from(
+            "## Web page members by column\n\n| page | member | column header |\n|---|---|---|\n",
+        );
         for Page {
             path,
             wanted: _,
             rows,
         } in pages(&replay)
         {
-            if known(&format!("{path}:")) {
-                continue;
-            }
             let (_status, _shown, html) = open_all(&fixture, &viewer, &path).await?;
             let refs: Vec<&Value> = rows.iter().collect();
             let members = columns::members(&refs);
-            let missing = columns::not_shown(&members, &html);
+            let verdict = columns::check(&members, &html);
             tracing::info!(
                 path,
                 members = members.len(),
-                not_shown = missing.len(),
+                not_shown = verdict.not_shown.len(),
+                unchecked = verdict.unchecked.len(),
                 "page members"
             );
-            for member in &missing {
-                if !listed.contains(&(path.clone(), member.clone())) {
+            let mut allowed = 0_usize;
+            for member in &verdict.not_shown {
+                if listed.contains(&(path.clone(), member.clone())) {
+                    allowed = allowed.saturating_add(1);
+                } else {
                     problems.push(format!(
-                        "{path}: the router fills {member}, the page does not show it"
+                        "{path}: the router fills {member}, no cell of the page shows it"
                     ));
                 }
             }
+            let _written = writeln!(
+                section,
+                "| {path} | {} | {} | {allowed} | {} |",
+                members.len(),
+                verdict.shown.len(),
+                verdict.unchecked.len()
+            );
+            for (member, heads) in &verdict.shown {
+                let named: Vec<&str> = heads.iter().map(String::as_str).collect();
+                let _column = writeln!(by_column, "| {path} | {member} | {} |", named.join(", "));
+            }
         }
+        report(&section)?;
+        report(&by_column)?;
         none(&problems, "page members")
+    }
+
+    /// Todo 31: a page the table says offers a remove cell offers one on its rows.
+    ///
+    /// A page marked `cell` in `pages.txt` that shows rows holds a link or form to a `/remove`,
+    /// `/delete` or `/drop` path (or queues an `action=remove`); a kind the domain removes but its page does not offer is a
+    /// finding, listed with `no remove: <reason>` there until it is built.
+    #[tokio::test]
+    async fn pages_offer_the_remove_cell_they_name() -> TestResult {
+        let replay = grown(source()?);
+        let fixture = Fixture::with_router(replay.builder()?.build()?).await?;
+        let admin = fixture.login("admin").await?;
+        let mut problems = Vec::new();
+        for line in PAGES
+            .lines()
+            .filter(|line| !line.trim().is_empty() && !line.starts_with('#'))
+        {
+            let fields: Vec<&str> = line.splitn(4, " | ").collect();
+            let (Some(path), Some(remove)) = (fields.first(), fields.get(3)) else {
+                continue;
+            };
+            if *remove != "cell" {
+                continue;
+            }
+            let (_status, shown, html) = open_all(&fixture, &admin, path).await?;
+            let offered = ["/remove", "/delete", "/drop", "action=remove"]
+                .iter()
+                .any(|marker| html.contains(marker));
+            if shown > 0 && !offered {
+                problems.push(format!("{path}: shows {shown} rows and no remove cell"));
+            }
+        }
+        none(&problems, "remove cells")
     }
 }

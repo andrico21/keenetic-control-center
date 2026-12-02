@@ -2,12 +2,14 @@
 #   <item kind> | <add> | <remove>
 # An operation is `<Enum>::<Variant>` of a change enum, `op:<DomainId>/<registry op>` for a domain
 # whose planners are plain functions, `UNMODELED: <reason>` when kcc offers none and none is
-# owed, or `MISSING` when kcc offers none and a user needs one (a defect: the ignored test of
-# this table fails while any row says it).
-DNS static record | DnsChange::StaticHost | MISSING
-DNS domain list | DnsChange::FqdnGroup | MISSING
-DNS domain list entry | DnsChange::FqdnInclude | MISSING
-DNS route by domain list | DnsChange::Route | MISSING
+# owed, or `MISSING` when kcc offers none and a user needs one (a defect: `every_item_kind_can_be_removed`
+# fails while any row says it). The kinds a Web table page names (the third column of the web suite's
+# `pages.txt`) must each have a row here, and a page's remove column must agree with the row.
+DNS static record | DnsChange::StaticHost | DnsChange::RemoveStaticHost
+DNS domain list | DnsChange::FqdnGroup | DnsChange::RemoveFqdnGroup
+DNS domain list inclusion | DnsChange::FqdnInclude | DnsChange::RemoveFqdnInclude
+DNS domain list exclusion | DnsChange::FqdnExclude | DnsChange::RemoveFqdnExclude
+DNS route by domain list | DnsChange::Route | DnsChange::RemoveRoute
 DNS plain server | DnsChange::NameServer | DnsChange::RemoveNameServer
 DNS TLS upstream | DnsChange::TlsUpstream | DnsChange::RemoveTlsUpstream
 DNS HTTPS upstream | DnsChange::HttpsUpstream | DnsChange::RemoveHttpsUpstream
@@ -27,3 +29,11 @@ Known client | op:Clients/register | op:Clients/remove
 Internet connection | op:Wan/create | op:Wan/delete
 Network segment | op:Segments/create | op:Segments/delete
 KeenDNS name | op:KeenDns/book_name | op:KeenDns/drop_name
+Network interface | UNMODELED: an interface is not added by kcc outside a segment or an Internet connection | UNMODELED: an interface is changed, not removed
+Wi-Fi radio or access point | UNMODELED: radios and access points are hardware | UNMODELED: radios and access points are hardware
+Firewall binding | op:Firewall/binding | UNMODELED: a binding is switched, not removed
+VPN server | UNMODELED: a server is switched on or off | UNMODELED: a server is switched on or off, not removed
+Mesh member | UNMODELED: a member joins on the router | UNMODELED: a member joins on the router, kcc does not remove it
+Service | UNMODELED: a service is switched on or off | UNMODELED: a service is switched on or off, not removed
+Component | op:Components/install | op:Components/remove
+Storage volume | UNMODELED: a volume is prepared by its own flow | UNMODELED: a volume is mounted or ejected, not removed

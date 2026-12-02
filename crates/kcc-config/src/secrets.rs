@@ -90,6 +90,14 @@ fn secret_word_index(words: &[&str]) -> Option<usize> {
             "obfs-key" | "preshared-key",
             rest @ ..,
         ]
+        | [
+            "wireguard",
+            "peer",
+            _,
+            _,
+            "obfs-key" | "preshared-key",
+            rest @ ..,
+        ]
         | ["iapp", "key", rest @ ..]
         | ["ipsec", "preshared-key", rest @ ..]
         | ["crypto", "ike", "key", _, rest @ ..]
@@ -233,5 +241,49 @@ mod tests {
                 "secret {secret} must be absent"
             );
         }
+    }
+
+    /// Todo 31: a WireGuard peer the router writes with its name (`wireguard peer <key>
+    /// <name>`) has its preshared and obfuscation keys redacted like one written without.
+    ///
+    /// A real KN-1811 on 5.1.10 names its peers, so the flattened path has one word more
+    /// between `peer` and the key than the registry's first form: the secret stayed in every
+    /// redacted copy, plan and preview.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a peer's key stays readable or a benign word is replaced.
+    #[test]
+    fn a_named_wireguard_peer_has_its_keys_redacted() {
+        let input = concat!(
+            "interface Wireguard0\n wireguard peer peerkey0 peername0\n  preshared-key alpha\n  obfs-key beta\n  comment visible\n !\n!\n",
+            "interface Wireguard1\n wireguard peer peerkey1\n  preshared-key gamma\n !\n!\n",
+        );
+        let parsed = parse(input);
+        assert!(parsed.is_ok(), "peer fixture must parse");
+        let lines: Vec<String> = parsed
+            .as_ref()
+            .map(redact)
+            .map_or_default(|ast| flatten(&ast))
+            .into_iter()
+            .map(|line| line.to_string())
+            .collect();
+        for secret in ["alpha", "beta", "gamma"] {
+            assert!(
+                lines
+                    .iter()
+                    .all(|line| !line.split_whitespace().any(|word| word == secret)),
+                "secret {secret} must be absent: {lines:?}"
+            );
+        }
+        assert_eq!(
+            lines.iter().filter(|line| line.contains(REDACTED)).count(),
+            3,
+            "exactly the three keys are replaced: {lines:?}"
+        );
+        assert!(
+            lines.iter().any(|line| line.ends_with("comment visible")),
+            "benign words stay: {lines:?}"
+        );
     }
 }

@@ -85,11 +85,16 @@ impl Replay {
     }
 
     /// In replay mode, the `show rc` answer to `request` from the fixture roots only; a
-    /// root whose fixture is the router's error status keeps it whatever is asked below it.
+    /// root whose fixture is the router's error status keeps it whatever is asked below it, and
+    /// is left out of an answer that does not name it (a whole-tree read lists only what the
+    /// configuration has).
     pub(super) fn rc(&self, request: &Value) -> Option<Value> {
         let roots = self.rc.as_ref()?;
         let mut found = tree::read_through(roots, request);
         if let Some(members) = found.as_object_mut() {
+            members.retain(|node, answered| {
+                request.get(node).is_some() || !rc_absent::is_refusal(answered)
+            });
             for (node, _) in request.as_object().into_iter().flatten() {
                 if let Some(refusal) = roots.get(node).filter(|root| rc_absent::is_refusal(root)) {
                     drop(members.insert(node.clone(), refusal.clone()));

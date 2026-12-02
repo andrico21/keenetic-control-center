@@ -206,6 +206,14 @@ impl Replay {
         replay
     }
 
+    /// This source with the JSON item `name` set to `value`, replacing the item of that name.
+    #[inline]
+    #[must_use]
+    pub fn with_json(mut self, name: &str, value: Value) -> Self {
+        drop(self.items.insert(name.to_owned(), Body::Json(value)));
+        self
+    }
+
     /// The names of every item this source holds.
     #[inline]
     pub fn names(&self) -> impl Iterator<Item = &str> {

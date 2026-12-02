@@ -140,6 +140,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **A named WireGuard peer's preshared and obfuscation keys are redacted.** A real router
+  writes `wireguard peer <key> <name>` and the key under it; the redaction registry expected
+  the peer line without a name, so such a key stayed readable in every redacted copy of a
+  configuration, migration plan and preview. A line the registry redacts but no rule names
+  now migrates as a secret copy (`copy-registered-secret`) instead of a plain default copy;
+  the line sent to the target is unchanged.
 - **MCP reads at real sizes come back in pages instead of cut to nothing.** At the default
   32 KiB `max_result_bytes`, a full 200-row page of `kcc_nat_read` `sessions` reached the
   client as `{request_id, truncated}` with no rows, and `kcc_clients_read` and

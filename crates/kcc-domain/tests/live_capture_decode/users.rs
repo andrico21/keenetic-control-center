@@ -3,8 +3,9 @@
 
 use kcc_app::workflow::{LastChange, fail_safe};
 use kcc_domain::configuration::{LastChangeState, SafetyMode};
+use kcc_testkit::capture::replay::Replay;
 
-use crate::capture::{self, Capture, TestResult};
+use crate::capture::{self, TestResult};
 
 /// Todo 32: kcc tells the captured fail-safe timer's state.
 ///
@@ -17,7 +18,7 @@ fn live_system_fail_safe_state() -> TestResult {
     let Some(directory) = capture::directory()? else {
         return Ok(());
     };
-    let captured = Capture::load(&directory)?;
+    let captured = Replay::load(&directory)?;
     let answer = captured
         .json("show-last-change")
         .ok_or("the capture has no show-last-change item")?;

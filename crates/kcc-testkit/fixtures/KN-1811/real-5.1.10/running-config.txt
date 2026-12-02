@@ -154,7 +154,33 @@ interface Wireguard0
   endpoint host-4.example.invalid:51820
   keepalive-interval 25
   allow-ips 0.0.0.0 0.0.0.0
+  preshared-key preshared-secret-1
   connect
+ !
+ up
+!
+interface Wireguard1
+ description text-31
+ security-level public
+ ip address 198.51.100.3 255.255.255.255
+ wireguard listen-port 51821
+ wireguard peer peer-key-2 peer-2
+  endpoint host-5.example.invalid:51820
+  keepalive-interval 25
+  allow-ips 192.0.2.0 255.255.255.0
+  preshared-key preshared-secret-2
+ !
+ up
+!
+interface Wireguard2
+ description text-32
+ security-level public
+ ip address 198.51.100.4 255.255.255.255
+ wireguard peer peer-key-3 peer-3
+  endpoint host-6.example.invalid:51820
+  keepalive-interval 25
+  allow-ips 192.0.2.0 255.255.255.0
+  preshared-key preshared-secret-3
  !
  up
 !
@@ -190,6 +216,18 @@ ip policy Policy0
  no permit global GigabitEthernet1
  rate-limit PPPoE0 input auto
  rate-limit PPPoE0 output auto
+!
+ip policy Policy1
+ description text-33
+ permit global PPPoE0
+ no permit global GigabitEthernet1
+!
+ip policy Policy2
+ description text-34
+ permit global PPPoE0
+ permit global Wireguard0
+ rate-limit PPPoE0 input 1024
+ rate-limit PPPoE0 output 2048
 !
 ip hotspot
  policy Bridge0 permit
@@ -257,11 +295,29 @@ user user-1
  password nt 00000000000000000000000000000000
  tag cli
  tag http
+ tag readonly
+ tag opt
+ tag ftp
+!
+user user-2
+ password md5 00000000000000000000000000000000
+ password nt 00000000000000000000000000000000
+ tag http
 !
 user user-3
  password md5 00000000000000000000000000000000
  password nt 00000000000000000000000000000000
+ tag vpn
+!
+user user-4
+ password md5 00000000000000000000000000000000
+ password nt 00000000000000000000000000000000
  tag sstp
+!
+user user-5
+ password md5 00000000000000000000000000000000
+ password nt 00000000000000000000000000000000
+ tag cifs
 !
 schedule schedule-1
  description text-14

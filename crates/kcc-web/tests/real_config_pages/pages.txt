@@ -1,42 +1,46 @@
 # The table pages of the Web UI and the items of the real configuration each must show (value-free).
-#   <page path> | <source of its items>
+#   <page path> | <source of its items> | <item kinds> | <remove>
+# <item kinds> name the kinds of item the page lists, `;` between them, `-` for a table that is the
+# router's own runtime state; each kind has a row in the domain suite's `item_ops.txt`.
+# <remove> is `cell` (every row of the page offers a remove control when it has rows),
+# `no remove: <reason>` or `runtime: <reason>`.
 # A source is `?` (none yet: the page's rows are reported, not compared) or terms joined by `+`:
 #   rc:<pointer>                 rows at the pointer of the `show rc` tree
 #   item:<name>:<pointer>        rows at the pointer of a captured item (`show-interface`)
 #   type:<name>:<kind>,<kind>    entries of a captured item of a `type`, compared lowercase
 #   config:<prefix>              lines of the running configuration starting with the prefix
 # `#has=<member>` after a pointer keeps the rows that carry the member.
-/ui/r/home/clients | item:show-ip-hotspot:/host
-/ui/r/home/dhcp | config:ip dhcp pool
-/ui/r/home/dhcp/leases | rc:/ip/dhcp/host
-/ui/r/home/dhcp/bindings | item:show-ip-dhcp-bindings:/lease
-/ui/r/home/dhcp/arp | item:show-ip-arp:
-/ui/r/home/network | item:show-interface:
-/ui/r/home/internet | type:show-interface:gigabitethernet,ethernet,ipoe,pppoe,l2tp,pptp
-/ui/r/home/wifi | type:show-interface:wifimaster+type:show-interface:accesspoint+item:show-associations:/station
-/ui/r/home/routing | rc:/ip/route
-/ui/r/home/routing/ipv6 | rc:/ipv6/route
-/ui/r/home/routing/table | item:show-ip-route:
-/ui/r/home/routing/table/ipv6 | item:show-ipv6-route:/route6
-/ui/r/home/routing/policies | rc:/ip/policy
-/ui/r/home/firewall | rc:/access-list#has=action
-/ui/r/home/firewall/interfaces | config:ip access-group
-/ui/r/home/firewall/upnp | item:show-upnp-redirect:/entry
-/ui/r/home/nat | rc:/ip/static
-/ui/r/home/nat/interfaces | rc:/ip/nat#has=interface
-/ui/r/home/nat/sessions | item:show-ip-nat:
-/ui/r/home/dns | rc:/ip/name-server+rc:/dns-proxy/tls/upstream+rc:/dns-proxy/https/upstream
-/ui/r/home/dns/records | rc:/ip/host
-/ui/r/home/dns/lists | rc:/object-group/fqdn
-/ui/r/home/dns/routes | rc:/dns-proxy/route
-/ui/r/home/vpn | type:show-interface:wireguard
-/ui/r/home/vpn/servers | ?
-/ui/r/home/mesh | item:show-mws-member:
-/ui/r/home/system/users | rc:/user
-/ui/r/home/system/schedules | rc:/schedule
+/ui/r/home/clients | item:show-ip-hotspot:/host | Known client | cell
+/ui/r/home/dhcp | config:ip dhcp pool | DHCP pool | no remove: no removal of a pool is offered
+/ui/r/home/dhcp/leases | rc:/ip/dhcp/host | DHCP static lease | no remove: no removal of a static lease is offered
+/ui/r/home/dhcp/bindings | item:show-ip-dhcp-bindings:/lease | - | runtime: a lease of the router's own table
+/ui/r/home/dhcp/arp | item:show-ip-arp: | - | runtime: an entry of the router's own ARP table
+/ui/r/home/network | item:show-interface: | Network interface | no remove: an interface is changed, not removed (a segment or an Internet connection is)
+/ui/r/home/internet | type:show-interface:gigabitethernet,ethernet,ipoe,pppoe,l2tp,pptp | Internet connection | cell
+/ui/r/home/wifi | type:show-interface:wifimaster+type:show-interface:accesspoint+item:show-associations:/station | Wi-Fi radio or access point | no remove: radios and access points are hardware, changed and not removed
+/ui/r/home/routing | rc:/ip/route | Static route | cell
+/ui/r/home/routing/ipv6 | rc:/ipv6/route | IPv6 static route | cell
+/ui/r/home/routing/table | item:show-ip-route: | - | runtime: a route of the router's own table
+/ui/r/home/routing/table/ipv6 | item:show-ipv6-route:/route6 | - | runtime: a route of the router's own table
+/ui/r/home/routing/policies | rc:/ip/policy | Connection policy | cell
+/ui/r/home/firewall | rc:/access-list#has=action | Firewall rule | cell
+/ui/r/home/firewall/interfaces | config:ip access-group | Firewall binding | no remove: a binding is switched, not removed
+/ui/r/home/firewall/upnp | item:show-upnp-redirect:/entry | - | runtime: a redirect a device asked of the router
+/ui/r/home/nat | rc:/ip/static | Port forward | cell
+/ui/r/home/nat/interfaces | rc:/ip/nat#has=interface | NAT interface | cell
+/ui/r/home/nat/sessions | item:show-ip-nat: | - | runtime: a connection of the router's own table
+/ui/r/home/dns | rc:/ip/name-server+rc:/dns-proxy/tls/upstream+rc:/dns-proxy/https/upstream | DNS plain server; DNS TLS upstream; DNS HTTPS upstream | cell
+/ui/r/home/dns/records | rc:/ip/host | DNS static record | cell
+/ui/r/home/dns/lists | rc:/object-group/fqdn | DNS domain list; DNS domain list inclusion; DNS domain list exclusion | cell
+/ui/r/home/dns/routes | rc:/dns-proxy/route | DNS route by domain list | cell
+/ui/r/home/vpn | type:show-interface:wireguard | VPN connection | cell
+/ui/r/home/vpn/servers | ? | VPN server | no remove: a server is switched on or off, not removed
+/ui/r/home/mesh | item:show-mws-member: | Mesh member | no remove: a member joins on the router, kcc does not remove it
+/ui/r/home/system/users | rc:/user | Router user | cell
+/ui/r/home/system/schedules | rc:/schedule | Schedule | no remove: no removal of a schedule is offered
 # The services page lists the router's service catalog with each service's state, not the
 # configuration: `the_services_page_lists_the_catalog_and_every_configured_service_on` checks it.
-/ui/r/home/system/services | ?
-/ui/r/home/system/components | ?
-/ui/r/home/system/storage | item:show-media:+item:show-usb:/device
-/ui/r/home/system/keendns | ?
+/ui/r/home/system/services | ? | Service | no remove: a service is switched on or off, not removed
+/ui/r/home/system/components | ? | Component | cell
+/ui/r/home/system/storage | item:show-media:+item:show-usb:/device | Storage volume | no remove: a volume is mounted or ejected, not removed
+/ui/r/home/system/keendns | ? | KeenDNS name | cell

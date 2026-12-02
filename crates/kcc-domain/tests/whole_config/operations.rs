@@ -10,8 +10,8 @@ use kcc_testkit::log_capture;
 
 use crate::{
     capture::TestResult,
-    known,
     outcome::{self, Outcome},
+    refusals,
     replay_ops::{Outcomes, Replayed, replay},
     report, source,
     support::Fixture,
@@ -118,19 +118,22 @@ fn variant_problems_name_variants_without_rows_and_rows_without_variants() {
 }
 
 /// The row key of `replayed`: `DomainId/op`, or `Enum/Variant` for a change enum value.
-fn key_of(replayed: &Replayed) -> String {
+pub(crate) fn key_of(replayed: &Replayed) -> String {
     match (&replayed.variant, variants::enum_of(replayed.domain)) {
         (Some(variant), Some(name)) => format!("{name}/{variant}"),
         (Some(_) | None, _) => format!("{:?}/{}", replayed.domain, replayed.op),
     }
 }
 
-/// The problems of `outcomes` against the tables `listed` and `variant_rows`.
+/// The problems of `outcomes` against the tables `listed` and `variant_rows`, and its
+/// refusals against `refusal_rows` (`on_capture` tells which sources' rows are due).
 fn problems(
     outcomes: &Outcomes,
-    listed: &BTreeMap<String, &str>,
-    variant_rows: &BTreeMap<String, variants::Row>,
+    tables: (&BTreeMap<String, &str>, &BTreeMap<String, variants::Row>),
+    refusal_rows: &BTreeMap<(String, String), refusals::Row>,
+    on_capture: bool,
 ) -> Vec<String> {
+    let (listed, variant_rows) = tables;
     let status = |key: &str| {
         variant_rows
             .get(key)
@@ -139,6 +142,7 @@ fn problems(
     };
     let mut found = Vec::new();
     let mut seen = BTreeSet::new();
+    let mut refused = BTreeSet::new();
     for (index, replayed) in outcomes.iter().enumerate() {
         let key = key_of(replayed);
         if status(&key) != Some("replayed") {
@@ -151,7 +155,10 @@ fn problems(
                 ));
             }
             Outcome::Failed(class) => found.push(format!("{key} (target {index}): {class}")),
-            Outcome::Verified | Outcome::Refused(_) | Outcome::ReadBack | Outcome::Planned => {}
+            Outcome::Refused(variant) => {
+                let _first: bool = refused.insert((key.clone(), variant.clone()));
+            }
+            Outcome::Verified | Outcome::ReadBack | Outcome::Planned => {}
         }
         let _first: bool = seen.insert(key);
     }
@@ -164,6 +171,7 @@ fn problems(
             .filter(|(key, how)| *how == "replayed" && !seen.contains(*key))
             .map(|(key, _)| format!("{key}: marked replayed but no target was replayed")),
     );
+    found.extend(refusals::problems(&refused, refusal_rows, on_capture));
     found
 }
 
@@ -174,10 +182,12 @@ fn summary(
     listed: &BTreeMap<String, &str>,
     variant_rows: &BTreeMap<String, variants::Row>,
 ) -> String {
-    let mut counts: BTreeMap<String, BTreeMap<&str, usize>> = BTreeMap::new();
+    let mut counts: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
     for replayed in outcomes {
         let classes = counts.entry(key_of(replayed)).or_default();
-        let count = classes.entry(outcome::name(&replayed.outcome)).or_default();
+        let count = classes
+            .entry(outcome::label(&replayed.outcome))
+            .or_default();
         *count = count.saturating_add(1);
     }
     let mut text =
@@ -214,24 +224,37 @@ fn summary(
     text
 }
 
-/// Replays every driven operation on the replay source: every problem (decode warnings
-/// included, one per warning line) and the value-free summary.
-async fn replay_run() -> TestResult<(Vec<String>, String)> {
+/// Replays every driven operation on the replay source: its outcomes, the decode warnings it
+/// logged (one per warning line) and the name of the source.
+pub(crate) async fn run() -> TestResult<(Outcomes, Vec<String>, &'static str)> {
     let (replay_source, name) = source()?;
-    let listed = rows()?;
     let fixture = Fixture::spawn_builder(replay_source.builder()?, None).await?;
     let (logs, guard) = log_capture::start();
     let outcomes = replay(&fixture, &replay_source.rc_tree()).await?;
     drop(guard);
     fixture.shutdown().await?;
+    let warnings = logs
+        .lines_at("WARN")
+        .into_iter()
+        .filter(|line| line.contains(DECODE_TARGET))
+        .map(|line| format!("decode warning logged ({DECODE_TARGET}): {line}"))
+        .collect();
+    Ok((outcomes, warnings, name))
+}
+
+/// Replays every driven operation on the replay source: every problem (decode warnings
+/// included) and the value-free summary.
+async fn replay_run() -> TestResult<(Vec<String>, String)> {
+    let (outcomes, warnings, name) = run().await?;
+    let listed = rows()?;
     let variant_rows = variants::rows()?;
-    let mut found = problems(&outcomes, &listed, &variant_rows);
-    found.extend(
-        logs.lines_at("WARN")
-            .into_iter()
-            .filter(|line| line.contains(DECODE_TARGET))
-            .map(|line| format!("decode warning logged ({DECODE_TARGET}): {line}")),
+    let mut found = problems(
+        &outcomes,
+        (&listed, &variant_rows),
+        &refusals::rows()?,
+        name == "capture",
     );
+    found.extend(warnings);
     Ok((found, summary(name, &outcomes, &listed, &variant_rows)))
 }
 
@@ -241,34 +264,37 @@ async fn replay_run() -> TestResult<(Vec<String>, String)> {
 /// configuration, is verified, refused with a typed reason or read
 /// back as unchanged by the static replay, and nothing it reads (pre-reads, the
 /// management check, read-backs) fails to decode or logs a decode warning. Known defects
-/// fixed elsewhere are reported, not failed (`known.rs`).
 #[tokio::test]
 async fn replayed_operations_read_the_real_shapes() -> TestResult {
     let (found, text) = replay_run().await?;
     report::append(&text)?;
-    let other = known::unknown(found);
-    if other.is_empty() {
+    if found.is_empty() {
         Ok(())
     } else {
-        Err(format!("replay problems:\n{}", other.join("\n")).into())
+        Err(format!("replay problems:\n{}", found.join("\n")).into())
     }
 }
 
-/// Todo 31, known defect: enabling a VPN connection (and every planner with the
-/// management check) reads `show rc interface`, whose bridge `inherit` member a real
-/// router answers as an object.
+/// Todo 31, defect fixed by todo 32: enabling a VPN connection (and every planner with the
+/// management check) reads `show rc interface`, whose bridge `inherit` member a real router
+/// answers as an object.
 #[tokio::test]
-#[ignore = "todo 32: show rc interface bridge inherit is an object (VPN enable)"]
-async fn known_defect_bridge_inherit_object_is_read() -> TestResult {
+async fn bridge_inherit_object_is_read() -> TestResult {
     let (found, _) = replay_run().await?;
-    let hits = known::hits(&found, known::named("inherit"));
+    let hits: Vec<&String> = found
+        .iter()
+        .filter(|problem| problem.contains("inherit: found object, expected a sequence"))
+        .collect();
     if hits.is_empty() {
         Ok(())
     } else {
         Err(format!(
             "{} operations cannot read the answer:\n{}",
             hits.len(),
-            hits.join("\n")
+            hits.iter()
+                .map(|hit| hit.as_str())
+                .collect::<Vec<_>>()
+                .join("\n")
         )
         .into())
     }

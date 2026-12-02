@@ -28,12 +28,6 @@ mod count_sources;
 mod counts;
 #[path = "../../kcc-domain/tests/whole_config/inventory.rs"]
 mod inventory;
-#[path = "../../kcc-domain/tests/whole_config/known.rs"]
-#[expect(
-    dead_code,
-    reason = "the shared check module; the live suite needs part of it"
-)]
-mod known;
 #[path = "support/live_gate.rs"]
 mod live_gate;
 #[path = "../../kcc-domain/tests/whole_config/outcome.rs"]
@@ -110,10 +104,10 @@ const fn plain_read(request: &Request) -> bool {
 /// Todo 31 (E): the live configuration's families and table counts.
 ///
 /// Every family of the live router's configuration is modelled or listed, and every table
-/// read shows as many rows as the live configuration has items; known defects fixed
-/// elsewhere are reported, not failed.
+/// read shows as many rows as the live configuration has items. A failure names families,
+/// reads, counts and decode paths whose keys are the router's own words only.
 #[tokio::test]
-#[ignore = "live: needs the KCC_LIVE_* contract and a test_device router"]
+#[ignore = "todo 31 live suite: needs the KCC_LIVE_* contract and a test_device router"]
 async fn live_whole_configuration_coverage() -> TestResult {
     drop(tracing_subscriber::fmt().with_test_writer().try_init());
     let live = match live_env() {
@@ -159,10 +153,9 @@ async fn live_whole_configuration_coverage() -> TestResult {
     let (counted, table_text) = counts::check(&context, &replay, "live").await;
     report::append(&table_text)?;
     problems.extend(counted);
-    let other = known::unknown(problems);
-    if other.is_empty() {
+    if problems.is_empty() {
         Ok(())
     } else {
-        Err(format!("live coverage problems:\n{}", other.join("\n")).into())
+        Err(format!("live coverage problems:\n{}", problems.join("\n")).into())
     }
 }

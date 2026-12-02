@@ -86,7 +86,37 @@ fn synthetic() -> Vec<DnsChange> {
             address: named("192.0.2.31"),
             port: None,
         },
+        DnsChange::RemoveStaticHost {
+            domain: named("host-31.example.invalid"),
+            address: named("192.0.2.31"),
+        },
+        DnsChange::RemoveFqdnGroup {
+            name: named("group-31"),
+        },
+        DnsChange::RemoveFqdnInclude {
+            name: named("group-31"),
+            address: named("host-31.example.invalid"),
+        },
+        DnsChange::RemoveFqdnExclude {
+            name: named("group-31"),
+            address: named("host-32.example.invalid"),
+        },
+        DnsChange::RemoveRoute {
+            group: named("group-31"),
+            interface: named("Bridge0"),
+        },
+        DnsChange::Route(full_route("group-31", "Bridge0")),
     ]
+}
+
+/// A route of the domain list `group` through `interface`, with a gateway and both flags.
+fn full_route(group: &str, interface: &str) -> DnsRoute {
+    let mut route = DnsRoute::new(group);
+    route.gateway = Some("192.0.2.1".to_owned());
+    route.interface = Some(interface.to_owned());
+    route.auto = true;
+    route.reject = true;
+    route
 }
 
 /// The changes on the items the configuration holds: each name server, upstream, domain
@@ -119,6 +149,16 @@ fn configured(rc: &Value) -> Vec<DnsChange> {
             planned.push(DnsChange::RemoveHttpsUpstream { url });
         }
     }
+    for row in rows(rc, "/ip/host") {
+        if let (Some(domain), Some(address)) = (text(row, "domain"), text(row, "address")) {
+            planned.push(DnsChange::StaticHost {
+                domain: domain.clone(),
+                address: address.clone(),
+            });
+            planned.push(DnsChange::RemoveStaticHost { domain, address });
+        }
+    }
+    let lists = rc.pointer("/object-group/fqdn");
     for name in keys(rc, "/object-group/fqdn") {
         planned.push(DnsChange::FqdnDescription {
             name: name.clone(),
@@ -129,13 +169,35 @@ fn configured(rc: &Value) -> Vec<DnsChange> {
             address: "host-31.example.invalid".to_owned(),
         });
         planned.push(DnsChange::FqdnExclude {
-            name,
+            name: name.clone(),
             address: "host-32.example.invalid".to_owned(),
         });
+        let node = lists.and_then(|all| all.get(&name)).unwrap_or(&Value::Null);
+        for row in rows(node, "/include") {
+            if let Some(address) = text(row, "address") {
+                planned.push(DnsChange::RemoveFqdnInclude {
+                    name: name.clone(),
+                    address,
+                });
+            }
+        }
+        for row in rows(node, "/exclude") {
+            if let Some(address) = text(row, "address") {
+                planned.push(DnsChange::RemoveFqdnExclude {
+                    name: name.clone(),
+                    address,
+                });
+            }
+        }
+        planned.push(DnsChange::RemoveFqdnGroup { name });
     }
     for row in rows(rc, "/dns-proxy/route") {
         if let Some(group) = text(row, "group") {
             planned.push(DnsChange::Route(DnsRoute::new(&group)));
+            if let Some(interface) = text(row, "interface") {
+                planned.push(DnsChange::Route(full_route(&group, &interface)));
+                planned.push(DnsChange::RemoveRoute { group, interface });
+            }
         }
     }
     planned

@@ -457,13 +457,18 @@ fn classify_line(
             None,
         );
     }
+    let (rule_id, reason) = if redacted_line.tokens == line.tokens {
+        ("default-copy", Reason::DefaultCopy)
+    } else {
+        ("copy-registered-secret", Reason::CopySecret)
+    };
     item(
         source_index,
         line,
         redacted_line.to_string(),
         Disposition::Copy,
-        "default-copy",
-        Reason::DefaultCopy,
+        rule_id,
+        reason,
         Some(redacted_line.to_string()),
         Some(SecretString::from(line.to_string())),
     )

@@ -29,6 +29,11 @@ DnsChange | NextDnsInterface | Dns/nextdns_assign | replayed
 DnsChange | RemoveHttpsUpstream | Dns/https_upstream | replayed
 DnsChange | RemoveTlsUpstream | Dns/tls_upstream | replayed
 DnsChange | RemoveNameServer | Dns/name_server | replayed
+DnsChange | RemoveStaticHost | Dns/static_host | replayed
+DnsChange | RemoveFqdnGroup | Dns/fqdn_group | replayed
+DnsChange | RemoveFqdnInclude | Dns/fqdn_group | replayed
+DnsChange | RemoveFqdnExclude | Dns/fqdn_group | replayed
+DnsChange | RemoveRoute | Dns/route | replayed
 VpnClientChange | Create | VpnClients/create | replayed
 VpnClientChange | Delete | VpnClients/delete | replayed
 VpnClientChange | Enabled | VpnClients/enabled | replayed

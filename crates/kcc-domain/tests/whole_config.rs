@@ -18,6 +18,8 @@ extern crate alloc;
 
 #[path = "live_capture_decode/capture.rs"]
 mod capture;
+#[path = "whole_config/consistency.rs"]
+mod consistency;
 #[path = "whole_config/count_sources.rs"]
 mod count_sources;
 #[path = "whole_config/counts.rs"]
@@ -28,14 +30,14 @@ mod families;
 mod inventory;
 #[path = "whole_config/item_ops.rs"]
 mod item_ops;
-#[path = "whole_config/known.rs"]
-mod known;
 #[path = "whole_config/operations.rs"]
 mod operations;
 #[path = "whole_config/outcome.rs"]
 mod outcome;
 #[path = "whole_config/reads.rs"]
 mod reads;
+#[path = "whole_config/refusals.rs"]
+mod refusals;
 #[path = "whole_config/replay_admin.rs"]
 mod replay_admin;
 #[path = "whole_config/replay_dns.rs"]
@@ -80,7 +82,7 @@ pub(crate) fn source() -> TestResult<(Replay, &'static str)> {
 /// Each table read the Web pages and the MCP tools use shows as many rows as
 /// the configuration (or the router's own answer) has items of its kind, and each
 /// WireGuard client shows every configured peer; an empty table while the configuration
-/// has items fails. Known defects fixed elsewhere are reported, not failed.
+/// has items fails.
 #[tokio::test]
 async fn every_table_read_shows_every_configured_item() -> TestResult {
     let (replay, name) = source()?;
@@ -88,24 +90,32 @@ async fn every_table_read_shows_every_configured_item() -> TestResult {
     let (problems, text) = counts::check(&router, &replay, name).await;
     handle.shutdown().await?;
     report::append(&text)?;
-    let other = known::unknown(problems);
-    if other.is_empty() {
+    if problems.is_empty() {
         Ok(())
     } else {
-        Err(format!("count problems:\n{}", other.join("\n")).into())
+        Err(format!("count problems:\n{}", problems.join("\n")).into())
     }
 }
 
-/// Todo 31, known defect: the VPN connections read shows no WireGuard peer, though the
-/// router lists them under `wireguard.peer`.
-#[tokio::test]
-#[ignore = "todo 32: WireGuard peers are not shown"]
-async fn known_defect_wireguard_peers_are_shown() -> TestResult {
+/// The count problems of the replay source whose text starts with one of `prefixes`.
+async fn problems_named(prefixes: &[&str]) -> TestResult<Vec<String>> {
     let (replay, _) = source()?;
     let (router, handle) = capture::spawn(&replay).await?;
     let (problems, _) = counts::check(&router, &replay, "").await;
     handle.shutdown().await?;
-    let hits = known::hits(&problems, known::named("wireguard_peers"));
+    Ok(problems
+        .into_iter()
+        .filter(|problem| prefixes.iter().any(|prefix| problem.starts_with(prefix)))
+        .collect())
+}
+
+/// Todo 31, defect fixed by todo 32: the VPN connections read shows every WireGuard peer.
+///
+/// The router lists them under `wireguard.peer`, and a connection that shows fewer is one
+/// problem naming its interface id.
+#[tokio::test]
+async fn wireguard_peers_are_shown() -> TestResult {
+    let hits = problems_named(&["vpn_clients.wireguard_peers"]).await?;
     if hits.is_empty() {
         Ok(())
     } else {
@@ -119,17 +129,8 @@ async fn known_defect_wireguard_peers_are_shown() -> TestResult {
 /// words a 5.1.10 row does not carry (it has named members), so the NAT page listed none.
 /// Every row must now decode with members, and the `ip nat sstp` flag row is a row of its own.
 #[tokio::test]
-async fn known_defect_port_forward_rows_are_read() -> TestResult {
-    let (replay, _) = source()?;
-    let (router, handle) = capture::spawn(&replay).await?;
-    let (problems, _) = counts::check(&router, &replay, "").await;
-    handle.shutdown().await?;
-    let hits: Vec<String> = problems
-        .into_iter()
-        .filter(|problem| {
-            problem.starts_with("Nat/forwards: ") || problem.starts_with("Nat/interfaces: ")
-        })
-        .collect();
+async fn port_forward_rows_are_read() -> TestResult {
+    let hits = problems_named(&["Nat/forwards: ", "Nat/interfaces: "]).await?;
     if hits.is_empty() {
         Ok(())
     } else {
