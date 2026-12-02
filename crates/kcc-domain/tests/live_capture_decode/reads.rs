@@ -115,6 +115,30 @@ async fn live_routing_ipv6() -> TestResult {
 
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_routing_ipv4_configured() -> TestResult {
+    decodes(async |router: &RouterCtx| routing::read::ipv4_configured(router).await).await
+}
+
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_routing_ipv6_configured() -> TestResult {
+    decodes(async |router: &RouterCtx| routing::read::ipv6_configured(router).await).await
+}
+
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_nat_forwards() -> TestResult {
+    decodes(async |router: &RouterCtx| nat::read::running_forwards(router).await).await
+}
+
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_nat_interfaces() -> TestResult {
+    decodes(async |router: &RouterCtx| nat::read::interfaces(router).await).await
+}
+
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_routing_policies() -> TestResult {
     decodes(async |router: &RouterCtx| policies::read::policies(router).await).await
 }

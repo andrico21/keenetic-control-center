@@ -144,20 +144,27 @@ async fn cleared_status_aborts_and_restores_every_removed_ipv6_route() -> TestRe
     Ok(())
 }
 
-/// D-08: the postcondition of a removal is the exact command's absence, so removing a
-/// route that is not configured is verified, not a count mismatch.
+/// Todo 33: a removal names a route the router keeps; one it does not keep is refused
+/// before anything is sent, and the route the router does keep is left alone.
 #[tokio::test]
-async fn ipv6_route_removal_is_verified_by_the_commands_absence() -> TestResult {
+async fn ipv6_removal_of_a_route_the_router_does_not_keep_is_refused_unsent() -> TestResult {
     for firmware in PROFILES {
         let fixture = Fixture::spawn(firmware).await?;
         let route = Ipv6Route::via_gateway("2001:db8:7::/64", "2001:db8::1");
         let mut changes = fixture.changes().await?;
 
-        drop(change::remove_ipv6(&mut changes, fixture.context(), &route).await?);
+        let refused = change::remove_ipv6(&mut changes, fixture.context(), &route).await;
 
-        assert_eq!(
-            route_lines(&fixture, "ipv6 route 2001:db8:7::"),
-            Vec::<String>::new()
+        assert!(
+            matches!(refused, Err(DomainError::RouteAbsent)),
+            "{refused:?}"
+        );
+        assert!(
+            fixture.handle().request_log().iter().all(|record| record
+                .commands()
+                .flatten()
+                .all(|line| !line.starts_with("no "))),
+            "nothing was sent"
         );
         drop(changes);
         fixture.shutdown().await?;

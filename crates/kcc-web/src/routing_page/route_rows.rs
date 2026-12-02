@@ -1,19 +1,13 @@
-//! The static routes of the routing views, from `show ip route` and `show ipv6 route`: the
-//! rows marked static, with the command they were added with, which the page can remove.
+//! The static routes of the routing views, from the rows `show rc ip route` and `show rc ipv6
+//! route` keep: every route the router is configured with, which the page can remove.
 
 use core::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
-use kcc_domain::routing::model::{Ipv4Route, Ipv6Route, RouteTableEntry};
+use kcc_domain::routing::model::{ConfiguredRoute, Ipv4Route, Ipv6Route, RouteTableEntry};
 use kcc_i18n::{bundle::MessageKey, keys};
 use kcc_rci::ObjectName;
 
-use crate::{
-    page_kit::values,
-    table::{
-        Direction, Sort,
-        rows::{Row, SortKey},
-    },
-};
+use crate::{page_kit::values, table::rows::SortKey};
 
 /// The address family of a route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,7 +62,11 @@ impl Family {
 }
 
 /// One static route as the router stores it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Two routes are the same route when they have the same family, destination, mask,
+/// gateway, interface and metric: the words of the line that removes it. The router's note
+/// on the route is shown, not part of that key.
+#[derive(Debug, Clone)]
 pub(crate) struct StaticRoute {
     /// Address family.
     family: Family,
@@ -82,7 +80,22 @@ pub(crate) struct StaticRoute {
     interface: Option<String>,
     /// Route metric.
     metric: Option<u32>,
+    /// The router's note on the route.
+    comment: Option<String>,
 }
+
+impl PartialEq for StaticRoute {
+    fn eq(&self, other: &Self) -> bool {
+        self.family == other.family
+            && self.destination == other.destination
+            && self.mask == other.mask
+            && self.gateway == other.gateway
+            && self.interface == other.interface
+            && self.metric == other.metric
+    }
+}
+
+impl Eq for StaticRoute {}
 
 impl StaticRoute {
     /// A route of `family` to `destination` (and `mask` for IPv4) through `gateway`
@@ -100,11 +113,26 @@ impl StaticRoute {
             gateway,
             interface,
             metric,
+            comment: None,
         }
     }
 
-    /// The static route of a table row: rows marked static whose command has the shape
-    /// the router stores (network, mask, gateway or interface, interface, metric).
+    /// The route a router keeps in its configuration.
+    pub(crate) fn from_configured(family: Family, route: &ConfiguredRoute) -> Self {
+        let mut found = Self::new(
+            family,
+            (route.destination.clone(), route.mask.clone()),
+            (route.gateway.clone(), route.interface.clone()),
+            route.metric,
+        );
+        found.comment = route.comment.clone().filter(|note| !note.is_empty());
+        found
+    }
+
+    /// The static route of a routing-table row that gives the command it was added with.
+    ///
+    /// Only rows marked static whose command has the shape the router stores (network, mask,
+    /// gateway or interface, interface, metric) are routes.
     pub(crate) fn from_entry(family: Family, entry: &RouteTableEntry) -> Option<Self> {
         if entry.is_static != Some(true) {
             return None;
@@ -179,6 +207,11 @@ impl StaticRoute {
         self.metric
     }
 
+    /// The router's note on the route.
+    pub(crate) fn comment(&self) -> Option<&str> {
+        self.comment.as_deref()
+    }
+
     /// The command that adds the route, as the router stores it.
     pub(crate) fn stored(&self) -> String {
         let metric = self.metric.map(|value| value.to_string());
@@ -219,11 +252,8 @@ impl StaticRoute {
 
     /// The domain's IPv4 route, for planning.
     pub(crate) fn ipv4(&self) -> Ipv4Route {
-        let mut route = Ipv4Route::network(
-            &self.destination,
-            self.mask.as_deref().unwrap_or_default(),
-            "",
-        );
+        let mut route = Ipv4Route::network(&self.destination, "", "");
+        route.mask.clone_from(&self.mask);
         route.gateway.clone_from(&self.gateway);
         route.interface.clone_from(&self.interface);
         route.metric = self.metric;
@@ -246,10 +276,17 @@ impl StaticRoute {
         };
         let destination = match self.family {
             Family::V4 => {
-                address(&self.destination)
-                    && self.mask.as_deref().and_then(values::netmask).is_some()
+                (address(&self.destination)
+                    && self
+                        .mask
+                        .as_deref()
+                        .is_none_or(|mask| values::netmask(mask).is_some()))
+                    || (self.destination == "default" && self.mask.is_none())
             }
-            Family::V6 => prefix(&self.destination).is_some() && self.mask.is_none(),
+            Family::V6 => {
+                (prefix(&self.destination).is_some() || self.destination == "default")
+                    && self.mask.is_none()
+            }
         };
         destination
             && self.gateway.as_deref().is_none_or(address)
@@ -283,33 +320,11 @@ pub(crate) fn text_key(value: Option<&str>) -> SortKey {
     value.map_or(SortKey::Missing, SortKey::text)
 }
 
-impl Row for StaticRoute {
-    const COLUMNS: &'static [&'static str] = &["destination", "gateway", "interface", "metric"];
-
-    const DEFAULT: Sort = Sort::new("destination", Direction::Ascending);
-
-    fn key(&self, column: &str) -> SortKey {
-        match column {
-            "gateway" => self.gateway().map_or(SortKey::Missing, address_key),
-            "interface" => text_key(self.interface()),
-            "metric" => self
-                .metric
-                .map_or(SortKey::Missing, |value| SortKey::Number(i128::from(value))),
-            _ => address_key(&self.destination()),
-        }
-    }
-
-    fn matches(&self, needle: &str) -> bool {
-        self.stored().to_lowercase().contains(needle)
-            || self.destination().to_lowercase().contains(needle)
-    }
-}
-
-/// The static routes of `entries`.
-pub(crate) fn static_routes(family: Family, entries: &[RouteTableEntry]) -> Vec<StaticRoute> {
-    entries
+/// The static routes of the configured `routes`.
+pub(crate) fn static_routes(family: Family, routes: &[ConfiguredRoute]) -> Vec<StaticRoute> {
+    routes
         .iter()
-        .filter_map(|entry| StaticRoute::from_entry(family, entry))
+        .map(|route| StaticRoute::from_configured(family, route))
         .collect()
 }
 

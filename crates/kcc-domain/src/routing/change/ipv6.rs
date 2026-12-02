@@ -2,14 +2,15 @@
 
 use kcc_app::workflow::{ChangeSet, CliChangeResult, WorkflowError};
 
-use super::{plan_remove_ipv6, reports_cleared, request, restore};
+use super::{listed, plan_remove_ipv6, reports_cleared, request, restore};
 use crate::{DomainError, Result, RouterCtx, routing::model::Ipv6Route};
 
 /// Removes one IPv6 route through the guarded workflow.
 ///
 /// # Errors
 ///
-/// Returns an error when reading the saved routes fails or does not decode
+/// Returns [`DomainError::RouteAbsent`] when the router keeps no such route, and an error
+/// when reading the saved routes fails or does not decode
 /// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]), when the catalog refuses a
 /// planned request ([`DomainError::Validation`]), when the removal cannot be rendered or
 /// given a read-back ([`DomainError::InvalidResponse`]), when the change workflow fails in
@@ -25,6 +26,7 @@ pub(super) async fn remove(
     router: &RouterCtx,
     route: &Ipv6Route,
 ) -> Result<CliChangeResult> {
+    listed::ipv6(router, route).await?;
     let saved = restore::saved_ipv6(router).await?;
     let removal = plan_remove_ipv6(router, route)?;
     let result = changes

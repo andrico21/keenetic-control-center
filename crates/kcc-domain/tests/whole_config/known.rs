@@ -18,10 +18,6 @@ pub(crate) const KNOWN: &[(&str, &str)] = &[
         "vpn_clients.wireguard_peers",
         "WireGuard peers are not shown",
     ),
-    (
-        "Nat/forwards: ",
-        "port forwards: the rows decode with no command words (5.1.10 gives named members)",
-    ),
 ];
 
 /// The known defect `problem` is, if any.

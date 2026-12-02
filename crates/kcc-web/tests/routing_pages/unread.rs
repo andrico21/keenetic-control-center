@@ -70,10 +70,10 @@ async fn a_schedule_dialog_whose_read_fails_shows_the_failure() -> TestResult {
     Ok(())
 }
 
-/// W3-05: a route whose duplicate check cannot read the routing table is not added.
+/// W3-05: a route whose duplicate check cannot read the configured routes is not added.
 #[tokio::test]
-async fn a_route_is_not_added_when_the_table_cannot_be_read() -> TestResult {
-    let faults = FaultInjection::default().fail_read_matching("show/ip/route", 1);
+async fn a_route_is_not_added_when_the_routes_cannot_be_read() -> TestResult {
+    let faults = FaultInjection::default().fail_read_matching(r#""rc":{"ip":{"route""#, 1);
     let fixture = Fixture::with_faults(faults).await?;
     let admin = fixture.login("admin").await?;
     let fields = [

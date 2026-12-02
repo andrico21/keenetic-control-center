@@ -108,7 +108,8 @@ pub(crate) async fn add(
                 let known = read::running_forwards(domain)
                     .await
                     .map_err(|error| unread(locale, &domain_problem(&error)))?;
-                if forwards(&known).contains(&rule) {
+                let listed = forwards(&known).map_err(|problem| unread(locale, &problem))?;
+                if listed.contains(&rule) {
                     return Err(Invalid::at("port", keys::WEB_ROUTING_ERROR_DUPLICATE).into());
                 }
                 Ok(planned)

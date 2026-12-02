@@ -104,13 +104,6 @@ pub(crate) const READS: &[(&str, &str, Expected)] = &[
     ("Storage/usb", "", Expected::Item("show-usb", "/device")),
 ];
 
-/// The reads whose blank rows are a configuration entry kcc has no member for (UNMODELED),
-/// with the entry.
-pub(crate) const BLANK_OK: &[(&str, &str)] = &[(
-    "Nat/interfaces",
-    "`ip nat sstp` (NAT of the SSTP clients) is a flag row with no member the read has",
-)];
-
 /// The `type` values of the interfaces the Internet connections read keeps.
 const CONNECTION_TYPES: [&str; 6] = [
     "gigabitethernet",

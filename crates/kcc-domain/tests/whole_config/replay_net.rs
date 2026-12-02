@@ -6,7 +6,7 @@ use kcc_domain::{
     ChangeOp, DomainError, DomainId, RouterCtx,
     nat::{
         self,
-        model::{PortForward, Protocol},
+        model::{ForwardTarget, PortForward, Protocol},
     },
     policies::{
         self,
@@ -96,7 +96,8 @@ async fn routing_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestR
     go(fixture, out, domain6, removed6).await
 }
 
-/// Every configured port forward and translated interface removed, one of each added.
+/// Every configured port forward kcc can name (to a registered host) and translated interface
+/// removed, one of each added.
 async fn nat_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult {
     let router = fixture.context();
     let forward = PortForward::to_address(Protocol::Tcp, "Bridge0", 8_080, "192.0.2.11");
@@ -107,6 +108,29 @@ async fn nat_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResul
         let outcome = applied(fixture, planned, async |changes, ctx, op| {
             nat::change::apply(changes, ctx, op).await
         })
+        .await?;
+        out.push(Replayed::new(DomainId::Nat, "forward", outcome));
+    }
+    for row in rows(rc, "/ip/static") {
+        let (Some(interface), Some(mac), Some(port)) = (
+            text(row, "interface"),
+            text(row, "to-host"),
+            text(row, "port").and_then(|port| port.parse::<u16>().ok()),
+        ) else {
+            continue;
+        };
+        let protocol = match text(row, "protocol").as_deref() {
+            Some("udp") => Protocol::Udp,
+            Some(_) | None => Protocol::Tcp,
+        };
+        let mut configured = PortForward::to_address(protocol, &interface, port, "");
+        configured.target = ForwardTarget::Host(mac);
+        configured.to_port = text(row, "to-port").and_then(|number| number.parse().ok());
+        let outcome = applied(
+            fixture,
+            nat::change::plan_remove_forward(router, &configured),
+            async |changes, ctx, op| nat::change::apply(changes, ctx, op).await,
+        )
         .await?;
         out.push(Replayed::new(DomainId::Nat, "forward", outcome));
     }

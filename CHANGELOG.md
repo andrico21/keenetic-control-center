@@ -218,6 +218,20 @@ All notable changes to this project are documented in this file. The format is b
   shown read-only, and the Web UI refuses changes to it before anything is sent, because
   kcc cannot tell whether the router counts that line among the rules.
 
+- **Static routes and port forwards are listed on a 5.1.10 router.** The Routing page showed
+  no static route and the Port forwarding page no rule, whatever the router held, because
+  both read the line as `command` words that the rows of a 5.1.10 router do not have: they
+  name their members (`network` and `mask` or `host`, `gateway`, `interface`, `protocol`,
+  `port`, `to-host`, `to-port`, `comment`, `disable`, and the flag row `ip nat sstp`). The
+  Routing page now lists the routes the router is configured with (`show rc ip route`, not
+  its routing table), the rules show their note and whether they are switched off, the
+  Routing page shows each route's note, and a row of a shape kcc does not read fails the
+  page with the path of the member instead of dropping the row. Removing a route, a port
+  forward or a translated interface that the router does not list is refused before anything
+  is sent (a 404 on the Web UI, exit code 4 on the command line, `validation_failed` over
+  MCP); a stale Remove no longer answers 200 with a notice. `kcc nat forwards` and
+  `kcc_nat_read` show the named members next to `command`.
+
 ### Upgrade notes
 
 - **To go back to 1.0.0, remove router names first.** 1.0.0 refuses the `label` key, in

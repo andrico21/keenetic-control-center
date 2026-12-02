@@ -152,6 +152,37 @@ async fn the_services_page_shows_the_captured_services_on() -> TestResult {
     Ok(())
 }
 
+/// Todo 33: a service the configuration turns on and the router's catalog lacks is listed
+/// on, without a switch: kcc cannot plan a change of it.
+#[tokio::test]
+async fn a_configured_service_the_catalog_lacks_is_listed_without_a_switch() -> TestResult {
+    let html = page(
+        |builder| builder.rc_fixture("/service", serde_json::json!({"dhcp": true, "nvox": true})),
+        "/ui/r/home/system/services",
+        "admin",
+    )
+    .await?;
+
+    let rows = body_rows(&html);
+    let state = |name: &str| {
+        rows.iter()
+            .find(|row| row.first().is_some_and(|cell| cell == name))
+            .and_then(|row| row.get(1))
+            .cloned()
+    };
+    let on = en(keys::WEB_SYSTEM_SERVICES_ON);
+    assert_eq!(state("nvox").as_deref(), Some(on.as_str()));
+    assert!(
+        html.contains("toggle?name=dhcp"),
+        "a catalog service is switchable: {html}"
+    );
+    assert!(
+        !html.contains("toggle?name=nvox"),
+        "no switch for it: {html}"
+    );
+    Ok(())
+}
+
 /// Todo 20: a schedule list of the previous shape, with a description and a state, still
 /// renders both.
 #[tokio::test]

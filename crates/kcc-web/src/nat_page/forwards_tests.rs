@@ -63,3 +63,31 @@ fn forms_the_domain_cannot_express_are_listed_only() -> Result<(), Box<dyn Error
     );
     Ok(())
 }
+
+/// Todo 33: the named members of a 5.1.10 row are the same rule as the words of its line,
+/// shown with the router's note and whether it is switched off.
+#[test]
+fn named_members_are_the_rule_of_their_words() -> Result<(), Box<dyn Error>> {
+    let named: ConfiguredRule = serde_json::from_value(json!({
+        "protocol": "tcp", "interface": "ISP", "port": "8443", "to-address": "192.0.2.44",
+        "to-port": "443", "comment": "text-1", "disable": true, "index": "0"
+    }))?;
+
+    let forward = Forward::from_rule(&named).ok_or("a named row")?;
+
+    assert_eq!(
+        Some(&forward),
+        rule(&["tcp", "ISP", "8443", "192.0.2.44", "443"])?.as_ref(),
+        "the comment and the switch are not part of the key"
+    );
+    assert_eq!(forward.comment(), Some("text-1"));
+    assert!(forward.disabled());
+    let network: ConfiguredRule = serde_json::from_value(json!({
+        "address": "203.0.113.0", "mask": "255.255.255.0", "to-interface": "ISP"
+    }))?;
+    let listed = Forward::from_rule(&network).ok_or("an address and mask")?;
+    assert_eq!(listed.incoming(), "203.0.113.0 255.255.255.0");
+    assert_eq!(listed.target(), "ISP");
+    assert!(listed.domain_rule().is_none(), "listed, not changed here");
+    Ok(())
+}

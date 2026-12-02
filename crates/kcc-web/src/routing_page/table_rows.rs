@@ -30,7 +30,8 @@ pub(crate) struct TableRoute {
 }
 
 impl TableRoute {
-    /// The row of `entry`: a static route from its command, any other from its fields.
+    /// The row of `entry`: a static route that gives its command from the command, any other
+    /// from the router's fields.
     pub(crate) fn from_entry(family: Family, entry: &RouteTableEntry) -> Option<Self> {
         if let Some(route) = StaticRoute::from_entry(family, entry) {
             return Some(Self {
@@ -49,7 +50,7 @@ impl TableRoute {
             gateway: field("gateway"),
             interface: field("interface"),
             metric: field("metric"),
-            is_static: false,
+            is_static: entry.is_static == Some(true),
             source: field("proto").or_else(|| field("flags")),
         })
     }

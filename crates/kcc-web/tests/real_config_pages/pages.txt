@@ -15,8 +15,9 @@
 /ui/r/home/internet | type:show-interface:gigabitethernet,ethernet,ipoe,pppoe,l2tp,pptp
 /ui/r/home/wifi | type:show-interface:wifimaster+type:show-interface:accesspoint+item:show-associations:/station
 /ui/r/home/routing | rc:/ip/route
-/ui/r/home/routing/ipv6 | item:show-ipv6-route:/route6
+/ui/r/home/routing/ipv6 | rc:/ipv6/route
 /ui/r/home/routing/table | item:show-ip-route:
+/ui/r/home/routing/table/ipv6 | item:show-ipv6-route:/route6
 /ui/r/home/routing/policies | rc:/ip/policy
 /ui/r/home/firewall | rc:/access-list#has=action
 /ui/r/home/firewall/interfaces | config:ip access-group
@@ -33,6 +34,8 @@
 /ui/r/home/mesh | item:show-mws-member:
 /ui/r/home/system/users | rc:/user
 /ui/r/home/system/schedules | rc:/schedule
+# The services page lists the router's service catalog with each service's state, not the
+# configuration: `the_services_page_lists_the_catalog_and_every_configured_service_on` checks it.
 /ui/r/home/system/services | ?
 /ui/r/home/system/components | ?
 /ui/r/home/system/storage | item:show-media:+item:show-usb:/device

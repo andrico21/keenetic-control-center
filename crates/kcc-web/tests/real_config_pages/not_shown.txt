@@ -1,134 +1,140 @@
 # The members the router fills for a table page's rows that the page does not show (value-free).
 #   <page path> | <member> | <reason>
 # The check fails on a member missing here that the page does not show. The list holds the
-# members of the committed fixtures and of the capture together.
+# members of the committed fixtures and of the capture together. Every pair is decided: it is
+# left out on purpose with the reason given, or marked BACKLOG (a column an owner has to ask
+# for, listed in docs/BACKLOG.md). The routing and port forwarding pages show the router's
+# note (Comment) and the port forwarding page whether a rule is switched off (Status).
 
-/ui/r/home/clients | access | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | ap | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/clients | description | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | dhcp | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/clients | firmware | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | first-seen | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | http-host | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | ip6 | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | link | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | mws | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/clients | region | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/clients | roam | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/clients | rxbytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/clients | security | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | speed | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/clients | ssid | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | system-mode | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | traffic-shape | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/clients | txbytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/clients | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/dhcp/bindings | device | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/dhcp/bindings | expires | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/dhcp/bindings | mode | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/dns/routes | comment | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/dns/routes | index | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/firewall | description | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/firewall | index | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/firewall | protocol | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/firewall/upnp | bytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/firewall/upnp | interface | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/firewall/upnp | policy | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | ac-mac | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/internet | fail | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | ipv6 | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | last-change | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/internet | mac | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | mask | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | mtu | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | port | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | remote | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | role | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | security-level | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | session-id | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/internet | summary | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/internet | traits | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/internet | tx-queue-length | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/internet | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/internet | usedby | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/mesh | backhaul | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/mesh | cid | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/mesh | cloud-agent-state | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/mesh | fqdn | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/mesh | fw-release | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/mesh | fw-release-available | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/mesh | fw-update-sandbox | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/mesh | fw-update-sandboxes | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/mesh | license | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/mesh | port | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/mesh | system | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/nat/sessions | bytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/nat/sessions | bytes-out | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/nat/sessions | packets-out | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/network | ac-mac | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/network | ap | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/network | bandwidth | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/network | bitrate | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/network | duplex | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/network | encryption | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | fail | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | ipv6 | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | last-change | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/network | last-overflow | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/network | link | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | mac | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | mask | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | mtu | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | priority | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | remote | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | role | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | security-level | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | session-id | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | speed | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/network | ssid | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | state | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/network | summary | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/network | traits | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/network | tx-queue-length | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/network | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/routing/policies | rate-limit | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/system/schedules | action | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/system/storage | DEVICE | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/system/storage | DEVPATH | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/system/storage | manufacturer | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/system/storage | product | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/system/storage | serial | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/system/storage | size | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/system/storage | state | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/system/storage | usb-version | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/system/users | password | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/vpn | address | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/vpn | description | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/vpn | link | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/vpn | mask | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/vpn | mtu | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/vpn | priority | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/vpn | security-level | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/vpn | state | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/vpn | summary | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/vpn | traits | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/vpn | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/vpn | wireguard | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/wifi | bitrate | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/wifi | description | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/wifi | group | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/wifi | ipv6 | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/wifi | link | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/wifi | mtu | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/wifi | opaque key | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/wifi | roam | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/wifi | rxbytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/wifi | security | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/wifi | security-level | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/wifi | state | its text is not on the page: no column for it, or shown translated or formatted; owner review
-/ui/r/home/wifi | summary | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/wifi | traits | an internal handle or vendor detail; its text is not on the page
-/ui/r/home/wifi | tx-queue-length | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/wifi | txbytes | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/wifi | uptime | a counter, rate, timestamp or link measurement; its text is not on the page (no column, or shown formatted)
-/ui/r/home/wifi | usedby | an internal handle or vendor detail; its text is not on the page
+/ui/r/home/clients | access | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | ap | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/clients | description | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | dhcp | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/clients | firmware | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | first-seen | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | http-host | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | ip6 | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | link | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | mws | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/clients | region | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/clients | roam | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/clients | rxbytes | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/clients | security | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | speed | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/clients | ssid | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | system-mode | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | traffic-shape | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/clients | txbytes | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/clients | uptime | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/dhcp/bindings | device | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/dhcp/bindings | expires | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/dhcp/bindings | mode | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/dns/routes | comment | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/dns/routes | index | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/firewall | description | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/firewall | index | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/firewall | protocol | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/firewall/upnp | bytes | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/firewall/upnp | interface | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/firewall/upnp | policy | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | ac-mac | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/internet | fail | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | ipv6 | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | last-change | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/internet | mac | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | mask | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | mtu | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | port | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | remote | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | role | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | security-level | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | session-id | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/internet | summary | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/internet | traits | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/internet | tx-queue-length | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/internet | uptime | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/internet | usedby | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/mesh | backhaul | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/mesh | cid | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/mesh | cloud-agent-state | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/mesh | fqdn | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/mesh | fw-release | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/mesh | fw-release-available | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/mesh | fw-update-sandbox | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/mesh | fw-update-sandboxes | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/mesh | license | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/mesh | port | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/mesh | system | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/nat | index | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/nat/sessions | bytes | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/nat/sessions | bytes-out | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/nat/sessions | packets-out | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | ac-mac | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/network | ap | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/network | bandwidth | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | bitrate | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | duplex | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | encryption | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | fail | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | ipv6 | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | last-change | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | last-overflow | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | link | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | mac | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | mask | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | mtu | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | priority | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | remote | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | role | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | security-level | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | session-id | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | speed | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | ssid | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | state | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/network | summary | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/network | traits | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/network | tx-queue-length | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | uptime | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/routing | index | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/routing | mask | shown as the prefix length of the destination, not as a mask
+/ui/r/home/routing/policies | rate-limit | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/system/schedules | action | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/system/storage | DEVICE | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/system/storage | DEVPATH | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/system/storage | manufacturer | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/system/storage | product | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/system/storage | serial | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/system/storage | size | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/system/storage | state | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/system/storage | usb-version | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/system/users | password | a secret: never shown
+/ui/r/home/vpn | address | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/vpn | description | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/vpn | link | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/vpn | mask | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/vpn | mtu | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/vpn | priority | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/vpn | security-level | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/vpn | state | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/vpn | summary | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/vpn | traits | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/vpn | uptime | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/vpn | wireguard | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/wifi | bitrate | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/wifi | description | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/wifi | group | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/wifi | ipv6 | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/wifi | link | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/wifi | mtu | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/wifi | opaque key | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/wifi | roam | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/wifi | rxbytes | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/wifi | security | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/wifi | security-level | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/wifi | state | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/wifi | summary | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/wifi | traits | an internal handle or vendor detail of the router: left out on purpose
+/ui/r/home/wifi | tx-queue-length | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/wifi | txbytes | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/wifi | uptime | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/wifi | usedby | an internal handle or vendor detail of the router: left out on purpose

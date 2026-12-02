@@ -2592,3 +2592,5 @@ web-router-error-name = Використовуйте не більше 64 сим
 web-dns-server-remove = Видалити
 web-dns-server-remove-title = Видалити DNS-сервер { $name }?
 web-dns-server-remove-text = Роутер перестане звертатися до цього сервера. kcc видаляє лише цей запис і перевіряє, що роутер його більше не показує; зміна залишається незбереженою, доки ви не збережете конфігурацію.
+web-routing-col-comment = Коментар
+web-nat-col-status = Стан

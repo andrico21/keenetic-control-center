@@ -46,6 +46,7 @@ pub(crate) fn static_view(
         ("gateway", keys::WEB_ROUTING_COL_GATEWAY),
         ("interface", keys::WEB_ROUTING_COL_INTERFACE),
         ("metric", keys::WEB_ROUTING_COL_METRIC),
+        ("comment", keys::WEB_ROUTING_COL_COMMENT),
     ] {
         if metrics || column != "metric" {
             view = view.head(Head::sorted(said(locale, key), table.header(column)));
@@ -68,6 +69,7 @@ pub(crate) fn static_view(
                 route.metric().map(|metric| metric.to_string()),
             ));
         }
+        cells.push(Cell::optional(route.comment().map(str::to_owned)));
         if removable {
             let pairs = route.pairs();
             let borrowed: Vec<(&str, &str)> = pairs

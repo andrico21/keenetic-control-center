@@ -2566,3 +2566,5 @@ web-router-error-name = 64 таңбадан аспайтын, басқару т�
 web-dns-server-remove = Жою
 web-dns-server-remove-title = { $name } DNS серверін жою керек пе?
 web-dns-server-remove-text = Роутер бұл серверге енді жүгінбейді. kcc тек осы жазбаны жояды және роутер оны енді көрсетпейтінін тексереді; конфигурацияны сақтағанша өзгеріс сақталмаған күйде қалады.
+web-routing-col-comment = Түсініктеме
+web-nat-col-status = Күйі

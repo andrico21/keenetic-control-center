@@ -67,13 +67,12 @@ pub(crate) async fn static_route(writer: &mut Writer<'_>) -> Result<WriteResult,
     };
     let mut route = Ipv4Route::network(ROUTE_NETWORK, ROUTE_MASK, "").on_interface(&interface);
     route.gateway = None;
-    let present = |table: &[routing::model::RouteTableEntry]| {
-        table.iter().any(|entry| {
-            entry.command.first().map(String::as_str) == Some(ROUTE_NETWORK)
-                && entry.command.get(1).map(String::as_str) == Some(ROUTE_MASK)
+    let present = |routes: &[routing::model::ConfiguredRoute]| {
+        routes.iter().any(|kept| {
+            kept.destination == ROUTE_NETWORK && kept.mask.as_deref() == Some(ROUTE_MASK)
         })
     };
-    if present(&routing::read::ipv4_table(writer.ctx).await?) {
+    if present(&routing::read::ipv4_configured(writer.ctx).await?) {
         return Ok(WriteResult::Skipped(
             "a 203.0.113.0/24 route already exists",
         ));
@@ -85,12 +84,12 @@ pub(crate) async fn static_route(writer: &mut Writer<'_>) -> Result<WriteResult,
             .apply_cli(routing::change::request(&add)?)
             .await?,
     );
-    if !present(&routing::read::ipv4_table(writer.ctx).await?) {
+    if !present(&routing::read::ipv4_configured(writer.ctx).await?) {
         return Err("static route read-back failed".into());
     }
     if writer.revert {
         drop(routing::change::remove_ipv4(writer.changes, writer.ctx, &route).await?);
-        if present(&routing::read::ipv4_table(writer.ctx).await?) {
+        if present(&routing::read::ipv4_configured(writer.ctx).await?) {
             return Err("static route removal read-back failed".into());
         }
     }
@@ -114,7 +113,7 @@ pub(crate) async fn port_forward(writer: &mut Writer<'_>) -> Result<WriteResult,
     let rules = nat::read::running_forwards(writer.ctx).await?;
     let used = |port: u16| {
         let text = port.to_string();
-        rules.iter().any(|rule| rule.command.contains(&text))
+        rules.iter().any(|rule| rule.words().contains(&text))
     };
     let Some(port) = FORWARD_PORTS.clone().find(|port| !used(*port)) else {
         return Ok(WriteResult::Skipped(

@@ -1,4 +1,4 @@
-//! The port forwarding rules of the NAT page, from the configured `ip static` lines.
+//! The port forwarding rules of the NAT page, from the configured `ip static` rows.
 //!
 //! A rule names its protocol (or none for every protocol), the incoming interface, the
 //! external port or range (or none for every port), the device it forwards to and the
@@ -7,13 +7,19 @@
 
 use core::{net::Ipv4Addr, str::FromStr as _};
 
-use kcc_domain::nat::model::{ConfiguredRule, ForwardTarget, PortForward, Protocol};
+use kcc_domain::{
+    DomainError,
+    nat::model::{ConfiguredRule, ForwardTarget, PortForward, Protocol},
+};
 use kcc_i18n::{bundle::MessageKey, keys};
 use kcc_rci::Mac;
 
-use crate::table::{
-    Direction, Sort,
-    rows::{Row, SortKey},
+use crate::{
+    page_kit::read_failure::{ReadProblem, domain_problem},
+    table::{
+        Direction, Sort,
+        rows::{Row, SortKey},
+    },
 };
 
 /// The protocols a rule may name, as the router spells them, with their labels.
@@ -32,7 +38,11 @@ pub(crate) fn has_ports(protocol: Option<&str>) -> bool {
 }
 
 /// One port forwarding rule.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Two rules are the same rule when they have the same protocol, incoming interface or
+/// network, ports and target: the words of the line that removes it. The router's note and
+/// whether the rule is switched off are shown, not part of that key.
+#[derive(Debug, Clone)]
 pub(crate) struct Forward {
     /// Protocol keyword; `None` for every protocol.
     protocol: Option<String>,
@@ -48,7 +58,25 @@ pub(crate) struct Forward {
     target: String,
     /// Port on the target.
     to_port: Option<u16>,
+    /// The router's note on the rule.
+    comment: Option<String>,
+    /// Whether the rule is switched off.
+    disabled: bool,
 }
+
+impl PartialEq for Forward {
+    fn eq(&self, other: &Self) -> bool {
+        self.protocol == other.protocol
+            && self.incoming == other.incoming
+            && self.by_interface == other.by_interface
+            && self.port == other.port
+            && self.end_port == other.end_port
+            && self.target == other.target
+            && self.to_port == other.to_port
+    }
+}
+
+impl Eq for Forward {}
 
 impl Forward {
     /// A rule from its parts, as the Add dialog or an action URL names it.
@@ -65,12 +93,15 @@ impl Forward {
             end_port,
             target,
             to_port,
+            comment: None,
+            disabled: false,
         }
     }
 
-    /// The rule of a configured `ip static` line, when its words have the router's form.
+    /// The rule of a configured `ip static` row, when its words have the router's form.
     pub(crate) fn from_rule(rule: &ConfiguredRule) -> Option<Self> {
-        let words = rule.command.as_slice();
+        let line = rule.words();
+        let words = line.as_slice();
         let (protocol, rest) = match words {
             [first, tail @ ..] if PROTOCOLS.iter().any(|(name, _)| name == first) => {
                 (Some(first.clone()), tail)
@@ -113,6 +144,8 @@ impl Forward {
             end_port,
             target: target.clone(),
             to_port,
+            comment: rule.comment.clone().filter(|note| !note.is_empty()),
+            disabled: rule.disable == Some(true),
         })
     }
 
@@ -146,6 +179,16 @@ impl Forward {
     /// The port on the target.
     pub(crate) const fn to_port(&self) -> Option<u16> {
         self.to_port
+    }
+
+    /// The router's note on the rule.
+    pub(crate) fn comment(&self) -> Option<&str> {
+        self.comment.as_deref()
+    }
+
+    /// Whether the rule is switched off.
+    pub(crate) const fn disabled(&self) -> bool {
+        self.disabled
     }
 
     /// The domain's rule, when the NAT domain can express this one.
@@ -208,8 +251,15 @@ fn port_key(port: Option<u16>) -> SortKey {
 }
 
 impl Row for Forward {
-    const COLUMNS: &'static [&'static str] =
-        &["protocol", "interface", "ports", "target", "target_port"];
+    const COLUMNS: &'static [&'static str] = &[
+        "protocol",
+        "interface",
+        "ports",
+        "target",
+        "target_port",
+        "comment",
+        "status",
+    ];
 
     const DEFAULT: Sort = Sort::new("ports", Direction::Ascending);
 
@@ -222,6 +272,8 @@ impl Row for Forward {
                 |address| SortKey::Number(i128::from(u32::from(address))),
             ),
             "target_port" => port_key(self.to_port),
+            "comment" => SortKey::text(self.comment.as_deref().unwrap_or_default()),
+            "status" => SortKey::Number(i128::from(self.disabled)),
             _ => port_key(self.port),
         }
     }
@@ -235,6 +287,7 @@ impl Row for Forward {
             self.protocol.clone().unwrap_or_default(),
             self.incoming.to_lowercase(),
             self.target.to_lowercase(),
+            self.comment.clone().unwrap_or_default().to_lowercase(),
         ]
         .into_iter()
         .chain(ports)
@@ -242,9 +295,18 @@ impl Row for Forward {
     }
 }
 
-/// The rules of the configured `ip static` lines that have the router's form.
-pub(crate) fn forwards(rules: &[ConfiguredRule]) -> Vec<Forward> {
-    rules.iter().filter_map(Forward::from_rule).collect()
+/// The rules of the configured `ip static` rows.
+///
+/// # Errors
+///
+/// Returns the problem to show when a row does not have the router's form: no rule is
+/// left out silently.
+pub(crate) fn forwards(rules: &[ConfiguredRule]) -> Result<Vec<Forward>, ReadProblem> {
+    rules
+        .iter()
+        .map(Forward::from_rule)
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| domain_problem(&DomainError::InvalidResponse))
 }
 
 #[cfg(test)]

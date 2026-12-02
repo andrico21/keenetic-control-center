@@ -132,7 +132,7 @@ fn route_words<'text>(text: &'text str, family: &str) -> Vec<Vec<&'text str>> {
 ///
 /// Returns an error when a reply or a plan does not have the expected shape
 /// ([`DomainError::InvalidResponse`]).
-fn ipv4_route(words: &[&str]) -> Result<Ipv4Route> {
+pub(in crate::routing) fn ipv4_route(words: &[&str]) -> Result<Ipv4Route> {
     let (destination, mask, tail) = match words {
         ["default", tail @ ..] => ("default", None, tail),
         [network, mask, tail @ ..] if is_netmask(mask) => (*network, Some(*mask), tail),
@@ -173,7 +173,7 @@ fn ipv4_route(words: &[&str]) -> Result<Ipv4Route> {
 ///
 /// Returns an error when a reply or a plan does not have the expected shape
 /// ([`DomainError::InvalidResponse`]).
-fn ipv6_route(words: &[&str]) -> Result<Ipv6Route> {
+pub(in crate::routing) fn ipv6_route(words: &[&str]) -> Result<Ipv6Route> {
     let [prefix, tail @ ..] = words else {
         return Err(DomainError::InvalidResponse);
     };

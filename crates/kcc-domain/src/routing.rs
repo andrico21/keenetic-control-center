@@ -4,6 +4,7 @@
 //! [`change::remove_ipv6`]; the `plan_remove_*` functions only build plans.
 
 pub mod change;
+mod configured;
 pub mod descriptor;
 pub mod model;
 pub mod read;

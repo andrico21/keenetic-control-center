@@ -2566,3 +2566,5 @@ web-router-error-name = Use at most 64 characters and no control characters.
 web-dns-server-remove = Remove
 web-dns-server-remove-title = Remove the DNS server { $name }?
 web-dns-server-remove-text = The router stops asking this server. kcc removes only this entry and checks that the router no longer lists it; the change stays unsaved until you save the configuration.
+web-routing-col-comment = Comment
+web-nat-col-status = Status

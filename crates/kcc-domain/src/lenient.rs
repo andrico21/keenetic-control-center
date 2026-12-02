@@ -404,6 +404,22 @@ pub fn listed(value: &Value) -> Value {
     unwrap_envelope(value, envelope)
 }
 
+/// The rows of a configuration list a router may give as one object.
+///
+/// A list stays, `{}` (none) becomes an empty list and one object becomes a list of that
+/// one row; anything else is returned unchanged for the decoder to refuse.
+#[inline]
+#[must_use]
+pub fn rows(value: &Value) -> Value {
+    match value {
+        Value::Object(members) if members.is_empty() => Value::Array(Vec::new()),
+        Value::Object(_) => Value::Array(vec![value.clone()]),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => {
+            value.clone()
+        }
+    }
+}
+
 #[cfg(test)]
 #[expect(
     clippy::missing_panics_doc,
@@ -771,5 +787,15 @@ mod tests {
         assert_eq!(listed(&two), two);
         let one_object = json!({"station": {"cid": "a"}});
         assert_eq!(listed(&one_object), one_object);
+    }
+
+    /// todo 33: a configuration list is a list, none, or one object as a list of one.
+    #[test]
+    fn rows_come_as_a_list_none_or_one_object() {
+        let list = json!([{"a": 1_u64}, {"a": 2_u64}]);
+        assert_eq!(super::rows(&list), list);
+        assert_eq!(super::rows(&json!({})), json!([]));
+        assert_eq!(super::rows(&json!({"a": 1_u64})), json!([{"a": 1_u64}]));
+        assert_eq!(super::rows(&json!("x")), json!("x"));
     }
 }

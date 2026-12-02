@@ -8,14 +8,18 @@ use axum::{
     response::{IntoResponse as _, Response},
 };
 use kcc_domain::{
-    RouterCtx,
-    routing::{descriptor::DESCRIPTOR, model::RouteTableEntry, read},
+    DomainError, RouterCtx,
+    routing::{
+        descriptor::DESCRIPTOR,
+        model::{ConfiguredRoute, RouteTableEntry},
+        read,
+    },
 };
 use kcc_i18n::{keys, locale::Locale};
 
 use super::{
     frame::{Frame, Tab, Visit, view},
-    route_rows::{Family, static_routes},
+    route_rows::{Family, StaticRoute, static_routes},
     table_rows::table_routes,
     tables::{route_table_view, static_view},
 };
@@ -212,9 +216,8 @@ pub(crate) async fn static_region(
     query: &TableQuery,
     (removable, locale): (bool, Locale),
 ) -> Result<StaticRegion, ReadProblem> {
-    let entries = read_table(domain, family).await?;
     let shown = Table::new(
-        static_routes(family, &entries),
+        read_static(domain, family).await?,
         query,
         view_path(router, "routing", family),
     );
@@ -223,6 +226,43 @@ pub(crate) async fn static_region(
         oob: false,
         table: static_view((router, family), &shown, (removable, locale)),
     })
+}
+
+/// The static routes the router keeps in its configuration for `family`.
+///
+/// # Errors
+///
+/// Returns why the router did not answer.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+pub(crate) async fn read_static(
+    domain: &RouterCtx,
+    family: Family,
+) -> Result<Vec<StaticRoute>, ReadProblem> {
+    configured(domain, family)
+        .await
+        .map(|routes| static_routes(family, &routes))
+        .map_err(|error| {
+            tracing::warn!(%error, "routing page: static routes unavailable");
+            domain_problem(&error)
+        })
+}
+
+/// The static routes of `family` as the router's configuration holds them.
+///
+/// # Errors
+///
+/// Returns the read's error.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+pub(crate) async fn configured(
+    domain: &RouterCtx,
+    family: Family,
+) -> Result<Vec<ConfiguredRoute>, DomainError> {
+    match family {
+        Family::V4 => read::ipv4_configured(domain).await,
+        Family::V6 => read::ipv6_configured(domain).await,
+    }
 }
 
 /// The routing table of `family`.

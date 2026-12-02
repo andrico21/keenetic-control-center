@@ -9638,8 +9638,14 @@ pub const WEB_DNS_SERVER_REMOVE_TITLE: MessageKey = MessageKey::new("web-dns-ser
 /// `web-dns-server-remove-text` in `web.ftl`.
 pub const WEB_DNS_SERVER_REMOVE_TEXT: MessageKey = MessageKey::new("web-dns-server-remove-text");
 
+/// `web-routing-col-comment` in `web.ftl`.
+pub const WEB_ROUTING_COL_COMMENT: MessageKey = MessageKey::new("web-routing-col-comment");
+
+/// `web-nat-col-status` in `web.ftl`.
+pub const WEB_NAT_COL_STATUS: MessageKey = MessageKey::new("web-nat-col-status");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 2967] = [
+pub static ALL: [MessageKey; 2969] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12607,4 +12613,6 @@ pub static ALL: [MessageKey; 2967] = [
     WEB_DNS_SERVER_REMOVE,
     WEB_DNS_SERVER_REMOVE_TITLE,
     WEB_DNS_SERVER_REMOVE_TEXT,
+    WEB_ROUTING_COL_COMMENT,
+    WEB_NAT_COL_STATUS,
 ];

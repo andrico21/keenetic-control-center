@@ -339,6 +339,13 @@ pub enum DomainError {
     /// nothing was sent.
     #[error("the router lists no such DNS server")]
     DnsServerAbsent,
+    /// No static route the router keeps is the one a removal names; nothing was sent.
+    #[error("the router lists no such static route")]
+    RouteAbsent,
+    /// No port forwarding rule or translated interface the router keeps is the one a
+    /// removal names; nothing was sent.
+    #[error("the router lists no such port forward or translated interface")]
+    NatEntryAbsent,
     /// A fresh running configuration did not contain the expected full rule identity.
     #[error("firewall rule verification failed")]
     FirewallVerificationFailed,

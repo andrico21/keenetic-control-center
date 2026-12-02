@@ -85,6 +85,32 @@ impl Ipv6Route {
     }
 }
 
+/// One configured static route: a row of `show rc ip route` or `show rc ipv6 route`.
+///
+/// The router keeps `network` and `mask` (or `host`) for IPv4 and `prefix` for IPv6, with
+/// the `gateway` and `interface` the route goes through, flags and a note; an older answer
+/// gives the words of the line. Both read.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ConfiguredRoute {
+    /// Destination network address, host address or IPv6 prefix.
+    pub destination: String,
+    /// Network mask, present only for an IPv4 network route.
+    pub mask: Option<String>,
+    /// Next-hop address.
+    pub gateway: Option<String>,
+    /// Egress interface.
+    pub interface: Option<String>,
+    /// Route metric, when the row names one.
+    pub metric: Option<u32>,
+    /// Whether the route follows its interface (`auto`).
+    pub auto: bool,
+    /// Whether the route rejects the traffic it matches (`reject`).
+    pub reject: bool,
+    /// The router's note on the route.
+    pub comment: Option<String>,
+}
+
 /// Tolerant routing-table row.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]

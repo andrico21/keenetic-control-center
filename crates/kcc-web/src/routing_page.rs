@@ -29,6 +29,7 @@ mod route_add;
 mod route_form;
 mod route_remove;
 pub(crate) mod route_rows;
+mod route_sort;
 mod route_views;
 mod table_rows;
 mod tables;

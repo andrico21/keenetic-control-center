@@ -19,10 +19,10 @@ use serde::Deserialize;
 
 use super::{
     guard::Guard,
-    reply::{ConfirmDialog, answer, gone, guarded, refused, unread},
-    route_add::{operation, read_static},
-    route_rows::{Family, StaticRoute, static_routes},
-    route_views::{read_table, static_region},
+    reply::{ConfirmDialog, answer, guarded, refused, unread},
+    route_add::operation,
+    route_rows::{Family, StaticRoute},
+    route_views::{read_static, static_region},
 };
 use crate::{
     WebState,
@@ -185,12 +185,12 @@ pub(crate) async fn remove(
         .await?;
     let locale = action.locale();
     let domain = action.context().await?;
-    let before = match read_table(&domain, family).await {
-        Ok(entries) => static_routes(family, &entries),
+    let before = match read_static(&domain, family).await {
+        Ok(kept) => kept,
         Err(message) => return Ok(refused(action, unread(locale, &message)).await),
     };
     if !before.contains(&route) {
-        return Ok(refused(action, gone(locale)).await);
+        return Err(missing());
     }
     let planned = match family {
         Family::V4 => change::plan_remove_ipv4(&domain, &route.ipv4()),

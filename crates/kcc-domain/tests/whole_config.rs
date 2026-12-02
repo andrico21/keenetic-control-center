@@ -113,21 +113,30 @@ async fn known_defect_wireguard_peers_are_shown() -> TestResult {
     }
 }
 
-/// Todo 31, known defect: the port forward rows decode to nothing.
+/// Todo 31, defect fixed by todo 33: the port forward rows decode to nothing.
 ///
-/// The read keeps every `ip static` row but decodes each to nothing, because it reads command words a 5.1.10 row does not carry (it has named
-/// members), so the NAT page lists none.
+/// The read kept every `ip static` row but decoded each to nothing, because it read command
+/// words a 5.1.10 row does not carry (it has named members), so the NAT page listed none.
+/// Every row must now decode with members, and the `ip nat sstp` flag row is a row of its own.
 #[tokio::test]
-#[ignore = "todo 31 finding: port forward rows decode to nothing"]
 async fn known_defect_port_forward_rows_are_read() -> TestResult {
     let (replay, _) = source()?;
     let (router, handle) = capture::spawn(&replay).await?;
     let (problems, _) = counts::check(&router, &replay, "").await;
     handle.shutdown().await?;
-    let hits = known::hits(&problems, known::named("Nat/forwards"));
+    let hits: Vec<String> = problems
+        .into_iter()
+        .filter(|problem| {
+            problem.starts_with("Nat/forwards: ") || problem.starts_with("Nat/interfaces: ")
+        })
+        .collect();
     if hits.is_empty() {
         Ok(())
     } else {
-        Err(format!("port forward rows are blank:\n{}", hits.join("\n")).into())
+        Err(format!(
+            "port forward rows are blank or missing:\n{}",
+            hits.join("\n")
+        )
+        .into())
     }
 }

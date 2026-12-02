@@ -18,7 +18,8 @@ use crate::{
 };
 
 mod ipv6;
-mod restore;
+mod listed;
+pub(super) mod restore;
 
 /// Plans adding one catalog-validated IPv4 route.
 ///
@@ -91,12 +92,15 @@ pub fn request(operation: &ChangeOp) -> Result<CliChangeRequest> {
     ))
 }
 
-/// Removes one IPv4 route and verifies the exact command is gone from the running
-/// configuration; a broad-clear status restores every saved static route and aborts.
+/// Removes one IPv4 route and verifies the exact command is gone from the running configuration.
+///
+/// A broad-clear status restores every saved static route and aborts. A route the router
+/// does not keep is refused before anything is sent.
 ///
 /// # Errors
 ///
-/// Returns an error when reading the saved routes fails or does not decode
+/// Returns [`DomainError::RouteAbsent`] when the router keeps no such route, and an error
+/// when reading the saved routes fails or does not decode
 /// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]), when the catalog refuses a
 /// planned request ([`DomainError::Validation`]), when the removal cannot be rendered or
 /// given a read-back ([`DomainError::InvalidResponse`]), when the change workflow fails in
@@ -113,6 +117,7 @@ pub async fn remove_ipv4(
     router: &RouterCtx,
     route: &Ipv4Route,
 ) -> Result<CliChangeResult> {
+    listed::ipv4(router, route).await?;
     let saved = restore::saved_ipv4(router).await?;
     let removal = plan_remove_ipv4(router, route)?;
     let result = match changes.apply_cli(request(&removal)?).await {
@@ -129,11 +134,12 @@ pub async fn remove_ipv4(
 }
 
 /// Removes one IPv6 route, restoring every saved static route and aborting on a broad-clear
-/// status.
+/// status. A route the router does not keep is refused before anything is sent.
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::Rci`] or [`DomainError::InvalidResponse`] when reading the saved routes
+/// Returns [`DomainError::RouteAbsent`] when the router keeps no such route,
+/// [`DomainError::Rci`] or [`DomainError::InvalidResponse`] when reading the saved routes
 /// fails, [`DomainError::Validation`] when the catalog refuses the removal,
 /// [`DomainError::InvalidResponse`] when the removal cannot be rendered or given a read-back,
 /// [`DomainError::Workflow`] when the change workflow fails in dispatch or audit, and

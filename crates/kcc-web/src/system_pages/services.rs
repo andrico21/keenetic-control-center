@@ -84,6 +84,9 @@ pub(super) struct Service {
     on: bool,
     /// Whether it carries management access.
     management: bool,
+    /// Whether the router's catalog has `service <name>`, so kcc can switch it: a service the
+    /// configuration turns on and the catalog lacks is listed, not switched.
+    known: bool,
 }
 
 impl Row for Service {
@@ -117,6 +120,11 @@ impl Service {
     pub(super) const fn management(&self) -> bool {
         self.management
     }
+
+    /// Whether kcc can switch it: the router's catalog has the service.
+    pub(super) const fn known(&self) -> bool {
+        self.known
+    }
 }
 
 /// The service names the router's catalog knows, one word each.
@@ -129,7 +137,9 @@ pub(crate) fn known(catalog: &Catalog) -> Vec<String> {
         .collect()
 }
 
-/// The services of the router of `domain`, on as its configuration says.
+/// The services of the router of `domain`: every service its catalog knows, on as its
+/// configuration says, and every service the configuration turns on that the catalog lacks
+/// (listed, not switched).
 ///
 /// # Errors
 ///
@@ -141,16 +151,30 @@ async fn read(domain: &RouterCtx) -> Result<Vec<Service>, ReadProblem> {
         tracing::warn!(%error, "router services could not be read");
         domain_problem(&error)
     })?;
-    Ok(known(&domain.catalog)
-        .into_iter()
+    let catalog = known(&domain.catalog);
+    let mut rows: Vec<Service> = catalog
+        .iter()
         .map(|name| Service {
             on: configured.iter().any(|service| {
                 service.name.as_deref() == Some(name.as_str()) && service.enabled != Some(false)
             }),
-            management: services::service_risk(&name) == Risk::Management,
-            name,
+            management: services::service_risk(name) == Risk::Management,
+            known: true,
+            name: name.clone(),
         })
-        .collect())
+        .collect();
+    rows.extend(configured.iter().filter_map(|service| {
+        let name = service.name.as_deref()?;
+        (service.enabled != Some(false) && !catalog.iter().any(|known| known == name)).then(|| {
+            Service {
+                name: name.to_owned(),
+                on: true,
+                management: false,
+                known: false,
+            }
+        })
+    }));
+    Ok(rows)
 }
 
 /// Who looks at the services of which router, and the table query of the page.

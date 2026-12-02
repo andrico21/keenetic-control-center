@@ -54,6 +54,31 @@ the manuals and the fake router only.
 - `mws acquire`: the read-back accepts a member whose `cid` is the candidate (or whose `id` is);
   that the router uses the candidate as the `cid`, and that it accepts a `cid` as the argument,
   is unchecked.
+- Static routes and port forwards: the 5.1.10 rows of `show rc ip route`, `show rc ip static` and
+  `show rc ip nat` are captured (named members; `crates/kcc-domain/src/nat/rule_decode.rs`,
+  `crates/kcc-domain/src/routing/configured.rs`). Assumed, not captured: the `end-port` member of a
+  port range, `to-address` for an IP target, the `show rc ipv6 route` member names (`prefix`,
+  `interface`, `gateway`, borrowed from the captured policy IPv6 routes) and a default route kept as
+  network `0.0.0.0` with mask `0.0.0.0`; a row outside these shapes makes the read fail loudly with
+  the member's path. The router's own words for `no ip route` / `no ip static` on a row that carries
+  `auto`, `reject` or a note are unchecked: kcc sends the key words only and the running-configuration
+  read-back fails loudly if the row is still there.
+- Route-wipe guard: it restores the routes it saved through the typed route model, which has no
+  `auto` or `reject` (`crates/kcc-domain/src/routing/change/restore.rs`, `UNSUPPORTED`); every route of
+  the captured router has both, so a broad clear would be reported with the first restore failure
+  instead of putting those routes back.
+- Members the router fills that no table shows (`crates/kcc-web/tests/real_config_pages/not_shown.txt`,
+  rows marked `BACKLOG`): per page, the ones that need an owner decision on a column. Clients:
+  `access`, `description`, `firmware`, `first-seen`, `http-host`, `ip6`, `link`, `security`, `ssid`,
+  `system-mode`, `traffic-shape`. DHCP bindings: `device`, `mode`. DNS routes: `comment`. Firewall:
+  `description`, `protocol`; UPnP: `interface`, `policy`. Internet and
+  Interfaces: `encryption`, `fail`, `ipv6`, `link`, `mac`, `mask`, `mtu`, `port`, `priority`,
+  `remote`, `role`, `security-level`, `session-id`, `ssid`, `state`. Mesh: `backhaul`,
+  `fw-release`, `fw-release-available`, `fw-update-sandboxes`, `port`. Schedules: `action`. Storage:
+  `DEVICE`, `DEVPATH`, `manufacturer`, `product`, `serial`, `size`, `state`, `usb-version`. VPN:
+  `address`, `description`, `link`, `mask`, `mtu`, `priority`,
+  `security-level`, `state`, `wireguard`. Wi-Fi: `description`, `ipv6`, `link`, `mtu`, `security`,
+  `security-level`, `state`.
 - Whole-node removal: a read-back of a change that removes a top-level node entirely (for
   example the last WireGuard server interface) gets the not-found status from the router and
   fails with an RCI error instead of verifying the removal (`crates/kcc-app/src/workflow_verify.rs`,

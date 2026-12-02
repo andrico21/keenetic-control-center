@@ -75,11 +75,16 @@ pub fn plan_remove_interface(router: &RouterCtx, interface: &str) -> Result<Chan
 
 /// Applies a NAT plan and verifies the exact command against a fresh `show rc` read.
 ///
+/// A removal of a rule or an interface the router does not list is refused before anything
+/// is sent. A row is the line when its words (its `command`, or its named members in the
+/// order of the line) equal the line's words after the command path.
+///
 /// # Errors
 ///
 /// Returns an error when the change workflow fails: dispatch, read-back or audit
 /// ([`DomainError::Workflow`]), when a reply or a plan does not have the expected shape
-/// ([`DomainError::InvalidResponse`]), or when the read-back does not show the change
+/// ([`DomainError::InvalidResponse`]), when a removal names a row the router does not list
+/// ([`DomainError::NatEntryAbsent`]), or when the read-back does not show the change
 /// ([`WorkflowError::VerificationFailed`]).
 // NOT cancel-safe: cancelled after the CLI request is sent, the router stays changed
 // and the read-back verification never runs.
@@ -100,6 +105,11 @@ pub async fn apply(
         .skip(2)
         .map(ToOwned::to_owned)
         .collect();
+    let removing = validated.value().get("no") == Some(&Value::Bool(true));
+    let forward = validated.path == "ip static";
+    if removing && !listed(router, forward, &tail).await? {
+        return Err(DomainError::NatEntryAbsent);
+    }
     let result = changes
         .apply_cli(verification::complete(CliChangeRequest::new(
             vec![ValidatedCli::new(line.clone(), validated.clone())?],
@@ -108,26 +118,30 @@ pub async fn apply(
             json!({"domain":"nat"}),
         ))?)
         .await?;
-    let rows = if validated.path == "ip static" {
-        read::running_forwards(router).await?
-    } else {
-        read::interfaces(router).await?
-    };
-    let present = rows.iter().any(|row| {
-        row.command == tail
-            || row
-                .interface
-                .as_ref()
-                .is_some_and(|interface| tail.first() == Some(interface) && tail.len() == 1)
-    });
-    let removing = validated.value().get("no") == Some(&Value::Bool(true));
-    if present == removing {
+    if listed(router, forward, &tail).await? == removing {
         return Err(WorkflowError::VerificationFailed {
             field: format!("/{}", validated.path.replace(' ', "/")),
         }
         .into());
     }
     Ok(result)
+}
+
+/// Whether the router lists the forwarding rule (or the translated interface) whose line
+/// has the words `tail` after its command path.
+///
+/// # Errors
+///
+/// Returns the read's error ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`]).
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a single read request; cancellation changes nothing on the router.
+async fn listed(router: &RouterCtx, forward: bool, tail: &[String]) -> Result<bool> {
+    let rows = if forward {
+        read::running_forwards(router).await?
+    } else {
+        read::interfaces(router).await?
+    };
+    Ok(rows.iter().any(|row| row.words() == tail))
 }
 
 /// Plans adding or removing one static forwarding rule.

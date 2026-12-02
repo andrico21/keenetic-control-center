@@ -8,6 +8,7 @@ mod hotspot_policy;
 mod interface;
 mod management;
 mod mesh;
+mod net_rows;
 mod ntp;
 mod policy;
 mod remote;
@@ -37,19 +38,19 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     insert_path(
         &mut root,
         &["ip", "route"],
-        command_rows(&command_lines, &["ip", "route"]),
+        net_rows::routes(&command_lines),
     );
     insert_path(
         &mut root,
         &["ipv6", "route"],
-        command_rows(&command_lines, &["ipv6", "route"]),
+        net_rows::routes_v6(&command_lines),
     );
     insert_path(
         &mut root,
         &["ip", "static"],
-        command_rows(&command_lines, &["ip", "static"]),
+        net_rows::forwards(&command_lines),
     );
-    insert_path(&mut root, &["ip", "nat"], nat_rows(&command_lines));
+    insert_path(&mut root, &["ip", "nat"], net_rows::nat(&command_lines));
     insert_path(
         &mut root,
         &["ip", "policy"],
@@ -94,10 +95,10 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
         "schedule" => Some(schedule::shown(fixture, &command_lines)),
         "ip/hotspot" => Some(hotspot(&command_lines, fixture)),
         "ip/dhcp/bindings" => Some(leases(&command_lines, fixture)),
-        "ip/route" => Some(append_rows(fixture, route_rows(&command_lines))),
+        "ip/route" => Some(append_rows(fixture, net_rows::table(&command_lines))),
         "ipv6/route" => Some(json!({"route6": append_rows(
             fixture.map(|found| found.get("route6").unwrap_or(found)),
-            route_rows_for(&command_lines, &["ipv6", "route"]),
+            net_rows::table_v6(&command_lines),
         )})),
         "dns-proxy" => Some(overlay(
             fixture.cloned().unwrap_or_else(empty_object),
@@ -144,39 +145,6 @@ fn dhcp_hosts(command_lines: &[Vec<String>]) -> Value {
                 [mac, address] => Some(json!({"mac":mac,"ip":address})),
                 _ => None,
             })
-            .collect(),
-    )
-}
-
-/// Projects NAT interface declarations.
-fn nat_rows(command_lines: &[Vec<String>]) -> Value {
-    Value::Array(
-        matching(command_lines, &["ip", "nat"])
-            .filter_map(|words| words.first())
-            .map(|name| json!({"interface":name}))
-            .collect(),
-    )
-}
-
-/// Projects static routes into route-table rows.
-fn route_rows(command_lines: &[Vec<String>]) -> Value {
-    route_rows_for(command_lines, &["ip", "route"])
-}
-
-/// Projects one static route family into routing-table rows.
-fn route_rows_for(command_lines: &[Vec<String>], prefix: &[&str]) -> Value {
-    Value::Array(
-        matching(command_lines, prefix)
-            .map(|words| json!({"static":true,"command":words}))
-            .collect(),
-    )
-}
-
-/// Projects command tails under one prefix.
-fn command_rows(command_lines: &[Vec<String>], prefix: &[&str]) -> Value {
-    Value::Array(
-        matching(command_lines, prefix)
-            .map(|words| json!({"command":words}))
             .collect(),
     )
 }

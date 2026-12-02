@@ -13,8 +13,8 @@ use axum::{
 };
 use kcc_app::workflow::{CliChangeRequest, WorkflowError};
 use kcc_domain::{
-    ChangeOp, RouterCtx,
-    routing::{change, descriptor::DESCRIPTOR, read},
+    ChangeOp,
+    routing::{change, descriptor::DESCRIPTOR},
 };
 use kcc_i18n::keys;
 use serde::Deserialize;
@@ -24,7 +24,7 @@ use super::{
     reply::{Replying, refused, unread},
     route_form::{check, destination_field, form},
     route_rows::{Family, StaticRoute, static_routes},
-    route_views::{read_table, static_region},
+    route_views::{configured, read_static, static_region},
 };
 use crate::{
     WebState,
@@ -34,7 +34,6 @@ use crate::{
         action::Operation,
         change::Applied,
         confirm::Resubmit,
-        read_failure::ReadProblem,
         request::{Params, missing, rendered, shown_query},
         respond::Answer,
         submit::{Invalid, Planned, Submission},
@@ -162,18 +161,17 @@ pub(crate) async fn add(
         .await)
 }
 
-/// `operation`, adding `route` with `request` and reading it back from the routing table.
+/// `operation`, adding `route` with `request` and reading it back from the router's
+/// configuration.
 fn added(operation: &ChangeOp, route: StaticRoute, request: CliChangeRequest) -> Planned {
     let family = route.family();
     Planned::working(slice::from_ref(operation), move |changes, domain| {
         Box::pin(async move {
             let result = changes.apply_cli(request).await?;
-            let table = match family {
-                Family::V4 => read::ipv4_table(domain).await,
-                Family::V6 => read::ipv6_table(domain).await,
-            }
-            .map_err(WorkflowError::from)?;
-            if static_routes(family, &table).contains(&route) {
+            let stored = configured(domain, family)
+                .await
+                .map_err(WorkflowError::from)?;
+            if static_routes(family, &stored).contains(&route) {
                 Ok(Applied::Cli {
                     unsaved: result.unsaved,
                     responses: result.responses,
@@ -185,20 +183,4 @@ fn added(operation: &ChangeOp, route: StaticRoute, request: CliChangeRequest) ->
             }
         })
     })
-}
-
-/// The static routes of `family` the router has now.
-///
-/// # Errors
-///
-/// Returns the message saying the router could not be read.
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, reads only.
-pub(crate) async fn read_static(
-    domain: &RouterCtx,
-    family: Family,
-) -> Result<Vec<StaticRoute>, ReadProblem> {
-    read_table(domain, family)
-        .await
-        .map(|entries| static_routes(family, &entries))
 }

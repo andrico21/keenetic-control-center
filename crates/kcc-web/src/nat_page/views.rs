@@ -77,6 +77,8 @@ fn rules_view(
         ("interface", keys::WEB_NAT_COL_INTERFACE),
         ("target", keys::WEB_NAT_COL_TARGET),
         ("target_port", keys::WEB_NAT_COL_TARGET_PORT),
+        ("comment", keys::WEB_ROUTING_COL_COMMENT),
+        ("status", keys::WEB_NAT_COL_STATUS),
     ] {
         view = view.head(Head::sorted(tr(locale, key, None), table.header(column)));
     }
@@ -106,6 +108,16 @@ fn rules_view(
             Cell::code(rule.incoming().to_owned()),
             Cell::code(rule.target().to_owned()),
             Cell::code(target_port),
+            Cell::optional(rule.comment().map(str::to_owned)),
+            Cell::text(tr(
+                locale,
+                if rule.disabled() {
+                    keys::COMMON_DISABLED
+                } else {
+                    keys::COMMON_ENABLED
+                },
+                None,
+            )),
         ];
         if removable {
             let act = if rule.domain_rule().is_some() {
@@ -184,7 +196,7 @@ pub(crate) async fn rules_region(
     let rules = read::running_forwards(domain)
         .await
         .map_err(|error| unreachable(&error))?;
-    let table = Table::new(forwards(&rules), query, format!("/ui/r/{router}/nat"));
+    let table = Table::new(forwards(&rules)?, query, format!("/ui/r/{router}/nat"));
     Ok(RulesRegion {
         shell: fragment_shell(locale),
         oob: false,

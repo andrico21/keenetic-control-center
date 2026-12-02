@@ -33,6 +33,8 @@ mod link;
 mod master_key;
 #[path = "cli_domain_writes/own_accounts.rs"]
 mod own_accounts;
+#[path = "cli_domain_writes/routes_nat.rs"]
+mod routes_nat;
 #[path = "cli_domain_writes/secrets.rs"]
 mod secrets;
 #[path = "support/spawning.rs"]

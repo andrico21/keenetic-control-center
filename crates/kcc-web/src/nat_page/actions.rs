@@ -32,11 +32,11 @@ use crate::{
         read_failure::domain_problem,
         request::{Params, missing, rendered, shown_query, with_query},
         respond::Answer,
-        submit::{Formless, Invalid, Submission},
+        submit::{Formless, Invalid, Submission, rejected::Rejected},
     },
     routing_page::{
         frame::interface_names,
-        reply::{ConfirmDialog, Replying, gone, refused, unread},
+        reply::{ConfirmDialog, Replying, refused, unread},
     },
 };
 
@@ -121,8 +121,8 @@ pub(crate) async fn remove_dialog(
 ///
 /// # Errors
 ///
-/// Answers 404 for a rule the NAT domain cannot express, and what the kit answers when
-/// the router or the permission is missing.
+/// Answers 404 for a rule the NAT domain cannot express or the router does not list, and
+/// what the kit answers when the router or the permission is missing.
 // NOT cancel-safe: dropped after `submit_reading` sends the change, the router may keep it without
 // its read-back, audit entry or timer cleanup.
 pub(crate) async fn remove(
@@ -148,10 +148,11 @@ pub(crate) async fn remove(
                     let known = read::running_forwards(domain)
                         .await
                         .map_err(|error| unread(locale, &domain_problem(&error)))?;
-                    if forwards(&known).contains(&rule) {
+                    let listed = forwards(&known).map_err(|problem| unread(locale, &problem))?;
+                    if listed.contains(&rule) {
                         Ok(())
                     } else {
-                        Err(gone(locale).into())
+                        Err(Rejected::Missing)
                     }
                 },
                 async |(), domain| Ok(applied(change::plan_remove_forward(domain, &planned)?)),
@@ -256,7 +257,8 @@ pub(crate) async fn untranslate_dialog(
 ///
 /// # Errors
 ///
-/// Answers what the kit answers when the router or the permission is missing.
+/// Answers 404 for an interface the router does not translate, and what the kit answers
+/// when the router or the permission is missing.
 // NOT cancel-safe: dropped after `submit_reading` sends the change, the router may keep it without
 // its read-back, audit entry or timer cleanup.
 pub(crate) async fn untranslate(
@@ -283,7 +285,7 @@ pub(crate) async fn untranslate(
                     if translated.contains(&query.name) {
                         Ok(())
                     } else {
-                        Err(gone(locale).into())
+                        Err(Rejected::Missing)
                     }
                 },
                 async |(), domain| Ok(applied(change::plan_remove_interface(domain, &query.name)?)),

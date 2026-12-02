@@ -88,7 +88,7 @@ pub(super) fn services(
         };
         let mut cells = vec![name_cell(row.name(), id.clone(), flag), state];
         if actions {
-            let switchable = if row.management() { management } else { plain };
+            let switchable = row.known() && if row.management() { management } else { plain };
             let mut acts = Vec::new();
             if switchable {
                 let (wanted, label) = if row.on() {

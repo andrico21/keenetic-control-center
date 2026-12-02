@@ -225,15 +225,22 @@ their order, multipath, delete; an empty description clears it). Add route sends
 route in the form the router stores it: the IPv4 network without host bits and every
 address in canonical form, so `198.51.100.7` with mask `255.255.255.0` is added as
 `198.51.100.0`, and a route the router already has is refused whatever its spelling.
-Removing a route runs
+The static routes tab lists the routes the router is
+configured with (not the routing table, which has its own tab), each with the router's
+note. Removing a route runs
 a guard: kcc checks that the exact route line is gone from the running configuration, and
 if the router clears more than the one route, it puts every static route back from the
-running configuration and says so.
+running configuration and says so. A route the router does not list is refused before
+anything is sent (404 on the page, exit code 4 on the command line, `validation_failed`
+over MCP).
 
 ## NAT and port forwarding
 
-`/ui/r/<router>/nat` lists port forwards (add, remove), NAT interfaces (add, remove) and
-the active connection table. The router answers with the whole table whatever it is asked for, so kcc
+`/ui/r/<router>/nat` lists port forwards (add, remove) with the router's note and whether
+a rule is switched off, NAT interfaces (add, remove) and
+the active connection table. A rule that forwards from an address and mask or to an
+interface is listed and not changed here; removing a rule or an interface the router does
+not list is refused before anything is sent, like a route. The router answers with the whole table whatever it is asked for, so kcc
 reads it once and shows it 200 connections a page; sorting and the filter apply to the page shown.
 
 ## Firewall

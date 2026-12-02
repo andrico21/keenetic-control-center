@@ -276,10 +276,7 @@ fn ordinary_shape(command: &[String]) -> Option<Shape> {
     Some(Shape {
         context_words: 0,
         identity_words,
-        exact_removal: starts_with(command, &["ip", "route"])
-            || starts_with(command, &["ipv6", "route"])
-            || starts_with(command, &["ip", "static"])
-            || starts_with(command, &["ip", "name-server"]),
+        exact_removal: starts_with(command, &["ip", "name-server"]),
     })
 }
 

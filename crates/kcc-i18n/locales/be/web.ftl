@@ -2592,3 +2592,5 @@ web-router-error-name = Выкарыстоўвайце не больш за 64 �
 web-dns-server-remove = Выдаліць
 web-dns-server-remove-title = Выдаліць DNS-сервер { $name }?
 web-dns-server-remove-text = Роўтар перастане звяртацца да гэтага сервера. kcc выдаляе толькі гэты запіс і правярае, што роўтар яго больш не паказвае; змена застаецца незахаванай, пакуль вы не захаваеце канфігурацыю.
+web-routing-col-comment = Каментарый
+web-nat-col-status = Стан

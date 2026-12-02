@@ -89,10 +89,10 @@ async fn ipv4_route_is_added_and_removed_with_read_back() -> TestResult {
         removed.contains(&en(keys::WEB_ROUTING_STATIC_EMPTY)),
         "read back"
     );
-    let again = post(&fixture, &admin, (remove, &[]), StatusCode::OK).await?;
+    let again = post(&fixture, &admin, (remove, &[]), StatusCode::NOT_FOUND).await?;
     assert!(
-        again.contains(&en(keys::WEB_ROUTING_GONE)),
-        "a stale removal: {again}"
+        !again.contains(&en(keys::WEB_KIT_DONE_UNSAVED)),
+        "a stale removal sends nothing: {again}"
     );
     assert!(
         fixture.audited("web.routing_route_remove", "success")?,

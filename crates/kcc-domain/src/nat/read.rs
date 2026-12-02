@@ -4,7 +4,7 @@ use kcc_rci::RciPath;
 use serde_json::json;
 
 use super::model::{ConfiguredRule, NatPage, NatSession};
-use crate::{DomainError, Result, RouterCtx, decode};
+use crate::{DomainError, Result, RouterCtx, decode, lenient};
 
 /// Maximum number of runtime NAT rows of one page.
 pub const PAGE_SIZE: usize = 200;
@@ -101,5 +101,5 @@ async fn configuration(
         return Ok(Vec::new());
     };
     let resource = format!("show {} ip {leaf}", if startup { "sc" } else { "rc" });
-    decode::value(router.client.log_id(), &resource, rows)
+    decode::value(router.client.log_id(), &resource, &lenient::rows(rows))
 }

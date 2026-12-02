@@ -12,7 +12,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    count_sources::{BLANK_OK, READS, blank_rows, count, expected},
+    count_sources::{READS, blank_rows, count, expected},
     outcome,
 };
 
@@ -133,7 +133,7 @@ pub(crate) async fn check(
             .as_ref()
             .map_or(0, |value| blank_rows(value, pointer));
         let _written = writeln!(text, "| {name} | {shown} | {wanted} | {blank} |");
-        if blank > 0 && !BLANK_OK.iter().any(|(read_name, _)| read_name == name) {
+        if blank > 0 {
             problems.push(format!(
                 "{name}: {blank} of {shown} rows are blank (every member empty)"
             ));
