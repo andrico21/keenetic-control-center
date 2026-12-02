@@ -11,6 +11,8 @@
 //! The shape functions never put a router key into a decode path either: they return
 //! lists, so a path reads `$[1].field`.
 
+pub mod lists;
+
 use serde::{
     Deserialize as _, Deserializer,
     de::{Error, Unexpected},

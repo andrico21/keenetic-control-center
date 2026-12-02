@@ -6,13 +6,14 @@ mod import_fields;
 mod read;
 mod render;
 pub mod secrets;
+mod tunnels;
 pub mod wireguard;
 #[path = "vpn_clients/wireguard/fields.rs"]
 mod wireguard_fields;
 #[path = "vpn_clients/wireguard/parser.rs"]
 mod wireguard_parser;
+pub mod wireguard_status;
 
-use alloc::collections::BTreeMap;
 use core::result::Result as CoreResult;
 
 use kcc_app::{permissions::Permission, workflow::CliChangeRequest};
@@ -21,9 +22,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use self::wireguard::{WireGuardConfig, WireGuardParseError};
-use crate::{
-    ChangeOp, DomainDescriptor, DomainId, OperationDescriptor, Result, RouterCtx, read_show,
-};
+use crate::{ChangeOp, DomainDescriptor, DomainId, OperationDescriptor, Result, RouterCtx};
 
 /// Supported VPN client interface type.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
@@ -50,25 +49,10 @@ pub enum VpnClientType {
 }
 
 /// Secret-free WireGuard peer status.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
-#[serde(default)]
-#[non_exhaustive]
-pub struct WireGuardPeerStatus {
-    /// Peer public key.
-    #[serde(rename = "public-key")]
-    pub public_key: Option<String>,
-    /// Endpoint arguments.
-    pub endpoint: Option<Vec<String>>,
-    /// Allowed-address arguments.
-    #[serde(rename = "allow-ips")]
-    pub allowed_ips: Option<Vec<String>>,
-    /// Keepalive arguments.
-    #[serde(rename = "keepalive-interval")]
-    pub keepalive_interval: Option<Vec<String>>,
-    /// Whether a preshared key exists, never its value.
-    #[serde(rename = "preshared-key")]
-    pub preshared_key_present: Option<SecretPresence>,
-}
+pub type WireGuardPeerStatus = wireguard_status::WireGuardPeerStatus;
+
+/// Secret-free WireGuard client details.
+pub type WireGuardStatus = wireguard_status::WireGuardStatus;
 
 /// Secret-presence marker used by read models.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
@@ -77,24 +61,6 @@ pub struct WireGuardPeerStatus {
 pub struct SecretPresence {
     /// Whether the router reports a configured secret.
     pub present: bool,
-}
-
-/// Secret-free WireGuard client details.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
-#[serde(default)]
-#[non_exhaustive]
-pub struct WireGuardStatus {
-    /// Router-derived public key.
-    #[serde(rename = "public-key")]
-    pub public_key: Option<String>,
-    /// UDP listen port.
-    #[serde(rename = "listen-port")]
-    pub listen_port: Option<String>,
-    /// Whether a private key exists, never its value.
-    #[serde(rename = "private-key")]
-    pub private_key_present: Option<SecretPresence>,
-    /// Peers keyed by public key.
-    pub peers: BTreeMap<String, WireGuardPeerStatus>,
 }
 
 /// Non-secret OpenVPN client details.
@@ -322,16 +288,19 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 
 /// Reads and classifies all supported VPN client interfaces without secret values.
 ///
+/// A WireGuard connection that reports its status under `wireguard` (5.1.10) lists every
+/// peer of that status and of the `interface` configuration node, joined by public key.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`crate::DomainError::Rci`], [`crate::DomainError::InvalidResponse`]).
+/// ([`crate::DomainError::Rci`], [`crate::DomainError::InvalidResponse`],
+/// [`crate::DomainError::UnreadableAnswer`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, a single read request; cancellation changes nothing on the router.
+// session. Apart from that, read requests only; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_clients(router: &RouterCtx) -> Result<Vec<VpnClientStatus>> {
-    let value: Value = read_show(&router.client, &["show", "interface"]).await?;
-    Ok(read::decode_clients(&value))
+    read::clients(router).await
 }
 
 /// Parses a standard WireGuard configuration before any router request.

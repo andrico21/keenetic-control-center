@@ -19,6 +19,7 @@ use super::{
     vpn_forms::VpnForm,
     vpn_peer_psk,
     vpn_peer_psk::PeerKey,
+    vpn_peer_token, vpn_peers,
     vpn_read::{exists, free_wireguard},
     vpn_servers_tab, vpn_tabs,
 };
@@ -179,7 +180,7 @@ pub(crate) async fn region(ctx: &RouterCtx, spot: &Spot, viewer: &Viewer) -> (Re
                         let reason = tr(locale, keys::WEB_VPN_NO_TUNNEL, Some(&args));
                         (Region::failed(locale, reason), Vec::new())
                     },
-                    |client| vpn_tabs::peers(client, viewer),
+                    |client| vpn_peers::peers(client, viewer),
                 )
             }
             Err(error) => failed(error),
@@ -216,16 +217,15 @@ pub(crate) async fn dialog(
             }
         }
     }
-    Ok(form
-        .dialog(&router, locale)
-        .values(&Params::of(prefill))
-        .show())
+    Ok(form.dialog(&router, locale, &Params::of(prefill)).show())
 }
 
 /// `POST /ui/r/{router}/vpn/form/{form}`: checks the values, plans the changes with the
 /// VPN domains, runs them and answers with the outcome and the region read back.
 ///
-/// A peer's preshared key is taken out of the form first and written with the peer.
+/// A peer's preshared key is taken out of the form first and written with the peer. An
+/// edited peer is named by a row token: its key comes from the peers read again now, and a
+/// token that no longer names the same peer is refused before anything is sent.
 ///
 /// # Errors
 ///
@@ -245,10 +245,15 @@ pub(crate) async fn submit(
     let form = VpnForm::from_slug(&slug, &values)
         .filter(|found| *found != VpnForm::Import)
         .ok_or_else(missing)?;
-    let action = form.operation().open(&state, &user, &router).await?;
+    let opened = form.operation().open(&state, &user, &router).await?;
+    let (action, edited) = vpn_peer_token::edited(opened, form, &values).await?;
     let locale = action.locale();
-    let key_problems = vpn_peer_psk::problems(psk.as_ref().filter(|_| form == VpnForm::Peer));
-    let typed = match (form.check(&values), key_problems.is_empty()) {
+    let peer_form = matches!(form, VpnForm::Peer | VpnForm::PeerEdit);
+    let key_problems = vpn_peer_psk::problems(psk.as_ref().filter(|_| peer_form));
+    let typed = match (
+        form.check(&values, edited.as_deref()),
+        key_problems.is_empty(),
+    ) {
         (Ok(changes), true) => Ok(changes),
         (Ok(_), false) => Err(key_problems),
         (Err(mut problems), _) => {
@@ -264,6 +269,7 @@ pub(crate) async fn submit(
         VpnForm::Create
         | VpnForm::Import
         | VpnForm::Peer
+        | VpnForm::PeerEdit
         | VpnForm::Pool(_)
         | VpnForm::Dns(_)
         | VpnForm::Ipsec => Ok(false),
@@ -273,15 +279,16 @@ pub(crate) async fn submit(
         Ok(false) => (typed, None),
         Err(error) => (typed, Some(error)),
     };
+    let public_key = edited.as_deref().unwrap_or_else(|| values.text("key"));
     let peer_key = psk
-        .filter(|_| form == VpnForm::Peer)
-        .map(|key| PeerKey::new(&values, key));
+        .filter(|_| peer_form)
+        .map(|key| PeerKey::new(values.text("tunnel"), public_key, key));
     let spot = match form {
-        VpnForm::Peer => Spot::Peers(values.text("tunnel").trim().to_owned()),
+        VpnForm::Peer | VpnForm::PeerEdit => Spot::Peers(values.text("tunnel").trim().to_owned()),
         VpnForm::Create | VpnForm::Import => Spot::Connections,
         VpnForm::Pool(_) | VpnForm::Dns(_) | VpnForm::Ipsec => Spot::Servers,
     };
-    let dialog = form.dialog(&router, locale).values(&values);
+    let dialog = form.dialog(&router, locale, &values);
     let resubmit = Resubmit::new(format!("/ui/r/{router}/vpn/form/{slug}"), "#page-outcome");
     Ok(Submission::new(action, &values, dialog, resubmit)
         .submit(

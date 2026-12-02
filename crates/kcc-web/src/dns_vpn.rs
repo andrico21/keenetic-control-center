@@ -45,6 +45,8 @@ mod vpn_forms;
 mod vpn_import;
 mod vpn_pages;
 mod vpn_peer_psk;
+mod vpn_peer_token;
+mod vpn_peers;
 mod vpn_read;
 mod vpn_servers_tab;
 mod vpn_tabs;

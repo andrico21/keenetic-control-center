@@ -217,6 +217,28 @@ All notable changes to this project are documented in this file. The format is b
   verified on the rule it was made on. A list holding a line kcc does not recognise is
   shown read-only, and the Web UI refuses changes to it before anything is sent, because
   kcc cannot tell whether the router counts that line among the rules.
+- **Enabling a VPN connection and the WireGuard peers work on a real router.** On a
+  KN-1811 on 5.1.10, every VPN connection change (enable, disable, delete, peer edits)
+  failed before it was sent: the bridge membership read refused a bridge's single
+  `inherit` member, which that firmware gives as one object instead of a list. Bridge
+  members now read as an object or a list; anything else still fails with its field. The
+  peers of WireGuard connections were never shown because that firmware reports them
+  under `wireguard.peer[]` in `show interface` and `show rc interface`: the Web peers page,
+  `kcc_vpn_clients_read` and `kcc vpn list` now list each peer with its comment and
+  description, state, endpoint, allowed addresses, keepalive, last handshake and traffic
+  (new keys only). Private and preshared keys are shown as set or not set, never as
+  values. A preset that regenerates a WireGuard key also finds the new public key where
+  5.1.10 reports it.
+
+  Peers are identified by a fingerprint, the first 8 characters of their public key, and
+  keys are never shown, returned or logged. The Web UI shows the fingerprint (the router's
+  own key too) and edits a peer through an opaque row token, `<position>.<fingerprint>`,
+  that is resolved against the peers read again before anything is sent; a token whose
+  peer moved is refused and nothing is applied. `kcc_vpn_clients_read` and `kcc vpn list`
+  return `peers` as a list in the order of the keys (on firmware that reports peers in the
+  older flat shape it was an object keyed by the public key), each entry with a
+  `fingerprint` member and no `public-key` member; the connection's own key is likewise a
+  `fingerprint`. A real 5.1.10 router's answers never held peers before this change.
 
 - **Static routes and port forwards are listed on a 5.1.10 router.** The Routing page showed
   no static route and the Port forwarding page no rule, whatever the router held, because

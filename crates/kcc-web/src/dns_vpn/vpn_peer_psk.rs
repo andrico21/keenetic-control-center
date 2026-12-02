@@ -11,7 +11,7 @@ use secrecy::{ExposeSecret as _, SecretString};
 
 use super::check::is_wireguard_key;
 use crate::{
-    page_kit::{form::Errors, request::Params, secret::write_only},
+    page_kit::{form::Errors, secret::write_only},
     secret_pages::dialog::take,
 };
 
@@ -45,11 +45,11 @@ pub(crate) struct PeerKey {
 }
 
 impl PeerKey {
-    /// The key `psk` for the peer the dialog's checked `values` name.
-    pub(crate) fn new(values: &Params, psk: SecretString) -> Self {
+    /// The key `psk` for the peer of `tunnel` whose public key is `public_key`.
+    pub(crate) fn new(tunnel: &str, public_key: &str, psk: SecretString) -> Self {
         Self {
-            tunnel: values.text("tunnel").trim().to_owned(),
-            public_key: values.text("key").trim().to_owned(),
+            tunnel: tunnel.trim().to_owned(),
+            public_key: public_key.trim().to_owned(),
             psk,
         }
     }

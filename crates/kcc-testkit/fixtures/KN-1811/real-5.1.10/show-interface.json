@@ -486,25 +486,25 @@
     "type": "Wireguard",
     "uptime": 1,
     "wireguard": {
-      "listen-port": 1,
+      "listen-port": 51820,
       "peer": [
         {
-          "description": "description-197",
-          "enabled": false,
+          "description": "peer-1",
+          "enabled": true,
           "fwmark": 1,
-          "last-handshake": 1,
+          "last-handshake": 42,
           "local-endpoint-address": "192.0.2.199",
-          "local-port": 1,
-          "online": false,
-          "public-key": "public-key-199",
-          "remote-endpoint-address": "192.0.2.201",
-          "remote-port": 1,
-          "rxbytes": 1,
-          "txbytes": 1,
+          "local-port": 51820,
+          "online": true,
+          "public-key": "peer-key-1",
+          "remote-endpoint-address": "198.51.100.21",
+          "remote-port": 51820,
+          "rxbytes": 2048,
+          "txbytes": 1024,
           "via": "GigabitEthernet1"
         }
       ],
-      "public-key": "public-key-202",
+      "public-key": "router-key-1",
       "status": "value-203"
     }
   },
@@ -543,25 +543,25 @@
     "type": "Wireguard",
     "uptime": 1,
     "wireguard": {
-      "listen-port": 1,
+      "listen-port": 51821,
       "peer": [
         {
-          "description": "description-222",
-          "enabled": false,
+          "description": "peer-2",
+          "enabled": true,
           "fwmark": 1,
-          "last-handshake": 1,
+          "last-handshake": 7,
           "local-endpoint-address": "192.0.2.224",
-          "local-port": 1,
+          "local-port": 51821,
           "online": false,
-          "public-key": "public-key-224",
-          "remote-endpoint-address": "192.0.2.226",
-          "remote-port": 1,
-          "rxbytes": 1,
-          "txbytes": 1,
+          "public-key": "peer-key-2",
+          "remote-endpoint-address": "198.51.100.22",
+          "remote-port": 51820,
+          "rxbytes": 4096,
+          "txbytes": 2048,
           "via": "GigabitEthernet1"
         }
       ],
-      "public-key": "public-key-227",
+      "public-key": "router-key-2",
       "status": "value-228"
     }
   },
@@ -597,25 +597,25 @@
     "tx-queue-length": 1,
     "type": "Wireguard",
     "wireguard": {
-      "listen-port": 1,
+      "listen-port": 51822,
       "peer": [
         {
-          "description": "description-245",
+          "description": "peer-3",
           "enabled": false,
           "fwmark": 1,
-          "last-handshake": 1,
+          "last-handshake": 2147483647,
           "local-endpoint-address": "192.0.2.247",
-          "local-port": 1,
+          "local-port": 51822,
           "online": false,
-          "public-key": "public-key-247",
-          "remote-endpoint-address": "192.0.2.249",
-          "remote-port": 1,
-          "rxbytes": 1,
-          "txbytes": 1,
+          "public-key": "peer-key-3",
+          "remote-endpoint-address": "198.51.100.23",
+          "remote-port": 51820,
+          "rxbytes": 6144,
+          "txbytes": 3072,
           "via": "GigabitEthernet1"
         }
       ],
-      "public-key": "public-key-250",
+      "public-key": "router-key-3",
       "status": "value-251"
     }
   },

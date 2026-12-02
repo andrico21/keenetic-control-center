@@ -1,0 +1,187 @@
+//! The VPN clients read tool over a real session on the answers a real router gives.
+extern crate alloc;
+
+#[expect(
+    dead_code,
+    reason = "the shared MCP session support; this suite needs part of it"
+)]
+#[path = "support/lab.rs"]
+mod lab;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "acceptance assertions establish the MCP tool contract"
+)]
+mod tests {
+    use kcc_app::{
+        permissions::{Permission, Role},
+        settings::PrivacyConfig,
+    };
+    use kcc_testkit::{FakeRouter, model::Profile};
+    use serde_json::{Value, json};
+
+    use super::lab::{Lab, TestResult, admin};
+
+    /// The real-shape `show interface` fixture.
+    const INTERFACES: &str =
+        include_str!("../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-interface.json");
+
+    /// The real-shape `show rc interface` fixture.
+    const RC_INTERFACES: &str =
+        include_str!("../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-rc-interface.json");
+
+    /// A key-like value built at run time from `seed`: Base64 characters, a `+` and a `/`
+    /// that a URL would carry percent-encoded, and the `=` padding.
+    fn keylike(seed: &str) -> String {
+        format!("{}=", seed.repeat(10))
+    }
+
+    /// The `peers` of the connection `id` in the reply of `kcc_vpn_clients_read`.
+    fn peers<'reply>(value: &'reply Value, id: &str) -> TestResult<&'reply Vec<Value>> {
+        value
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|client| client.get("id") == Some(&json!(id)))
+            .and_then(|client| client.pointer("/wireguard/peers"))
+            .and_then(Value::as_array)
+            .ok_or_else(|| format!("{id} lists its peers as a list: {value}").into())
+    }
+
+    /// Todo 32: `kcc_vpn_clients_read` lists the WireGuard peers of the real answers.
+    ///
+    /// Each peer has its fingerprint, comment, state, endpoint, allowed addresses and
+    /// counters, and a private or preshared key value planted in both answers reaches no
+    /// part of the reply.
+    #[tokio::test]
+    async fn the_read_lists_the_real_peers_and_returns_no_planted_key() -> TestResult {
+        let secret = ["PLANTED", "WG", "MCP"].join("-");
+        let mut shown: Value = serde_json::from_str(INTERFACES)?;
+        let whole: Value = serde_json::from_str(RC_INTERFACES)?;
+        let mut configured = whole.get("interface").cloned().ok_or("no interface node")?;
+        for answer in [&mut shown, &mut configured] {
+            if let Some(members) = answer
+                .pointer_mut("/Wireguard0/wireguard")
+                .and_then(Value::as_object_mut)
+            {
+                drop(members.insert("private-key".to_owned(), json!(secret)));
+            }
+        }
+        if let Some(peer) = configured
+            .pointer_mut("/Wireguard0/wireguard/peer/0")
+            .and_then(Value::as_object_mut)
+        {
+            drop(peer.insert("preshared-key".to_owned(), json!(secret)));
+        }
+        let fake = FakeRouter::builder(Profile::default())
+            .show_fixture("interface", shown)
+            .rc_fixture("/interface", configured)
+            .build()?;
+        let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;
+
+        let reply = lab
+            .call(
+                "kcc_vpn_clients_read",
+                json!({"host": "lab-1", "op": "interfaces"}),
+                false,
+            )
+            .await?;
+        let value = reply.value()?.get("value").cloned().ok_or("a value")?;
+        lab.stop().await?;
+
+        let listed = peers(&value, "Wireguard0")?;
+        let peer = listed.first().ok_or("its peer listed")?;
+        for (pointer, expected) in [
+            ("/fingerprint", json!("peer-key")),
+            ("/comment", json!("peer-1")),
+            ("/enabled", json!(true)),
+            ("/endpoint", json!(["198.51.100.11:51820"])),
+            ("/allow-ips/0", json!("192.0.2.0")),
+            ("/keepalive-interval", json!(["25"])),
+            ("/last-handshake", json!(42_u8)),
+            ("/rxbytes", json!(2048_u16)),
+        ] {
+            assert_eq!(peer.pointer(pointer), Some(&expected), "{pointer}: {peer}");
+        }
+        assert!(
+            !format!("{reply:?}").contains(&secret),
+            "the reply carries the secret"
+        );
+        Ok(())
+    }
+
+    /// Todo 32: a role without `RevealSecrets` is returned no WireGuard public key.
+    ///
+    /// Key-like values planted as the public key of a peer (`public-key` in the status,
+    /// `key` in the configuration) and of the router in both answers appear nowhere in the
+    /// serialized reply, as a member or as the name of one, with `redact_clients_in_mcp` on
+    /// and off; each key is identified by its fingerprint, the first 8 characters.
+    #[tokio::test]
+    async fn no_public_key_is_returned_to_a_role_without_reveal_secrets() -> TestResult {
+        let (peer_key, router_key) = (keylike("+/v7"), keylike("+vr6"));
+        for redact in [false, true] {
+            let mut shown: Value = serde_json::from_str(INTERFACES)?;
+            let whole: Value = serde_json::from_str(RC_INTERFACES)?;
+            let mut configured = whole.get("interface").cloned().ok_or("no interface node")?;
+            for answer in [&mut shown, &mut configured] {
+                if let Some(members) = answer
+                    .pointer_mut("/Wireguard0/wireguard")
+                    .and_then(Value::as_object_mut)
+                {
+                    drop(members.insert("public-key".to_owned(), json!(router_key)));
+                }
+            }
+            for (answer, member) in [(&mut shown, "public-key"), (&mut configured, "key")] {
+                if let Some(peer) = answer
+                    .pointer_mut("/Wireguard0/wireguard/peer/0")
+                    .and_then(Value::as_object_mut)
+                {
+                    drop(peer.insert(member.to_owned(), json!(peer_key)));
+                }
+            }
+            let fake = FakeRouter::builder(Profile::default())
+                .show_fixture("interface", shown)
+                .rc_fixture("/interface", configured)
+                .build()?;
+            let role = Role::new(
+                "reader".to_owned(),
+                [Permission::Read],
+                vec!["*".to_owned()],
+            );
+            let mut privacy = PrivacyConfig::default();
+            privacy.redact_clients_in_mcp = redact;
+            let lab = Lab::start_with_privacy(vec![("lab-1", fake)], role, true, privacy).await?;
+
+            let reply = lab
+                .call(
+                    "kcc_vpn_clients_read",
+                    json!({"host": "lab-1", "op": "interfaces"}),
+                    false,
+                )
+                .await?;
+            let value = reply.value()?.get("value").cloned().ok_or("a value")?;
+            lab.stop().await?;
+
+            let serialized = serde_json::to_string(&value)?;
+            for key in [&peer_key, &router_key] {
+                assert!(
+                    !serialized.contains(key.as_str()),
+                    "redact {redact}: {serialized}"
+                );
+            }
+            let peer = peers(&value, "Wireguard0")?.first().ok_or("its peer")?;
+            assert_eq!(peer.get("fingerprint"), Some(&json!("+/v7+/v7")), "{peer}");
+            let tunnel = value
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|client| client.get("id") == Some(&json!("Wireguard0")))
+                .and_then(|client| client.pointer("/wireguard/fingerprint"));
+            assert_eq!(tunnel, Some(&json!("+vr6+vr6")), "{value}");
+        }
+        Ok(())
+    }
+}

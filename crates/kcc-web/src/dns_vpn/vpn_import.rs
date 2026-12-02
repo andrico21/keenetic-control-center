@@ -210,9 +210,11 @@ impl submit::Form for Importing {
 
 /// The import dialog on `router`, its name field holding `name`.
 fn dialog(router: &str, locale: Locale, name: &str) -> FormDialog {
-    VpnForm::Import
-        .dialog(router, locale)
-        .values(&Params::of(vec![("name".to_owned(), name.to_owned())]))
+    VpnForm::Import.dialog(
+        router,
+        locale,
+        &Params::of(vec![("name".to_owned(), name.to_owned())]),
+    )
 }
 
 /// The import dialog with the size error, as 413.

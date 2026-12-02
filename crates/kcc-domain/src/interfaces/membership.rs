@@ -12,7 +12,7 @@ use secrecy::ExposeSecret as _;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{DomainError, Result, RouterCtx, decode};
+use crate::{DomainError, Result, RouterCtx, decode, lenient};
 
 /// Union of every reported include and inherit edge, indexed by bridge.
 ///
@@ -98,13 +98,16 @@ pub(crate) async fn configuration_lines(router: &RouterCtx) -> Result<Vec<Vec<St
 }
 
 /// Typed membership fields; unrelated interface settings are ignored.
+///
+/// Either keyword holds a list of members or one member as an object: a 5.1.10 router
+/// gives a single `inherit` member as the object alone.
 #[derive(Deserialize)]
 struct Members {
     /// Explicit bridge members.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient::lists::one_or_many")]
     include: Vec<Member>,
     /// Inherited bridge members.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient::lists::one_or_many")]
     inherit: Vec<Member>,
 }
 
@@ -151,12 +154,36 @@ mod tests {
         assert_eq!(merge("", lines, &tree).ok(), Some(expected));
     }
 
+    /// Todo 32: a member given as one object, as a real KN-1811 on 5.1.10 gives `inherit`,
+    /// counts as a list of that one member, next to the lists of either keyword.
+    #[test]
+    fn a_single_member_object_counts_like_a_list_of_one() {
+        let tree = json!({
+            "Bridge0":{"include":[{"interface":"include-1"}],"inherit":{"interface":"inherit-1"}},
+            "Bridge1":{"include":{"interface":"include-2"},"inherit":[{"interface":"inherit-2"}]}
+        });
+        let expected = BTreeMap::from([
+            (
+                "Bridge0".to_owned(),
+                BTreeSet::from(["include-1".to_owned(), "inherit-1".to_owned()]),
+            ),
+            (
+                "Bridge1".to_owned(),
+                BTreeSet::from(["include-2".to_owned(), "inherit-2".to_owned()]),
+            ),
+        ]);
+        assert_eq!(merge("", Vec::new(), &tree).ok(), Some(expected));
+    }
+
     /// Invalid membership payloads cannot be treated as an empty successful topology read.
     #[test]
     fn malformed_membership_is_refused() {
         for tree in [
             json!({"Bridge0":{"include":"invalid"}}),
             json!({"Bridge0":{"inherit":[{}]}}),
+            json!({"Bridge0":{"inherit":{}}}),
+            json!({"Bridge0":{"inherit":7_u8}}),
+            json!({"Bridge0":{"inherit":[{"interface":"inherit-1"}, "invalid"]}}),
         ] {
             assert!(matches!(
                 merge("", Vec::new(), &tree),

@@ -12,7 +12,9 @@ mod support;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use kcc_domain::{
-    vpn_clients::{self, VpnClientType, wireguard::WireGuardParseError},
+    vpn_clients::{
+        self, VpnClientType, wireguard::WireGuardParseError, wireguard_status::PublicKey,
+    },
     vpn_servers::{self, VpnServerChange, VpnServerService},
 };
 use secrecy::ExposeSecret;
@@ -109,7 +111,10 @@ async fn wireguard_import_applies_non_secret_peer_fields() -> TestResult {
         assert_eq!(status.listen_port.as_deref(), Some("51820"));
         let peer = status
             .peers
-            .get(&public_key)
+            .iter()
+            .find(|peer| {
+                peer.public_key.as_ref().map(PublicKey::expose) == Some(public_key.as_str())
+            })
             .ok_or("WireGuard peer missing")?;
         assert_eq!(
             peer.endpoint.as_deref(),

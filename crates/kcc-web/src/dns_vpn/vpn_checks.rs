@@ -13,6 +13,7 @@ use super::{
     check,
     check::Optional,
     vpn_forms::{Server, VpnForm},
+    vpn_peer_token::CHANGED,
 };
 use crate::page_kit::{form::Errors, request::Params};
 
@@ -77,14 +78,22 @@ fn merge(aggregate: &mut Option<ChangeOp>, mut operation: ChangeOp) {
 
 /// The changes `values` ask for in the dialog `form`, or the field errors that stop them.
 ///
+/// `edited` is the key of the peer an edit names, as the router reports it now; an edit
+/// without one names no peer, which is the finding [`CHANGED`].
+///
 /// # Errors
 ///
 /// Returns every field whose value is not valid.
-pub(crate) fn check(form: VpnForm, values: &Params) -> Result<Planned, Errors> {
+pub(crate) fn check(
+    form: VpnForm,
+    values: &Params,
+    edited: Option<&str>,
+) -> Result<Planned, Errors> {
     let mut errors = Errors::new();
     let planned = match form {
         VpnForm::Create | VpnForm::Import => created(values, &mut errors),
-        VpnForm::Peer => peer(values, &mut errors),
+        VpnForm::Peer => peer_added(values, &mut errors),
+        VpnForm::PeerEdit => peer_edited(values, &mut errors, edited),
         VpnForm::Pool(server) => {
             let begin = required(
                 &mut errors,
@@ -176,17 +185,33 @@ fn created(values: &Params, errors: &mut Errors) -> Planned {
     Planned::Clients(changes)
 }
 
-/// A WireGuard peer: its key, then the endpoint, allowed ranges and keepalive given.
-fn peer(values: &Params, errors: &mut Errors) -> Planned {
+/// A WireGuard peer added with the key typed in the dialog.
+fn peer_added(values: &Params, errors: &mut Errors) -> Planned {
+    let key = required(
+        errors,
+        ("key", keys::WEB_VPN_ERROR_KEY),
+        check::wireguard_key(values.text("key")),
+    );
+    peer(values, errors, key)
+}
+
+/// A WireGuard peer edited: the key is the one `edited` names, read from the router; an edit
+/// that names no peer is the finding [`CHANGED`].
+fn peer_edited(values: &Params, errors: &mut Errors, edited: Option<&str>) -> Planned {
+    let Some(key) = edited else {
+        errors.push(CHANGED);
+        return Planned::Clients(Vec::new());
+    };
+    peer(values, errors, key.to_owned())
+}
+
+/// A WireGuard peer `public_key`: its creation, then the endpoint, allowed ranges and
+/// keepalive given.
+fn peer(values: &Params, errors: &mut Errors, public_key: String) -> Planned {
     let name = required(
         errors,
         ("tunnel", keys::WEB_VPN_ERROR_NAME),
         check::tunnel(values.text("tunnel")),
-    );
-    let public_key = required(
-        errors,
-        ("key", keys::WEB_VPN_ERROR_KEY),
-        check::wireguard_key(values.text("key")),
     );
     let parsed = check::optional(values.text("endpoint"), check::endpoint);
     let endpoint = optional(errors, ("endpoint", keys::WEB_VPN_ERROR_ENDPOINT), parsed);

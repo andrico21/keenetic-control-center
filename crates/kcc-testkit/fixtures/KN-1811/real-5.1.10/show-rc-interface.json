@@ -624,25 +624,29 @@
       "up": true,
       "wireguard": {
         "listen-port": {
-          "port": 1
+          "port": 51820
         },
         "peer": [
           {
             "allow-ips": [
               {
-                "address": "text",
-                "mask": "text"
+                "address": "192.0.2.0",
+                "mask": "255.255.255.0"
+              },
+              {
+                "address": "198.51.100.0",
+                "mask": "255.255.255.128"
               }
             ],
-            "comment": "text",
+            "comment": "peer-1",
             "endpoint": {
-              "address": "text"
+              "address": "198.51.100.11:51820"
             },
             "keepalive-interval": {
-              "interval": 1
+              "interval": 25
             },
-            "key": "text",
-            "preshared-key": "text"
+            "key": "peer-key-1",
+            "preshared-key": "preshared-secret-1"
           }
         ]
       }
@@ -693,25 +697,25 @@
       "up": true,
       "wireguard": {
         "listen-port": {
-          "port": 1
+          "port": 51821
         },
         "peer": [
           {
             "allow-ips": [
               {
-                "address": "text",
-                "mask": "text"
+                "address": "192.0.2.0",
+                "mask": "255.255.255.0"
               }
             ],
-            "comment": "text",
+            "comment": "peer-2",
             "endpoint": {
-              "address": "text"
+              "address": "198.51.100.12:51820"
             },
             "keepalive-interval": {
-              "interval": 1
+              "interval": 25
             },
-            "key": "text",
-            "preshared-key": "text"
+            "key": "peer-key-2",
+            "preshared-key": "preshared-secret-2"
           }
         ]
       }
@@ -775,19 +779,19 @@
           {
             "allow-ips": [
               {
-                "address": "text",
-                "mask": "text"
+                "address": "192.0.2.0",
+                "mask": "255.255.255.0"
               }
             ],
-            "comment": "text",
+            "comment": "peer-3",
             "endpoint": {
-              "address": "text"
+              "address": "198.51.100.13:51820"
             },
             "keepalive-interval": {
-              "interval": 1
+              "interval": 25
             },
-            "key": "text",
-            "preshared-key": "text"
+            "key": "peer-key-3",
+            "preshared-key": "preshared-secret-3"
           }
         ]
       }

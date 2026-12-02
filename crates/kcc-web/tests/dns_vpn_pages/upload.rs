@@ -164,12 +164,17 @@ async fn a_wireguard_file_is_imported_and_its_keys_never_shown() -> TestResult {
             .await?,
     )
     .await?;
-    for expected in [public.as_str(), "198.51.100.7:51820", "192.0.2.0/24"] {
+    for expected in [
+        public.get(..8).ok_or("a key")?,
+        "198.51.100.7:51820",
+        "192.0.2.0/24",
+    ] {
         assert!(
             peers.contains(expected),
             "the peer misses {expected}: {peers}"
         );
     }
+    assert!(!peers.contains(&public), "the peer shows its key");
     let config = fixture.handle().running_config_text();
     assert!(config.contains(&public), "the router has the peer");
     let audit = serde_json::to_string(&fixture.audit()?)?;

@@ -1,9 +1,13 @@
 //! The VPN dialogs: what each asks for, the VPN client or server write it runs.
 
 use kcc_domain::{vpn_clients, vpn_servers};
-use kcc_i18n::{bundle::MessageKey, keys, locale::Locale};
+use kcc_i18n::{
+    bundle::{MessageKey, tr},
+    keys,
+    locale::Locale,
+};
 
-use super::{vpn_checks, vpn_checks::Planned};
+use super::{vpn_checks, vpn_checks::Planned, vpn_peer_token::PeerToken, vpn_read::said};
 use crate::page_kit::{
     action::Operation,
     form::{Choice, Errors, FormDialog, Input},
@@ -65,8 +69,10 @@ pub(crate) enum VpnForm {
     Create,
     /// Import a WireGuard `.conf` file (posted to the upload route).
     Import,
-    /// Add a peer to a WireGuard connection, or change one.
+    /// Add a peer to a WireGuard connection.
     Peer,
+    /// Change the peer a row token names, found again on the router before anything is sent.
+    PeerEdit,
     /// A server's address pool.
     Pool(Server),
     /// A server's DNS servers.
@@ -82,7 +88,8 @@ impl VpnForm {
         match slug {
             "create" => Some(Self::Create),
             "import" => Some(Self::Import),
-            "peer" => Some(Self::Peer),
+            "peer" if values.text("peer").trim().is_empty() => Some(Self::Peer),
+            "peer" => Some(Self::PeerEdit),
             "pool" => server().map(Self::Pool),
             "dns" => server().map(Self::Dns),
             "ipsec" => Some(Self::Ipsec),
@@ -95,7 +102,7 @@ impl VpnForm {
         match self {
             Self::Create => "create",
             Self::Import => "import",
-            Self::Peer => "peer",
+            Self::Peer | Self::PeerEdit => "peer",
             Self::Pool(_) => "pool",
             Self::Dns(_) => "dns",
             Self::Ipsec => "ipsec",
@@ -107,7 +114,9 @@ impl VpnForm {
         let (domain, name, action) = match self {
             Self::Create => (&vpn_clients::DESCRIPTOR, "create", "web.vpn_create"),
             Self::Import => (&vpn_clients::DESCRIPTOR, "create", "web.vpn_import"),
-            Self::Peer => (&vpn_clients::DESCRIPTOR, "wireguard_peer", "web.vpn_peer"),
+            Self::Peer | Self::PeerEdit => {
+                (&vpn_clients::DESCRIPTOR, "wireguard_peer", "web.vpn_peer")
+            }
             Self::Pool(server) => (
                 &vpn_servers::DESCRIPTOR,
                 server.pool_operation(),
@@ -127,13 +136,17 @@ impl VpnForm {
         Operation::write(domain, name, action)
     }
 
-    /// The dialog on `router` in `locale`.
-    pub(crate) fn dialog(self, router: &str, locale: Locale) -> FormDialog {
+    /// The dialog on `router` in `locale`, showing `values`: what the request carried, or what
+    /// was submitted. A peer's key typed into the add dialog is not shown again.
+    pub(crate) fn dialog(self, router: &str, locale: Locale, values: &Params) -> FormDialog {
         let post_to = match self {
             Self::Import => format!("/ui/r/{router}/vpn/import"),
-            Self::Create | Self::Peer | Self::Pool(_) | Self::Dns(_) | Self::Ipsec => {
-                format!("/ui/r/{router}/vpn/form/{}", self.slug())
-            }
+            Self::Create
+            | Self::Peer
+            | Self::PeerEdit
+            | Self::Pool(_)
+            | Self::Dns(_)
+            | Self::Ipsec => format!("/ui/r/{router}/vpn/form/{}", self.slug()),
         };
         let switch = || {
             vec![
@@ -141,9 +154,9 @@ impl VpnForm {
                 Choice::word(locale, "off", keys::WEB_VPN_OFF),
             ]
         };
-        let dialog = |title| FormDialog::new(locale, title, post_to).refusing_in_dialog();
+        let dialog = |title| FormDialog::new(locale, title, post_to.clone()).refusing_in_dialog();
         let text = |name, label, help| Input::text(name, label).help(help);
-        match self {
+        let built = match self {
             Self::Create => dialog(keys::WEB_VPN_CREATE)
                 .intro(keys::WEB_VPN_CREATE_INTRO)
                 .with_input(text("name", keys::WEB_VPN_NAME, keys::WEB_VPN_NAME_HELP))
@@ -154,31 +167,9 @@ impl VpnForm {
                 .submit(keys::WEB_VPN_IMPORT_SUBMIT)
                 .with_input(text("name", keys::WEB_VPN_NAME, keys::WEB_VPN_NAME_HELP))
                 .with_input(Input::file("file", keys::WEB_VPN_FILE).help(keys::WEB_VPN_FILE_HELP)),
-            Self::Peer => dialog(keys::WEB_VPN_PEER_TITLE)
-                .with_input(Input::hidden("tunnel", String::new()))
-                .with_input(text(
-                    "key",
-                    keys::WEB_VPN_PUBLIC_KEY,
-                    keys::WEB_VPN_PUBLIC_KEY_HELP,
-                ))
-                .with_input(text(
-                    "endpoint",
-                    keys::WEB_VPN_ENDPOINT,
-                    keys::WEB_VPN_ENDPOINT_HELP,
-                ))
-                .with_input(text(
-                    "allowed",
-                    keys::WEB_VPN_ALLOWED_ADD,
-                    keys::WEB_VPN_ALLOWED_HELP,
-                ))
-                .with_input(text(
-                    "keepalive",
-                    keys::WEB_VPN_KEEPALIVE,
-                    keys::WEB_VPN_KEEPALIVE_HELP,
-                ))
-                .with_input(
-                    Input::secret("psk", keys::WEB_VPN_PRESHARED).help(keys::WEB_SECRET_PEER_HELP),
-                ),
+            Self::Peer | Self::PeerEdit => {
+                peer_dialog(self == Self::PeerEdit, locale, post_to.clone(), values)
+            }
             Self::Pool(server) => dialog(server.title())
                 .with_input(Input::hidden("server", String::new()))
                 .with_input(text(
@@ -226,15 +217,70 @@ impl VpnForm {
                     keys::WEB_VPN_DNS_SECONDARY,
                     keys::WEB_VPN_OPTIONAL,
                 )),
+        };
+        let shown = built.values(values);
+        if self == Self::Peer {
+            shown.with_value("key", String::new())
+        } else {
+            shown
         }
     }
 
-    /// The changes `values` ask for, or the field errors that stop them.
+    /// The changes `values` ask for, or the field errors that stop them; `edited` is the key
+    /// of the peer an edit names, as the router reports it now.
     ///
     /// # Errors
     ///
-    /// Returns every field whose value is not valid.
-    pub(crate) fn check(self, values: &Params) -> Result<Planned, Errors> {
-        vpn_checks::check(self, values)
+    /// Returns every field whose value is not valid, or an edit that names no peer.
+    pub(crate) fn check(self, values: &Params, edited: Option<&str>) -> Result<Planned, Errors> {
+        vpn_checks::check(self, values, edited)
     }
+}
+
+/// The peer dialog on `post_to`: adding a peer asks for its key; editing one carries the
+/// row token of `values` instead and has no key to show.
+fn peer_dialog(edit: bool, locale: Locale, post_to: String, values: &Params) -> FormDialog {
+    let text = |name, label, help| Input::text(name, label).help(help);
+    let opened = if edit {
+        let title = PeerToken::parse(values.text("peer")).map_or_else(
+            || tr(locale, keys::WEB_VPN_PEER_TITLE, None),
+            |token| {
+                said(
+                    locale,
+                    keys::WEB_VPN_PEER_EDIT_TITLE,
+                    ("fingerprint", token.fingerprint().to_owned()),
+                )
+            },
+        );
+        FormDialog::titled(locale, title, post_to)
+            .refusing_in_dialog()
+            .with_input(Input::hidden("tunnel", String::new()))
+            .with_input(Input::hidden("peer", String::new()))
+    } else {
+        FormDialog::new(locale, keys::WEB_VPN_PEER_TITLE, post_to)
+            .refusing_in_dialog()
+            .with_input(Input::hidden("tunnel", String::new()))
+            .with_input(text(
+                "key",
+                keys::WEB_VPN_PUBLIC_KEY,
+                keys::WEB_VPN_PUBLIC_KEY_HELP,
+            ))
+    };
+    opened
+        .with_input(text(
+            "endpoint",
+            keys::WEB_VPN_ENDPOINT,
+            keys::WEB_VPN_ENDPOINT_HELP,
+        ))
+        .with_input(text(
+            "allowed",
+            keys::WEB_VPN_ALLOWED_ADD,
+            keys::WEB_VPN_ALLOWED_HELP,
+        ))
+        .with_input(text(
+            "keepalive",
+            keys::WEB_VPN_KEEPALIVE,
+            keys::WEB_VPN_KEEPALIVE_HELP,
+        ))
+        .with_input(Input::secret("psk", keys::WEB_VPN_PRESHARED).help(keys::WEB_SECRET_PEER_HELP))
 }

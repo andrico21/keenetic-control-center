@@ -124,8 +124,7 @@ async fn collect_wireguard_public_keys(
         let public_key = response
             .value
             .get(interface)
-            .and_then(|value| value.get("public-key"))
-            .and_then(Value::as_str)
+            .and_then(public_key)
             .ok_or(ApplyError::Verification)?;
         applier
             .report
@@ -136,6 +135,15 @@ async fn collect_wireguard_public_keys(
             });
     }
     Ok(())
+}
+
+/// The public key a `show interface` entry reports: under `wireguard` as a 5.1.10 router
+/// gives it, or directly in the entry.
+fn public_key(entry: &Value) -> Option<&str> {
+    entry
+        .pointer("/wireguard/public-key")
+        .or_else(|| entry.get("public-key"))
+        .and_then(Value::as_str)
 }
 
 /// Requires an active link on the interface carrying the management address, when one
@@ -193,4 +201,29 @@ pub(super) fn digest(text: &str) -> String {
         let _result = write!(output, "{byte:02x}");
     }
     output
+}
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+mod tests {
+    use serde_json::json;
+
+    use super::public_key;
+
+    /// Todo 32: a regenerated WireGuard key is read where a 5.1.10 router reports it
+    /// (`wireguard.public-key`) and where the previous shape put it.
+    #[test]
+    fn the_public_key_reads_from_either_shape() {
+        let nested = json!({"type": "Wireguard", "wireguard": {"public-key": "router-key-1"}});
+        let flat = json!({"type": "Wireguard", "public-key": "router-key-2"});
+        assert_eq!(public_key(&nested), Some("router-key-1"));
+        assert_eq!(public_key(&flat), Some("router-key-2"));
+        assert_eq!(
+            public_key(&json!({"wireguard": {"public-key": 7_u8}})),
+            None
+        );
+    }
 }

@@ -86,3 +86,23 @@ mod dns_servers;
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 #[path = "dns_vpn_pages/dns_server_targets.rs"]
 mod dns_server_targets;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+#[path = "dns_vpn_pages/vpn_peers_real.rs"]
+mod vpn_peers_real;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+#[path = "dns_vpn_pages/vpn_peer_keys.rs"]
+mod vpn_peer_keys;

@@ -1,0 +1,97 @@
+//! The readers of `show interface` and `show rc interface`, the VPN client reads and the
+//! plan of a VPN page change, on the replayed capture.
+
+use kcc_domain::{
+    DomainError, RouterCtx, interfaces,
+    vpn_clients::{self, VpnClientChange, VpnClientType},
+    wan,
+};
+use kcc_rci::ObjectName;
+
+use crate::{capture::TestResult, decodes};
+
+/// Todo 32: every WireGuard connection lists its peers, each with its state and handshake
+/// from `show interface` and its allowed addresses from `show rc interface`.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_vpn_clients() -> TestResult {
+    decodes(async |router: &RouterCtx| {
+        let clients = vpn_clients::read_clients(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        let tunnels: Vec<_> = clients
+            .iter()
+            .filter(|client| client.client_type == VpnClientType::WireGuard)
+            .filter_map(|client| client.wireguard.as_ref())
+            .collect();
+        let peers: Vec<_> = tunnels.iter().flat_map(|tunnel| tunnel.peers.iter()).collect();
+        let complete = peers
+            .iter()
+            .filter(|peer| {
+                peer.enabled.is_some()
+                    && peer.last_handshake.is_some()
+                    && peer.allowed_ips.as_ref().is_some_and(|ranges| !ranges.is_empty())
+            })
+            .count();
+        let bare = tunnels.iter().filter(|tunnel| tunnel.peers.is_empty()).count();
+        if tunnels.is_empty() || bare > 0 || complete != peers.len() {
+            return Err(format!(
+                "WireGuard connections, without peers, peers, complete peers: {}, {bare}, {}, {complete}",
+                tunnels.len(),
+                peers.len()
+            ));
+        }
+        Ok(clients)
+    })
+    .await
+}
+
+/// Todo 32: enabling and disabling each WireGuard connection is planned; the plan reads
+/// the interfaces and the bridge membership of `show rc interface` first.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_vpn_enable_plan() -> TestResult {
+    decodes(async |router: &RouterCtx| {
+        let clients = vpn_clients::read_clients(router).await?;
+        let mut planned = 0_usize;
+        for client in clients
+            .iter()
+            .filter(|client| client.client_type == VpnClientType::WireGuard)
+        {
+            for enabled in [true, false] {
+                let change = VpnClientChange::Enabled {
+                    name: client.id.clone(),
+                    enabled,
+                };
+                drop(vpn_clients::plan_change(router, &change).await?);
+                planned = planned.saturating_add(1);
+            }
+        }
+        if planned == 0 {
+            return Err(DomainError::InvalidResponse);
+        }
+        Ok(planned)
+    })
+    .await
+}
+
+/// Todo 32: every interface of the capture reads alone and gets a management verdict (the
+/// bridge membership of `show rc interface` included), and the WAN read lists a connection.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_interface_readers() -> TestResult {
+    decodes(async |router: &RouterCtx| {
+        let listed = interfaces::read_interfaces(router).await?;
+        for name in listed.keys() {
+            let object = ObjectName::try_from(name.clone())
+                .map_err(|_error| DomainError::InvalidResponse)?;
+            drop(interfaces::read_interface(router, &object).await?);
+            let _verdict = interfaces::detect_management(router, &object).await?;
+        }
+        if wan::read_connections(router).await?.is_empty() {
+            return Err(DomainError::InvalidResponse);
+        }
+        Ok(listed.len())
+    })
+    .await
+}

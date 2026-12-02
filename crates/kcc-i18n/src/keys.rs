@@ -9644,8 +9644,26 @@ pub const WEB_ROUTING_COL_COMMENT: MessageKey = MessageKey::new("web-routing-col
 /// `web-nat-col-status` in `web.ftl`.
 pub const WEB_NAT_COL_STATUS: MessageKey = MessageKey::new("web-nat-col-status");
 
+/// `web-vpn-handshake` in `web.ftl`.
+pub const WEB_VPN_HANDSHAKE: MessageKey = MessageKey::new("web-vpn-handshake");
+
+/// `web-vpn-handshake-ago` in `web.ftl`.
+pub const WEB_VPN_HANDSHAKE_AGO: MessageKey = MessageKey::new("web-vpn-handshake-ago");
+
+/// `web-vpn-handshake-never` in `web.ftl`.
+pub const WEB_VPN_HANDSHAKE_NEVER: MessageKey = MessageKey::new("web-vpn-handshake-never");
+
+/// `web-vpn-fingerprint` in `web.ftl`.
+pub const WEB_VPN_FINGERPRINT: MessageKey = MessageKey::new("web-vpn-fingerprint");
+
+/// `web-vpn-peer-edit-title` in `web.ftl`.
+pub const WEB_VPN_PEER_EDIT_TITLE: MessageKey = MessageKey::new("web-vpn-peer-edit-title");
+
+/// `web-vpn-error-peer-changed` in `web.ftl`.
+pub const WEB_VPN_ERROR_PEER_CHANGED: MessageKey = MessageKey::new("web-vpn-error-peer-changed");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 2969] = [
+pub static ALL: [MessageKey; 2975] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12615,4 +12633,10 @@ pub static ALL: [MessageKey; 2969] = [
     WEB_DNS_SERVER_REMOVE_TEXT,
     WEB_ROUTING_COL_COMMENT,
     WEB_NAT_COL_STATUS,
+    WEB_VPN_HANDSHAKE,
+    WEB_VPN_HANDSHAKE_AGO,
+    WEB_VPN_HANDSHAKE_NEVER,
+    WEB_VPN_FINGERPRINT,
+    WEB_VPN_PEER_EDIT_TITLE,
+    WEB_VPN_ERROR_PEER_CHANGED,
 ];

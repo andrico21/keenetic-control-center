@@ -9,6 +9,7 @@ use axum::{
 };
 use kcc_catalog::Risk;
 use kcc_domain::{
+    Result as DomainResult, RouterCtx,
     vpn_clients::{self, VpnClientChange},
     vpn_servers::{self, VpnServerChange, VpnServerService},
 };
@@ -212,9 +213,22 @@ pub(crate) async fn delete(
 /// Answers the audited failure when the connections cannot be read.
 // NOT cancel-safe: an abandoned append may still be written.
 async fn known<'call>(action: Action<'call>, name: &str) -> Result<(Action<'call>, bool), Answer> {
+    reading(action, async |ctx| exists(ctx, name).await).await
+}
+
+/// `action` again, and what `read` finds on its router before anything is sent.
+///
+/// # Errors
+///
+/// Answers the audited failure when `read` fails.
+// NOT cancel-safe: an abandoned append may still be written.
+pub(super) async fn reading<'call, T>(
+    action: Action<'call>,
+    read: impl AsyncFnOnce(&RouterCtx) -> DomainResult<T>,
+) -> Result<(Action<'call>, T), Answer> {
     let locale = action.locale();
     let ctx = action.context().await?;
-    match exists(&ctx, name).await {
+    match read(&ctx).await {
         Ok(found) => Ok((action, found)),
         Err(error) => {
             let failure = plan_failure(Family::Changes, locale, &error);

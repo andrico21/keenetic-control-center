@@ -305,6 +305,7 @@ mod tests {
             "class",
             "policy",
             "preset",
+            "fingerprint",
         ] {
             args.set(name, "x");
         }

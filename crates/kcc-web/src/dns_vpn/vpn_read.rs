@@ -90,7 +90,7 @@ pub(crate) fn details(client: &VpnClientStatus, locale: Locale) -> Vec<String> {
 }
 
 /// `key` in `locale` with the one variable `(name, value)`.
-fn said<V>(locale: Locale, key: MessageKey, (name, value): (&'static str, V)) -> String
+pub(crate) fn said<V>(locale: Locale, key: MessageKey, (name, value): (&'static str, V)) -> String
 where
     V: Into<FluentValue<'static>>,
 {
@@ -123,9 +123,18 @@ pub(crate) fn free_wireguard(clients: &[VpnClientStatus]) -> String {
     format!("Wireguard{free}")
 }
 
-/// The endpoint of a peer as `address:port`.
+/// The endpoint of a peer as `address:port`: the configured one, or where the peer was
+/// last seen when none is configured.
 pub(crate) fn endpoint(peer: &WireGuardPeerStatus) -> Option<String> {
-    match peer.endpoint.as_deref()? {
+    let Some(configured) = peer.endpoint.as_deref() else {
+        let address = peer.remote_address.as_deref()?;
+        return Some(match peer.remote_port {
+            Some(port) if address.contains(':') => format!("[{address}]:{port}"),
+            Some(port) => format!("{address}:{port}"),
+            None => address.to_owned(),
+        });
+    };
+    match configured {
         [address, port] if address.contains(':') => Some(format!("[{address}]:{port}")),
         [address, port] => Some(format!("{address}:{port}")),
         parts => (!parts.is_empty()).then(|| parts.join(" ")),
@@ -211,5 +220,30 @@ mod tests {
             "object"
         );
         assert_eq!(shown(Some(&json!(true))), None, "nothing to show");
+    }
+
+    /// Todo 32: without a configured endpoint a peer shows where it was last seen.
+    #[test]
+    fn a_peer_without_a_configured_endpoint_shows_where_it_was_seen() {
+        let seen: WireGuardPeerStatus = serde_json::from_value(json!({
+            "remote-endpoint-address": "198.51.100.21", "remote-port": 51_820_u32
+        }))
+        .unwrap_or_default();
+        let configured: WireGuardPeerStatus = serde_json::from_value(json!({
+            "endpoint": ["198.51.100.11:51820"],
+            "remote-endpoint-address": "198.51.100.21", "remote-port": 51_820_u32
+        }))
+        .unwrap_or_default();
+        let portless: WireGuardPeerStatus = serde_json::from_value(json!({
+            "remote-endpoint-address": "198.51.100.21"
+        }))
+        .unwrap_or_default();
+        assert_eq!(endpoint(&seen).as_deref(), Some("198.51.100.21:51820"));
+        assert_eq!(endpoint(&portless).as_deref(), Some("198.51.100.21"));
+        assert_eq!(
+            endpoint(&configured).as_deref(),
+            Some("198.51.100.11:51820")
+        );
+        assert_eq!(endpoint(&WireGuardPeerStatus::default()), None);
     }
 }

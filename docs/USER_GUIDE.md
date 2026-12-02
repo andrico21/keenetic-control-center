@@ -285,9 +285,14 @@ command takes at most 16 values, each sent quoted. The import sends the file's p
 and obfuscation keys to the router and verifies that the router reports each one; a file
 without a private key gets one the router generates. kcc reports which fields of the
 file it didn't send (address, DNS, ASC). Peers of a WireGuard tunnel are listed and
-added on their own page; a peer's preshared key is set in its dialog (left empty, the
-peer keeps its key). Client types other than WireGuard have no create form, but their
-credentials can be set: the password of an L2TP/IPsec, PPTP or SSTP connection, the
+added on their own page, each with its name, state, endpoint, allowed addresses,
+keepalive, last handshake and traffic as the router reports them. Peers and the
+router's own key are identified by a fingerprint, the first 8 characters of the public
+key; kcc never shows a full key. A peer is edited from its row, and kcc finds it again on
+the router before it sends anything: if the peers changed since the page was shown, the
+dialog says so and nothing is applied. A peer's preshared key is shown as set or not set
+and is set in its dialog (left empty, the peer keeps its key). Client types other than
+WireGuard have no create form, but their credentials can be set: the password of an L2TP/IPsec, PPTP or SSTP connection, the
 IPsec key of an L2TP/IPsec connection, and the pre-shared key and XAuth password of an
 IPsec connection's profile (row actions). On the servers tab, Set pre-shared key sets
 the IPsec/IKEv2 server's IKE key, and Set an account's password sets the password a

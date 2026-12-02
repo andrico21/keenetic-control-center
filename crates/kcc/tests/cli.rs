@@ -110,5 +110,7 @@ mod spawning;
 mod support;
 #[path = "cli/unsaved.rs"]
 mod unsaved;
+#[path = "cli/vpn_clients.rs"]
+mod vpn_clients;
 #[path = "cli/vpn_servers.rs"]
 mod vpn_servers;
