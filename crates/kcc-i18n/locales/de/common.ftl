@@ -35,9 +35,9 @@ common-duration-hours = { $count } Std.
 common-duration-minutes = { $count } Min.
 common-duration-seconds = { $count } Sek.
 
-management-disarm-failed = Die Änderung der Verwaltungseinstellungen wurde angewendet, aber der Wiederherstellungstimer konnte nicht deaktiviert werden. Behandeln Sie den Timer als weiterhin aktiv: Er kann die gespeicherte Konfiguration wiederherstellen und alle ungespeicherten Änderungen verwerfen. Prüfen Sie den Router vor weiteren Änderungen.
+management-disarm-failed = Die Verwaltungsänderung wurde angewendet, aber ihr Wiederherstellungstimer ließ sich nicht abschalten. Betrachten Sie den Timer als weiter aktiv: Der Router kann zur in der Startkonfiguration gespeicherten Konfiguration zurückkehren und alle Änderungen verwerfen, die angewendet, aber nicht gespeichert sind. Prüfen Sie den Router, bevor Sie weitere Änderungen vornehmen.
 
-management-outcome-unknown-armed = Es ist unklar, ob die Änderung der Verwaltungseinstellungen angewendet wurde. Der Wiederherstellungstimer bleibt aktiv und wird die gespeicherte Konfiguration wiederherstellen und alle ungespeicherten Änderungen verwerfen.
+management-outcome-unknown-armed = Die Verwaltungsänderung wurde möglicherweise angewendet, möglicherweise nicht. Ihr Wiederherstellungstimer bleibt aktiv und setzt den Router auf die in der Startkonfiguration gespeicherte Konfiguration zurück; alle Änderungen, die angewendet, aber nicht gespeichert sind, gehen verloren.
 
 management-mode-unknown = kcc kann nicht erkennen, wie sich dieser Router nach einem Verbindungsverlust wiederherstellen würde: Er meldet weder einen verwendbaren Betriebsmodus noch einen Fail-safe-Timer. Es wurde nichts gesendet.
 
@@ -57,7 +57,7 @@ notify-new-devices = [kcc] Neue nicht registrierte Geräte an Router { $router }
 notify-client-details = { $name } ({ $address })
 notify-change-failed = [kcc] Die Änderung { $action } an Router { $router } durch { $actor } ist fehlgeschlagen.
 notify-change-failed-fleet = [kcc] Die Änderung { $action } durch { $actor } ist fehlgeschlagen.
-notify-change-fail-safe = Der Wiederherstellungstimer des Routers läuft noch: Wird die Änderung nicht bestätigt, stellt der Router seine gespeicherte Konfiguration wieder her.
+notify-change-fail-safe = Der Fail-Safe-Timer des Routers ist noch aktiv: Wird die Änderung nicht bestätigt, kehrt zur in der Startkonfiguration gespeicherten Konfiguration zurück der Router.
 notify-account-locked = [kcc] Das Konto { $user } ist nach fehlgeschlagenen Anmeldungen bis { $time } gesperrt.
 notify-audit-repaired = [kcc] Das Audit-Protokoll wurde repariert: Ein abgeschnittener letzter Eintrag wurde nach { $file } verschoben.
 notify-audit-stopped = [kcc] Der Audit-Schreiber wurde beendet. kcc serve fährt herunter.
@@ -73,7 +73,7 @@ notify-scheduled-skipped = [kcc] Die geplante Aktion „{ $name }“ an Router {
 notify-scheduled-missed = [kcc] Die geplante Aktion „{ $name }“ an Router { $router } konnte nicht rechtzeitig laufen; verpasste Läufe: { $count }, der letzte um { $time }. Verpasste Läufe werden nicht nachgeholt.
 notify-scheduled-paused = [kcc] Die geplante Aktion „{ $name }“ an Router { $router } wurde angehalten: { $reason }.
 notify-scheduled-interrupted = [kcc] Die geplante Aktion „{ $name }“ an Router { $router } wurde beim Beenden von kcc unterbrochen und wird nicht wiederholt.
-notify-scheduled-unsaved = Nicht gespeichert; ein Neustart des Routers macht die Änderung rückgängig.
+notify-scheduled-unsaved = Auf dem Router angewendet, nicht in der Startkonfiguration gespeichert: Ein Neustart macht es rückgängig.
 notify-scheduled-reason-router-busy = der Router war bis zehn Minuten nach der geplanten Zeit belegt
 notify-scheduled-reason-client-unknown = der Client ist am Router nicht registriert
 notify-scheduled-reason-policy-unknown = der Router hat keine Verbindungsrichtlinie dieses Namens

@@ -21,7 +21,7 @@ pub(crate) const PROMPTS: &[(&str, &str, MessageKey)] = &[
     ),
     (
         "safe_change_workflow",
-        "Plan, apply, verify, and explicitly save a safe change",
+        "Plan, apply, verify, and explicitly save a safe change to the startup configuration",
         keys::MCP_PROMPT_SAFE_CHANGE_WORKFLOW,
     ),
 ];

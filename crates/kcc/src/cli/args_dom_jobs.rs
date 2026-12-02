@@ -8,9 +8,10 @@ use super::{args_domains_net::QueueChoice, args_fleet::FailsafeAction};
 #[derive(Debug, Subcommand)]
 #[non_exhaustive]
 pub enum ConfigCommand {
-    /// Show unsaved changes, the last changing agent and the fail-safe timer.
+    /// Show whether changes are applied but not saved to the startup configuration, the
+    /// last changing agent and the fail-safe timer.
     State,
-    /// Save the running configuration.
+    /// Save the running configuration to the startup configuration (it survives a reboot).
     Save,
     /// Arm, commit or roll back the router's fail-safe timer.
     Failsafe {

@@ -138,7 +138,8 @@ pub struct ScheduledSwitchArgs {
 #[group(skip)]
 #[non_exhaustive]
 pub struct ScheduledPresetArgs {
-    /// Apply this stored preset in Merge mode; the changes stay unsaved.
+    /// Apply this stored preset in Merge mode; the changes are applied on the router and not
+    /// saved to the startup configuration.
     #[arg(long, value_name = "ID")]
     pub preset: Option<String>,
     /// Acknowledge that the router runs a documentation-based firmware line.

@@ -616,13 +616,13 @@ mod tests {
         assert_eq!(page.t(keys::WEB_THEME_DARK), "Dunkel", "German");
         assert_eq!(
             page.t_count(keys::WEB_UNSAVED_CHANGES, 2),
-            "2 ungespeicherte \u{c4}nderungen",
+            "2 \u{c4}nderungen angewendet, nicht in der Startkonfiguration gespeichert",
             "German plural"
         );
         let english = Page(Shell::new(Locale::En, Theme::System));
         assert_eq!(
             english.t_count(keys::WEB_UNSAVED_CHANGES, 1),
-            "1 unsaved change",
+            "1 change applied, not saved to startup",
             "English singular"
         );
     }

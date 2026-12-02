@@ -59,7 +59,7 @@ fn write_tool() -> ToolDescription {
         .any(|&(_permission, risk)| risk == Risk::Destructive);
     ToolDescription::single(
         "kcc_entware_write",
-        "Start the Entware setup job on a drive (arch is required when the status reports mips_ambiguous), change the opkg chroot, time zone, init script or DNS override, or remove Entware; never saves",
+        "Start the Entware setup job on a drive (arch is required when the status reports mips_ambiguous), change the opkg chroot, time zone, init script or DNS override, or remove Entware; never saves to the startup configuration",
         TOOLSET,
         permission,
         (false, destructive, false),

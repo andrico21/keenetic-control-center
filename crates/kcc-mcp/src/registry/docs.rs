@@ -21,6 +21,12 @@ pub fn markdown() -> String {
          does not apply fails with\n\
          `verification_failed` and the `field` that read back unchanged; `validation_failed`\n\
          means the input was refused before anything was sent. No tool saves implicitly.\n\n\
+         A change is applied on the router now (in its running configuration, effective at once)\n\
+         and a reboot undoes it until it is saved to the startup configuration. A result says\n\
+         which: `unsaved: true` means the change is applied but not saved;\n\
+         `persists_immediately: true` means the router applied and saved it to the startup\n\
+         configuration at once, so `unsaved` is false and the fail-safe timer cannot roll it\n\
+         back. `kcc_config_save` saves every applied change to the startup configuration.\n\n\
          A `kcc_<area>_read` tool answers `{op, value}`. A result longer than `[mcp]\n\
          max_result_bytes` is cut: it keeps `op`, the largest list (`value`, or the `rows` of a\n\
          `sessions` page with its `offset` and `total`) up to what fits, and adds `truncated:\n\
@@ -58,7 +64,7 @@ pub fn markdown() -> String {
            `management_saved_fail_safe_armed`: the router may restart with its saved configuration,\n\
            which includes the change.\n\
            These codes carry a localized English `message` explaining recovery;\n\
-           the timer remains armed and will restore the saved configuration, discarding unsaved changes.\n\
+           the timer remains armed and will roll the router back to the configuration saved to startup, discarding every change that is applied but not saved.\n\
            A locally refused migration commit returns `management_not_committed_fail_safe_armed`:\n\
            nothing was sent, the timer remains armed, and the migration is retained for retry.\n\
            A migration rollback the router accepted before it stopped answering returns\n\

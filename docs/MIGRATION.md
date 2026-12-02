@@ -8,9 +8,10 @@ kcc moves configuration between routers in two ways:
   replacing an old one.
 
 Both read the source's **startup** configuration (from a router, a kcc backup or a
-saved file), so unsaved changes on a source router aren't copied. Both apply under the
-target's fail-safe timer and verify what they wrote. Neither saves until you choose
-to. The Web UI pages are described in [USER_GUIDE.md](USER_GUIDE.md); this document
+saved file), so changes applied on a source router but not saved to its startup
+configuration aren't copied. Both apply under the
+target's fail-safe timer and verify what they wrote. Neither saves to the startup configuration
+until you choose to. The Web UI pages are described in [USER_GUIDE.md](USER_GUIDE.md); this document
 explains the rules.
 
 ## Presets and settings copy
@@ -74,10 +75,12 @@ the results.
 
 After apply and verification you choose:
 
-- **Keep unsaved**: stop the fail-safe timer and keep the changes in the running
-  configuration only.
-- **Save**: write them to the startup configuration.
-- **Roll back**: restore the configuration from before the run.
+- **Keep on the router, not saved** (`keep-unsaved` on the command line): stop the
+  fail-safe timer and keep the changes applied on the router only; they are not saved to
+  the startup configuration, so a reboot undoes them.
+- **Save to startup** (`save`): write them to the startup configuration; they survive a
+  reboot.
+- **Roll back** (`rollback`): restore the configuration from before the run.
 
 The CLI requires `--finish keep-unsaved|save|rollback` when it has no terminal.
 
@@ -100,16 +103,16 @@ interactive one:
   acknowledgement (`documentation_tier`), firmware older than the preset's (`firmware`),
   or a preset that is gone (`preset_unavailable`). Component installation is never part
   of a preset apply.
-- **Never saved.** A verified apply ends with keep unsaved: the fail-safe timer is
-  stopped and the changes stay in the running configuration only, so a router restart
-  undoes them. Every message about the run says so, and the run records the router's
+- **Never saved.** A verified apply ends with "keep on the router, not saved": the
+  fail-safe timer is stopped and the changes stay applied on the router only, so a
+  reboot undoes them. Every message about the run says so, and the run records the router's
   `show last-change` checksum.
 - **Rolled back** when a line fails or verification fails: the router returns to its
   saved configuration (`preset_rolled_back`).
-- **When the rollback or the keep-unsaved step itself fails**, the run keeps the
+- **When the rollback or the keep-on-the-router step itself fails**, the run keeps the
   router's lease until the fail-safe timer has run out, then reads `show last-change`: it
   reports that the router restored its saved configuration (`preset_restored`), or, when
-  changes are still unsaved or the router does not answer, that the state is unknown
+  changes are still applied but not saved or the router does not answer, that the state is unknown
   (`preset_state_unknown`); check the router then.
 - An apply that fails before any line is sent is not rolled back; when the fail-safe
   timer's arming could not be confirmed, the message says the timer may still be armed

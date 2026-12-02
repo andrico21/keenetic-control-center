@@ -144,9 +144,17 @@ Every write from any front end goes through `kcc-app`'s `ChangeWorkflow`:
 7. **Apply**, then **read back** and compare with the expected result.
 8. **Audit**: append the outcome to the hash-chained audit log.
 
+Every surface (Web, CLI, MCP) uses one vocabulary for what a change did. A change is
+*applied on the router now*: it is in the running configuration and effective at once,
+and a reboot undoes it. It is *saved to the startup configuration* only after an explicit
+save (`kcc config save`, Save to startup, `kcc_config_save`), and then it survives a
+reboot. Until then the router reports it as unsaved (the `unsaved` field). Operations the
+catalog marks `persists_immediately` are applied and saved to the startup configuration
+at once. Nothing is saved implicitly.
+
 Changes classified as management risk run between arming and disarming the router's
 fail-safe timer (`system configuration fail-safe timer`, 300 s). If kcc loses the
-router mid-change, the router restores its saved configuration. The arm runs the full
+router mid-change, the router rolls back to the configuration saved to startup. The arm runs the full
 preflight first; the disarm, the keep-alive and the rollback skip the conflict check
 and the backup (keeping the permission and scope check), so that no local refusal keeps
 the timer running. Saving is a separate

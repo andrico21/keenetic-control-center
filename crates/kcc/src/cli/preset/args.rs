@@ -97,7 +97,8 @@ pub enum Mode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 #[non_exhaustive]
 pub enum Finish {
-    /// Stop the fail-safe timer and keep the changes unsaved.
+    /// Stop the fail-safe timer and keep the changes on the router, not saved to the startup
+    /// configuration (a reboot undoes them).
     KeepUnsaved,
     /// Save the changes to the startup configuration.
     Save,

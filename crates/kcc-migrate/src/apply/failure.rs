@@ -65,7 +65,7 @@ pub enum ApplyError {
     RollbackRestarting,
     /// The live configuration was committed, but saving startup configuration failed. A
     /// finish no longer reports it (the commit itself saves); stored records still parse.
-    #[error("migration committed but was not saved")]
+    #[error("migration committed but was not saved to the startup configuration")]
     CommittedSaveFailed,
     /// A router line failed under the selected stop policy.
     #[error("migration stopped on command error")]

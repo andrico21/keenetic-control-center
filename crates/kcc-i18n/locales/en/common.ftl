@@ -35,9 +35,9 @@ common-duration-hours = { $count } h
 common-duration-minutes = { $count } min
 common-duration-seconds = { $count } s
 
-management-disarm-failed = The management change was applied, but its recovery timer could not be disarmed. Treat the timer as still armed: it may restore the saved configuration and discard all unsaved changes. Check the router before making further changes.
+management-disarm-failed = The management change was applied, but its recovery timer could not be disarmed. Treat the timer as still armed: the router may roll back to the configuration saved to startup and discard every change that is applied but not saved. Check the router before making further changes.
 
-management-outcome-unknown-armed = The management change may or may not have been applied. Its recovery timer stays armed and will restore the saved configuration, discarding all unsaved changes.
+management-outcome-unknown-armed = The management change may or may not have been applied. Its recovery timer stays armed and will roll the router back to the configuration saved to startup, discarding every change that is applied but not saved.
 
 management-mode-unknown = kcc can't tell how this router would recover from a lost connection: it reports no usable system mode and no fail-safe timer. Nothing was sent.
 
@@ -57,7 +57,7 @@ notify-new-devices = [kcc] New unregistered devices on router { $router }: { $de
 notify-client-details = { $name } ({ $address })
 notify-change-failed = [kcc] Change { $action } on router { $router } by { $actor } failed.
 notify-change-failed-fleet = [kcc] Change { $action } by { $actor } failed.
-notify-change-fail-safe = The router's fail-safe timer is still armed: unless the change is confirmed, the router restores its saved configuration.
+notify-change-fail-safe = The router's fail-safe timer is still armed: unless the change is confirmed, the router rolls back to the configuration saved to startup.
 notify-account-locked = [kcc] Account { $user } is locked after failed sign-ins until { $time }.
 notify-audit-repaired = [kcc] The audit log was repaired: a torn last entry was moved to { $file }.
 notify-audit-stopped = [kcc] The audit writer stopped. kcc serve is shutting down.
@@ -73,7 +73,7 @@ notify-scheduled-skipped = [kcc] Scheduled action "{ $name }" on router { $route
 notify-scheduled-missed = [kcc] Scheduled action "{ $name }" on router { $router } could not run in time; missed runs: { $count }, the last at { $time }. Missed runs are not made up.
 notify-scheduled-paused = [kcc] Scheduled action "{ $name }" on router { $router } was paused: { $reason }.
 notify-scheduled-interrupted = [kcc] Scheduled action "{ $name }" on router { $router } was interrupted when kcc stopped and is not run again.
-notify-scheduled-unsaved = Not saved; a router restart undoes it.
+notify-scheduled-unsaved = Applied on the router, not saved to startup: a reboot undoes it.
 notify-scheduled-reason-router-busy = the router stayed busy for ten minutes after the scheduled time
 notify-scheduled-reason-client-unknown = the client is not registered on the router
 notify-scheduled-reason-policy-unknown = the router has no connection policy of that name

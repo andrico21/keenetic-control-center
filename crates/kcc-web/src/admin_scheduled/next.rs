@@ -37,7 +37,8 @@ pub(crate) async fn line(state: &WebState, router: &str, locale: Locale) -> Opti
 
 /// The note on the scheduled change `router` has not saved, in `locale`.
 ///
-/// "Unsaved change from scheduled action <name> at <time>; a router restart undoes it",
+/// "Change applied by scheduled action <name> at <time>, not saved to the startup
+/// configuration: a reboot undoes it",
 /// when the latest scheduled change that left the router unsaved recorded `checksum`, the
 /// router's current `show last-change` checksum.
 // cancel-safe: it only reads local state on a blocking thread.

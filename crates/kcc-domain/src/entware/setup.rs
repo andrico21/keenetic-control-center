@@ -34,8 +34,7 @@ pub const INSTALL_LIMIT: Duration = Duration::from_mins(15);
 pub const INSTALLED_MARKER: &str = "[5/5] \"Entware\" installed!";
 
 /// The final progress message: the job never saves the configuration.
-pub const SAVE_NOTICE: &str =
-    "Entware is installed; the configuration is unsaved: save it explicitly";
+pub const SAVE_NOTICE: &str = "Entware is installed; it is applied on the router but not saved to the startup configuration: save it explicitly";
 
 /// The drive Entware is installed on.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -94,7 +93,9 @@ pub enum SetupError {
     #[error("the router cannot run Entware")]
     NotPossible(Possibility),
     /// The running configuration differs from the saved one.
-    #[error("the router has unsaved changes: save or discard them first")]
+    #[error(
+        "the router has changes not saved to the startup configuration: save or discard them first"
+    )]
     Unsaved,
     /// The router's fail-safe timer is armed.
     #[error("the router's fail-safe timer is armed")]
@@ -215,7 +216,7 @@ pub enum SetupFailure {
     /// The job was cancelled after the success line and the read-back: the installation
     /// completed and the configuration is unsaved.
     #[error(
-        "cancelled after the installation completed: Entware is installed; the configuration is unsaved: save it explicitly"
+        "cancelled after the installation completed: Entware is installed; it is applied on the router but not saved to the startup configuration: save it explicitly"
     )]
     CancelledAfterInstall,
     /// The log read before `opkg disk` returned no record list the job can order by record

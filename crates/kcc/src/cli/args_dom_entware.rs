@@ -15,7 +15,7 @@ pub enum EntwareCommand {
     /// Whether the router can run Entware, its settings and the drives it can use.
     Status,
     /// Install Entware on a drive (destructive); runs as a job and leaves the
-    /// configuration unsaved.
+    /// configuration applied on the router but not saved to the startup configuration.
     Setup {
         /// The drive: an eligible drive's disk argument (`<label>:/` or `<uuid>:/`, see
         /// `kcc entware status`) or `internal` for the router's internal storage.

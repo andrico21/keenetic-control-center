@@ -227,22 +227,22 @@ pub(crate) fn generic() -> Vec<ToolDescription> {
         ),
         raw(
             "kcc_rci_execute",
-            "Apply a catalog-validated raw RCI mutation without saving; kcc_catalog_describe and the result report persists_immediately for commands the router saves at once, which the fail-safe timer cannot roll back",
+            "Apply a catalog-validated raw RCI mutation on the router now, without saving it to the startup configuration; kcc_catalog_describe and the result report persists_immediately for commands the router applies and saves at once, which the fail-safe timer cannot roll back",
             false,
         ),
         raw(
             "kcc_rci_delete",
-            "Apply a catalog-validated RCI deletion without saving",
+            "Apply a catalog-validated RCI deletion on the router now, without saving it to the startup configuration",
             true,
         ),
         raw(
             "kcc_rci_batch",
-            "Apply catalog-validated root RCI mutations without saving",
+            "Apply catalog-validated root RCI mutations on the router now, without saving them to the startup configuration",
             false,
         ),
         raw(
             "kcc_cli_parse",
-            "Validate and apply one router CLI line without saving; lines the catalog cannot map are sent unvalidated as destructive changes (requires RawRci, ManageRouters and Destructive, allow_destructive and confirm) and always reported unsaved",
+            "Validate and apply one router CLI line on the router now, without saving it to the startup configuration; lines the catalog cannot map are sent unvalidated as destructive changes (requires RawRci, ManageRouters and Destructive, allow_destructive and confirm) and always reported as applied but not saved (unsaved: true)",
             false,
         ),
     ]

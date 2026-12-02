@@ -45,14 +45,14 @@ impl Tool {
         match self {
             Self::ConfigState => ToolDescription::single(
                 "kcc_config_state",
-                "Read unsaved state, fail-safe state, and the last change",
+                "Read whether changes are applied on the router but not saved to the startup configuration (unsaved), the fail-safe state, and the last change",
                 "core",
                 Permission::Read,
                 (true, false, true),
             ),
             Self::ConfigSave => ToolDescription::single(
                 "kcc_config_save",
-                "Explicitly save the router running configuration",
+                "Explicitly save the running configuration to the startup configuration, so applied changes survive a reboot",
                 "core",
                 Permission::Save,
                 (false, false, true),

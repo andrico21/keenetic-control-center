@@ -138,6 +138,22 @@ All notable changes to this project are documented in this file. The format is b
   `queued` and `group` (components) and the VPN servers' `configured`, `lcp` and `config`
   appear in CLI `--json` and MCP results.
 
+- **One vocabulary for what is running and what is saved.** The Web UI, the CLI, MCP and
+  the documentation now say the same thing at every step: a change is "applied on the
+  router now" (running configuration, effective at once, undone by a reboot) and
+  "not saved to the startup configuration" until you save; after a save it is "saved to
+  the startup configuration" and survives a reboot; an operation the router saves itself
+  is "applied and saved to the startup configuration at once". The "Unsaved changes"
+  badge, banner and toasts, the Configuration page, the confirmation dialogs, the preset
+  and migration finish choices ("Keep on the router, not saved", "Save to startup",
+  "Roll back"), the scheduled-action notes, the fail-safe timer texts, the MCP tool
+  descriptions and the `unsaved` and `persists_immediately` notes, `docs/MCP_TOOLS.md`,
+  the user guide, the README safety text and the architecture, security and migration
+  documents were reworded. Nothing else changed: no behaviour, message key, JSON field
+  or command-line value (`keep-unsaved` stays). The new strings in ru, uk, de, be and
+  kk are machine-drafted and await a native speaker's review, like the other open
+  items.
+
 ### Fixed
 
 - **A named WireGuard peer's preshared and obfuscation keys are redacted.** A real router

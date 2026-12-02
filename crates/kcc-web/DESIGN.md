@@ -864,7 +864,7 @@ nested scrollers: the side-by-side table's `.table-wrap` (horizontal); anti-patt
 unchanged lines between the changes, a secret value anywhere on the page.
 
 - State panels (`partials/config_status.html`): Changes shows Saved (status pill, online
-  tone) or Unsaved changes (warning flag), who changed it last, and Save while nothing is
+  tone, "All saved") or "Applied, not saved to startup" (warning flag), who changed it last, and Save to startup while nothing is
   armed; Fail-safe timer shows Not armed (neutral pill) or Armed (warning flag) with the
   time left and Keep changes (the primary action then) and Roll back (danger ghost). Each
   state is text first; colour only repeats it.
@@ -895,8 +895,8 @@ Page briefs (configuration and backups):
   (Create backup is secondary). Priorities: 1 unsaved state and the fail-safe timer, 2 the
   backups and their actions, 3 comparing two configurations. Left out on purpose: backup
   contents on the page (only the comparison shows lines, redacted), stat tiles, a per-row
-  restore preview. Required content: Saved or Unsaved changes, who changed last, Save
-  (`Save`), Armed or Not armed with the time left, Keep changes (`Save`), Roll back
+  restore preview. Required content: All saved or "Applied, not saved to startup", who changed last, Save
+  to startup (`Save`), Armed or Not armed with the time left, Keep changes (`Save`), Roll back
   (`Destructive`, router name typed), the retention set in `kcc.toml`, Create backup and
   Upload from file (`Write`), the filter, created time and age, kind, reason, size,
   Download (without secrets for everyone, with them for `RevealSecrets`), Compare with
@@ -1144,7 +1144,7 @@ settings-group checkbox column gets.
 - Preview: counts, the ordered commands per phase (added, removed) with secret values
   redacted, Reveal secrets (`RevealSecrets`, audited, the plaintext only in its dialog)
   and Apply (asks in the dialog with the fail-safe minutes).
-- Results: Keep unsaved (primary), Save on the router (secondary), Roll back
+- Results: Keep on the router, not saved (primary), Save to startup (secondary), Roll back
   (`button--danger-ghost`, the router name typed), Back to the preview and Finish when
   nothing waits; the countdown while the settings wait.
 - Report: how it finished, the counts, the new WireGuard public keys (interface and key,
@@ -1170,13 +1170,13 @@ settings-group checkbox column gets.
   description, each group with its count and redacted lines, Reveal secrets
   (`RevealSecrets`), Delete (typed name).
 - Apply and copy runs. Primary action: the step's own (Read the router, Continue, Preview
-  the plan, Apply the settings, Review the result, Keep unsaved); Back is ghost. Required
+  the plan, Apply the settings, Review the result, Keep on the router, not saved); Back is ghost. Required
   content per step: (1, copy) source router and groups; (2) target, facts, warnings, the
   tier acknowledgement, the older-firmware refusal; (3) Merge or Mirror, WireGuard keys
   with the shared-key warning, interface and policy names; (4) filters with counts, every
   setting with number, redacted text, fate, reason and Apply; (5) passwords; (6) counts,
   phases with commands, Reveal, Apply or why not; (7) Stop, progress, heartbeat, sent
-  lines, the end; (8) result, counts, countdown, Keep unsaved / Save / Roll back /
+  lines, the end; (8) result, counts, countdown, Keep on the router, not saved / Save to startup / Roll back /
   Back to the preview / Finish; (9) how it finished, when, counts, public keys, reports.
 
 | Item | Location | Why accepted | Owner / Exit |

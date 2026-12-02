@@ -282,9 +282,9 @@ recorded as started in `schedule_runs.json` (one locked update that also marks t
 fired) before the first router request, a slot at or before the last fired one is
 dropped (so a wall clock stepped back repeats nothing), and a run found started when a
 server starts is marked interrupted, reported and never run again. Only `kcc serve` runs
-schedules. A scheduled change is never saved: it stays in the running configuration
-until a save or a router restart, which undoes it; a failed policy switch is reported
-and leaves at most that one host line changed, unsaved.
+schedules. A scheduled change is never saved to the startup configuration: it stays applied on the
+router (in the running configuration) until a save or a reboot, which undoes it; a failed policy switch is reported
+and leaves at most that one host line changed, applied on the router and not saved.
 
 Raw router answers (explorer, consoles,
 `kcc show`, `kcc rci`, the MCP raw tools) show stored secrets only to a role holding
@@ -416,8 +416,8 @@ authorized by that change's own permission (`Write` for curated and raw changes,
 `Migrate` for migration, preset and settings-copy runs), so a role that can open a
 bracket can close it; persistence still requires `Save`. Curated MCP management writes use the same mode-aware bracket
 as raw writes, with their existing confirmation policy. After arming succeeds, any
-unsuccessful cleanup reports that recovery remains armed and will restore the saved
-configuration, discarding all unsaved router changes. A batch's recovery message reports
+unsuccessful cleanup reports that recovery remains armed and will roll the router back
+to the configuration saved to startup, discarding every change that is applied but not saved. A batch's recovery message reports
 the management subset as applied only when at least one management change item succeeded;
 successful ordinary siblings and reads do not count. A partial batch retains its item
 refusals and identifies only the successful changes as applied. When every management

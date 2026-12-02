@@ -94,7 +94,7 @@ pub enum FailsafeAction {
     Arm,
     /// Keep the changes and stop the timer.
     Commit,
-    /// Roll back to the saved configuration now (destructive).
+    /// Roll back to the configuration saved to startup now (destructive).
     Rollback,
 }
 

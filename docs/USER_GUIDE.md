@@ -15,8 +15,11 @@ your role: pages and buttons you have no permission for are hidden or answer
 - **Changes.** A change dialog sends one validated request through the change workflow:
   kcc backs up the startup configuration, checks nobody else changed the router in the
   meantime, applies the change, reads it back and audits it. The result appears as a
-  toast; the "Unsaved" badge in the masthead means the running configuration differs
-  from the startup configuration. Nothing is saved until you press Save.
+  toast: a change is applied on the router now (its running configuration) and is not
+  saved to the startup configuration, so a reboot undoes it until you press Save to
+  startup. The "Applied, not saved to startup" badge in the masthead means the running
+  configuration differs from the startup configuration. A change the router saves at
+  once says "Applied and saved to the startup configuration at once".
 - **Risky changes.** Changes that can cut kcc off from the router (disabling or
   re-zoning the interface or access point kcc reaches the router through, its Wi-Fi
   schedule, firewall rules on it, the MTU, identity, password, "connect via" or default
@@ -78,7 +81,7 @@ your role: pages and buttons you have no permission for are hidden or answer
 ![Fleet dashboard](images/dashboard.png)
 
 `/ui/` shows one card per router with its status, model, firmware, support tier and
-unsaved state, refreshed live. Admins with ManageRouters add, edit, test and remove
+whether changes are applied but not saved to startup, refreshed live. Admins with ManageRouters add, edit, test and remove
 routers here (Add router). The router form takes the name, the ID, address, login, sign-in
 mode, password or API token, certificate check (verify, or pin one certificate), an
 optional read-only polling account, tags and the `test_device` flag. The **Name** is
@@ -125,7 +128,7 @@ credentials and encrypted backups cannot be opened.
 
 A router's dashboard (`/ui/r/<router>`) shows host name, firmware, memory, internet and
 WAN link state, WAN connections, radios and access points, the WAN traffic chart (the
-last 30 minutes, kept in memory), the unsaved-changes banner with Save, and the
+last 30 minutes, kept in memory), the banner for changes applied but not saved to startup with Save to startup, and the
 support-tier notice for documentation-based firmware, and the router's next scheduled
 action when `kcc serve` has one. The firmware line says "Update
 available" or "Up to date" once kcc has asked the router (`components check-update`, in
@@ -271,7 +274,7 @@ action on each row of that kind. It opens a confirmation that asks you to type t
 address (or, for DNS over HTTPS, its URL) back; a mistyped entry is asked again and nothing
 is sent. kcc then sends a removal that names only that entry, reads the router back and
 says so if the router still lists it or its answer cannot be read ("The router answered but
-did not apply the change"). The change stays unsaved until you save the configuration. A
+did not apply the change"). The change is applied on the router now and not saved to the startup configuration until you save. A
 server the router does not list (for example one removed in the meantime) gets a plain 404
 page ("not found") and nothing is sent. `kcc dns remove-https-upstream`,
 `remove-tls-upstream` and `remove-name-server` and the `remove` flag of `kcc_dns_write` do
@@ -282,8 +285,7 @@ domain has a Remove action for a role that may change it. It asks you to type th
 or entry's domain, or the list's name, back before it sends anything; a mistyped entry is
 asked again. A key the router does not list gets the same plain 404 page and nothing is
 sent. kcc reads the router back by the entry's own key and says so if the entry is still
-listed or the answer cannot be read, and the change stays unsaved until you save the
-configuration. A route without an interface (one added with a gateway only, from the command
+listed or the answer cannot be read, and the change is applied on the router now and not saved to the startup configuration until you save. A route without an interface (one added with a gateway only, from the command
 line or over MCP) has no Remove, and the command line and MCP removals need its interface,
 so kcc cannot remove it. Add route takes a list, an interface (required on the Web), a
 gateway and the `auto` and `reject` options; `kcc dns route` and the `route` operation of
@@ -393,10 +395,10 @@ from asks a second time (`--entware-ok` on the command line; without it exit cod
 **Guided setup.** Choose a drive (or, with the router's own warning that it is untested,
 the internal storage) and Set up Entware. A MIPS router that reports only `mips` asks
 which installer to use, `mipsel` or `mips`; kcc refuses the wrong choice. Setup needs
-`Destructive`, no unsaved changes and no running fail-safe timer. It runs as a job: it
+`Destructive`, no changes applied but not saved to startup and no running fail-safe timer. It runs as a job: it
 installs the missing `opkg` and `ext` components (the router restarts), starts the
 installer once, follows the installer's five steps in the router log and checks the drive
-setting, in at most 15 minutes. The job never saves: it ends by offering Save. The
+setting, in at most 15 minutes. The job never saves to the startup configuration: it ends by offering Save to startup. The
 command line is `kcc entware setup --drive <label>:/ [--arch aarch64|mipsel|mips]
 --confirm-destructive <router-id>` (`--drive` takes `<label>:/` or `<uuid>:/` from `kcc
 entware status`, or `internal`; anything else is refused with exit code 4 before the
@@ -472,7 +474,7 @@ output. The same operations over MCP are the `entware-ssh` toolset
 
 ## Configuration and backups
 
-`/ui/r/<router>/config` shows the unsaved state and the fail-safe timer (Save while the
+`/ui/r/<router>/config` shows whether changes are applied but not saved to startup ("All changes are saved to the startup configuration" when none are) and the fail-safe timer (Save to startup while the
 timer is not armed, Commit or Roll back while it is; a Save sent while it is armed is
 refused and audited `armed`), names a scheduled action whose change the router has not
 saved, and lists the router's backups. You can
@@ -500,7 +502,7 @@ or an uploaded file, encrypted at rest. Open a preset to see its redacted lines,
 them (RevealSecrets, audited), apply it to a router, or delete it. Copy settings
 (`/ui/copy`) does the same without storing a preset. Both walk through source, target,
 options (Merge or Mirror, WireGuard keys), review, inputs, apply under the fail-safe
-timer, then Keep unsaved, Save or Roll back. Unsaved drafts of a new preset live in
+timer, then "Keep on the router, not saved (a reboot undoes it)", "Save to startup" or "Roll back". Unsaved drafts of a new preset live in
 memory for an hour and are lost on restart. [MIGRATION.md](MIGRATION.md) explains the
 groups and rules.
 
@@ -835,7 +837,7 @@ counterparts. A running `kcc serve` picks the changes up within about 2 seconds.
 needs ManageSchedules for the `[cli] role`; a schedule also needs the permissions of its
 action on its router (policy switch and backup `Write`, reboot `Destructive`, preset
 `Read`, `Migrate`, `Write` and `Save`, plus `Read` and `Migrate` on the preset's source
-router). Scheduled changes are never saved: a router restart undoes them.
+router). Scheduled changes are applied on the router and never saved to the startup configuration: a reboot undoes them.
 
 - `kcc scheduled list` and `kcc scheduled show <id>` print the schedules the role sees,
   with the next run in the schedule's time zone; `show` adds the last runs (`--json` for
@@ -884,7 +886,7 @@ name, router, days, time and time zone, what the action does, its owner, whether
 active or paused (and why), the next run in the schedule's time zone and the last run's
 result. A schedule does one of four things: put a registered client under an existing
 connection policy, apply a stored preset (Merge only), back up the startup configuration,
-or restart the router. Scheduled changes are never saved: a router restart undoes them.
+or restart the router. Scheduled changes are applied on the router and never saved to the startup configuration: a reboot undoes them.
 
 - **Add scheduled action** opens a dialog: a name (unique on the router), the router, the
   days, the hour and minute, and an IANA time zone (suggested from kcc's own time zone
@@ -920,8 +922,8 @@ refusal is audited with its code.
 
 A router's dashboard names its next scheduled action ("Next scheduled action: <name>,
 <time>"). While a scheduled policy switch or preset left changes the router has not saved,
-the router's configuration page says "Unsaved change from scheduled action <name> at
-<time>; a router restart undoes it", as long as the router's configuration checksum is
+the router's configuration page says "Change applied by scheduled action <name> at
+<time>, not saved to the startup configuration: a reboot undoes it", as long as the router's configuration checksum is
 the one the run recorded.
 
 ## Metrics

@@ -176,7 +176,7 @@ kcc entware services restart S51dropbear --confirm-destructive <router-id>
 ```
 
 Preparing a drive wipes it, and the guided setup is a background job that restarts the
-router and leaves the configuration unsaved until you save it. Packages and services are
+router and leaves the change applied on the router but not saved to the startup configuration until you save it. Packages and services are
 reached over SSH, which kcc does not use until an administrator holding `Destructive` on
 the router enrols it: kcc reads the router's Entware host key, you compare its
 fingerprint out of band, and the Entware root password then installs kcc's own key and
@@ -281,18 +281,20 @@ described in [docs/PRIVACY.md](docs/PRIVACY.md).
 - **Scheduled actions run as their owner.** Before every run kcc reads the owner's
   account and role again; a missing, disabled or out-of-scope owner, or a role that lost
   a permission of the action, pauses the schedule and nothing reaches the router.
-  Scheduled changes are never saved, so a router restart undoes them; the messages about
+  Scheduled changes are applied on the router and never saved to the startup configuration, so a reboot undoes them; the messages about
   policy and preset runs say so.
 - **Change workflow.** Each write takes a per-router lease, makes an encrypted backup of
   the startup configuration, refuses if someone else changed the router in between,
   verifies the result by reading it back and appends a hash-chained audit entry.
 - **Fail-safe.** Changes that can cut kcc off (management interface, the internet
   connection kcc uses, firewall on it) run under the router's fail-safe timer, which
-  restores the saved configuration if kcc loses the router. Migration and preset applies
+  rolls the router back to the configuration saved to startup if kcc loses the router. Migration and preset applies
   always do. Moving, closing or redirecting the HTTP or HTTPS listener kcc's router URL
   uses is refused: change it on the router, then the URL in kcc.
-- **Nothing is saved implicitly.** Saving to the startup configuration is a separate,
-  explicit step.
+- **Nothing is saved implicitly.** A change is applied on the router now (its running
+  configuration, effective at once) and a reboot undoes it until you save it to the
+  startup configuration, a separate, explicit step. Operations the router saves itself
+  say "Applied and saved to the startup configuration at once".
 - **Secrets stay out of output.** Reports, logs, audit entries and MCP results carry
   redacted values; revealing a secret needs the `RevealSecrets` permission and is
   audited. Router answers shown by `kcc show`, `kcc rci`, the MCP raw read tools and the

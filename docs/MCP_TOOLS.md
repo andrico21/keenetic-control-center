@@ -12,6 +12,13 @@ does not apply fails with
 `verification_failed` and the `field` that read back unchanged; `validation_failed`
 means the input was refused before anything was sent. No tool saves implicitly.
 
+A change is applied on the router now (in its running configuration, effective at once)
+and a reboot undoes it until it is saved to the startup configuration. A result says
+which: `unsaved: true` means the change is applied but not saved;
+`persists_immediately: true` means the router applied and saved it to the startup
+configuration at once, so `unsaved` is false and the fail-safe timer cannot roll it
+back. `kcc_config_save` saves every applied change to the startup configuration.
+
 A `kcc_<area>_read` tool answers `{op, value}`. A result longer than `[mcp]
 max_result_bytes` is cut: it keeps `op`, the largest list (`value`, or the `rows` of a
 `sessions` page with its `offset` and `total`) up to what fits, and adds `truncated:
@@ -53,7 +60,7 @@ When the configuration was saved but the disarm failed, the code is
 `management_saved_fail_safe_armed`: the router may restart with its saved configuration,
 which includes the change.
 These codes carry a localized English `message` explaining recovery;
-the timer remains armed and will restore the saved configuration, discarding unsaved changes.
+the timer remains armed and will roll the router back to the configuration saved to startup, discarding every change that is applied but not saved.
 A locally refused migration commit returns `management_not_committed_fail_safe_armed`:
 nothing was sent, the timer remains armed, and the migration is retained for retry.
 A migration rollback the router accepted before it stopped answering returns
@@ -77,8 +84,8 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_rci_read` | read | yes | no | - | Run a catalog-validated read-only RCI request |
 | `kcc_job_status` | read | yes | no | - | Read a background job status |
 | `kcc_job_cancel` | write | no | no | - | Cancel a running background job; Entware jobs need the destructive permission on the router |
-| `kcc_config_state` | read | yes | no | - | Read unsaved state, fail-safe state, and the last change |
-| `kcc_config_save` | save | no | no | - | Explicitly save the router running configuration |
+| `kcc_config_state` | read | yes | no | - | Read whether changes are applied on the router but not saved to the startup configuration (unsaved), the fail-safe state, and the last change |
+| `kcc_config_save` | save | no | no | - | Explicitly save the running configuration to the startup configuration, so applied changes survive a reboot |
 | `kcc_system_read` | read | yes | no | `version`, `system`, `clock_date`, `ntp_status`, `system_mode`, `internet_status`, `ping_check`, `storage_media`, `storage_usb`, `schedules` | Read system identity, clock, NTP, mode, internet status, storage and schedules |
 | `kcc_interfaces_read` | read | yes | no | `list`, `get`, `statistics`, `traffic_history` | Read interfaces, one interface, statistics or traffic history |
 | `kcc_wifi_read` | read | yes | no | `access_point`, `radios`, `stations` | Read Wi-Fi access points, radios and stations |
@@ -183,10 +190,10 @@ Catalog-validated raw RCI and CLI access.
 
 | Tool | Permission | Read-only | Destructive | Operations | Description |
 |---|---|---|---|---|---|
-| `kcc_rci_execute` | raw_rci | no | yes | - | Apply a catalog-validated raw RCI mutation without saving; kcc_catalog_describe and the result report persists_immediately for commands the router saves at once, which the fail-safe timer cannot roll back |
-| `kcc_rci_delete` | raw_rci | no | yes | - | Apply a catalog-validated RCI deletion without saving |
-| `kcc_rci_batch` | raw_rci | no | yes | - | Apply catalog-validated root RCI mutations without saving |
-| `kcc_cli_parse` | raw_rci | no | yes | - | Validate and apply one router CLI line without saving; lines the catalog cannot map are sent unvalidated as destructive changes (requires RawRci, ManageRouters and Destructive, allow_destructive and confirm) and always reported unsaved |
+| `kcc_rci_execute` | raw_rci | no | yes | - | Apply a catalog-validated raw RCI mutation on the router now, without saving it to the startup configuration; kcc_catalog_describe and the result report persists_immediately for commands the router applies and saves at once, which the fail-safe timer cannot roll back |
+| `kcc_rci_delete` | raw_rci | no | yes | - | Apply a catalog-validated RCI deletion on the router now, without saving it to the startup configuration |
+| `kcc_rci_batch` | raw_rci | no | yes | - | Apply catalog-validated root RCI mutations on the router now, without saving them to the startup configuration |
+| `kcc_cli_parse` | raw_rci | no | yes | - | Validate and apply one router CLI line on the router now, without saving it to the startup configuration; lines the catalog cannot map are sent unvalidated as destructive changes (requires RawRci, ManageRouters and Destructive, allow_destructive and confirm) and always reported as applied but not saved (unsaved: true) |
 
 ## Toolset `entware` (2 tools)
 
@@ -195,7 +202,7 @@ Entware over the router API: status, drives, the guided setup job and the opkg s
 | Tool | Permission | Read-only | Destructive | Operations | Description |
 |---|---|---|---|---|---|
 | `kcc_entware_read` | read | yes | no | `status`, `settings`, `drives` | Read whether Entware can run (components, architecture), its opkg settings, and the drives it can use or initialize |
-| `kcc_entware_write` | write | no | yes | `setup`, `chroot`, `timezone`, `initrc`, `dns_override`, `remove` | Start the Entware setup job on a drive (arch is required when the status reports mips_ambiguous), change the opkg chroot, time zone, init script or DNS override, or remove Entware; never saves |
+| `kcc_entware_write` | write | no | yes | `setup`, `chroot`, `timezone`, `initrc`, `dns_override`, `remove` | Start the Entware setup job on a drive (arch is required when the status reports mips_ambiguous), change the opkg chroot, time zone, init script or DNS override, or remove Entware; never saves to the startup configuration |
 
 ## Toolset `entware-ssh` (2 tools)
 
