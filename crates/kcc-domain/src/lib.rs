@@ -342,6 +342,10 @@ pub enum DomainError {
     /// No static route the router keeps is the one a removal names; nothing was sent.
     #[error("the router lists no such static route")]
     RouteAbsent,
+    /// More than one static route the router keeps is the one a removal names; nothing was
+    /// sent. Naming its gateway and interface (and metric) picks one.
+    #[error("the key names more than one static route; name its gateway and interface")]
+    RouteAmbiguous,
     /// No port forwarding rule or translated interface the router keeps is the one a
     /// removal names; nothing was sent.
     #[error("the router lists no such port forward or translated interface")]

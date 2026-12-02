@@ -30,6 +30,7 @@ impl From<DomainError> for WorkflowError {
             | DomainError::FirewallRuleAbsent
             | DomainError::DnsServerAbsent
             | DomainError::RouteAbsent
+            | DomainError::RouteAmbiguous
             | DomainError::NatEntryAbsent
             | DomainError::DnsEntryAbsent
             | DomainError::DnsEntryExists => Self::Refused(Refusal::InvalidInput),

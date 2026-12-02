@@ -118,6 +118,7 @@ impl From<DomainError> for Failure {
             | DomainError::DnsEntryAbsent
             | DomainError::DnsEntryExists
             | DomainError::RouteAbsent
+            | DomainError::RouteAmbiguous
             | DomainError::NatEntryAbsent
             | _ => Exit::Validation,
         };

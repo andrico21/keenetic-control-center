@@ -10,6 +10,8 @@
 
 #[path = "routing/real_shape.rs"]
 mod real_shape;
+#[path = "routing/removal_keys.rs"]
+mod removal_keys;
 mod support;
 
 use kcc_app::{

@@ -232,7 +232,10 @@ a guard: kcc checks that the exact route line is gone from the running configura
 if the router clears more than the one route, it puts every static route back from the
 running configuration and says so. A route the router does not list is refused before
 anything is sent (404 on the page, exit code 4 on the command line, `validation_failed`
-over MCP).
+over MCP). On the command line and over MCP a route may be named by some of its members
+(`kcc routes remove --destination ... --mask ... --gateway ...`): it must be the only
+configured route that has them, the line sent is that route's whole key, and a key that
+names more than one route is refused the same way, nothing sent.
 
 ## NAT and port forwarding
 

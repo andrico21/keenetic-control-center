@@ -184,4 +184,72 @@ mod tests {
         }
         Ok(())
     }
+
+    /// Stack review S1: `kcc_interfaces_read` returns no WireGuard key and no secret-named
+    /// member.
+    ///
+    /// Key-like values planted as the public key of the router's own `wireguard` member and
+    /// of its peer, and secret values under `private-key`, `preshared-key`, `psk`, `secret`,
+    /// `token` and `obfs-key` of both, appear nowhere in the reply of `list` and `get`, with
+    /// `redact_clients_in_mcp` on and off.
+    #[tokio::test]
+    async fn the_interfaces_read_returns_no_key_and_no_secret_named_member() -> TestResult {
+        let (peer_key, router_key) = (keylike("+/v7"), keylike("+vr6"));
+        let names = [
+            "private-key",
+            "preshared-key",
+            "psk",
+            "secret",
+            "token",
+            "obfs-key",
+        ];
+        let secrets: Vec<String> = names
+            .iter()
+            .map(|name| format!("PLANTED-{name}-VALUE"))
+            .collect();
+        for redact in [false, true] {
+            let mut shown: Value = serde_json::from_str(INTERFACES)?;
+            for (pointer, key) in [
+                ("/Wireguard0/wireguard", &router_key),
+                ("/Wireguard0/wireguard/peer/0", &peer_key),
+            ] {
+                let members = shown
+                    .pointer_mut(pointer)
+                    .and_then(Value::as_object_mut)
+                    .ok_or("a holder of keys")?;
+                drop(members.insert("public-key".to_owned(), json!(key)));
+                for (name, secret) in names.iter().zip(&secrets) {
+                    drop(members.insert((*name).to_owned(), json!(secret)));
+                }
+            }
+            let fake = FakeRouter::builder(Profile::default())
+                .show_fixture("interface", shown)
+                .build()?;
+            let role = Role::new(
+                "reader".to_owned(),
+                [Permission::Read],
+                vec!["*".to_owned()],
+            );
+            let mut privacy = PrivacyConfig::default();
+            privacy.redact_clients_in_mcp = redact;
+            let lab = Lab::start_with_privacy(vec![("lab-1", fake)], role, true, privacy).await?;
+
+            for call in [
+                json!({"host": "lab-1", "op": "list"}),
+                json!({"host": "lab-1", "op": "get", "name": "Wireguard0"}),
+            ] {
+                let reply = lab.call("kcc_interfaces_read", call.clone(), false).await?;
+                let printed = format!("{reply:?}{}", reply.value()?);
+                assert!(printed.contains("Wireguard0"), "{call}: {printed}");
+                for value in secrets.iter().chain([&peer_key, &router_key]) {
+                    assert!(
+                        !printed.contains(value.as_str()),
+                        "redact {redact}, {call}: {printed}"
+                    );
+                }
+            }
+            lab.stop().await?;
+        }
+        Ok(())
+    }
 }

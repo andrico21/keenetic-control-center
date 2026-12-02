@@ -5,6 +5,8 @@
 
 use axum::http::StatusCode;
 use kcc_i18n::{keys, locale::Locale};
+use kcc_testkit::{FakeRouter, model::Profile};
+use serde_json::{Value, json};
 
 use crate::{
     interface,
@@ -198,5 +200,88 @@ async fn an_invalid_description_is_refused_before_anything_is_sent() -> TestResu
                 && entry.outcome == "validation_failed"),
         "audited"
     );
+    Ok(())
+}
+
+/// The real-shape `show interface` fixture.
+const SHOWN: &str =
+    include_str!("../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-interface.json");
+
+/// Stack review S1: no interface page and no explorer read shows a WireGuard key or a
+/// secret-named member of `show interface`.
+///
+/// Key-like values planted as the public key of the router's own `wireguard` member and of
+/// its peer, and secret values under `private-key`, `preshared-key`, `psk`, `secret`,
+/// `token` and `obfs-key` of both, appear in no page of a viewer or an administrator (the
+/// interfaces list, the connection's drawer, the VPN pages) and in no explorer answer of
+/// the viewer, who holds no `RevealSecrets`.
+#[tokio::test]
+async fn no_interface_page_shows_a_key_or_a_secret_named_member() -> TestResult {
+    let (router_key, peer_key) = (
+        format!("{}=", "+rt9".repeat(10)),
+        format!("{}=", "+pr9".repeat(10)),
+    );
+    let names = [
+        "private-key",
+        "preshared-key",
+        "psk",
+        "secret",
+        "token",
+        "obfs-key",
+    ];
+    let secrets: Vec<String> = names
+        .iter()
+        .map(|name| format!("PLANTED-{name}-VALUE"))
+        .collect();
+    let mut shown: Value = serde_json::from_str(SHOWN)?;
+    for (pointer, key) in [
+        ("/Wireguard0/wireguard", &router_key),
+        ("/Wireguard0/wireguard/peer/0", &peer_key),
+    ] {
+        let members = shown
+            .pointer_mut(pointer)
+            .and_then(Value::as_object_mut)
+            .ok_or("a holder of keys")?;
+        drop(members.insert("public-key".to_owned(), json!(key)));
+        for (name, secret) in names.iter().zip(&secrets) {
+            drop(members.insert((*name).to_owned(), json!(secret)));
+        }
+    }
+    let router = FakeRouter::builder(Profile::default())
+        .show_fixture("interface", shown)
+        .build()?;
+    let fixture = Fixture::with_router(router).await?;
+    let mut pages = Vec::new();
+    for account in ["viewer", "admin"] {
+        let browser = fixture.login(account).await?;
+        for path in [
+            "/ui/r/home/network",
+            "/ui/r/home/network/detail?name=Wireguard0",
+            "/ui/r/home/vpn",
+            "/ui/r/home/vpn/peers/Wireguard0",
+        ] {
+            let response = fixture.get(path, &browser).await?;
+            assert_eq!(response.status(), StatusCode::OK, "{account} {path}");
+            pages.push(format!("{account} {path}: {}", text(response).await?));
+        }
+    }
+    let viewer = fixture.login("viewer").await?;
+    let explorer = fixture
+        .post(
+            "/ui/r/home/explorer/execute",
+            &viewer,
+            &form(&[("path", "show interface")]),
+        )
+        .await?;
+    pages.push(format!("explorer: {}", text(explorer).await?));
+
+    for page in &pages {
+        for value in secrets.iter().map(String::as_str).chain([
+            router_key.trim_end_matches('='),
+            peer_key.trim_end_matches('='),
+        ]) {
+            assert!(!page.contains(value), "{value} leaks: {page}");
+        }
+    }
     Ok(())
 }

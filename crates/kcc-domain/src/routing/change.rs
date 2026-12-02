@@ -94,12 +94,16 @@ pub fn request(operation: &ChangeOp) -> Result<CliChangeRequest> {
 
 /// Removes one IPv4 route and verifies the exact command is gone from the running configuration.
 ///
-/// A broad-clear status restores every saved static route and aborts. A route the router
-/// does not keep is refused before anything is sent.
+/// The route is resolved to the one row the router keeps that has every member the request
+/// names; the command sent is that row's whole key, so the members the request leaves
+/// unnamed are the row's. A broad-clear status restores every saved static route and
+/// aborts. A route the router does not keep, or one the request names as well as another,
+/// is refused before anything is sent.
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::RouteAbsent`] when the router keeps no such route, and an error
+/// Returns [`DomainError::RouteAbsent`] when the router keeps no such route,
+/// [`DomainError::RouteAmbiguous`] when it keeps more than one, and an error
 /// when reading the saved routes fails or does not decode
 /// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]), when the catalog refuses a
 /// planned request ([`DomainError::Validation`]), when the removal cannot be rendered or
@@ -117,9 +121,9 @@ pub async fn remove_ipv4(
     router: &RouterCtx,
     route: &Ipv4Route,
 ) -> Result<CliChangeResult> {
-    listed::ipv4(router, route).await?;
+    let whole = listed::ipv4(router, route).await?;
     let saved = restore::saved_ipv4(router).await?;
-    let removal = plan_remove_ipv4(router, route)?;
+    let removal = plan_remove_ipv4(router, &whole)?;
     let result = match changes.apply_cli(request(&removal)?).await {
         Ok(result) => result,
         Err(WorkflowError::VerificationFailed { field: _ }) => {
@@ -134,13 +138,18 @@ pub async fn remove_ipv4(
 }
 
 /// Removes one IPv6 route, restoring every saved static route and aborting on a broad-clear
-/// status. A route the router does not keep is refused before anything is sent.
+/// status.
+///
+/// The route is resolved to the one row the router keeps that has every member the request
+/// names, and the command sent is that row's whole key. A route the router does not keep, or
+/// one the request names as well as another, is refused before anything is sent.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::RouteAbsent`] when the router keeps no such route,
-/// [`DomainError::Rci`] or [`DomainError::InvalidResponse`] when reading the saved routes
-/// fails, [`DomainError::Validation`] when the catalog refuses the removal,
+/// [`DomainError::RouteAmbiguous`] when it keeps more than one, [`DomainError::Rci`] or
+/// [`DomainError::InvalidResponse`] when reading the saved routes fails,
+/// [`DomainError::Validation`] when the catalog refuses the removal,
 /// [`DomainError::InvalidResponse`] when the removal cannot be rendered or given a read-back,
 /// [`DomainError::Workflow`] when the change workflow fails in dispatch or audit, and
 /// [`DomainError::RouteCountMismatch`] when the read-back still finds the route. When the router

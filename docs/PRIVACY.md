@@ -72,8 +72,11 @@ MCP client is written anywhere.
 - WireGuard keys of a peer or of the router's own connection: peers are identified by a
   short fingerprint (the first 8 characters of the public key) on the VPN pages, in
   `kcc_vpn_clients_read` and in `kcc vpn list`; full keys are never shown, returned or
-  logged by kcc there. The one exception is the new public key that a migration or preset
-  apply regenerates, which that run's report lists so you can update the remote peers.
+  logged by kcc there. The generic interface reads (`kcc interfaces list|show`,
+  `kcc_interfaces_read`, the interface pages) show a `public-key` member as the same
+  fingerprint and any secret-named member as `<redacted>`. The one exception is the new
+  public key that a migration or preset apply regenerates, which that run's report lists so
+  you can update the remote peers.
 - Router data in any place other than the state directory, unless you configure log
   forwarding.
 

@@ -327,6 +327,29 @@ All notable changes to this project are documented in this file. The format is b
   the word `number` next to `auto` and its validator took both as words; the channel is now
   `auto` or a whole number from 1, and the word `number` is refused.
 
+- **`kcc interfaces list` and `kcc interfaces show` no longer print WireGuard keys or
+  secret-named members.** The generic interface read (the Web interface pages, the
+  command line and `kcc_interfaces_read`) kept every member of the router's `show interface`
+  answer, including the router's own WireGuard public key and each peer's, which a real
+  5.1.10 router reports under `wireguard`, and any member whose name is a secret
+  (`private-key`, `preshared-key`, `psk`, `secret`, `token`, `obfs-key` and the other names
+  kcc masks), however deep. A `public-key` member now holds the key's fingerprint, its first
+  8 characters, as on the VPN pages, and a secret-named member holds `<redacted>`; a peer
+  that older firmware lists under its public key is listed under the fingerprint. Only
+  values (and those peer names) change: no member is added or removed.
+- **A static route is removed by one whole row, in both families.** `kcc routes remove` and
+  the MCP route removal accepted a key that named only some of a route's members, sent a
+  line that named no row (`no ip route <network> <mask> <interface>`) or the broad line of
+  a network, and reported success from the absence of that line while the route was still
+  configured, or removed every route of the network. The request is now resolved to the one
+  configured route that has every member it names (the members it leaves unnamed are taken
+  from that row), and the line sent is that row's whole key, read back by its absence. A
+  key that names no configured route stays refused (`RouteAbsent`); a key that names more
+  than one is refused before anything is sent (`RouteAmbiguous`: exit code 4 on the command
+  line, `validation_failed` over MCP, a 404-class refusal on the Web, which always names a
+  whole row). A removal the router acknowledges and does not apply is reported as not
+  applied (exit code 6).
+
 ### Upgrade notes
 
 - **To go back to 1.0.0, remove router names first.** 1.0.0 refuses the `label` key, in
@@ -335,7 +358,12 @@ All notable changes to this project are documented in this file. The format is b
   `kcc router edit <id> --clear-label`. A router without a name is read by 1.0.0 as before
   ([docs/CONFIG.md](docs/CONFIG.md#routers)).
 - **Output gains keys.** CLI `--json` and MCP results of the reads above only add keys;
-  nothing is removed or renamed, and metric names and labels are unchanged.
+  nothing is removed or renamed, and metric names and labels are unchanged, with two
+  exceptions. On firmware that reports WireGuard peers in the older flat shape, `peers` of
+  `kcc vpn list` and `kcc_vpn_clients_read` becomes a list (it was an object keyed by the
+  public key) and a peer's `public-key` becomes `fingerprint`. And `kcc interfaces list|show`
+  and `kcc_interfaces_read` hold a fingerprint in a `public-key` member and `<redacted>` in
+  a secret-named member: values are replaced, no key is removed.
 
 ## [1.0.0] - 2026-11-25
 

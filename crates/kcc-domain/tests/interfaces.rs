@@ -278,3 +278,180 @@ async fn unarmed_fail_safe_refuses_the_bracketed_change_unsent() -> TestResult {
     }
     Ok(())
 }
+
+/// The real-shape `show interface` fixture.
+const SHOWN: &str =
+    include_str!("../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-interface.json");
+
+/// The members of a router interface that hold a secret, as the router names them.
+const SECRET_MEMBERS: [&str; 6] = [
+    "private-key",
+    "preshared-key",
+    "psk",
+    "secret",
+    "token",
+    "obfs-key",
+];
+
+/// A key-like value made at run time from `seed`.
+fn keylike(seed: &str) -> String {
+    format!("{}=", seed.repeat(10))
+}
+
+/// Plants a value under every name of [`SECRET_MEMBERS`] in the object at `pointer` of
+/// `shown`, and returns the values.
+fn plant(shown: &mut serde_json::Value, pointer: &str) -> TestResult<Vec<String>> {
+    let members = shown
+        .pointer_mut(pointer)
+        .and_then(serde_json::Value::as_object_mut)
+        .ok_or("a planted holder")?;
+    Ok(SECRET_MEMBERS
+        .iter()
+        .map(|name| {
+            let value = format!("PLANTED-{pointer}-{name}");
+            drop(members.insert((*name).to_owned(), serde_json::json!(value)));
+            value
+        })
+        .collect())
+}
+
+/// Stack review S1: a generic interface read shows no WireGuard key whole and no
+/// secret-named member, on both firmware profiles.
+///
+/// Key-like values planted as the public key of the router's own `wireguard` member and
+/// of its peer, and secret values under the six secret member names of that member, of
+/// the peer, of another interface and of an unknown subtree, appear in no serialisation or
+/// debug print of `read_interfaces` and `read_interface`; each public key reads as its
+/// fingerprint (the first 8 characters), each secret-named member as `<redacted>`, and the
+/// members that name no secret stay.
+#[tokio::test]
+async fn interface_reads_show_no_key_and_no_secret_named_member() -> TestResult {
+    let (router_key, peer_key) = (keylike("+rt9"), keylike("+pr9"));
+    let mut shown: serde_json::Value = serde_json::from_str(SHOWN)?;
+    drop(
+        shown
+            .pointer_mut("/Bridge0")
+            .and_then(serde_json::Value::as_object_mut)
+            .ok_or("the bridge")?
+            .insert("x-unknown".to_owned(), serde_json::json!({"inner": {}})),
+    );
+    let mut secrets = Vec::new();
+    for pointer in [
+        "/Wireguard0/wireguard",
+        "/Wireguard0/wireguard/peer/0",
+        "/Bridge0",
+        "/Bridge0/x-unknown/inner",
+    ] {
+        secrets.extend(plant(&mut shown, pointer)?);
+    }
+    for (pointer, key) in [
+        ("/Wireguard0/wireguard", &router_key),
+        ("/Wireguard0/wireguard/peer/0", &peer_key),
+    ] {
+        drop(
+            shown
+                .pointer_mut(pointer)
+                .and_then(serde_json::Value::as_object_mut)
+                .ok_or("a key holder")?
+                .insert("public-key".to_owned(), serde_json::json!(key)),
+        );
+    }
+    let name = ObjectName::try_from("Wireguard0".to_owned())?;
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn_with_show(firmware, [("interface", shown.clone())]).await?;
+
+        let all = interfaces::read_interfaces(fixture.context()).await?;
+        let one = interfaces::read_interface(fixture.context(), &name).await?;
+
+        let printed = format!(
+            "{}{all:?}{}{one:?}",
+            serde_json::to_string(&all)?,
+            serde_json::to_string(&one)?
+        );
+        for value in secrets.iter().chain([&router_key, &peer_key]) {
+            assert!(!printed.contains(value.as_str()), "{firmware:?}: {value}");
+        }
+        for tunnel in [
+            serde_json::to_value(&one)?,
+            serde_json::to_value(all.get("Wireguard0").ok_or("Wireguard0")?)?,
+        ] {
+            for (pointer, expected) in [
+                ("/wireguard/public-key", serde_json::json!("+rt9+rt9")),
+                (
+                    "/wireguard/peer/0/public-key",
+                    serde_json::json!("+pr9+pr9"),
+                ),
+                ("/wireguard/private-key", serde_json::json!("<redacted>")),
+                (
+                    "/wireguard/peer/0/preshared-key",
+                    serde_json::json!("<redacted>"),
+                ),
+                (
+                    "/wireguard/peer/0/obfs-key",
+                    serde_json::json!("<redacted>"),
+                ),
+            ] {
+                assert_eq!(
+                    tunnel.pointer(pointer),
+                    Some(&expected),
+                    "{pointer}: {tunnel}"
+                );
+            }
+            assert!(
+                tunnel.pointer("/wireguard/listen-port").is_some(),
+                "{tunnel}"
+            );
+        }
+        let bridge = serde_json::to_value(all.get("Bridge0").ok_or("Bridge0")?)?;
+        assert_eq!(
+            bridge.pointer("/token"),
+            Some(&serde_json::json!("<redacted>"))
+        );
+        assert_eq!(
+            bridge.pointer("/x-unknown/inner/secret"),
+            Some(&serde_json::json!("<redacted>")),
+            "{bridge}"
+        );
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// Stack review S1: the older firmware's flat shape (the key beside the connection's own
+/// members, the peers an object keyed by their public key) shows no key whole either.
+#[test]
+fn the_flat_shape_shows_no_key_whole_and_no_peer_named_by_its_key() -> TestResult {
+    let (router_key, peer_key) = (keylike("+rt9"), keylike("+pr9"));
+    let planted = format!("PLANTED-{}", SECRET_MEMBERS.join("-"));
+    let interfaces =
+        serde_json::from_value::<BTreeMap<String, interfaces::Interface>>(serde_json::json!({
+            "Wireguard0": {"id": "Wireguard0", "type": "Wireguard", "public-key": router_key,
+                "private-key": planted, "listen-port": "51820",
+                "peers": {peer_key.clone(): {"public-key": peer_key, "preshared-key": planted,
+                    "comment": "peer-1"}}}
+        }))?;
+
+    let printed = format!("{}{interfaces:?}", serde_json::to_string(&interfaces)?);
+
+    for value in [&router_key, &peer_key, &planted] {
+        assert!(
+            !printed.contains(value.as_str()),
+            "{value} leaks: {printed}"
+        );
+    }
+    let tunnel = serde_json::to_value(interfaces.get("Wireguard0").ok_or("Wireguard0")?)?;
+    assert_eq!(
+        tunnel.pointer("/public-key"),
+        Some(&serde_json::json!("+rt9+rt9"))
+    );
+    assert_eq!(
+        tunnel.pointer("/peers/+pr9+pr9/comment"),
+        Some(&serde_json::json!("peer-1")),
+        "the peer is listed under its fingerprint: {tunnel}"
+    );
+    assert_eq!(
+        tunnel.pointer("/listen-port"),
+        Some(&serde_json::json!("51820"))
+    );
+    Ok(())
+}
