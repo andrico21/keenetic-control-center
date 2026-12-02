@@ -349,6 +349,13 @@ All notable changes to this project are documented in this file. The format is b
   line, `validation_failed` over MCP, a 404-class refusal on the Web, which always names a
   whole row). A removal the router acknowledges and does not apply is reported as not
   applied (exit code 6).
+- **`redact_clients_in_mcp` covers the device name a client announces.** A real KN-1811 on
+  5.1.10 gives a host that announces itself over SSDP an `ssdp` member (`name`,
+  `manufacturer`, `model`, `model-desc`, `model-numb`, `type`), which `kcc_clients_read`
+  returns with the client's other members. Its `name` can identify a person's device and was
+  returned as the router reports it with the setting on; it is now a client pseudonym like
+  the client's own name, and the other members of `ssdp` are unchanged. The Clients page
+  does not show the member (it has no detail view; listed in `docs/BACKLOG.md`).
 
 ### Upgrade notes
 

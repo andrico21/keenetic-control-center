@@ -21,6 +21,7 @@
 /ui/r/home/clients | rxbytes | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
 /ui/r/home/clients | security | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
 /ui/r/home/clients | speed | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/clients | ssdp | BACKLOG: no column or detail view yet, listed in docs/BACKLOG.md for an owner decision
 /ui/r/home/clients | ssid | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
 /ui/r/home/clients | system-mode | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
 /ui/r/home/clients | traffic-shape | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision

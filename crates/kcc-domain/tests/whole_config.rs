@@ -65,8 +65,9 @@ mod table;
 mod variants;
 
 use kcc_testkit::capture::replay::Replay;
+use serde_json::json;
 
-use crate::capture::TestResult;
+use crate::{capture::TestResult, count_sources::blank_rows};
 
 /// The replay source: the capture when `KCC_LIVE_CAPTURE_DIR` is set, the committed
 /// real-shape fixtures otherwise, with the name the report gives it.
@@ -140,4 +141,18 @@ async fn port_forward_rows_are_read() -> TestResult {
         )
         .into())
     }
+}
+
+/// Todo 35: a row of an object is named by its key, so it is never blank.
+///
+/// A domain list with no description and no entries is an empty object keyed by its name
+/// in the router's tree, and the page shows it by that name. A list item that holds
+/// nothing at all is still a blank row.
+#[test]
+fn a_row_named_by_its_key_is_not_blank() {
+    let keyed = json!({"object-group": {"fqdn": {"list-1": {}, "list-2": {"description": ""}}}});
+    let listed = json!({"rows": [{}, {"a": ""}, {"a": "x"}]});
+
+    assert_eq!(blank_rows(&keyed, "/object-group/fqdn"), 0);
+    assert_eq!(blank_rows(&listed, "/rows"), 2);
 }

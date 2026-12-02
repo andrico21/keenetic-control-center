@@ -11,7 +11,8 @@
             "address": "b.example.invalid"
           }
         ]
-      }
+      },
+      "list-2": {}
     }
   }
 }

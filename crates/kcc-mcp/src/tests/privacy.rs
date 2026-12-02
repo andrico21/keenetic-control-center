@@ -95,6 +95,45 @@ async fn ip_keys_match_whole_tokens_and_pseudonyms_are_stable() -> Result<(), Bo
     Ok(())
 }
 
+/// Todo 35: the name a device announces in a client's `ssdp` object is a client name, and
+/// the other members of that object and of the client's other objects are not.
+#[tokio::test]
+async fn an_announced_device_name_is_pseudonymized() -> Result<(), Box<dyn Error>> {
+    let input = json!({"clients": [{
+        "mac": "02:00:00:00:00:01",
+        "name": "host-1",
+        "interface": {"id": "Bridge0", "name": "Home"},
+        "ssdp": {
+            "name": "Alice TV",
+            "manufacturer": "maker-1",
+            "model": "model-1",
+            "model-desc": "model-desc-1",
+            "model-numb": "model-numb-1",
+            "type": "urn:schemas-upnp-org:device:Basic:1"
+        }
+    }]});
+    let value = shaped(true, input.clone()).await?;
+    let client = value.pointer("/clients/0").ok_or("client")?;
+    let announced = client
+        .pointer("/ssdp/name")
+        .and_then(Value::as_str)
+        .ok_or("ssdp name")?;
+    assert!(announced.starts_with("client-"), "{announced}");
+    assert!(!value.to_string().contains("Alice TV"), "{value}");
+    for (pointer, kept) in [
+        ("/ssdp/manufacturer", "maker-1"),
+        ("/ssdp/model", "model-1"),
+        ("/ssdp/model-desc", "model-desc-1"),
+        ("/ssdp/model-numb", "model-numb-1"),
+        ("/ssdp/type", "urn:schemas-upnp-org:device:Basic:1"),
+        ("/interface/name", "Home"),
+    ] {
+        assert_eq!(client.pointer(pointer), Some(&json!(kept)), "{pointer}");
+    }
+    assert_eq!(shaped(false, input.clone()).await?, input);
+    Ok(())
+}
+
 /// With the setting off nothing is pseudonymized.
 #[tokio::test]
 async fn setting_off_changes_nothing() -> Result<(), Box<dyn Error>> {

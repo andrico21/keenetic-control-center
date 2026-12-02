@@ -38,7 +38,7 @@ the manuals and the fake router only.
   is assumed. That `no ip name-server <address>` removes only the one plain row (exact-row
   removal) is assumed. The read-backs of server additions and removals have not yet been
   seen on hardware.
-- DNS records, domain lists and routes by domain list (removals, the route add and the Domain lists tab): the lists are read as the router's `object-group.fqdn` map keyed by list name (captured on 5.1.10, with `description` and `include[{address}]`; the one captured route has `group`, `interface`, `gateway`, `auto` and `reject`). Not confirmed on hardware: the static record row shape `ip.host[] {domain, address}` is assumed (no capture holds a record, so the Static records tab would read empty if the router keeps them elsewhere); the removal spellings `no dns-proxy route object-group <list> <interface>`, `no object-group fqdn <list> include|exclude <domain>`, `no ip host <domain> <address>` and `no object-group fqdn <list>` are modelled by the simulator, not seen on a router; the `exclude` row shape is assumed (no captured list has one); whether the router treats list names as case-insensitive is unknown (kcc compares them exactly, so `List-1` is accepted beside `list-1`); and a route to an interface or a domain list the router does not have is not refused by kcc, so the router's own answer is the only guard. A wrong guess fails loudly (an unread region on the tab, a removal refused, or a failed read-back), never as a false success.
+- DNS records, domain lists and routes by domain list (removals, the route add and the Domain lists tab): the lists are read as the router's `object-group.fqdn` map keyed by list name (captured on 5.1.10, with `description` and `include[{address}]`; the one captured route has `group`, `interface`, `gateway`, `auto` and `reject`). The static record row shape `ip.host[] {domain, address}` was confirmed by a capture of a real KN-1811 on 5.1.10 that holds a record. Not confirmed on hardware: the removal spellings `no dns-proxy route object-group <list> <interface>`, `no object-group fqdn <list> include|exclude <domain>`, `no ip host <domain> <address>` and `no object-group fqdn <list>` are modelled by the simulator, not seen on a router; the `exclude` row shape is assumed (no captured list has one); whether the router treats list names as case-insensitive is unknown (kcc compares them exactly, so `List-1` is accepted beside `list-1`); and a route to an interface or a domain list the router does not have is not refused by kcc, so the router's own answer is the only guard. A wrong guess fails loudly (an unread region on the tab, a removal refused, or a failed read-back), never as a false success.
 - Firewall rule positions: kcc counts rules from 0, as the CLI manual (3.3.4) shows for
   `rule <index> ...`; the router's own `index` member in `show rc access-list` is a text id
   kcc does not use. The `deny` spelling of the property lines (`deny disable`) and the
@@ -70,7 +70,10 @@ the manuals and the fake router only.
   instead of putting those routes back.
 - Members the router fills that no table shows (`crates/kcc-web/tests/real_config_pages/not_shown.txt`,
   rows marked `BACKLOG`): per page, the ones that need an owner decision on a column. Clients:
-  `access`, `description`, `firmware`, `first-seen`, `http-host`, `ip6`, `link`, `security`, `ssid`,
+  `access`, `description`, `firmware`, `first-seen`, `http-host`, `ip6`, `link`, `security`, `ssdp`
+  (the device's own name, maker, model and type, set on few hosts; the page has no detail view, and a name can
+  identify a person, so a view must keep `redact_clients_in_mcp` in mind: the MCP clients read already returns
+  it with the name pseudonymized), `ssid`,
   `system-mode`, `traffic-shape`. DHCP bindings: `device`, `mode`. DNS routes: `comment`. Firewall:
   `description`, `protocol`; UPnP: `interface`, `policy`. Internet and
   Interfaces: `encryption`, `fail`, `ipv6`, `link`, `mac`, `mask`, `mtu`, `port`, `priority`,

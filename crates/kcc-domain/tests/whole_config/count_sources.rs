@@ -152,13 +152,18 @@ fn empty(value: &Value) -> bool {
 
 /// The number of rows at `pointer` of `value` that hold no value at all: a row the read
 /// kept but decoded to nothing, such as a configured rule whose members it did not read.
+///
+/// Only the items of a list can be blank: a row of an object is named by its key (a domain
+/// list with no description and no entries is an empty object keyed by its name), so the
+/// key is its value.
 pub(crate) fn blank_rows(value: &Value, pointer: &str) -> usize {
-    value
-        .pointer(pointer)
-        .map_or_default(rows_of)
-        .into_iter()
-        .filter(|row| row.is_object() && empty(row))
-        .count()
+    match value.pointer(pointer) {
+        Some(Value::Array(items)) => items
+            .iter()
+            .filter(|row| row.is_object() && empty(row))
+            .count(),
+        Some(_) | None => 0,
+    }
 }
 
 /// The expected count of `expected` in `replay`.

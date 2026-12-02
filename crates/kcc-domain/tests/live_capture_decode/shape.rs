@@ -69,8 +69,9 @@ pub(crate) fn optional_paths(item: &str) -> &'static [&'static str] {
     match item {
         // Only on a station that is roaming between access points at that moment.
         "show-associations" => &["$.station[].roam"],
-        // The same roaming state on the host row of a station that is roaming.
-        "show-ip-hotspot" => &["$.host[].roam"],
+        // The same roaming state on the host row of a station that is roaming, and the
+        // device description only on a host that announces itself over SSDP.
+        "show-ip-hotspot" => &["$.host[].roam", "$.host[].ssdp"],
         // Only on a record the log collapsed from a repeated message.
         "show-log" => &["$.log.*.message.repeated"],
         // Only while an extender checks for a firmware update.
@@ -79,6 +80,8 @@ pub(crate) fn optional_paths(item: &str) -> &'static [&'static str] {
         "show-upnp-redirect" => &["$.entry"],
         // Only while a DNS-over-HTTPS upstream is configured; runs 6 and 7 had none.
         "show-rc-dns-proxy" => &["$.dns-proxy.https"],
+        // Only while a static DNS record (`ip host`) is configured; run 7 had none.
+        "rci-root" => &["$.ip.host"],
         _ => &[],
     }
 }

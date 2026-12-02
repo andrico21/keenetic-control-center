@@ -14,30 +14,44 @@ const IDENTIFYING: [&str; 6] = ["mac", "hostname", "ip", "ipv4", "ipv6", "addres
 /// Members of a client object (one that has a MAC) that name the client.
 const CLIENT_NAMES: [&str; 5] = ["name", "hostname", "host", "fqdn", "alias"];
 
-/// Replaces client identifiers in `value` with keyed-hash pseudonyms: whole values under
-/// identifying keys, the names inside client objects, and MAC and IP addresses found inside
-/// any other string.
+/// Members of a client object that hold the client's own device description, whose `name`
+/// is a client name too: the `ssdp` object a device announces, with its friendly name.
+const DEVICE_OBJECTS: [&str; 1] = ["ssdp"];
+
+/// Replaces client identifiers in `value` with keyed-hash pseudonyms.
+///
+/// That is whole values under identifying keys, the names inside client objects and their
+/// device descriptions, and MAC and IP addresses found inside any other string.
 pub(crate) fn pseudonymize(value: &mut Value) {
+    walk(value, false);
+}
+
+/// [`pseudonymize`] for `value`; `device` says it is the device description of the client
+/// object that holds it, so its names are client names though it has no MAC of its own.
+fn walk(value: &mut Value, device: bool) {
     match value {
         Value::Object(object) => {
-            let client = object
-                .keys()
-                .any(|key| tokens(key).contains(&"mac".to_owned()));
+            let client = device
+                || object
+                    .keys()
+                    .any(|key| tokens(key).contains(&"mac".to_owned()));
             for (key, nested) in object {
                 match nested {
                     Value::String(text) if names_client(key, client) => {
                         *text = pseudonym::client(SCOPE, text);
                     }
+                    Value::Object(_) => {
+                        walk(nested, client && DEVICE_OBJECTS.contains(&key.as_str()));
+                    }
                     Value::Null
                     | Value::Bool(_)
                     | Value::Number(_)
                     | Value::String(_)
-                    | Value::Array(_)
-                    | Value::Object(_) => pseudonymize(nested),
+                    | Value::Array(_) => walk(nested, false),
                 }
             }
         }
-        Value::Array(values) => values.iter_mut().for_each(pseudonymize),
+        Value::Array(values) => values.iter_mut().for_each(|item| walk(item, false)),
         Value::String(text) => *text = scrub_text(text),
         Value::Null | Value::Bool(_) | Value::Number(_) => {}
     }

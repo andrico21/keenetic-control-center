@@ -18,6 +18,8 @@ extern crate alloc;
 mod capture;
 #[path = "live_capture_decode/dns_entries.rs"]
 mod dns_entries;
+#[path = "live_capture_decode/dns_tree.rs"]
+mod dns_tree;
 #[path = "live_capture_decode/firewall.rs"]
 mod firewall;
 #[path = "live_capture_decode/interfaces.rs"]

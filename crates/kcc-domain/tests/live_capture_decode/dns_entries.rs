@@ -5,48 +5,97 @@
 //! captured rows. The captured names stay in memory: every message names a step and counts
 //! only.
 
+use alloc::collections::BTreeMap;
+
 use kcc_app::workflow::WorkflowError;
 use kcc_domain::{
     DomainError, RouterCtx,
     dns::{self, DnsChange, DnsRoute, configured},
 };
 
-use crate::{capture::TestResult, decodes};
+use crate::{
+    capture::TestResult,
+    decodes,
+    dns_tree::{self, Listed},
+};
 
-/// Todo 32: every domain list replays from `rci-root` with its description and entries.
+/// Todo 32, todo 35: every domain list of the capture's `show rc` tree reads with its name,
+/// its description and its entries.
+///
+/// The count and the names come from the capture itself, so the test holds for any capture,
+/// a list with no description and no entries included; a failure counts the differences and
+/// names none.
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_dns_domain_lists() -> TestResult {
+    let Some(tree) = dns_tree::tree()? else {
+        return Ok(());
+    };
+    let configured = dns_tree::lists(&tree);
     decodes(async |router: &RouterCtx| -> TestResult<usize> {
         let configuration = dns::read_configuration(router).await?;
         let lists = configured::lists(router.client.log_id(), &configuration)?;
-        let described = lists
+        let read: BTreeMap<String, Listed> = lists
             .iter()
-            .filter(|list| list.description.is_some())
-            .count();
-        let included: usize = lists.iter().map(|list| list.include.len()).sum();
-        let excluded: usize = lists.iter().map(|list| list.exclude.len()).sum();
-        let counts = (lists.len(), described, included, excluded);
-        if counts == (1, 1, 2, 0) {
+            .map(|list| {
+                let counts = (
+                    list.description.is_some(),
+                    list.include.len(),
+                    list.exclude.len(),
+                );
+                (list.name.clone(), counts)
+            })
+            .collect();
+        let differing = read
+            .iter()
+            .filter(|(name, counts)| configured.get(*name) != Some(counts))
+            .count()
+            .saturating_add(
+                configured
+                    .keys()
+                    .filter(|name| !read.contains_key(*name))
+                    .count(),
+            );
+        if differing == 0 && lists.len() == configured.len() {
             Ok(lists.len())
         } else {
-            Err(format!("lists, described, included, excluded: {counts:?}").into())
+            Err(format!(
+                "lists read: {}, configured: {}, differing by name, description or entries: {differing}",
+                lists.len(),
+                configured.len()
+            )
+            .into())
         }
     })
     .await
 }
 
-/// Todo 32: the captured configuration holds no static record, and reads as none.
+/// Todo 32, todo 35: the static records of the capture's `show rc` tree read with their
+/// domains and addresses, none when it holds none.
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_dns_static_records() -> TestResult {
+    let Some(tree) = dns_tree::tree()? else {
+        return Ok(());
+    };
+    let configured = dns_tree::records(&tree);
     decodes(async |router: &RouterCtx| -> TestResult<usize> {
         let configuration = dns::read_configuration(router).await?;
-        let records = configured::records(router.client.log_id(), &configuration)?;
-        if records.is_empty() {
-            Ok(0)
+        let mut read: Vec<(String, String)> =
+            configured::records(router.client.log_id(), &configuration)?
+                .into_iter()
+                .map(|record| (record.domain, record.address))
+                .collect();
+        read.sort();
+        if read == configured {
+            Ok(read.len())
         } else {
-            Err(format!("static records: {}", records.len()).into())
+            Err(format!(
+                "static records read: {}, configured: {}",
+                read.len(),
+                configured.len()
+            )
+            .into())
         }
     })
     .await
@@ -202,8 +251,9 @@ async fn live_dns_entry_checks() -> TestResult {
         let log = router.client.log_id();
         let lists = configured::lists(log, &configuration)?;
         let routes = configured::routes(log, &configuration)?;
-        let (Some(list), Some(route)) = (lists.first(), routes.first()) else {
-            return Err("no captured list or route".into());
+        let with_entry = lists.iter().find(|list| !list.include.is_empty());
+        let (Some(list), Some(route)) = (with_entry, routes.first()) else {
+            return Err("no captured list with an entry, or route".into());
         };
         let (Some(entry), Some(interface)) = (list.include.first(), route.interface.as_deref())
         else {

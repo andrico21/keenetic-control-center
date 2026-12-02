@@ -214,3 +214,35 @@ fn previous_hotspot_shape_decodes_and_refusals_carry_no_value() -> TestResult {
     );
     Ok(())
 }
+
+/// Todo 35: the `ssdp` object of a host stays among the client's unmodelled members, and a
+/// host whose `ssdp` is of any other kind never stops the table from reading.
+#[test]
+fn the_ssdp_member_is_kept_and_read_in_any_shape() -> TestResult {
+    let listed =
+        clients::hotspot_rows(&fixture("show-ip-hotspot")?).map_err(|detail| detail.to_string())?;
+    let announced = listed
+        .iter()
+        .find_map(|client| client.extra.get("ssdp"))
+        .ok_or("a host with an ssdp member")?;
+    assert_eq!(
+        announced.get("name").and_then(Value::as_str),
+        Some("device-1")
+    );
+    for odd in [
+        json!("text-1"),
+        json!(7_u32),
+        json!([1_u32]),
+        json!(null),
+        json!({}),
+    ] {
+        let rows = json!({"host": [
+            {"mac": "02:00:00:00:13:05", "name": "host-5", "ssdp": odd},
+            {"mac": "02:00:00:00:13:06", "name": "host-6"}
+        ]});
+        let read = clients::hotspot_rows(&rows).map_err(|detail| detail.to_string())?;
+        let names: Vec<_> = read.iter().map(|client| client.name.as_deref()).collect();
+        assert_eq!(names, [Some("host-5"), Some("host-6")], "{odd}");
+    }
+    Ok(())
+}

@@ -26,6 +26,14 @@
       "speed": 1000,
       "duplex": true,
       "port": "1",
+      "ssdp": {
+        "name": "device-1",
+        "manufacturer": "maker-1",
+        "model": "model-1",
+        "model-desc": "model-desc-1",
+        "model-numb": "model-numb-1",
+        "type": "urn:schemas-upnp-org:device:Basic:1"
+      },
       "mws-backhaul": false,
       "dns-filter": {"engine": "engine-1", "mode": "profile", "level": "host", "profile": "profile-1"},
       "traffic-shape": {"rx": 0, "tx": 0, "mode": "mac", "schedule": ""},

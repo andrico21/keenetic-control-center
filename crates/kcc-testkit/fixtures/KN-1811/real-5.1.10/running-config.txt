@@ -244,6 +244,8 @@ ip policy Policy2
  rate-limit PPPoE0 input 1024
  rate-limit PPPoE0 output 2048
 !
+ip host static-1.example.invalid 198.51.100.54
+!
 ip hotspot
  policy Bridge0 permit
  host 02:00:00:00:31:01 permit
@@ -260,6 +262,8 @@ object-group fqdn group-1
  description text-13
  include example.invalid
  include host-5.example.invalid
+!
+object-group fqdn group-2
 !
 ppe software
 ppe hardware

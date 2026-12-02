@@ -19,7 +19,7 @@ mod lab;
 mod tests {
     use kcc_app::settings::PrivacyConfig;
     use kcc_testkit::{FakeRouter, model::Profile};
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use super::lab::{Lab, TestResult, admin};
 
@@ -58,5 +58,51 @@ mod tests {
             "{messages:?}"
         );
         lab.stop().await
+    }
+
+    /// Todo 35: the clients read of a real-shaped hotspot carries the `ssdp` object a device
+    /// announces, and with `redact_clients_in_mcp` on its name is a pseudonym.
+    ///
+    /// With the setting off the read returns the announced name; with it on the name is a
+    /// client pseudonym, nothing of it is left in the result and the device's maker stays.
+    #[tokio::test]
+    async fn an_announced_device_name_is_pseudonymized() -> TestResult {
+        for redact in [false, true] {
+            let hotspot: Value = serde_json::from_str(include_str!(
+                "../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-ip-hotspot.json"
+            ))?;
+            let mut privacy = PrivacyConfig::default();
+            privacy.redact_clients_in_mcp = redact;
+            let fake = FakeRouter::builder(Profile::default())
+                .show_fixture("ip/hotspot", hotspot)
+                .build()?;
+            let lab =
+                Lab::start_with_privacy(vec![("lab-1", fake)], admin(), false, privacy).await?;
+            let reply = lab
+                .call(
+                    "kcc_clients_read",
+                    json!({"host": "lab-1", "op": "list"}),
+                    false,
+                )
+                .await?;
+            let value = reply.value()?;
+            let ssdp = value
+                .get("value")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .find_map(|client| client.get("ssdp"))
+                .ok_or("a client with an ssdp object")?;
+            let name = ssdp
+                .get("name")
+                .and_then(Value::as_str)
+                .ok_or("ssdp name")?;
+            assert_eq!(name == "device-1", !redact, "{name}");
+            assert_eq!(name.starts_with("client-"), redact, "{name}");
+            assert_eq!(ssdp.get("manufacturer"), Some(&json!("maker-1")));
+            assert_eq!(value.to_string().contains("device-1"), !redact);
+            lab.stop().await?;
+        }
+        Ok(())
     }
 }
