@@ -71,7 +71,7 @@ and its disarm accepted, that error also carries a `message` saying nothing was 
 and the timer is off. Failed-change audit parameters
 include `fail_safe_armed: true` when recovery remains armed.
 
-## Toolset `core` (14 tools)
+## Toolset `core` (15 tools)
 
 Registered by default: fleet, catalog, jobs, configuration state and the main reads.
 
@@ -82,6 +82,7 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_catalog_search` | read | yes | no | - | Search commands available on a router |
 | `kcc_catalog_describe` | read | yes | no | - | Return the JSON Schema for one router command |
 | `kcc_rci_read` | read | yes | no | - | Run a catalog-validated read-only RCI request |
+| `kcc_rci_help` | read | yes | no | - | Complete a command line the way the router's own command line does: the keywords that may follow it, each with a one-line description, and the syntax hint of the position; only command words are sent to the router, never an argument value, and nothing is run |
 | `kcc_job_status` | read | yes | no | - | Read a background job status |
 | `kcc_job_cancel` | write | no | no | - | Cancel a running background job; Entware jobs need the destructive permission on the router |
 | `kcc_config_state` | read | yes | no | - | Read whether changes are applied on the router but not saved to the startup configuration (unsaved), the fail-safe state, and the last change |
@@ -213,4 +214,4 @@ Entware packages and services over the enrolled router's pinned SSH session; eve
 | `kcc_entware_packages` | destructive | no | yes | `list`, `upgradable`, `update`, `install`, `remove`, `upgrade` | List installed or upgradable Entware packages, or update the package lists, install, remove or upgrade one package over the router's pinned SSH session; mutations run as jobs; every operation is destructive |
 | `kcc_entware_services` | destructive | no | yes | `list`, `status`, `start`, `stop`, `restart`, `log` | List Entware services, read one's state or its log records (none found and a log the router answers as text both read as no records), or start, stop or restart it over the router's pinned SSH session; actions run as jobs; every operation is destructive |
 
-Total: 72 tools.
+Total: 73 tools.

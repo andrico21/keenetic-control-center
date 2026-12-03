@@ -6,8 +6,9 @@
 //! - `GET /ui/advanced`: the routers the user may open, with explorer and console links.
 //! - `/ui/r/{router}/explorer[...]`: search, group tree, command detail with the form
 //!   generated from the command's JSON Schema, preview, execution, the router's stored
-//!   lines and the download of the last large response (route table: `Read`; every
-//!   execution re-checks the permission its catalog risk needs).
+//!   lines, the download of the last large response and the command completion of the CLI
+//!   console (route table: `Read`; every execution re-checks the permission its catalog
+//!   risk needs).
 //! - `/ui/r/{router}/console/{rci,cli}[...]`: the raw consoles (route table: `RawRci`).
 //! - `/ui/r/{router}/jobs/{job}/cancel` and `/ui/sse/r/{router}/jobs/{job}`: stopping and
 //!   following background commands.
@@ -18,6 +19,7 @@
 
 mod check;
 mod cli;
+mod complete;
 #[cfg(test)]
 mod console_forms_tests;
 mod deliver;
@@ -46,7 +48,11 @@ use axum::{
     Router,
     routing::{get, post},
 };
-use kcc_app::jobs::JobRunner;
+use kcc_app::{
+    accounts::Clock,
+    complete::{Completer, Limits},
+    jobs::JobRunner,
+};
 use kcc_rci::RciBody;
 
 use crate::{WebState, sync::lock, system_pages::job_feed::JobFeeds};
@@ -104,6 +110,8 @@ pub(crate) struct Services {
     jobs: Option<Arc<JobRunner>>,
     /// The kept progress of the jobs the system pages start.
     feeds: JobFeeds,
+    /// Completes the CLI console's lines from the routers' own `help`.
+    completer: Completer,
 }
 
 /// One response kept for download.
@@ -121,14 +129,20 @@ struct Stored {
 }
 
 impl Services {
-    /// Services with `jobs` running background commands.
-    pub(crate) const fn new(jobs: Option<Arc<JobRunner>>) -> Self {
+    /// Services with `jobs` running background commands, counting time on `clock`.
+    pub(crate) fn new(jobs: Option<Arc<JobRunner>>, clock: Arc<dyn Clock>) -> Self {
         Self {
             responses: Mutex::new(VecDeque::new()),
             outputs: Mutex::new(VecDeque::new()),
             jobs,
             feeds: JobFeeds::new(),
+            completer: Completer::new(clock, Limits::default()),
         }
+    }
+
+    /// The command completer of the CLI console.
+    pub(crate) const fn completer(&self) -> &Completer {
+        &self.completer
     }
 
     /// The job runner, when attached.
@@ -217,6 +231,7 @@ pub(crate) fn routes() -> Router<WebState> {
         .route("/ui/r/{router}/explorer/search", get(explorer::search))
         .route("/ui/r/{router}/explorer/group", get(explorer::group))
         .route("/ui/r/{router}/explorer/command", get(explorer::command))
+        .route("/ui/r/{router}/explorer/complete", post(complete::complete))
         .route("/ui/r/{router}/explorer/stored", get(preview::stored))
         .route("/ui/r/{router}/explorer/response", get(preview::download))
         .route("/ui/r/{router}/explorer/preview", post(preview::preview))
@@ -243,12 +258,14 @@ pub(crate) fn streams() -> Router<WebState> {
 mod tests {
     use alloc::sync::Arc;
 
+    use kcc_app::accounts::SystemClock;
+
     use super::{Output, STORED_OUTPUTS, STORED_RESPONSES, Services};
 
     /// W4-07: one user's flood of downloads evicts only that user's own oldest ones.
     #[test]
     fn a_flood_of_downloads_leaves_other_users_downloads() {
-        let services = Services::new(None);
+        let services = Services::new(None, Arc::new(SystemClock::default()));
         services.keep_response(("bea", "session-b"), "home", Arc::from("b's"), false);
         for index in 0..STORED_RESPONSES * 3 {
             services.keep_response(
@@ -268,7 +285,7 @@ mod tests {
     /// flooder's own; the flooder's own oldest ended slots go first.
     #[test]
     fn a_flood_of_jobs_leaves_running_jobs_answers() {
-        let services = Services::new(None);
+        let services = Services::new(None, Arc::new(SystemClock::default()));
         services.keep_output("b-job", "bea", Arc::new(Output::new()));
         services.keep_output("a-running", "ann", Arc::new(Output::new()));
         for index in 0..STORED_OUTPUTS * 3 {
@@ -297,7 +314,7 @@ mod tests {
 
     #[test]
     fn kept_responses_belong_to_one_session_and_router() {
-        let services = Services::new(None);
+        let services = Services::new(None, Arc::new(SystemClock::default()));
         services.keep_response(("user", "alpha"), "home", Arc::from("{\"a\":1}"), true);
         services.keep_response(("user", "beta"), "home", Arc::from("text"), false);
         assert_eq!(

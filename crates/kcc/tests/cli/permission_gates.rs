@@ -12,6 +12,8 @@ use super::support::{Env, TestResult, router};
 
 #[path = "permission_gates/apply.rs"]
 mod apply;
+#[path = "permission_gates/complete.rs"]
+mod complete;
 #[path = "permission_gates/curated.rs"]
 mod curated;
 #[path = "permission_gates/local_state.rs"]

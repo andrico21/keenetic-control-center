@@ -448,6 +448,16 @@ restyled with these tokens; markup lives in `templates/base.html` and the macros
   viewer; a success also sends a toast and the header's unsaved badge out of band.
 - Job panel (`.job`): chrome surface with title, live status pill (`running`, `done`,
   `failed`) and Stop; the final answer replaces the waiting note.
+- Command completion (`.complete`, `.complete__option`, `complete.js`): under the CLI console's
+  line, a listbox of the keywords that may come next, each in the mono face with the router's
+  one-line description as a muted caption; rows are hairline-separated like the command list,
+  at least the control height tall (so a touch target), and the active row is a tonal wash
+  (`--color-selected`) with a focus-colour outline, never an edge stripe. The router's syntax
+  hint sits under the list as a muted caption with a bold label; when the offline catalog
+  answered, one caption says so. The input is an ARIA combobox that keeps the focus
+  (`aria-activedescendant`); a visually hidden live region announces the count. Tab completes,
+  Up/Down choose, Enter takes the choice into the line (never runs it), Esc closes. No
+  token is new: it uses the command list's, the field help's and the selection tokens.
 - Confirmation (`ui::dialog_body`): writes confirm, management changes explain the fail-safe
   timer, destructive commands require the router name typed, and a destructive management
   command does both in one dialog (the timer text, then the name field with "Type <router>
@@ -468,7 +478,10 @@ restyled with these tokens; markup lives in `templates/base.html` and the macros
   path, JSON body (batch at the root), live validation result, result viewer.
 - CLI console. Primary action: Run. Secondary: Check. Required content: CLI line, the
   matched catalog command with its explorer link, "send without validation" (administrators
-  only), result viewer.
+  only), result viewer, the completion list under the line with the router's syntax hint
+  and its key help. Left out on purpose: a history of typed lines (a typed line may hold a
+  secret, and nothing here keeps one), descriptions written by kcc (the router's own text is
+  shown, or none when the catalog answers).
 
 ### Domain page kit (`src/page_kit/`)
 

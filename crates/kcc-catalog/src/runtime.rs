@@ -22,8 +22,8 @@ use crate::{
     cli_grammar::{Synopsis, command_forms},
 };
 use crate::{
-    CatalogError, CatalogVersion, Command, CommandKind, ModelMatch, Risk, SecretValue,
-    ValidatedRequest, cli,
+    CatalogError, CatalogVersion, Command, CommandKind, ModelMatch, NextWords, Risk, SecretValue,
+    ValidatedRequest, cli, next_words,
     search::SearchResult,
     validate::{
         HttpMethod, RawAuthorization, RequestOptions, ValidationIssue, method_allowed,
@@ -337,6 +337,15 @@ impl Catalog {
     #[must_use]
     pub fn to_json_schema(&self, path: &str) -> Option<serde_json::Value> {
         schema::generate(self, path)
+    }
+
+    /// What the generated grammar lets follow `words`, a run of CLI keywords (`no` first
+    /// selects the negative forms); the offline counterpart of the router's own command
+    /// completion. A word that is not the next keyword of a form ends that form.
+    #[inline]
+    #[must_use]
+    pub fn next_words(&self, words: &[&str]) -> NextWords {
+        next_words::of(self, &self.data.synopses, words)
     }
 
     /// Searches visible command paths and argument names with prefix-weighted token matching.

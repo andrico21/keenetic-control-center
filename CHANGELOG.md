@@ -116,6 +116,21 @@ All notable changes to this project are documented in this file. The format is b
   message, and the command line under an armed-timer headline, add one sentence naming the
   class.
 
+- **The command lines complete from the router.** The CLI console under the Web UI's
+  explorer lists, while you type and on Tab, the commands the router's own command line
+  would offer, each with its one-line description, and shows the router's syntax hint where
+  a value is typed (arrow keys choose, Tab completes the shared start, Enter takes the
+  choice without running it, Esc closes; without JavaScript the form still posts the
+  line). `kcc rci complete "show i"` prints the same on the command line (`--json` too),
+  and the MCP tool `kcc_rci_help` returns it to an assistant; all three need only the Read
+  permission, run nothing, audit nothing and ask the router with one `help` query per
+  level of the command. Only command words ever leave kcc: a word is sent once the router
+  has listed it as a keyword, so a password, key or name typed in the console, and the word
+  still being typed, never reach the router, a log line or the audit log. Answers are kept
+  per router and firmware for ten minutes (at most 512), a router is asked at most 30 times
+  in 10 seconds, and a router that does not answer `help` is answered from the offline
+  command catalog, labelled as such (the catalog has keywords but no descriptions).
+
 ### Changed
 
 - **Pages say what happened when they cannot read the router.** The one "The router did not

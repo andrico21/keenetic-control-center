@@ -44,6 +44,7 @@ pub mod fake_loki;
 pub mod fake_telegram;
 pub mod firmware_update;
 mod fixtures;
+mod help;
 mod inflight;
 pub mod leak;
 pub mod live_matrix;
@@ -180,9 +181,35 @@ pub struct FaultInjection {
     cut_body: Vec<String>,
     /// Path substrings whose requests are read and the connection closed unanswered.
     close_before_answer: Vec<String>,
+    /// Whether `help` answers as a router that has no such command.
+    help_unknown: bool,
+    /// Prefixes of a `help` item with the answer planted for each, in place of the
+    /// catalog's.
+    help_answers: BTreeMap<String, Value>,
 }
 
 impl FaultInjection {
+    /// Answers every `help` item as a router that does not know the command does: with
+    /// an error status, as an older firmware would.
+    #[inline]
+    #[must_use]
+    pub const fn help_unknown(mut self) -> Self {
+        self.help_unknown = true;
+        self
+    }
+
+    /// Answers a `help` prefix, exactly as given (a trailing space included), with
+    /// `answer` as the members of its `{"help": {..}}` entry, in place of the catalog's.
+    #[inline]
+    #[must_use]
+    pub fn help_answer<P>(mut self, prefix: P, answer: Value) -> Self
+    where
+        P: Into<String>,
+    {
+        drop(self.help_answers.insert(prefix.into(), answer));
+        self
+    }
+
     /// Answers every request whose path contains `path_substring` with 200 and a
     /// `Content-Length` larger than the bytes it sends, then closes the connection.
     #[inline]
@@ -477,6 +504,8 @@ pub struct RequestRecord {
     query: Vec<(String, String)>,
     /// Root parser lines in body order; `None` for a line with a secret-bearing field.
     commands: Vec<Option<String>>,
+    /// The prefixes of every root `help` item in body order, exactly as sent.
+    help: Vec<String>,
 }
 
 impl RequestRecord {
@@ -514,6 +543,13 @@ impl RequestRecord {
     #[inline]
     pub fn commands(&self) -> impl Iterator<Item = Option<&str>> {
         self.commands.iter().map(Option::as_deref)
+    }
+
+    /// Returns the prefix of every root `help` item of this request in body order,
+    /// exactly as the client sent it. A `help` item completes a command and runs none.
+    #[inline]
+    pub fn help_prefixes(&self) -> impl Iterator<Item = &str> {
+        self.help.iter().map(String::as_str)
     }
 }
 
@@ -770,6 +806,7 @@ impl FakeRouterBuilder {
                 Account::new(user.login, ha1, user.tags)
             })
             .collect();
+        let help_catalog = help::catalog_for(firmware, model.hw_id());
         let shared = Shared::new(
             server::random_upper(12),
             realm,
@@ -782,6 +819,7 @@ impl FakeRouterBuilder {
             config,
             self.faults,
         )
+        .with_help_catalog(help_catalog)
         .with_rc_overrides(self.rc_overrides)
         .with_replay(self.continued, verbatim)
         .with_process_ids(self.process_ids);

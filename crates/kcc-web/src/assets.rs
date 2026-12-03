@@ -42,12 +42,17 @@ const JAVASCRIPT: &str = "text/javascript; charset=utf-8";
 type Source = (&'static str, &'static str, &'static [u8]);
 
 /// Every embedded file.
-const SOURCES: [Source; 6] = [
+const SOURCES: [Source; 7] = [
     ("css/app.css", CSS, include_bytes!("../assets/css/app.css")),
     (
         "js/app.js",
         JAVASCRIPT,
         include_bytes!("../assets/js/app.js"),
+    ),
+    (
+        "js/complete.js",
+        JAVASCRIPT,
+        include_bytes!("../assets/js/complete.js"),
     ),
     (
         "vendor/htmx.min.js",

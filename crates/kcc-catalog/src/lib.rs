@@ -14,6 +14,7 @@ mod cli_grammar;
 mod cli_leaf_tests;
 /// Generated embedded catalog artifacts.
 pub mod generated;
+mod next_words;
 mod request;
 mod runtime;
 mod search;
@@ -21,7 +22,8 @@ mod secret_value;
 mod validate;
 
 pub use catalog_types::{
-    Argument, ArgumentKind, CatalogError, CatalogVersion, Command, CommandKind, ModelMatch, Risk,
+    Argument, ArgumentKind, CatalogError, CatalogVersion, Command, CommandKind, ModelMatch,
+    NextWords, Risk,
 };
 pub use request::ValidatedRequest;
 pub use runtime::Catalog;
@@ -31,6 +33,8 @@ pub use validate::{HttpMethod, RawAuthorization, RequestOptions, ValidationIssue
 
 #[cfg(test)]
 mod cli_tests;
+#[cfg(test)]
+mod next_words_tests;
 #[cfg(test)]
 mod number_keyword_tests;
 #[cfg(test)]

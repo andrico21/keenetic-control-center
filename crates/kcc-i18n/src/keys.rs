@@ -1034,6 +1034,15 @@ pub const CLI_SECRET_MISMATCH: MessageKey = MessageKey::new("cli-secret-mismatch
 /// `cli-nat-remove-needs-target` in `cli.ftl`.
 pub const CLI_NAT_REMOVE_NEEDS_TARGET: MessageKey = MessageKey::new("cli-nat-remove-needs-target");
 
+/// `cli-complete-from-catalog` in `cli.ftl`.
+pub const CLI_COMPLETE_FROM_CATALOG: MessageKey = MessageKey::new("cli-complete-from-catalog");
+
+/// `cli-complete-hint` in `cli.ftl`.
+pub const CLI_COMPLETE_HINT: MessageKey = MessageKey::new("cli-complete-hint");
+
+/// `cli-complete-none` in `cli.ftl`.
+pub const CLI_COMPLETE_NONE: MessageKey = MessageKey::new("cli-complete-none");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -9770,8 +9779,26 @@ pub const WEB_VPN_PEER_REMOVE_TITLE: MessageKey = MessageKey::new("web-vpn-peer-
 /// `web-vpn-peer-remove-text` in `web.ftl`.
 pub const WEB_VPN_PEER_REMOVE_TEXT: MessageKey = MessageKey::new("web-vpn-peer-remove-text");
 
+/// `web-complete-help` in `web.ftl`.
+pub const WEB_COMPLETE_HELP: MessageKey = MessageKey::new("web-complete-help");
+
+/// `web-complete-label` in `web.ftl`.
+pub const WEB_COMPLETE_LABEL: MessageKey = MessageKey::new("web-complete-label");
+
+/// `web-complete-count` in `web.ftl`.
+pub const WEB_COMPLETE_COUNT: MessageKey = MessageKey::new("web-complete-count");
+
+/// `web-complete-none` in `web.ftl`.
+pub const WEB_COMPLETE_NONE: MessageKey = MessageKey::new("web-complete-none");
+
+/// `web-complete-hint` in `web.ftl`.
+pub const WEB_COMPLETE_HINT: MessageKey = MessageKey::new("web-complete-hint");
+
+/// `web-complete-from-catalog` in `web.ftl`.
+pub const WEB_COMPLETE_FROM_CATALOG: MessageKey = MessageKey::new("web-complete-from-catalog");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3009] = [
+pub static ALL: [MessageKey; 3018] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10100,6 +10127,9 @@ pub static ALL: [MessageKey; 3009] = [
     CLI_SECRET_REPEAT_PROMPT,
     CLI_SECRET_MISMATCH,
     CLI_NAT_REMOVE_NEEDS_TARGET,
+    CLI_COMPLETE_FROM_CATALOG,
+    CLI_COMPLETE_HINT,
+    CLI_COMPLETE_NONE,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,
@@ -12781,4 +12811,10 @@ pub static ALL: [MessageKey; 3009] = [
     WEB_SYSTEM_SCHEDULES_ERROR_IN_USE,
     WEB_VPN_PEER_REMOVE_TITLE,
     WEB_VPN_PEER_REMOVE_TEXT,
+    WEB_COMPLETE_HELP,
+    WEB_COMPLETE_LABEL,
+    WEB_COMPLETE_COUNT,
+    WEB_COMPLETE_NONE,
+    WEB_COMPLETE_HINT,
+    WEB_COMPLETE_FROM_CATALOG,
 ];

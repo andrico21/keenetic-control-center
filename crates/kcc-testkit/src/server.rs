@@ -18,6 +18,7 @@ use axum::{
     response::{IntoResponse as _, Response},
     routing::{any, get, post, put},
 };
+use kcc_catalog::Catalog;
 use rand::RngExt as _;
 use serde_json::{Map, Value};
 use tokio::{sync::watch, time::sleep};
@@ -31,6 +32,7 @@ use crate::{
     entware_install::Installer,
     failsafe::{FailSafe, ScheduledReboot},
     firmware_update::FirmwareUpdate,
+    help,
     inflight::Counter,
     migration::{Fixture as MigrationFixture, State as MigrationState},
     ndw2,
@@ -295,6 +297,8 @@ pub(crate) struct Shared {
     entware_install: Mutex<Installer>,
     /// Holds requests while a test stalls the router.
     gate: Arc<Gate>,
+    /// The catalog `help` answers from: this router's firmware line and model.
+    help_catalog: Option<Catalog>,
 }
 
 /// Locks `mutex`, recovering the data if a previous holder panicked.
@@ -410,6 +414,7 @@ impl Shared {
             media_init: Mutex::default(),
             entware_install: Mutex::new(Installer::new(install_fault)),
             gate: Arc::default(),
+            help_catalog: None,
         }
     }
 
@@ -1109,6 +1114,12 @@ impl Shared {
         }
     }
 
+    /// Answers `help` from `catalog`, the command tree of this router's firmware line.
+    pub(crate) fn with_help_catalog(mut self, catalog: Option<Catalog>) -> Self {
+        self.help_catalog = catalog;
+        self
+    }
+
     /// Sets the `show rc` answers that replace whole roots, keyed by JSON pointer.
     pub(crate) fn with_rc_overrides(mut self, overrides: Map<String, Value>) -> Self {
         self.rc_overrides = overrides;
@@ -1209,6 +1220,16 @@ impl Shared {
             && body.pointer("/put/filename").and_then(Value::as_str) == Some("flash:startup-config")
         {
             return serde_json::json!({"put":{"port":"1"}});
+        }
+        if pointer.is_empty()
+            && let Some(prefixes) = body.get("help").and_then(Value::as_array)
+        {
+            return match &self.help_catalog {
+                Some(catalog) if !self.faults.help_unknown => {
+                    help::answer(catalog, &self.faults.help_answers, prefixes)
+                }
+                Some(_) | None => help::unknown_command(),
+            };
         }
         if pointer.is_empty()
             && let Some(line) = body.get("parse").and_then(Value::as_str)

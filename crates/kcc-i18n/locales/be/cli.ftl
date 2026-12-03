@@ -333,3 +333,6 @@ cli-router-label-invalid = Назва роўтара — не больш за 64
 cli-secret-repeat-prompt = Паўтарыце ўвод:
 cli-secret-mismatch = Два ўведзеныя значэнні адрозніваюцца. Нічога не зменена.
 cli-nat-remove-needs-target = Праброс выдаляецца па ўсім радку, які паказвае роўтар: укажыце яго мэту роўна адным з --to-address, --to-host або --to-interface; нічога не адпраўлена.
+cli-complete-from-catalog = (каталог каманд без сувязі з роўтарам: роўтар не адказаў, таму апісанняў няма)
+cli-complete-hint = Сінтаксіс: { $hint }
+cli-complete-none = Для гэтага радка падказак няма.

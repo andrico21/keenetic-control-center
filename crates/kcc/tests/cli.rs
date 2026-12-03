@@ -81,6 +81,8 @@ mod preset_finish;
 #[cfg(unix)]
 #[path = "cli/private_output.rs"]
 mod private_output;
+#[path = "cli/rci_complete.rs"]
+mod rci_complete;
 #[path = "cli/rci_transport.rs"]
 mod rci_transport;
 #[path = "cli/reveal.rs"]

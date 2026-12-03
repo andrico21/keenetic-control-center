@@ -102,6 +102,29 @@ not captured router behavior.
 | Bodies that are not JSON: 400 | **assumed** |
 | `/rci` without the trailing slash: 405 for every method | plan |
 
+### Command completion (`help`)
+
+A root item `{"help": [prefix, ..]}` is a pure query: it completes a prefix of a command
+line and executes nothing (the request log lists its prefixes in `RequestRecord::help_prefixes`
+and no parser line). The answer is `{"help": [{"help": {"completion": .., "hint": .., "command": {<keyword>: {"description": ..}}}}, ..]}`,
+one entry per prefix.
+
+| Behaviour | Source |
+|-----------|--------|
+| The request and response shapes: a list of prefixes per item, one `{"help": {..}}` entry per prefix, `completion` and `hint` strings, `command` a dictionary of keyword to `{"description"}`; a prefix that is a whole word without a trailing space answers no `command` member | **captured: KN-1811 5.1.10 (request and response shape from a browser capture); assumed: other models, 4.3, 5.0** |
+| The empty prefix lists the first words of a line | **captured: KN-1811 5.1.10 (crawl of the router's own command tree); assumed: other models, 4.3, 5.0** |
+| The keywords come from the offline catalog of the profile's firmware line and model (`Catalog::next_words`); a position that takes a value answers no keyword and the hint `{<argument name>}` | **assumed** |
+| The descriptions are synthetic (`Synthetic description of <keyword>.`): the catalog carries no manual text | **assumed** |
+| A word being typed (no trailing space) lists the keywords that start with it and `completion` holds what they share beyond it | **assumed** |
+| A prefix no command starts with answers an empty `command` | **assumed** |
+| `FaultInjection::help_unknown` answers every `help` item with an error status, as a firmware without the command | **assumed** fault injection |
+| `FaultInjection::help_answer` plants the members of the entry of one exact prefix | **assumed** fault injection |
+
+The committed real-shape answer of `help show ` is `fixtures/KN-1811/ui-5.1.10/help-show.json`
+(three keywords with invented descriptions); it lives apart from `real-5.1.10/` because that
+directory holds only the items `kcc-capture` reads, and the capture parity test compares each
+file there with the capture item of the same name.
+
 ## Show and read-through
 
 Bridge `include` and `inherit` membership from the settings seed is also inserted

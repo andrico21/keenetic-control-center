@@ -44,6 +44,7 @@ pub(super) fn push(shared: &Shared, request: &Request) -> RecordIndex {
             path: request.uri().path().to_owned(),
             query,
             commands: Vec::new(),
+            help: Vec::new(),
         });
         log.len().saturating_sub(1)
     };
@@ -54,19 +55,30 @@ pub(super) fn push(shared: &Shared, request: &Request) -> RecordIndex {
 /// Attaches every root `parse` line of `body` (one object or a batch array) to the record
 /// at `index` in body order, each secret-bearing line as `None`.
 pub(super) fn record_commands(shared: &Shared, RecordIndex(index): RecordIndex, body: &Value) {
-    let items = body
-        .as_array()
-        .map_or_else(|| vec![body], |items| items.iter().collect());
-    let lines = items
+    let lines = body_items(body)
         .into_iter()
         .filter_map(|item| item.get("parse").and_then(Value::as_str))
         .map(|line| {
             let secret = SECRET_MARKERS.iter().any(|marker| line.contains(marker));
             (!secret).then(|| line.to_owned())
         });
+    let prefixes = body_items(body)
+        .into_iter()
+        .filter_map(|item| item.get("help").and_then(Value::as_array))
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
     if let Some(record) = lock(&shared.request_log).get_mut(index) {
         record.commands.extend(lines);
+        record.help.extend(prefixes);
     }
+}
+
+/// The items of a root body: the elements of a batch, or the object itself.
+fn body_items(body: &Value) -> Vec<&Value> {
+    body.as_array()
+        .map_or_else(|| vec![body], |items| items.iter().collect())
 }
 
 /// Attaches to the record at `index` what a background tool was asked to do.

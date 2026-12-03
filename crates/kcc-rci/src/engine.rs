@@ -30,7 +30,9 @@ use crate::{
     budget::{Budget, DEFAULT_CONCURRENCY},
     capabilities::RouterInfo,
     configuration_answer::ConfigurationAnswer,
-    encode_query, not_json,
+    encode_query,
+    help::{self, Answer, Prefix},
+    not_json,
     observe::RciObserver,
     outbound::{OutboundPolicy, TlsMode},
     session::{HttpTimeouts, Manager, RequestKind, journal::Journal},
@@ -507,6 +509,20 @@ impl RciClient {
                 .collect(),
         )
         .await
+    }
+
+    /// Asks the router to complete every one of `prefixes`, the prefixes of a command
+    /// line, in one `help` request; `help` runs no command.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RciError::Validation`] for no prefix or more than
+    /// [`crate::help::MAX_PREFIXES`], otherwise request, status and decode errors.
+    // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
+    // router session. Apart from that, `help` is a pure query.
+    #[inline]
+    pub async fn help(&self, prefixes: &[Prefix]) -> Result<Vec<Answer>, RciError> {
+        help::read(self, prefixes).await
     }
 
     /// Shows one interface by name using a root POST so names containing `/` remain data.

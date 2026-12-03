@@ -90,6 +90,17 @@ pub enum ArgumentKind {
     Password,
 }
 
+/// What may come after a run of keywords in a CLI line.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct NextWords {
+    /// The keywords that may come next.
+    pub keywords: BTreeSet<String>,
+    /// The names of the arguments that may come next; a value is typed there, so no
+    /// keyword is offered in its place.
+    pub arguments: BTreeSet<String>,
+}
+
 /// One generated command argument.
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]

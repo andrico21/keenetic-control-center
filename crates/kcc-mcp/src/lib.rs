@@ -24,6 +24,7 @@ use core::{fmt, time::Duration};
 use kcc_app::{
     api_key_use::KeyUseRecorder,
     audit::AuditLog,
+    complete::Completer,
     jobs::JobRunner,
     permissions::{Permission, Role, ToolSpec},
     poller::Poller,
@@ -256,6 +257,8 @@ pub struct KccMcp {
     /// The Entware SSH services behind the `entware-ssh` toolset, with the bound of one
     /// read; absent, its tools answer `internal`.
     entware_ssh: Option<(Arc<SshServices>, Duration)>,
+    /// Completes command lines from the routers' own `help`, shared by every session.
+    completer: Arc<Completer>,
 }
 
 impl fmt::Debug for KccMcp {

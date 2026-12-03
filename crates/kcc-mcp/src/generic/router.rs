@@ -26,6 +26,7 @@ use rmcp_server_kit::rbac::RbacConfig;
 
 use super::{
     fleet::{self, CatalogDescribeInput, CatalogSearchInput, HostInput, JobInput, ListInput},
+    help::{self, RciHelpInput},
     rci::{self, CliInput, RciBatchInput, RciReadInput, RciWriteInput},
 };
 use crate::{
@@ -81,6 +82,7 @@ impl KccMcp {
             migrations: Arc::default(),
             presets: Arc::default(),
             entware_ssh: None,
+            completer: Arc::default(),
         }
     }
 
@@ -277,6 +279,19 @@ impl KccMcp {
             self,
             FailureContext::new("kcc_rci_read", true, Some(&router)).with_input(&fields, None),
             rci::rci_read(self, input),
+        )
+        .await
+    }
+
+    #[tool(name = "kcc_rci_help")]
+    // NOT cancel-safe: it runs through `finish_with_context`, which audits a failure; the queued
+    // audit entry may be written after the future is dropped.
+    async fn rci_help(&self, Parameters(input): Parameters<RciHelpInput>) -> CallToolResult {
+        let router = input.router().to_owned();
+        finish_with_context(
+            self,
+            FailureContext::new("kcc_rci_help", true, Some(&router)),
+            help::rci_help(self, input),
         )
         .await
     }

@@ -562,6 +562,16 @@ under the recovery timer. Answers, the configuration lines of `show running-conf
 show secrets as `********` unless you hold RevealSecrets on that router. On the CLI,
 `kcc show` and `kcc rci` print them as `<redacted>` under the same rule.
 
+The CLI console completes the line you type with the router's own command completion: the
+commands that may come next with a one-line description, and the syntax hint where a value is
+typed. Tab completes the shared start (or the only match), the arrow keys choose, Enter takes
+the choice into the line without running it, and Esc closes the list. It needs only the Read
+permission and runs nothing. kcc sends the router command words only: a word goes out once the
+router has listed it as a keyword, so a password or key you type, and the word you are still
+typing, are never sent for completion, logged or audited. When the router does not answer, the
+offline catalog answers, marked as such, with keywords and no descriptions. `kcc rci complete
+"show i"` (`--json` for fields) and the MCP tool `kcc_rci_help` give the same answer.
+
 ## Administration
 
 ![Audit log](images/audit.png)

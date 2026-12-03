@@ -333,3 +333,6 @@ cli-router-label-invalid = Роутер атауы 64 таңбадан аспа�
 cli-secret-repeat-prompt = Қайта енгізіңіз:
 cli-secret-mismatch = Екі енгізілген мән әртүрлі. Ештеңе өзгертілмеді.
 cli-nat-remove-needs-target = Порт бағыттау роутер тізімдейтін бүкіл жол бойынша жойылады: оның мақсатын --to-address, --to-host немесе --to-interface параметрлерінің дәл біреуімен көрсетіңіз; ештеңе жіберілмеді.
+cli-complete-from-catalog = (офлайн командалар каталогы: роутер жауап бермеді, сондықтан сипаттамалар жоқ)
+cli-complete-hint = Синтаксис: { $hint }
+cli-complete-none = Бұл жол үшін нұсқа жоқ.

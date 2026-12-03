@@ -31,6 +31,7 @@ md-5 = { workspace = true }
 rcgen = { workspace = true, features = ["crypto", "pem", "ring"] }
 ring = "0.17.14"
 rustls = { workspace = true, features = ["ring", "std", "tls12"] }
+kcc-catalog = { version = "1.0.0", path = "../kcc-catalog" }
 kcc-config = { version = "1.0.0", path = "../kcc-config" }
 kcc-rci = { version = "1.0.0", path = "../kcc-rci" }
 rand = { workspace = true }

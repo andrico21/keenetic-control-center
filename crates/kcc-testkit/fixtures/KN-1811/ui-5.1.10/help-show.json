@@ -1,0 +1,29 @@
+[
+  {
+    "help": [
+      {
+        "help": {
+          "completion": "",
+          "hint": ""
+        }
+      },
+      {
+        "help": {
+          "completion": "",
+          "hint": "",
+          "command": {
+            "interface": {
+              "description": "Synthetic description of the interface sub-command."
+            },
+            "ip": {
+              "description": "Synthetic description of the ip sub-command."
+            },
+            "version": {
+              "description": "Synthetic description of the version sub-command."
+            }
+          }
+        }
+      }
+    ]
+  }
+]

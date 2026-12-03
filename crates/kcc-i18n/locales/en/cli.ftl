@@ -333,3 +333,6 @@ cli-router-label-invalid = A router name has at most 64 characters and no contro
 cli-secret-repeat-prompt = Type it again:
 cli-secret-mismatch = The two entries differ. Nothing was changed.
 cli-nat-remove-needs-target = A port forward is removed by the whole row the router lists: name its target with exactly one of --to-address, --to-host or --to-interface; nothing was sent.
+cli-complete-from-catalog = (offline command catalog: the router did not answer, so there are no descriptions)
+cli-complete-hint = Syntax: { $hint }
+cli-complete-none = No completion for this line.

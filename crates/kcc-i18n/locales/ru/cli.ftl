@@ -333,3 +333,6 @@ cli-router-label-invalid = Название роутера — не более 6
 cli-secret-repeat-prompt = Повторите ввод:
 cli-secret-mismatch = Два введённых значения различаются. Ничего не изменено.
 cli-nat-remove-needs-target = Проброс удаляется по всей строке, которую показывает роутер: укажите его цель ровно одним из --to-address, --to-host или --to-interface; ничего не отправлено.
+cli-complete-from-catalog = (каталог команд без связи с роутером: роутер не ответил, поэтому описаний нет)
+cli-complete-hint = Синтаксис: { $hint }
+cli-complete-none = Для этой строки подсказок нет.

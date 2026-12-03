@@ -71,6 +71,7 @@ mod persist;
 pub mod preset;
 mod principal;
 mod rci;
+mod rci_complete;
 mod redact;
 mod router_edit;
 mod router_secrets;

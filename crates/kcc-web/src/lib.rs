@@ -355,6 +355,7 @@ impl WebState {
             config.default_locale,
             Arc::clone(&config.clock),
         );
+        let advanced = Arc::new(advanced::Services::new(None, Arc::clone(&config.clock)));
         Self {
             default_locale: config.default_locale,
             streams: StreamLimiter::default(),
@@ -371,7 +372,7 @@ impl WebState {
             schedules: None,
             mcp: None,
             oauth: None,
-            advanced: Arc::new(advanced::Services::new(None)),
+            advanced,
             facts: Arc::default(),
             log_feeds: LogFeeds::default(),
             polled_logs: Arc::default(),
@@ -450,7 +451,7 @@ impl WebState {
     #[inline]
     #[must_use]
     pub fn with_jobs(mut self, jobs: Arc<JobRunner>) -> Self {
-        self.advanced = Arc::new(advanced::Services::new(Some(jobs)));
+        self.advanced = Arc::new(advanced::Services::new(Some(jobs), Arc::clone(&self.clock)));
         self
     }
 

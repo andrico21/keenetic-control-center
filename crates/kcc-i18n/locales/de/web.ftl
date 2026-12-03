@@ -2604,3 +2604,13 @@ web-system-schedules-remove-text = Der Zeitplan und seine Aktionen verlassen die
 web-system-schedules-error-in-use = Ein Client, eine Regel oder ein Access Point verwendet diesen Zeitplan noch. Beenden Sie zuerst seine Verwendung.
 web-vpn-peer-remove-title = WireGuard-Peer { $name } entfernen?
 web-vpn-peer-remove-text = Der Peer, sein Endpunkt, seine erlaubten Adressen und seine Schlüssel verlassen die laufende Konfiguration, und das Gerät dahinter kann sich nicht mehr verbinden. kcc entfernt nur diesen Peer und prüft, dass der Router ihn nicht mehr anzeigt; die Änderung bleibt ungespeichert, bis Sie die Konfiguration speichern.
+web-complete-help = Die Vervollständigungen kommen beim Tippen vom Router. Tab vervollständigt, die Pfeiltasten wählen aus, die Eingabetaste übernimmt die Auswahl, ohne den Befehl auszuführen, Esc schließt.
+web-complete-label = Vervollständigungen
+web-complete-count =
+    { $count ->
+        [one] { $count } Vervollständigung
+       *[other] { $count } Vervollständigungen
+    }
+web-complete-none = Keine Vervollständigung für dieses Wort
+web-complete-hint = Syntax
+web-complete-from-catalog = Offline-Befehlskatalog: Der Router hat nicht geantwortet, daher gibt es keine Beschreibungen.

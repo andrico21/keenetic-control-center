@@ -102,6 +102,7 @@ pub(crate) async fn run(ctx: &Ctx, command: RciCommand) -> Outcome {
             };
             send(ctx, &services, &target, items).await
         }
+        RciCommand::Complete { line } => super::rci_complete::run(ctx, &services, &line).await,
         RciCommand::Batch { data } => {
             let target = ctx.target(&services, &[Permission::RawRci]).await?;
             let items = root_items(&target.router().catalog, read_data(&data)?, true)?;

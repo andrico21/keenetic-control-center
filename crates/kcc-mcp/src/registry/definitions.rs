@@ -212,6 +212,13 @@ pub(crate) fn generic() -> Vec<ToolDescription> {
             READ,
         ),
         ToolDescription::single(
+            "kcc_rci_help",
+            "Complete a command line the way the router's own command line does: the keywords that may follow it, each with a one-line description, and the syntax hint of the position; only command words are sent to the router, never an argument value, and nothing is run",
+            "core",
+            Permission::Read,
+            READ,
+        ),
+        ToolDescription::single(
             "kcc_job_status",
             "Read a background job status",
             "core",

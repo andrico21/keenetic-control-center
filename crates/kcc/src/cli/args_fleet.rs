@@ -57,6 +57,15 @@ pub enum RciCommand {
         #[arg(long, value_name = "SOURCE")]
         data: Option<String>,
     },
+    /// List what may follow a command line, as the router's own command line completes
+    /// it: each keyword with its one-line description and the syntax hint of the
+    /// position, e.g. `kcc rci complete "show i"`. Only command words are sent to the
+    /// router, never an argument value; a trailing space asks for the next word.
+    Complete {
+        /// The line typed so far; empty for the first word.
+        #[arg(default_value = "")]
+        line: String,
+    },
     /// POST a JSON array of root objects as one batch.
     Batch {
         /// The array.

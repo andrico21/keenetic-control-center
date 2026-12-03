@@ -26,6 +26,7 @@ pub mod catalog_path;
 pub mod configuration_answer;
 pub mod diag;
 pub mod engine;
+pub mod help;
 pub mod ndw4_keys;
 mod ndw4_reply;
 pub mod observe;
