@@ -62,6 +62,10 @@ pub(super) struct HousekeepingInput {
     /// Schedule action minute, hour, and day of week.
     #[serde(default)]
     at: Option<[u8; 3]>,
+    /// Schedule `create` and `action`: removes the schedule `name`, or the action `value`
+    /// at `at` of it, instead of adding it; the router must list it.
+    #[serde(default)]
+    remove: bool,
     /// Storage `eject` and `initialize`: acknowledges that the medium is the drive Entware
     /// runs from; without it that drive is refused.
     #[serde(default)]
@@ -98,22 +102,30 @@ fn plan_logging(
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
-fn plan_schedule(
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+async fn plan_schedule(
     ctx: &RouterCtx,
     input: &HousekeepingInput,
 ) -> Result<Result<ChangeOp, DomainError>, McpFailure> {
     let name = text(input.name.as_deref())?;
-    Ok(match input.op.as_str() {
-        "create" => schedules::plan_create(ctx, name),
-        "description" => schedules::plan_description(ctx, name, text(input.value.as_deref())?),
-        _ => {
+    Ok(match (input.op.as_str(), input.remove) {
+        ("create", false) => schedules::plan_create(ctx, name),
+        ("create", true) => schedules::plan_remove(ctx, name).await,
+        ("description", _) => schedules::plan_description(ctx, name, text(input.value.as_deref())?),
+        (_, remove) => {
             let action = match text(input.value.as_deref())? {
                 "start" => ScheduleAction::Start,
                 "stop" => ScheduleAction::Stop,
                 _ => return Err(McpFailure::InvalidArguments),
             };
             let [minute, hour, day] = needed(input.at)?;
-            schedules::plan_action(ctx, name, ActionTime::new(action, minute, hour, day))
+            let timed = ActionTime::new(action, minute, hour, day);
+            if remove {
+                schedules::plan_remove_action(ctx, name, timed).await
+            } else {
+                schedules::plan_action(ctx, name, timed)
+            }
         }
     })
 }
@@ -180,7 +192,7 @@ pub(super) async fn housekeeping(
             .await
         }
         Chore::Schedules => {
-            let planned = plan_schedule(&opened.2, &input)?;
+            let planned = plan_schedule(&opened.2, &input).await?;
             apply_cli(
                 server,
                 &opened,

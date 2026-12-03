@@ -134,6 +134,14 @@ pub(crate) fn plan_failure(family: Family, locale: Locale, error: &DomainError) 
             tr(locale, keys::DOMAINS_ENTWARE_DRIVE_IN_USE, None),
             "entware_drive_in_use",
         ),
+        DomainError::DhcpPoolInUse => Failure::new(
+            tr(locale, keys::WEB_DHCP_ERROR_POOL_IN_USE, None),
+            "dhcp_pool_in_use",
+        ),
+        DomainError::ScheduleInUse => Failure::new(
+            tr(locale, keys::WEB_SYSTEM_SCHEDULES_ERROR_IN_USE, None),
+            "schedule_in_use",
+        ),
         DomainError::UnreadableAnswer(_) => {
             tracing::warn!(%error, "change could not be planned");
             read_problem(family, error).failure(locale, "failed")

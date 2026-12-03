@@ -41,7 +41,7 @@ mod tests {
 
     use crate::{
         columns,
-        html::{open_all, reached},
+        html::{open_all, reached, rows_without},
         pages::{PAGES, Page, grown, pages, report, source},
         support::{
             outcome::TestResult,
@@ -55,6 +55,9 @@ mod tests {
 
     /// The services page.
     const SERVICES: &str = "/ui/r/home/system/services";
+
+    /// The address pieces of a row's remove control.
+    const REMOVE_MARKERS: &[&str] = &["/remove", "/delete", "/drop", "/unbind", "action=remove"];
 
     /// `Ok` when `problems` is empty, else the failure naming them under `what`.
     fn none(problems: &[String], what: &str) -> TestResult {
@@ -297,34 +300,49 @@ mod tests {
         none(&problems, "page members")
     }
 
-    /// Todo 31: a page the table says offers a remove cell offers one on its rows.
+    /// Todo 31, tightened by todo 36: a page the table says offers a remove cell offers one on
+    /// every row.
     ///
-    /// A page marked `cell` in `pages.txt` that shows rows holds a link or form to a `/remove`,
-    /// `/delete` or `/drop` path (or queues an `action=remove`); a kind the domain removes but its page does not offer is a
-    /// finding, listed with `no remove: <reason>` there until it is built.
+    /// A page marked `cell` in `pages.txt` holds, in each body row, a link or form to a
+    /// `/remove`, `/delete`, `/drop` or `/unbind` path (or queues an `action=remove`); one marked
+    /// `cell except: <reason>` says why some rows have none and needs one row that does. A kind the
+    /// domain removes but whose rows do not all offer it is a finding, listed with `no remove:
+    /// <reason>` there until it is built.
     #[tokio::test]
     async fn pages_offer_the_remove_cell_they_name() -> TestResult {
         let replay = grown(source()?);
         let fixture = Fixture::with_router(replay.builder()?.build()?).await?;
         let admin = fixture.login("admin").await?;
         let mut problems = Vec::new();
-        for line in PAGES
+        let peers = pages(&replay)
+            .into_iter()
+            .map(|page| page.path)
+            .filter(|path| path.starts_with("/ui/r/home/vpn/peers/"));
+        let mut paths: Vec<(String, bool)> = PAGES
             .lines()
             .filter(|line| !line.trim().is_empty() && !line.starts_with('#'))
-        {
-            let fields: Vec<&str> = line.splitn(4, " | ").collect();
-            let (Some(path), Some(remove)) = (fields.first(), fields.get(3)) else {
-                continue;
-            };
-            if *remove != "cell" {
-                continue;
-            }
+            .filter_map(|line| {
+                let fields: Vec<&str> = line.splitn(4, " | ").collect();
+                let remove = fields.get(3)?;
+                if remove.starts_with("cell") {
+                    fields
+                        .first()
+                        .map(|path| ((*path).to_owned(), *remove == "cell"))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        paths.extend(peers.map(|path| (path, true)));
+        for (path, every_row) in &paths {
             let (_status, shown, html) = open_all(&fixture, &admin, path).await?;
-            let offered = ["/remove", "/delete", "/drop", "action=remove"]
-                .iter()
-                .any(|marker| html.contains(marker));
-            if shown > 0 && !offered {
-                problems.push(format!("{path}: shows {shown} rows and no remove cell"));
+            let lacking = rows_without(&html, REMOVE_MARKERS);
+            if *every_row && lacking > 0 {
+                problems.push(format!("{path}: {lacking} of {shown} rows offer no remove"));
+            } else if !*every_row && lacking >= shown {
+                problems.push(format!("{path}: no row of {shown} offers a remove"));
+            } else {
+                tracing::trace!(path, lacking, shown, "remove cells as the table says");
             }
         }
         none(&problems, "remove cells")

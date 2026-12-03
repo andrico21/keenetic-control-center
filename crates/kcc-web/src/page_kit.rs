@@ -46,6 +46,7 @@ pub(crate) mod form;
 pub(crate) mod gate;
 pub(crate) mod outcome;
 pub(crate) mod read_failure;
+pub(crate) mod removal;
 pub(crate) mod request;
 pub(crate) mod respond;
 pub(crate) mod secret;

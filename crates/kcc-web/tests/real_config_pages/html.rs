@@ -30,6 +30,37 @@ fn shown_rows(html: &str) -> usize {
         .fold(0, usize::saturating_add)
 }
 
+/// The table rows of `html` (every `<tr` of a `<tbody>`) that hold none of `markers`.
+pub(crate) fn rows_without(html: &str, markers: &[&str]) -> usize {
+    html.split("<tbody>")
+        .skip(1)
+        .filter_map(|rest| rest.split_once("</tbody>"))
+        .map(|(body, _)| {
+            let starts: Vec<usize> = body
+                .match_indices("<tr")
+                .filter(|(at, _)| {
+                    body.get(at.saturating_add(3)..)
+                        .and_then(|rest| rest.chars().next())
+                        .is_some_and(|next| next == '>' || next == ' ')
+                })
+                .map(|(at, _)| at)
+                .collect();
+            starts
+                .iter()
+                .enumerate()
+                .filter(|(position, start)| {
+                    let end = starts
+                        .get(position.saturating_add(1))
+                        .copied()
+                        .unwrap_or(body.len());
+                    let row = body.get(**start..end).unwrap_or_default();
+                    !markers.iter().any(|marker| row.contains(marker))
+                })
+                .count()
+        })
+        .fold(0, usize::saturating_add)
+}
+
 /// The path of the "next page" link of the pager of `html`, if it has one.
 fn next_page(html: &str) -> Option<String> {
     let label = en(keys::WEB_ADMIN_PAGE_NEXT);

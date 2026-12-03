@@ -188,10 +188,10 @@ impl<'call> Viewer<'call> {
             &self.query,
             format!("/ui/r/{}/system/schedules", self.router),
         );
-        let act = controls.allows("action");
+        let acts = (controls.allows("action"), controls.allows("create"));
         Region {
             shell: fragment_shell(self.user.locale()),
-            table: tables::schedules(&table, act, (self.router, self.user.locale())),
+            table: tables::schedules(&table, acts, (self.router, self.user.locale())),
             oob: false,
         }
     }

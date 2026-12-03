@@ -2,7 +2,8 @@
 #   <page path> | <source of its items> | <item kinds> | <remove>
 # <item kinds> name the kinds of item the page lists, `;` between them, `-` for a table that is the
 # router's own runtime state; each kind has a row in the domain suite's `item_ops.txt`.
-# <remove> is `cell` (every row of the page offers a remove control when it has rows),
+# <remove> is `cell` (every row of the page offers a remove control), `cell except: <reason>` (some
+# rows cannot be removed, for the reason given; at least one row offers it),
 # `no remove: <reason>` or `runtime: <reason>`.
 # A source is `?` (none yet: the page's rows are reported, not compared) or terms joined by `+`:
 #   rc:<pointer>                 rows at the pointer of the `show rc` tree
@@ -10,9 +11,9 @@
 #   type:<name>:<kind>,<kind>    entries of a captured item of a `type`, compared lowercase
 #   config:<prefix>              lines of the running configuration starting with the prefix
 # `#has=<member>` after a pointer keeps the rows that carry the member.
-/ui/r/home/clients | item:show-ip-hotspot:/host | Known client | cell
-/ui/r/home/dhcp | config:ip dhcp pool | DHCP pool | no remove: no removal of a pool is offered
-/ui/r/home/dhcp/leases | rc:/ip/dhcp/host | DHCP static lease | no remove: no removal of a static lease is offered
+/ui/r/home/clients | item:show-ip-hotspot:/host | Known client | cell except: an unregistered host has no registration to forget
+/ui/r/home/dhcp | config:ip dhcp pool | DHCP pool | cell
+/ui/r/home/dhcp/leases | rc:/ip/dhcp/host | DHCP static lease | cell
 /ui/r/home/dhcp/bindings | item:show-ip-dhcp-bindings:/lease | - | runtime: a lease of the router's own table
 /ui/r/home/dhcp/arp | item:show-ip-arp: | - | runtime: an entry of the router's own ARP table
 /ui/r/home/network | item:show-interface: | Network interface | no remove: an interface is changed, not removed (a segment or an Internet connection is)
@@ -23,8 +24,8 @@
 /ui/r/home/routing/table | item:show-ip-route: | - | runtime: a route of the router's own table
 /ui/r/home/routing/table/ipv6 | item:show-ipv6-route:/route6 | - | runtime: a route of the router's own table
 /ui/r/home/routing/policies | rc:/ip/policy | Connection policy | cell
-/ui/r/home/firewall | rc:/access-list#has=action | Firewall rule | cell
-/ui/r/home/firewall/interfaces | config:ip access-group | Firewall binding | no remove: a binding is switched, not removed
+/ui/r/home/firewall | rc:/access-list#has=action | Firewall rule | cell except: a rule in a form kcc cannot place is listed by its stored words and has no Remove (left out of todo 36; the owner decides)
+/ui/r/home/firewall/interfaces | config:ip access-group | Firewall binding | cell
 /ui/r/home/firewall/upnp | item:show-upnp-redirect:/entry | - | runtime: a redirect a device asked of the router
 /ui/r/home/nat | rc:/ip/static | Port forward | cell
 /ui/r/home/nat/interfaces | rc:/ip/nat#has=interface | NAT interface | cell
@@ -37,10 +38,10 @@
 /ui/r/home/vpn/servers | ? | VPN server | no remove: a server is switched on or off, not removed
 /ui/r/home/mesh | item:show-mws-member: | Mesh member | no remove: a member joins on the router, kcc does not remove it
 /ui/r/home/system/users | rc:/user | Router user | cell
-/ui/r/home/system/schedules | rc:/schedule | Schedule | no remove: no removal of a schedule is offered
+/ui/r/home/system/schedules | rc:/schedule | Schedule | cell
 # The services page lists the router's service catalog with each service's state, not the
 # configuration: `the_services_page_lists_the_catalog_and_every_configured_service_on` checks it.
 /ui/r/home/system/services | ? | Service | no remove: a service is switched on or off, not removed
-/ui/r/home/system/components | ? | Component | cell
+/ui/r/home/system/components | ? | Component | cell except: a component that is not installed offers Install and has nothing to remove
 /ui/r/home/system/storage | item:show-media:+item:show-usb:/device | Storage volume | no remove: a volume is mounted or ejected, not removed
 /ui/r/home/system/keendns | ? | KeenDNS name | cell

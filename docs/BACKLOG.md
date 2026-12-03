@@ -29,7 +29,22 @@ the manuals and the fake router only.
 - Schedules: `show rc schedule` keeps `dow` as a comma list of day digits while the planner
   sends one integer (its own bit field), and the read-back compares the decimal text exactly,
   so a router that rewrites the value makes the change fail loudly after the write. Check
-  what `schedule <name> action start <min> <hour> <dow>` stores.
+  what `schedule <name> action start <min> <hour> <dow>` stores. The removal of an action
+  names the row by the same numbers, so a row whose days the router writes as a list is
+  refused rather than guessed (`kcc schedules remove-action`, the MCP `action` removal).
+- Removals not yet run on a real router: `no ip dhcp host <mac>`, `no ip dhcp pool <name>`,
+  `no schedule <name>`, `no schedule <name> action ...`,
+  `no interface <name> wireguard peer <key>` and `no ip static ...` for the forms to an
+  interface and from an address and mask. Each is verified by the running configuration; the
+  peer's and the lease's removals also read `show rc` rows back, which a router that answers
+  "not found" for an emptied node (the last lease, the last peer) would fail loudly. Open
+  questions: removing a pool that serves static leases, and a schedule a client still names,
+  are refused; whether the router would accept either is not known.
+- Removals still missing (the guard lists each as `DEFERRED` in
+  `crates/kcc-domain/tests/whole_config/item_ops.txt`): the allowed addresses of a WireGuard
+  peer (with the peers page), the IKE policy, IKE proposal, IPsec profile, IPsec transform
+  set and crypto map objects, the DNS filter profiles, the KeenDNS proxy entries and the
+  actions of a schedule on the Web UI, and a firewall rule kcc cannot place.
 - DNS server rows: kcc reads and verifies DNS servers as rows of `show rc dns-proxy` and
   `show rc ip name-server`. A DNS-over-HTTPS row's member names `url` and `format` were seen
   once, not in a retained capture, and its `hash` and `domain` members are assumed. A

@@ -23,6 +23,8 @@ mod dns_entries;
 mod exposed;
 #[path = "cli_domain_writes/gate.rs"]
 mod gate;
+#[path = "cli_domain_writes/item_removals.rs"]
+mod item_removals;
 #[path = "cli_domain_writes/jobs.rs"]
 mod jobs;
 #[path = "cli_domain_writes/lab.rs"]

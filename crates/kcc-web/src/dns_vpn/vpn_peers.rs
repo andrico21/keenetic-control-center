@@ -159,11 +159,19 @@ pub(crate) fn peers(client: &VpnClientStatus, viewer: &Viewer) -> (Region, Vec<A
                 ("allowed", held.as_str()),
                 ("keepalive", keepalive.first().map_or("", String::as_str)),
             ];
+            let removal = [("tunnel", client.id.as_str()), ("peer", row_token.as_str())];
             line.with(Act::open(
                 locale,
                 keys::COMMON_EDIT,
                 viewer.href(&with_query("vpn/form/peer", &pairs)),
             ))
+            .with(
+                Act::opens(
+                    tr(locale, keys::WEB_ROUTING_REMOVE, None),
+                    viewer.href(&with_query("vpn/peer/remove", &removal)),
+                )
+                .danger(),
+            )
         })
         .collect();
     let table = Table::new(

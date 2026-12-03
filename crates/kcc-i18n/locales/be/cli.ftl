@@ -332,3 +332,4 @@ cli-col-label = Назва
 cli-router-label-invalid = Назва роўтара — не больш за 64 сімвалы, без кіравальных сімвалаў.
 cli-secret-repeat-prompt = Паўтарыце ўвод:
 cli-secret-mismatch = Два ўведзеныя значэнні адрозніваюцца. Нічога не зменена.
+cli-nat-remove-needs-target = Праброс выдаляецца па ўсім радку, які паказвае роўтар: укажыце яго мэту роўна адным з --to-address, --to-host або --to-interface; нічога не адпраўлена.

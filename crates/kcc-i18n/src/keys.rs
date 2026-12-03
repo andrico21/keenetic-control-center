@@ -1031,6 +1031,9 @@ pub const CLI_SECRET_REPEAT_PROMPT: MessageKey = MessageKey::new("cli-secret-rep
 /// `cli-secret-mismatch` in `cli.ftl`.
 pub const CLI_SECRET_MISMATCH: MessageKey = MessageKey::new("cli-secret-mismatch");
 
+/// `cli-nat-remove-needs-target` in `cli.ftl`.
+pub const CLI_NAT_REMOVE_NEEDS_TARGET: MessageKey = MessageKey::new("cli-nat-remove-needs-target");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -9734,8 +9737,41 @@ pub const WEB_VPN_ALLOWED_EDIT_HELP: MessageKey = MessageKey::new("web-vpn-allow
 /// `web-vpn-error-allowed-kept` in `web.ftl`.
 pub const WEB_VPN_ERROR_ALLOWED_KEPT: MessageKey = MessageKey::new("web-vpn-error-allowed-kept");
 
+/// `web-dhcp-lease-remove-title` in `web.ftl`.
+pub const WEB_DHCP_LEASE_REMOVE_TITLE: MessageKey = MessageKey::new("web-dhcp-lease-remove-title");
+
+/// `web-dhcp-lease-remove-text` in `web.ftl`.
+pub const WEB_DHCP_LEASE_REMOVE_TEXT: MessageKey = MessageKey::new("web-dhcp-lease-remove-text");
+
+/// `web-dhcp-pool-remove-title` in `web.ftl`.
+pub const WEB_DHCP_POOL_REMOVE_TITLE: MessageKey = MessageKey::new("web-dhcp-pool-remove-title");
+
+/// `web-dhcp-pool-remove-text` in `web.ftl`.
+pub const WEB_DHCP_POOL_REMOVE_TEXT: MessageKey = MessageKey::new("web-dhcp-pool-remove-text");
+
+/// `web-dhcp-error-pool-in-use` in `web.ftl`.
+pub const WEB_DHCP_ERROR_POOL_IN_USE: MessageKey = MessageKey::new("web-dhcp-error-pool-in-use");
+
+/// `web-system-schedules-remove-title` in `web.ftl`.
+pub const WEB_SYSTEM_SCHEDULES_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-system-schedules-remove-title");
+
+/// `web-system-schedules-remove-text` in `web.ftl`.
+pub const WEB_SYSTEM_SCHEDULES_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-system-schedules-remove-text");
+
+/// `web-system-schedules-error-in-use` in `web.ftl`.
+pub const WEB_SYSTEM_SCHEDULES_ERROR_IN_USE: MessageKey =
+    MessageKey::new("web-system-schedules-error-in-use");
+
+/// `web-vpn-peer-remove-title` in `web.ftl`.
+pub const WEB_VPN_PEER_REMOVE_TITLE: MessageKey = MessageKey::new("web-vpn-peer-remove-title");
+
+/// `web-vpn-peer-remove-text` in `web.ftl`.
+pub const WEB_VPN_PEER_REMOVE_TEXT: MessageKey = MessageKey::new("web-vpn-peer-remove-text");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 2998] = [
+pub static ALL: [MessageKey; 3009] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10063,6 +10099,7 @@ pub static ALL: [MessageKey; 2998] = [
     CLI_ROUTER_LABEL_INVALID,
     CLI_SECRET_REPEAT_PROMPT,
     CLI_SECRET_MISMATCH,
+    CLI_NAT_REMOVE_NEEDS_TARGET,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,
@@ -12734,4 +12771,14 @@ pub static ALL: [MessageKey; 2998] = [
     WEB_DNS_ROUTE_FLAGS_HELP,
     WEB_VPN_ALLOWED_EDIT_HELP,
     WEB_VPN_ERROR_ALLOWED_KEPT,
+    WEB_DHCP_LEASE_REMOVE_TITLE,
+    WEB_DHCP_LEASE_REMOVE_TEXT,
+    WEB_DHCP_POOL_REMOVE_TITLE,
+    WEB_DHCP_POOL_REMOVE_TEXT,
+    WEB_DHCP_ERROR_POOL_IN_USE,
+    WEB_SYSTEM_SCHEDULES_REMOVE_TITLE,
+    WEB_SYSTEM_SCHEDULES_REMOVE_TEXT,
+    WEB_SYSTEM_SCHEDULES_ERROR_IN_USE,
+    WEB_VPN_PEER_REMOVE_TITLE,
+    WEB_VPN_PEER_REMOVE_TEXT,
 ];

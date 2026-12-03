@@ -53,6 +53,9 @@ pub(super) fn input(change: &VpnClientChange) -> Result<Rendered> {
             json!({"key":public_key}),
             format!("wireguard peer {}", token(public_key)?),
         )?,
+        VpnClientChange::RemoveWireGuardPeer { name, public_key } => {
+            peer_removal(name, public_key)?
+        }
         VpnClientChange::WireGuardEndpoint {
             name,
             public_key,
@@ -125,6 +128,23 @@ pub(super) fn input(change: &VpnClientChange) -> Result<Rendered> {
         VpnClientChange::IpsecTransformSet { name } => named("crypto ipsec transform-set", name)?,
         VpnClientChange::CryptoMap { name } => named("crypto map", name)?,
     })
+}
+
+/// Renders the removal of the WireGuard peer `public_key` of the interface `name`.
+///
+/// # Errors
+///
+/// Returns [`DomainError::InvalidCliToken`] when the name or the key is not one safe CLI word.
+fn peer_removal(name: &str, public_key: &str) -> Result<Rendered> {
+    Ok((
+        "interface wireguard peer",
+        json!({"key":public_key,"no":true}),
+        format!(
+            "no interface {} wireguard peer {}",
+            token(name)?,
+            token(public_key)?
+        ),
+    ))
 }
 
 /// Renders enabling or disabling the interface `name`.

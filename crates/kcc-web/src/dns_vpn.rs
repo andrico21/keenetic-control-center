@@ -52,6 +52,7 @@ mod vpn_pages;
 mod vpn_peer_allowed;
 mod vpn_peer_edit;
 mod vpn_peer_psk;
+mod vpn_peer_remove;
 mod vpn_peers;
 mod vpn_read;
 mod vpn_servers_tab;
@@ -97,6 +98,10 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/vpn/delete",
             get(vpn_actions::delete_dialog).post(vpn_actions::delete),
+        )
+        .route(
+            "/ui/r/{router}/vpn/peer/remove",
+            get(vpn_peer_remove::dialog).post(vpn_peer_remove::remove),
         )
 }
 

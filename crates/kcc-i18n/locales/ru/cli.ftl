@@ -332,3 +332,4 @@ cli-col-label = Название
 cli-router-label-invalid = Название роутера — не более 64 символов, без управляющих символов.
 cli-secret-repeat-prompt = Повторите ввод:
 cli-secret-mismatch = Два введённых значения различаются. Ничего не изменено.
+cli-nat-remove-needs-target = Проброс удаляется по всей строке, которую показывает роутер: укажите его цель ровно одним из --to-address, --to-host или --to-interface; ничего не отправлено.

@@ -40,6 +40,7 @@ VpnClientChange | Enabled | VpnClients/enabled | replayed
 VpnClientChange | GenerateWireGuardPrivateKey | VpnClients/wireguard_generate_key | replayed
 VpnClientChange | WireGuardListenPort | VpnClients/wireguard_listen_port | replayed
 VpnClientChange | WireGuardPeer | VpnClients/wireguard_peer | replayed
+VpnClientChange | RemoveWireGuardPeer | VpnClients/wireguard_peer | replayed
 VpnClientChange | WireGuardEndpoint | VpnClients/wireguard_endpoint | replayed
 VpnClientChange | WireGuardAllowedIp | VpnClients/wireguard_allowed_ip | replayed
 VpnClientChange | WireGuardAllowedIpRemove | VpnClients/wireguard_allowed_ip | replayed

@@ -109,10 +109,11 @@ pub(super) fn services(
     view
 }
 
-/// The schedules of `table`, with Add action where the role may (`act`).
+/// The schedules of `table`, with Add action where the role may (`act`) and Remove where it
+/// may change the schedules (`remove`).
 pub(super) fn schedules(
     table: &Table<Schedule>,
-    act: bool,
+    (act, remove): (bool, bool),
     (router, locale): Viewer<'_>,
 ) -> TableView {
     let columns = [
@@ -121,7 +122,7 @@ pub(super) fn schedules(
         ("state", keys::WEB_SYSTEM_SERVICES_STATE),
     ];
     let empty = keys::WEB_SYSTEM_SCHEDULES_EMPTY;
-    let mut view = headed((table, empty), &columns, (act, locale));
+    let mut view = headed((table, empty), &columns, (act || remove, locale));
     for (index, row) in table.rows().iter().enumerate() {
         let id = format!("schedule-{}", index.saturating_add(1));
         let state = match row.active() {
@@ -134,13 +135,27 @@ pub(super) fn schedules(
             Cell::reported(locale, row.description().map(str::to_owned)),
             state,
         ];
+        let mut acts = Vec::new();
         if act {
             let href = with_query(
                 &format!("/ui/r/{router}/system/schedules/action"),
                 &[("name", row.name())],
             );
-            let add = Act::open(locale, keys::WEB_SYSTEM_SCHEDULES_ADD_ACTION, href);
-            cells.push(Cell::acts(Layout::Inline, vec![add], id));
+            acts.push(Act::open(
+                locale,
+                keys::WEB_SYSTEM_SCHEDULES_ADD_ACTION,
+                href,
+            ));
+        }
+        if remove {
+            let href = with_query(
+                &format!("/ui/r/{router}/system/schedules/remove"),
+                &[("name", row.name())],
+            );
+            acts.push(Act::opens(tr(locale, keys::WEB_ROUTING_REMOVE, None), href).danger());
+        }
+        if !acts.is_empty() {
+            cells.push(Cell::acts(Layout::Inline, acts, id));
         }
         view = view.row(cells);
     }

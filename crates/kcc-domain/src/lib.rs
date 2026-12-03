@@ -358,6 +358,21 @@ pub enum DomainError {
     /// interface, with the key an addition names; nothing was sent.
     #[error("the router already lists this DNS entry")]
     DnsEntryExists,
+    /// The router lists no static lease, DHCP pool, schedule, schedule action or WireGuard
+    /// peer with the key a removal names; nothing was sent.
+    #[error("the router lists no such item to remove")]
+    ItemAbsent,
+    /// More than one row the router keeps has the key a removal names; nothing was sent.
+    #[error("the key names more than one row the router keeps")]
+    ItemAmbiguous,
+    /// A DHCP pool still serves a static lease: no other pool holds the lease's address, so
+    /// removing the pool would leave the lease outside every pool; nothing was sent.
+    #[error("the DHCP pool still serves a static lease")]
+    DhcpPoolInUse,
+    /// The configuration still refers to a schedule by its name (a client, a rule, an
+    /// access point); nothing was sent.
+    #[error("the schedule is still in use")]
+    ScheduleInUse,
     /// A fresh running configuration did not contain the expected full rule identity.
     #[error("firewall rule verification failed")]
     FirewallVerificationFailed,

@@ -32,6 +32,8 @@ pub(crate) async fn dhcp(ctx: &Ctx, command: DhcpCommand) -> Outcome {
         | DhcpCommand::Bindings
         | DhcpCommand::Neighbours => Permission::Read,
         DhcpCommand::StaticLease { mac: _, address: _ }
+        | DhcpCommand::RemoveStaticLease { mac: _ }
+        | DhcpCommand::RemovePool { name: _ }
         | DhcpCommand::Pool {
             name: _,
             begin: _,
@@ -53,6 +55,10 @@ pub(crate) async fn dhcp(ctx: &Ctx, command: DhcpCommand) -> Outcome {
         DhcpCommand::StaticLease { mac, address } => {
             dhcp::plan_static_lease(router, typed_mac(&mac)?, address).await?
         }
+        DhcpCommand::RemoveStaticLease { mac } => {
+            dhcp::plan_remove_static_lease(router, typed_mac(&mac)?).await?
+        }
+        DhcpCommand::RemovePool { name } => dhcp::plan_remove_pool(router, &name).await?,
         DhcpCommand::Pool {
             name,
             begin,

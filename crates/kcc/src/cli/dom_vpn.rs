@@ -173,6 +173,9 @@ fn request(command: VpnCommand) -> Request {
         VpnCommand::WireguardPeer { name, public_key } => {
             VpnClientChange::WireGuardPeer { name, public_key }
         }
+        VpnCommand::RemoveWireguardPeer { name, public_key } => {
+            VpnClientChange::RemoveWireGuardPeer { name, public_key }
+        }
         VpnCommand::WireguardEndpoint {
             name,
             public_key,

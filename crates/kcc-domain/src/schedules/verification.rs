@@ -25,6 +25,10 @@ pub(super) fn specs(operation: &ChangeOp, name: &str) -> Result<Vec<Verification
     for request in operation.requests.iter().skip(1) {
         let value = request.value();
         specs.push(match request.path.as_str() {
+            "schedule action" if value.get("no") == Some(&Value::Bool(true)) => {
+                VerificationSpec::lacking(path(), format!("{entry}/action"), action(value)?)
+                    .keyed(["action", "min", "hour", "dow"].map(str::to_owned).to_vec())
+            }
             "schedule description" => VerificationSpec::new(
                 path(),
                 format!("{entry}/description"),

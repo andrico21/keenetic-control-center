@@ -140,6 +140,22 @@ impl Fixture {
         self.post(path, browser, &form(pairs)).await
     }
 
+    /// A same-origin `PUT` of nothing as `browser`, with its CSRF token: a route that takes no
+    /// `PUT` answers 405, a path that is no route answers 404.
+    pub(crate) async fn put(&self, path: &str, browser: &Browser) -> TestResult<Response> {
+        self.send(
+            Request::builder()
+                .method(Method::PUT)
+                .uri(path)
+                .header(header::COOKIE, &browser.cookie)
+                .header(header::ORIGIN, ORIGIN)
+                .header("sec-fetch-site", "same-origin")
+                .header("x-csrf-token", &browser.csrf)
+                .body(Body::empty())?,
+        )
+        .await
+    }
+
     /// A same-origin `POST` of `body` with `content_type` as `browser`.
     pub(crate) async fn post_body(
         &self,

@@ -231,14 +231,25 @@ impl Region {
         match &self.listing {
             Listing::Pools(table) => {
                 let edit = |row: &PoolRow| self.edit_url(row);
-                let link: dhcp_table::RowLink<'_, PoolRow> =
-                    self.controls.allows("pool").then_some(&edit);
-                dhcp_table::pools(table, link, locale)
+                let remove = |row: &PoolRow| self.remove_pool_url(row);
+                let allowed = self.controls.allows("pool");
+                let links: (
+                    dhcp_table::RowLink<'_, PoolRow>,
+                    dhcp_table::RowLink<'_, PoolRow>,
+                ) = (allowed.then_some(&edit), allowed.then_some(&remove));
+                dhcp_table::pools(table, links, locale)
             }
             Listing::Hosts(table) => {
                 let reserve = |row: &HostRow| self.reserve_url(row);
-                let link: dhcp_table::RowLink<'_, HostRow> = self.reserve().then_some(&reserve);
-                dhcp_table::hosts(table, ((self.detailed(), self.expiring()), link), locale)
+                let remove = |row: &HostRow| self.remove_lease_url(row);
+                let links: (
+                    dhcp_table::RowLink<'_, HostRow>,
+                    dhcp_table::RowLink<'_, HostRow>,
+                ) = (
+                    self.reserve().then_some(&reserve),
+                    self.removable().then_some(&remove),
+                );
+                dhcp_table::hosts(table, ((self.detailed(), self.expiring()), links), locale)
             }
         }
     }
@@ -256,6 +267,24 @@ impl Region {
     /// Whether an active lease may be made static.
     fn reserve(&self) -> bool {
         self.view == DhcpView::Bindings && self.controls.allows("static_lease")
+    }
+
+    /// Whether a static lease may be removed: the static leases view, to a role that may
+    /// change them.
+    fn removable(&self) -> bool {
+        self.view == DhcpView::Leases && self.controls.allows("static_lease")
+    }
+
+    /// The removal of the pool of `row`.
+    fn remove_pool_url(&self, row: &PoolRow) -> String {
+        let name: String = byte_serialize(row.name().as_bytes()).collect();
+        format!("/ui/r/{}/dhcp/pools/remove?name={name}", self.router)
+    }
+
+    /// The removal of the static lease of `row`.
+    fn remove_lease_url(&self, row: &HostRow) -> String {
+        let mac: String = byte_serialize(row.mac().as_bytes()).collect();
+        format!("/ui/r/{}/dhcp/leases/remove?mac={mac}", self.router)
     }
 
     /// The pool editor of `row`.

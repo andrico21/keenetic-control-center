@@ -47,6 +47,8 @@ pub enum ForwardTarget {
     Address(String),
     /// Registered host MAC address.
     Host(String),
+    /// Another interface of the router.
+    Interface(String),
 }
 
 /// One `ip static` forwarding rule.
@@ -55,8 +57,10 @@ pub enum ForwardTarget {
 pub struct PortForward {
     /// Optional transport protocol.
     pub protocol: Option<Protocol>,
-    /// Incoming interface.
+    /// Incoming interface; empty when `network` names the incoming side.
     pub interface: String,
+    /// Incoming network, as an address and its mask, instead of an interface.
+    pub network: Option<(String, String)>,
     /// First external port.
     pub port: Option<u16>,
     /// Last external port for a range.
@@ -75,6 +79,7 @@ impl PortForward {
         Self {
             protocol: Some(protocol),
             interface: interface.to_owned(),
+            network: None,
             port: Some(port),
             end_port: None,
             target: ForwardTarget::Address(address.to_owned()),

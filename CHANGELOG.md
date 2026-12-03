@@ -8,6 +8,22 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **Static leases, DHCP pools, schedules, WireGuard peers and every port forward can be removed.**
+  A real KN-1811 on 5.1.10 showed that kcc added items it could not take off again. Each of
+  these now has a removal on the Web UI (the item's name typed back, the role's permission, the
+  CSRF token), the command line (`kcc dhcp remove-static-lease|remove-pool`, `kcc schedules
+  remove|remove-action`, `kcc vpn remove-wireguard-peer`, `kcc nat remove-forward`) and MCP
+  (`remove: true` on `kcc_dhcp_write`, `kcc_schedules_write`, `kcc_vpn_clients_write`,
+  `kcc_nat_write`). A key the router does not list is refused before anything is sent (Web 404,
+  command line exit 4, MCP `validation_failed`); the line sent is the resolved row's whole key,
+  verified by reading the router back, and a router that ignores it is reported not applied. A
+  pool that is the only one serving a static lease and a schedule a client, rule or access point
+  names are refused with their reason. The Port forwarding table offers Remove on all of a
+  router's rules, from an interface or from an address and mask, to an address, a host or an
+  interface; `kcc nat remove-forward` and `kcc_nat_write` can name those rows (`--to-host`,
+  `--to-interface`, `--network`/`--mask`, no protocol or port). A test derived from the code
+  fails when a front end adds a kind of item and does not remove it.
+
 - **Every failed router request leaves one precise log line.** kcc-rci now logs through
   one helper: a failed request is one WARN line with the router's ID, the method, the
   path (query dropped, value-like segments written as `*`), the cause class (`connect_refused`,

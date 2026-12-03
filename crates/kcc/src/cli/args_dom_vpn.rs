@@ -100,6 +100,15 @@ pub enum VpnCommand {
         #[arg(long)]
         public_key: String,
     },
+    /// Remove a WireGuard peer with its endpoint, allowed networks and keys; the router
+    /// must list it.
+    RemoveWireguardPeer {
+        /// Interface name.
+        name: String,
+        /// Peer public key.
+        #[arg(long)]
+        public_key: String,
+    },
     /// Set a WireGuard peer's endpoint.
     WireguardEndpoint {
         /// Interface name.

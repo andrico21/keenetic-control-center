@@ -40,3 +40,19 @@ pub(crate) fn plan_one(
         false,
     ))
 }
+
+/// The only one of `candidates`: the one row a removal resolves to.
+///
+/// # Errors
+///
+/// Returns [`DomainError::ItemAbsent`] when `candidates` is empty and [`DomainError::ItemAmbiguous`]
+/// when it holds more than one row, so a key that does not name exactly one row the router
+/// keeps sends nothing.
+pub(crate) fn only<T>(candidates: impl IntoIterator<Item = T>) -> Result<T> {
+    let mut rows = candidates.into_iter();
+    match (rows.next(), rows.next()) {
+        (Some(row), None) => Ok(row),
+        (None, _) => Err(DomainError::ItemAbsent),
+        (Some(_), Some(_)) => Err(DomainError::ItemAmbiguous),
+    }
+}

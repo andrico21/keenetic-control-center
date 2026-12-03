@@ -1,4 +1,5 @@
-//! (B) The operations on each kind of item: add and remove, or a reason none is offered.
+//! (B) The operations on each kind of item: add and remove on the domain and on each front end,
+//! or a reason none is offered.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 
@@ -6,8 +7,12 @@ use kcc_domain::registry;
 
 use crate::{capture::TestResult, table, variants};
 
-/// The item-kind table: `<item kind> | <add> | <remove>`.
-const ITEMS: &str = include_str!("item_ops.txt");
+/// The item-kind table: `<item kind> | <add> | <remove> | <web add> | <web remove> | <cli add> |
+/// <cli remove> | <mcp add> | <mcp remove>`.
+pub(crate) const ITEMS: &str = include_str!("item_ops.txt");
+
+/// The columns of the item table.
+pub(crate) const WIDTH: usize = 9;
 
 /// Every registry write operation, as `DomainId/op`.
 fn writes() -> BTreeSet<String> {
@@ -22,13 +27,19 @@ fn writes() -> BTreeSet<String> {
         .collect()
 }
 
+/// Whether `cell` says no operation is offered: `MISSING`, an `UNMODELED:` reason or a
+/// `DEFERRED:` one.
+fn is_none(cell: &str) -> bool {
+    cell == "MISSING" || cell.starts_with("UNMODELED: ") || cell.starts_with("DEFERRED: ")
+}
+
 /// The problem of naming `operation`: a variant or a registry write that does not exist.
 fn unknown(
     operation: &str,
     variants_found: &BTreeSet<String>,
     writes_found: &BTreeSet<String>,
 ) -> Option<String> {
-    if operation == "MISSING" || operation.starts_with("UNMODELED: ") {
+    if is_none(operation) {
         return None;
     }
     if let Some(name) = operation.strip_prefix("op:") {
@@ -48,7 +59,7 @@ type Operations = (&'static str, &'static str);
 
 /// The item table by kind.
 fn items() -> TestResult<BTreeMap<&'static str, Operations>> {
-    Ok(table::rows(ITEMS, 3)?
+    Ok(table::rows(ITEMS, WIDTH)?
         .into_iter()
         .map(|fields| {
             let at = |index: usize| fields.get(index).copied().unwrap_or_default();
@@ -88,10 +99,10 @@ fn problems(pages: &[(&str, &str, &str)], items: &BTreeMap<&str, Operations>) ->
             ));
             continue;
         };
-        let has_operation = *removal != "MISSING" && !removal.starts_with("UNMODELED: ");
+        let has_operation = !is_none(removal);
         if *removal == "MISSING" {
             found.push(format!("{kind}: no remove operation"));
-        } else if *remove == "cell" && !has_operation {
+        } else if remove.starts_with("cell") && !has_operation {
             found.push(format!(
                 "{kind}: {page} says each row has a remove cell, item_ops.txt lists no remove operation"
             ));
@@ -132,9 +143,9 @@ fn item_operations_name_existing_operations() -> TestResult {
         })
         .collect();
     let writes_found = writes();
-    let problems: Vec<String> = table::rows(ITEMS, 3)?
+    let problems: Vec<String> = table::rows(ITEMS, WIDTH)?
         .into_iter()
-        .flat_map(|fields| fields.into_iter().skip(1))
+        .flat_map(|fields| fields.into_iter().skip(1).take(2))
         .filter_map(|operation| unknown(operation, &variants_found, &writes_found))
         .collect();
     if problems.is_empty() {

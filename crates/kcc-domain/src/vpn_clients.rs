@@ -3,6 +3,7 @@
 mod change;
 mod import;
 mod import_fields;
+mod peer_removal;
 mod read;
 mod render;
 pub mod secrets;
@@ -214,6 +215,10 @@ pub enum VpnClientChange {
     WireGuardListenPort { name: String, port: u16 },
     /// Create a WireGuard peer by public key.
     WireGuardPeer { name: String, public_key: String },
+    /// Remove the WireGuard peer of the interface `name` with `public_key`, with its
+    /// endpoint, allowed addresses and keys; refused unless the router lists exactly one
+    /// such peer.
+    RemoveWireGuardPeer { name: String, public_key: String },
     /// Set a WireGuard peer endpoint.
     WireGuardEndpoint {
         name: String,

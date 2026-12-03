@@ -332,3 +332,4 @@ cli-col-label = Bezeichnung
 cli-router-label-invalid = Ein Routername hat höchstens 64 Zeichen und keine Steuerzeichen.
 cli-secret-repeat-prompt = Erneut eingeben:
 cli-secret-mismatch = Die beiden Eingaben unterscheiden sich. Es wurde nichts geändert.
+cli-nat-remove-needs-target = Eine Portweiterleitung wird über die ganze Zeile entfernt, die der Router listet: Nennen Sie ihr Ziel mit genau einem von --to-address, --to-host oder --to-interface; es wurde nichts gesendet.

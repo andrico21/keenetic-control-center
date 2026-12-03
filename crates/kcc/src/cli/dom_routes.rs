@@ -4,7 +4,7 @@ use kcc_app::permissions::Permission;
 use kcc_domain::{
     nat::{
         self,
-        model::{PortForward, Protocol},
+        model::{ForwardTarget, PortForward, Protocol},
     },
     routing::{
         self,
@@ -15,7 +15,10 @@ use kcc_i18n::keys;
 use serde_json::json;
 
 use super::{
-    args_domains_net::{ForwardArgs, ForwardProtocol, NatCommand, RouteArgs, RoutesCommand},
+    args_domains_net::{
+        ForwardArgs, ForwardProtocol, NatCommand, RemoveForwardArgs, RemovedProtocol, RouteArgs,
+        RoutesCommand,
+    },
     change::{Gate, applied},
     context::Ctx,
     domains::Session,
@@ -147,7 +150,7 @@ pub(crate) async fn nat(ctx: &Ctx, command: NatCommand) -> Outcome {
         }
         NatCommand::AddForward(rule) => nat::change::plan_add_forward(router, &forward(&rule))?,
         NatCommand::RemoveForward(rule) => {
-            nat::change::plan_remove_forward(router, &forward(&rule))?
+            nat::change::plan_remove_forward(router, &removed_forward(&rule)?)?
         }
         NatCommand::AddInterface { name } => nat::change::plan_add_interface(router, &name)?,
         NatCommand::RemoveInterface { name } => nat::change::plan_remove_interface(router, &name)?,
@@ -161,6 +164,43 @@ pub(crate) async fn nat(ctx: &Ctx, command: NatCommand) -> Outcome {
             ))
         })
         .await
+}
+
+/// The port forward a removal names: the row's protocol, incoming side, ports and target.
+///
+/// # Errors
+///
+/// Returns a usage failure when no target is named.
+fn removed_forward(args: &RemoveForwardArgs) -> Result<PortForward, Failure> {
+    let mut rule = PortForward::to_address(Protocol::Tcp, "", 0, "");
+    rule.protocol = args.protocol.map(|choice| match choice {
+        RemovedProtocol::Tcp => Protocol::Tcp,
+        RemovedProtocol::Udp => Protocol::Udp,
+        RemovedProtocol::Tcpudp => Protocol::TcpUdp,
+        RemovedProtocol::Icmp => Protocol::Icmp,
+        RemovedProtocol::Gre => Protocol::Gre,
+        RemovedProtocol::Ipip => Protocol::IpIp,
+    });
+    if let Some(interface) = &args.interface {
+        interface.clone_into(&mut rule.interface);
+    }
+    rule.network = args.network.clone().zip(args.mask.clone());
+    rule.port = args.port;
+    rule.end_port = args.end_port;
+    rule.to_port = args.to_port;
+    rule.target = match (&args.to_address, &args.to_host, &args.to_interface) {
+        (Some(address), None, None) => ForwardTarget::Address(address.clone()),
+        (None, Some(host), None) => ForwardTarget::Host(host.clone()),
+        (None, None, Some(interface)) => ForwardTarget::Interface(interface.clone()),
+        _ => {
+            return Err(Failure::message(
+                Exit::Usage,
+                keys::CLI_NAT_REMOVE_NEEDS_TARGET,
+                &[],
+            ));
+        }
+    };
+    Ok(rule)
 }
 
 /// The port forward of the command line.

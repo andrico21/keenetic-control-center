@@ -150,7 +150,10 @@ async fn listed(router: &RouterCtx, forward: bool, tail: &[String]) -> Result<bo
 ///
 /// Returns [`DomainError::Validation`] when the catalog refuses the request.
 fn plan_forward(router: &RouterCtx, rule: &PortForward, remove: bool) -> Result<ChangeOp> {
-    let mut body = json!({"interface":rule.interface});
+    let mut body = rule.network.as_ref().map_or_else(
+        || json!({"interface":rule.interface}),
+        |(address, mask)| json!({"address":address,"mask":mask}),
+    );
     let fields = body.as_object_mut().ok_or(DomainError::InvalidResponse)?;
     if let Some(protocol) = rule.protocol {
         insert(fields, "protocol", json!(protocol.name()));
@@ -164,6 +167,7 @@ fn plan_forward(router: &RouterCtx, rule: &PortForward, remove: bool) -> Result<
     match &rule.target {
         ForwardTarget::Address(address) => insert(fields, "to-address", json!(address)),
         ForwardTarget::Host(host) => insert(fields, "to-host", json!(host)),
+        ForwardTarget::Interface(interface) => insert(fields, "to-interface", json!(interface)),
     }
     if let Some(port) = rule.to_port {
         insert(fields, "to-port", json!(port));
@@ -178,14 +182,14 @@ fn plan_forward(router: &RouterCtx, rule: &PortForward, remove: bool) -> Result<
 fn render(request: &ValidatedRequest) -> String {
     let value = request.value();
     let mut words = vec![request.path.clone()];
-    for field in ["protocol", "interface", "port"] {
+    for field in ["protocol", "interface", "address", "mask", "port"] {
         words.extend(field_word(value, field));
     }
     if let Some(end) = value.get("end-port") {
         words.push("through".to_owned());
         words.push(end.to_string());
     }
-    for field in ["to-address", "to-host", "to-port"] {
+    for field in ["to-address", "to-host", "to-interface", "to-port"] {
         words.extend(field_word(value, field));
     }
     negated(value, words.join(" "))

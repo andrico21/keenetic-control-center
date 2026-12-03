@@ -102,12 +102,16 @@ fn changes(name: &str, peer: &str) -> Vec<VpnClientChange> {
         },
         VpnClientChange::WireGuardKeepalive {
             name: target.clone(),
-            public_key: peer_key,
+            public_key: peer_key.clone(),
             seconds: 25,
         },
         VpnClientChange::WireGuardAsc {
-            name: target,
+            name: target.clone(),
             asc: WireGuardAsc::new(vec!["1".to_owned(); 9]),
+        },
+        VpnClientChange::RemoveWireGuardPeer {
+            name: target,
+            public_key: peer_key,
         },
     ]
 }

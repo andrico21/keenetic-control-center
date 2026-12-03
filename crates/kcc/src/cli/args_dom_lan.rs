@@ -121,6 +121,17 @@ pub enum DhcpCommand {
         #[arg(long)]
         address: Ipv4Addr,
     },
+    /// Remove the static lease of a client; the router must list it.
+    RemoveStaticLease {
+        /// Client MAC address.
+        #[arg(long)]
+        mac: String,
+    },
+    /// Remove a DHCP pool; refused while it is the only pool serving a static lease.
+    RemovePool {
+        /// Pool name.
+        name: String,
+    },
     /// Create or replace a DHCP pool. Replacing an existing pool needs `--lease-seconds`
     /// and `--state`, so they are not reset; an omitted `--interface` or `--dns` keeps
     /// the pool's own.

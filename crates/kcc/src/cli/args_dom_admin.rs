@@ -249,6 +249,29 @@ pub enum SchedulesCommand {
         #[arg(long)]
         days: u8,
     },
+    /// Remove a schedule; refused while a client, rule or access point names it.
+    Remove {
+        /// Schedule name.
+        name: String,
+    },
+    /// Remove one timed action of a schedule: the action, minute, hour and days the router
+    /// lists.
+    RemoveAction {
+        /// Schedule name.
+        name: String,
+        /// Action.
+        #[arg(value_enum)]
+        action: ActionChoice,
+        /// Minute, 0..=59.
+        #[arg(long)]
+        minute: u8,
+        /// Hour, 0..=23.
+        #[arg(long)]
+        hour: u8,
+        /// Day-of-week field as the router stores it (`dow`).
+        #[arg(long)]
+        days: u8,
+    },
 }
 
 /// Proxy upstream protocols.

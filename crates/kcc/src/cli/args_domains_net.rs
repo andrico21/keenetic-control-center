@@ -110,6 +110,61 @@ pub struct ForwardArgs {
     pub to_port: Option<u16>,
 }
 
+/// A port forward to remove, named by the whole row the router lists: the protocol and ports
+/// it has, and the one target it forwards to.
+#[derive(Debug, Clone, clap::Args)]
+#[non_exhaustive]
+pub struct RemoveForwardArgs {
+    /// Protocol, when the rule names one.
+    #[arg(long, value_enum)]
+    pub protocol: Option<RemovedProtocol>,
+    /// Inbound interface, e.g. `ISP`.
+    #[arg(long, conflicts_with_all = ["network", "mask"], required_unless_present = "network")]
+    pub interface: Option<String>,
+    /// Inbound network address, with `--mask`, of a rule that names a network.
+    #[arg(long, requires = "mask")]
+    pub network: Option<String>,
+    /// Mask of `--network`.
+    #[arg(long, requires = "network")]
+    pub mask: Option<String>,
+    /// Inbound port, when the rule names one.
+    #[arg(long)]
+    pub port: Option<u16>,
+    /// Last inbound port of a range.
+    #[arg(long, requires = "port")]
+    pub end_port: Option<u16>,
+    /// LAN address the rule forwards to.
+    #[arg(long, conflicts_with_all = ["to_host", "to_interface"])]
+    pub to_address: Option<String>,
+    /// Registered host (MAC address) the rule forwards to.
+    #[arg(long, conflicts_with = "to_interface")]
+    pub to_host: Option<String>,
+    /// Interface the rule forwards to.
+    #[arg(long)]
+    pub to_interface: Option<String>,
+    /// LAN port, when the rule names one.
+    #[arg(long)]
+    pub to_port: Option<u16>,
+}
+
+/// The protocols a removed port forward may name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[non_exhaustive]
+pub enum RemovedProtocol {
+    /// TCP.
+    Tcp,
+    /// UDP.
+    Udp,
+    /// TCP and UDP.
+    Tcpudp,
+    /// ICMP.
+    Icmp,
+    /// GRE.
+    Gre,
+    /// IP-in-IP.
+    Ipip,
+}
+
 /// NAT commands.
 #[derive(Debug, Subcommand)]
 #[non_exhaustive]
@@ -128,8 +183,8 @@ pub enum NatCommand {
     },
     /// Add a port forward.
     AddForward(ForwardArgs),
-    /// Remove a port forward.
-    RemoveForward(ForwardArgs),
+    /// Remove a port forward, named by the whole row the router lists.
+    RemoveForward(RemoveForwardArgs),
     /// Enable NAT on an interface.
     AddInterface {
         /// Interface name.

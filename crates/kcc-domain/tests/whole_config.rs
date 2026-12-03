@@ -30,6 +30,8 @@ mod families;
 mod inventory;
 #[path = "whole_config/item_ops.rs"]
 mod item_ops;
+#[path = "whole_config/item_surfaces.rs"]
+mod item_surfaces;
 #[path = "whole_config/operations.rs"]
 mod operations;
 #[path = "whole_config/outcome.rs"]

@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::{
     capture::TestResult,
-    replay_ops::{Outcomes, Replayed, keys, send},
+    replay_ops::{Outcomes, Replayed, keys, rows, send, text},
     support::Fixture,
 };
 
@@ -94,6 +94,34 @@ async fn schedules_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> Tes
             "description",
             send(fixture, described).await?,
         ));
+        let whole = schedules::plan_remove(router, &name)
+            .await
+            .and_then(|op| schedules::change_request(&op));
+        out.push(Replayed::new(domain, "create", send(fixture, whole).await?));
+        for row in rows(rc, &format!("/schedule/{name}/action")) {
+            let number = |member: &str| {
+                let found = text(row, member)?;
+                found.parse().ok()
+            };
+            let kind = match text(row, "action").as_deref() {
+                Some("stop") => schedules::ScheduleAction::Stop,
+                Some(_) | None => schedules::ScheduleAction::Start,
+            };
+            let held = schedules::ActionTime::new(
+                kind,
+                number("min").unwrap_or_default(),
+                number("hour").unwrap_or_default(),
+                number("dow").unwrap_or_default(),
+            );
+            let removed = schedules::plan_remove_action(router, &name, held)
+                .await
+                .and_then(|op| schedules::change_request(&op));
+            out.push(Replayed::new(
+                domain,
+                "action",
+                send(fixture, removed).await?,
+            ));
+        }
     }
     Ok(())
 }

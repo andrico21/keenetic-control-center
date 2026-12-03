@@ -163,7 +163,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Dhcp,
         "kcc_dhcp_write",
         "network-write",
-        "Change DHCP pools and static leases",
+        "Change or remove DHCP pools and static leases",
     ),
     (
         Area::Segments,
@@ -199,7 +199,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::VpnClients,
         "kcc_vpn_clients_write",
         "vpn",
-        "Create and configure VPN client tunnels",
+        "Create and configure VPN client tunnels, or remove a WireGuard peer",
     ),
     (
         Area::VpnServers,
@@ -259,7 +259,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Schedules,
         "kcc_schedules_write",
         "system-admin",
-        "Create schedules and set their actions",
+        "Create or remove schedules and their actions",
     ),
     (
         Area::Logging,

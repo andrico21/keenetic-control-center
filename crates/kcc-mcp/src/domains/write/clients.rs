@@ -98,6 +98,10 @@ pub(super) struct DhcpInput {
     /// Client MAC for `static_lease`.
     #[serde(default)]
     mac: Option<String>,
+    /// Removes the `pool` named by `name`, or the `static_lease` of `mac`, instead of
+    /// adding it; the router must list it.
+    #[serde(default)]
+    remove: bool,
 }
 
 /// Arguments of `kcc_segments_write`.
@@ -259,7 +263,13 @@ pub(super) async fn dhcp(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
     )
     .await?;
     let ctx = &opened.2;
-    let operation = if input.op == "pool" {
+    let operation = if input.remove {
+        if input.op == "pool" {
+            dhcp::plan_remove_pool(ctx, text(input.name.as_deref())?).await
+        } else {
+            dhcp::plan_remove_static_lease(ctx, mac(input.mac.as_deref())?).await
+        }
+    } else if input.op == "pool" {
         let mut pool = PoolConfig::new(
             text(input.name.as_deref())?.to_owned(),
             ipv4(input.begin.as_deref())?,

@@ -51,10 +51,16 @@ where
     view
 }
 
-/// The pools of `table`, with Edit opening `edit` of each row when the role may.
+/// The Remove action opening `href`.
+fn remove(locale: Locale, href: String) -> Act {
+    Act::opens(said(locale, keys::WEB_ROUTING_REMOVE), href).danger()
+}
+
+/// The pools of `table`, with Edit and Remove opening `edit` and `removal` of each row when
+/// the role may.
 pub(super) fn pools(
     table: &Table<PoolRow>,
-    edit: RowLink<'_, PoolRow>,
+    (edit, removal): (RowLink<'_, PoolRow>, RowLink<'_, PoolRow>),
     locale: Locale,
 ) -> TableView {
     let columns = [
@@ -90,19 +96,20 @@ pub(super) fn pools(
             state,
         ];
         if let Some(href) = edit {
-            let act = Act::open(locale, keys::COMMON_EDIT, href(row));
-            cells.push(Cell::acts(Layout::Inline, vec![act], id).class("lan-actions"));
+            let mut acts = vec![Act::open(locale, keys::COMMON_EDIT, href(row))];
+            acts.extend(removal.map(|remove_href| remove(locale, remove_href(row))));
+            cells.push(Cell::acts(Layout::Inline, acts, id).class("lan-actions"));
         }
         view = view.row(cells);
     }
     view
 }
 
-/// The hosts of `table` with the `shown` columns, with Reserve opening `reserve` of each
-/// row when the role may.
+/// The hosts of `table` with the `shown` columns, with Reserve and Remove opening `reserve`
+/// and `removal` of each row when the role may.
 pub(super) fn hosts(
     table: &Table<HostRow>,
-    (shown, reserve): (HostColumns, RowLink<'_, HostRow>),
+    (shown, (reserve, removal)): (HostColumns, (RowLink<'_, HostRow>, RowLink<'_, HostRow>)),
     locale: Locale,
 ) -> TableView {
     let (detailed, expiring) = shown;
@@ -118,7 +125,11 @@ pub(super) fn hosts(
     if expiring {
         columns.push(("expires", keys::WEB_DHCP_COL_EXPIRES));
     }
-    let mut view = headed(table, &columns, (reserve.is_some(), locale));
+    let mut view = headed(
+        table,
+        &columns,
+        (reserve.is_some() || removal.is_some(), locale),
+    );
     for (index, row) in table.rows().iter().enumerate() {
         let id = format!("host-{}", index.saturating_add(1));
         let owned = |value: Option<&str>| value.map(str::to_owned);
@@ -138,9 +149,11 @@ pub(super) fn hosts(
         if expiring {
             cells.push(Cell::optional(owned(row.expires())).class("numeric"));
         }
-        if let Some(href) = reserve {
-            let act = Act::open(locale, keys::WEB_DHCP_RESERVE, href(row));
-            cells.push(Cell::acts(Layout::Inline, vec![act], id).class("lan-actions"));
+        let mut acts = Vec::new();
+        acts.extend(reserve.map(|href| Act::open(locale, keys::WEB_DHCP_RESERVE, href(row))));
+        acts.extend(removal.map(|href| remove(locale, href(row))));
+        if !acts.is_empty() {
+            cells.push(Cell::acts(Layout::Inline, acts, id).class("lan-actions"));
         }
         view = view.row(cells);
     }

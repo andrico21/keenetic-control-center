@@ -42,6 +42,13 @@ async fn dhcp_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResu
             "static_lease",
             outcome::of(&result),
         ));
+        let removal = applied(
+            fixture,
+            dhcp::plan_remove_static_lease(router, mac.parse()?).await,
+            async |changes, ctx, op| dhcp::apply(changes, ctx, op).await,
+        )
+        .await?;
+        out.push(Replayed::new(DomainId::Dhcp, "static_lease", removal));
     }
     Ok(())
 }
@@ -152,6 +159,13 @@ async fn dhcp_pool_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
         })
         .await?;
         out.push(Replayed::new(DomainId::Dhcp, "pool", outcome));
+        let removal = applied(
+            fixture,
+            dhcp::plan_remove_pool(router, &pool.name).await,
+            async |changes, ctx, op| dhcp::apply(changes, ctx, op).await,
+        )
+        .await?;
+        out.push(Replayed::new(DomainId::Dhcp, "pool", removal));
     }
     Ok(())
 }

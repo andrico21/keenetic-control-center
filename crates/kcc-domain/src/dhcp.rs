@@ -5,7 +5,7 @@ mod command;
 mod lease;
 pub mod model;
 
-use core::{net::Ipv4Addr, result::Result as CoreResult, str::from_utf8};
+use core::{net::Ipv4Addr, ptr, result::Result as CoreResult, slice, str::from_utf8};
 
 use kcc_app::workflow::{ChangeSet, CliChangeResult, WorkflowError};
 use kcc_catalog::ValidationIssue;
@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use self::model::{Binding, Neighbour, Pool, PoolConfig, StaticLease};
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, decode, descriptor, read_show, read_show_with,
+    cli_token, decode, descriptor, planning, read_show, read_show_with,
 };
 
 /// DHCP read inventory.
@@ -209,6 +209,79 @@ pub async fn plan_static_lease(
         &[(
             "ip dhcp host",
             json!({"host":lease_mac,"ip":address.to_string()}),
+        )],
+    )
+}
+
+/// Plans removing the static lease of `mac`: the one row the router keeps for it, named by
+/// its whole key (the MAC address as the router lists it).
+///
+/// # Errors
+///
+/// Returns [`DomainError::ItemAbsent`] when the router lists no lease of `mac`,
+/// [`DomainError::ItemAmbiguous`] when it lists more than one, the read's error
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]),
+/// and [`DomainError::Validation`] when the catalog refuses the request.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a single read request; cancellation changes nothing on the router.
+#[inline]
+pub async fn plan_remove_static_lease(router: &RouterCtx, mac: Mac) -> Result<ChangeOp> {
+    let wanted = mac.to_string();
+    let leases = read_static_leases(router).await?;
+    let held = planning::only(leases.iter().filter_map(|lease| {
+        lease
+            .mac
+            .as_deref()
+            .filter(|found| found.eq_ignore_ascii_case(&wanted))
+    }))?;
+    command::plan(router, &[("ip dhcp host", json!({"host":held,"no":true}))])
+}
+
+/// Plans removing the DHCP pool `name`, named by its whole key.
+///
+/// A pool that still serves a static lease is refused: when no other pool holds the address
+/// of a static lease, removing the pool would leave the lease outside every pool, which a
+/// new lease is refused for as well.
+///
+/// # Errors
+///
+/// Returns [`DomainError::ItemAbsent`] when the router lists no pool `name`,
+/// [`DomainError::ItemAmbiguous`] when it lists more than one, [`DomainError::DhcpPoolInUse`]
+/// when a static lease would be left outside every pool, [`DomainError::UnreadableAnswer`]
+/// when a pool binds a name that no single interface answers to, the reads' errors
+/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]), and [`DomainError::Validation`]
+/// when the catalog refuses the request.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, only read requests; cancellation changes nothing on the router.
+#[inline]
+pub async fn plan_remove_pool(router: &RouterCtx, name: &str) -> Result<ChangeOp> {
+    let pools = read_pools(router).await?;
+    let held = planning::only(
+        pools
+            .iter()
+            .filter(|pool| pool.name.as_deref() == Some(name)),
+    )?;
+    let others: Vec<Pool> = pools
+        .iter()
+        .filter(|pool| !ptr::eq(*pool, held))
+        .cloned()
+        .collect();
+    let leases = read_static_leases(router).await?;
+    let interfaces: Value = read_show(&router.client, &["show", "interface"]).await?;
+    for address in leases
+        .iter()
+        .filter_map(|lease| lease.address.as_deref()?.parse::<Ipv4Addr>().ok())
+    {
+        let serves = binding::contains(slice::from_ref(held), &interfaces, address)?;
+        if serves && !binding::contains(&others, &interfaces, address)? {
+            return Err(DomainError::DhcpPoolInUse);
+        }
+    }
+    command::plan(
+        router,
+        &[(
+            "ip dhcp pool",
+            json!({"name":cli_token::object_name(name)?,"no":true}),
         )],
     )
 }

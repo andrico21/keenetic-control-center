@@ -1,39 +1,65 @@
-# The operations kcc offers on each kind of item the router lists (value-free).
-#   <item kind> | <add> | <remove>
-# An operation is `<Enum>::<Variant>` of a change enum, `op:<DomainId>/<registry op>` for a domain
-# whose planners are plain functions, `UNMODELED: <reason>` when kcc offers none and none is
-# owed, or `MISSING` when kcc offers none and a user needs one (a defect: `every_item_kind_can_be_removed`
-# fails while any row says it). The kinds a Web table page names (the third column of the web suite's
-# `pages.txt`) must each have a row here, and a page's remove column must agree with the row.
-DNS static record | DnsChange::StaticHost | DnsChange::RemoveStaticHost
-DNS domain list | DnsChange::FqdnGroup | DnsChange::RemoveFqdnGroup
-DNS domain list inclusion | DnsChange::FqdnInclude | DnsChange::RemoveFqdnInclude
-DNS domain list exclusion | DnsChange::FqdnExclude | DnsChange::RemoveFqdnExclude
-DNS route by domain list | DnsChange::Route | DnsChange::RemoveRoute
-DNS plain server | DnsChange::NameServer | DnsChange::RemoveNameServer
-DNS TLS upstream | DnsChange::TlsUpstream | DnsChange::RemoveTlsUpstream
-DNS HTTPS upstream | DnsChange::HttpsUpstream | DnsChange::RemoveHttpsUpstream
-VPN connection | VpnClientChange::Create | VpnClientChange::Delete
-WireGuard peer | VpnClientChange::WireGuardPeer | UNMODELED: no removal of one peer is offered; a connection is deleted whole
-Router user | op:RouterUsers/create | op:RouterUsers/delete
-Schedule | op:Schedules/create | UNMODELED: no removal of a schedule is offered
-Connection policy | op:Policies/policy | op:Policies/policy
-Static route | op:Routing/ipv4_route | op:Routing/ipv4_route
-IPv6 static route | op:Routing/ipv6_route | op:Routing/ipv6_route
-Port forward | op:Nat/forward | op:Nat/forward
-NAT interface | op:Nat/interface | op:Nat/interface
-DHCP static lease | op:Dhcp/static_lease | UNMODELED: no removal of a static lease is offered
-DHCP pool | op:Dhcp/pool | UNMODELED: no removal of a pool is offered
-Firewall rule | op:Firewall/rule | op:Firewall/rule
-Known client | op:Clients/register | op:Clients/remove
-Internet connection | op:Wan/create | op:Wan/delete
-Network segment | op:Segments/create | op:Segments/delete
-KeenDNS name | op:KeenDns/book_name | op:KeenDns/drop_name
-Network interface | UNMODELED: an interface is not added by kcc outside a segment or an Internet connection | UNMODELED: an interface is changed, not removed
-Wi-Fi radio or access point | UNMODELED: radios and access points are hardware | UNMODELED: radios and access points are hardware
-Firewall binding | op:Firewall/binding | UNMODELED: a binding is switched, not removed
-VPN server | UNMODELED: a server is switched on or off | UNMODELED: a server is switched on or off, not removed
-Mesh member | UNMODELED: a member joins on the router | UNMODELED: a member joins on the router, kcc does not remove it
-Service | UNMODELED: a service is switched on or off | UNMODELED: a service is switched on or off, not removed
-Component | op:Components/install | op:Components/remove
-Storage volume | UNMODELED: a volume is prepared by its own flow | UNMODELED: a volume is mounted or ejected, not removed
+# The operations kcc offers on each kind of item the router lists, and where each front end offers them
+# (value-free). One row per kind:
+#   <item kind> | <add> | <remove> | <web add> | <web remove> | <cli add> | <cli remove> | <mcp add> | <mcp remove>
+# <add> and <remove> are the domain operations. An operation is `<Enum>::<Variant>` of a change enum,
+# `op:<DomainId>/<registry op>` for a domain whose planners are plain functions (the same registry op
+# adds and removes where one planner does both), `UNMODELED: <reason>` when kcc offers none and none is
+# owed (a value that is set, not created: the owner approves each), `DEFERRED: <reason>` when kcc offers
+# an add whose removal is not built yet (a defect that is carried, never a decision), or `MISSING` when
+# kcc offers none and a user needs one (`every_item_kind_can_be_removed` fails while any row says it).
+# The front-end columns hold, per surface, `-` when that surface has no add of the kind, else:
+#   web: the route, `r/` standing for `/ui/r/{router}/` and `a/` for `/ui/admin/`; the web suite posts to
+#        it without a CSRF token and expects 403 (the route exists and is protected);
+#   cli: the subcommand words after `kcc`, `--flag` after them when the removal is a flag; the CLI suite
+#        finds them in the clap tree;
+#   mcp: `<tool>:<op>`, `+<member>` after it when a member of the call removes (`remove`, `enabled`); the
+#        MCP suite finds the tool, the op and the member in the tool's input schema.
+# A surface that adds a kind must remove it: the cell is a route, command or tool, an `UNMODELED:` or a
+# `DEFERRED:`. The kinds a Web table page names (the third column of the web suite's `pages.txt`) must each
+# have a row here, and a page's remove column must agree with the row.
+DNS static record | DnsChange::StaticHost | DnsChange::RemoveStaticHost | r/dns/form/record | r/dns/remove/record | dns static-host | dns remove-static-host | kcc_dns_write:static_host | kcc_dns_write:static_host+remove
+DNS domain list | DnsChange::FqdnGroup | DnsChange::RemoveFqdnGroup | r/dns/form/list | r/dns/remove/list | dns fqdn-group | dns remove-fqdn-group | kcc_dns_write:fqdn_group | kcc_dns_write:fqdn_group+remove
+DNS domain list inclusion | DnsChange::FqdnInclude | DnsChange::RemoveFqdnInclude | r/dns/form/entry | r/dns/remove/entry | dns fqdn-group --include | dns remove-fqdn-group --include | kcc_dns_write:fqdn_group | kcc_dns_write:fqdn_group+remove
+DNS domain list exclusion | DnsChange::FqdnExclude | DnsChange::RemoveFqdnExclude | r/dns/form/entry | r/dns/remove/entry | dns fqdn-group --exclude | dns remove-fqdn-group --exclude | kcc_dns_write:fqdn_group | kcc_dns_write:fqdn_group+remove
+DNS route by domain list | DnsChange::Route | DnsChange::RemoveRoute | r/dns/form/route | r/dns/remove/route | dns route | dns remove-route | kcc_dns_write:route | kcc_dns_write:route+remove
+DNS plain server | DnsChange::NameServer | DnsChange::RemoveNameServer | r/dns/form/server | r/dns/server/remove | dns name-server | dns remove-name-server | kcc_dns_write:name_server | kcc_dns_write:name_server+remove
+DNS TLS upstream | DnsChange::TlsUpstream | DnsChange::RemoveTlsUpstream | r/dns/form/server | r/dns/server/remove | dns tls-upstream | dns remove-tls-upstream | kcc_dns_write:tls_upstream | kcc_dns_write:tls_upstream+remove
+DNS HTTPS upstream | DnsChange::HttpsUpstream | DnsChange::RemoveHttpsUpstream | r/dns/form/server | r/dns/server/remove | dns https-upstream | dns remove-https-upstream | kcc_dns_write:https_upstream | kcc_dns_write:https_upstream+remove
+VPN connection | VpnClientChange::Create | VpnClientChange::Delete | r/vpn/form/create | r/vpn/delete | vpn create | vpn delete | kcc_vpn_clients_write:create | kcc_vpn_clients_write:delete
+WireGuard peer | VpnClientChange::WireGuardPeer | VpnClientChange::RemoveWireGuardPeer | r/vpn/form/peer | r/vpn/peer/remove | vpn wireguard-peer | vpn remove-wireguard-peer | kcc_vpn_clients_write:wireguard_peer | kcc_vpn_clients_write:wireguard_peer+remove
+Router user | op:RouterUsers/create | op:RouterUsers/delete | r/system/users | r/system/users/delete | router-users add | router-users delete | kcc_router_users_write:create | kcc_router_users_write:delete
+Schedule | op:Schedules/create | op:Schedules/create | r/system/schedules | r/system/schedules/remove | schedules create | schedules remove | kcc_schedules_write:create | kcc_schedules_write:create+remove
+Schedule action | op:Schedules/action | op:Schedules/action | r/system/schedules/action | DEFERRED: the page lists no action row to carry a Remove yet | schedules action | schedules remove-action | kcc_schedules_write:action | kcc_schedules_write:action+remove
+Connection policy | op:Policies/policy | op:Policies/policy | r/routing/policy/new | r/routing/policy/delete | policies create | policies delete | kcc_policies_write:policy | kcc_policies_write:policy+enabled
+Static route | op:Routing/ipv4_route | op:Routing/ipv4_route | r/routing/route/new | r/routing/route/remove | routes add | routes remove | kcc_routing_write:ipv4_route | kcc_routing_write:ipv4_route+remove
+IPv6 static route | op:Routing/ipv6_route | op:Routing/ipv6_route | r/routing/route/new | r/routing/route/remove | routes add | routes remove | kcc_routing_write:ipv6_route | kcc_routing_write:ipv6_route+remove
+Port forward | op:Nat/forward | op:Nat/forward | r/nat/forward/new | r/nat/forward/remove | nat add-forward | nat remove-forward | kcc_nat_write:forward | kcc_nat_write:forward+remove
+NAT interface | op:Nat/interface | op:Nat/interface | r/nat/interface/new | r/nat/interface/remove | nat add-interface | nat remove-interface | kcc_nat_write:interface | kcc_nat_write:interface+remove
+DHCP static lease | op:Dhcp/static_lease | op:Dhcp/static_lease | r/dhcp/leases/new | r/dhcp/leases/remove | dhcp static-lease | dhcp remove-static-lease | kcc_dhcp_write:static_lease | kcc_dhcp_write:static_lease+remove
+DHCP pool | op:Dhcp/pool | op:Dhcp/pool | r/dhcp/pools/edit | r/dhcp/pools/remove | dhcp pool | dhcp remove-pool | kcc_dhcp_write:pool | kcc_dhcp_write:pool+remove
+Firewall rule | op:Firewall/rule | op:Firewall/rule | r/firewall/rule/new | r/firewall/rule/remove | firewall rule | firewall rule --remove | kcc_firewall_write:rule | kcc_firewall_write:rule+remove
+Firewall binding | op:Firewall/binding | op:Firewall/binding | r/firewall/bind | r/firewall/unbind | firewall bind | firewall bind --remove | kcc_firewall_write:binding | kcc_firewall_write:binding+remove
+Known client | op:Clients/register | op:Clients/remove | r/clients/name | r/clients/remove | clients register | clients remove | kcc_clients_write:register | kcc_clients_write:remove
+Internet connection | op:Wan/create | op:Wan/delete | r/internet/create | r/internet/delete | wan create | wan delete | kcc_wan_write:create | kcc_wan_write:delete
+Network segment | op:Segments/create | op:Segments/delete | r/segments/create | r/segments/delete | segments create | segments delete | kcc_segments_write:create | kcc_segments_write:delete
+KeenDNS name | op:KeenDns/book_name | op:KeenDns/drop_name | r/system/keendns/book | r/system/keendns/drop | keendns book | keendns drop | kcc_keendns_write:book_name | kcc_keendns_write:drop_name
+Component | op:Components/install | op:Components/remove | r/system/components/queue | r/system/components/queue | components queue | components queue | kcc_components_write:install | kcc_components_write:remove
+Policy permit | op:Policies/permit | op:Policies/permit | r/routing/policy/permit | r/routing/policy/unpermit | policies permit | policies permit --remove | kcc_policies_write:permit | kcc_policies_write:permit+enabled
+Policy route | op:Policies/route | op:Policies/route | - | - | policies route | policies route --remove | kcc_policies_write:route | kcc_policies_write:route+enabled
+Router user tag | op:RouterUsers/set_tag | op:RouterUsers/set_tag | r/system/users/tags | r/system/users/tags | router-users tag | router-users tag | kcc_router_users_write:set_tag | kcc_router_users_write:set_tag+enabled
+Log server | op:Logging/server | op:Logging/server | - | - | log server | log server | kcc_logging_write:server | kcc_logging_write:server+enabled
+Suppressed log source | op:Logging/suppress | op:Logging/suppress | - | - | log suppress | log suppress | kcc_logging_write:suppress | kcc_logging_write:suppress+enabled
+KeenDNS proxy entry | op:KeenDns/proxy | op:KeenDns/proxy | r/system/keendns/proxy | DEFERRED: the KeenDNS page lists no proxy entry to carry a Remove | keendns proxy | keendns proxy | kcc_keendns_write:proxy | kcc_keendns_write:proxy+enabled
+DNS filter profile | DnsChange::FilterProfile | DEFERRED: no `no dns-proxy filter profile` planner | r/dns/form/profile | DEFERRED: no domain removal | dns filter-profile | DEFERRED: no domain removal | kcc_dns_write:filter_profile | DEFERRED: no domain removal
+WireGuard allowed address | op:VpnClients/wireguard_allowed_ip | DEFERRED: the peer edit that makes a peer's allowed addresses equal an edited list is built with the peers page | r/vpn/form/peer | DEFERRED: with the peer edit | vpn wireguard-allowed-ip | DEFERRED: with the peer edit | kcc_vpn_clients_write:wireguard_allowed_ip | DEFERRED: with the peer edit
+IKE policy | op:VpnClients/ike_policy | DEFERRED: no removal planner for crypto objects | - | - | vpn crypto | DEFERRED: no domain removal | kcc_vpn_clients_write:ike_policy | DEFERRED: no domain removal
+IKE proposal | op:VpnClients/ike_proposal | DEFERRED: no removal planner for crypto objects | - | - | vpn crypto | DEFERRED: no domain removal | kcc_vpn_clients_write:ike_proposal | DEFERRED: no domain removal
+IPsec profile | op:VpnClients/ipsec_profile | DEFERRED: no removal planner for crypto objects | - | - | vpn crypto | DEFERRED: no domain removal | kcc_vpn_clients_write:ipsec_profile | DEFERRED: no domain removal
+IPsec transform set | op:VpnClients/ipsec_transform | DEFERRED: no removal planner for crypto objects | - | - | vpn crypto | DEFERRED: no domain removal | kcc_vpn_clients_write:ipsec_transform | DEFERRED: no domain removal
+Crypto map | op:VpnClients/crypto_map | DEFERRED: no removal planner for crypto objects | - | - | vpn crypto | DEFERRED: no domain removal | kcc_vpn_clients_write:crypto_map | DEFERRED: no domain removal
+Network interface | UNMODELED: an interface is not added by kcc outside a segment or an Internet connection | UNMODELED: an interface is changed, not removed | - | - | - | - | - | -
+Wi-Fi radio or access point | UNMODELED: radios and access points are hardware | UNMODELED: radios and access points are hardware | - | - | - | - | - | -
+VPN server | UNMODELED: a server is switched on or off | UNMODELED: a server is switched on or off, not removed | - | - | - | - | - | -
+Mesh member | UNMODELED: a member joins on the router | UNMODELED: a member joins on the router, kcc does not remove it | - | - | - | - | - | -
+Service | UNMODELED: a service is switched on or off | UNMODELED: a service is switched on or off, not removed | - | - | - | - | - | -
+Storage volume | UNMODELED: a volume is prepared by its own flow | UNMODELED: a volume is mounted or ejected, not removed | - | - | - | - | - | -

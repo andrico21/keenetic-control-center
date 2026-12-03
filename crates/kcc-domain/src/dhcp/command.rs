@@ -43,14 +43,7 @@ pub(super) fn request(operation: &ChangeOp) -> Result<CliChangeRequest> {
     for validated in &operation.requests {
         match validated.path.as_str() {
             "ip dhcp pool" => pool_name = validated.value().get("name").and_then(Value::as_str),
-            "ip dhcp host" => leases.push(VerificationSpec::collection(
-                ["show", "rc", "ip", "dhcp", "host"]
-                    .map(str::to_owned)
-                    .to_vec(),
-                String::new(),
-                json!({"mac": validated.value().get("host").ok_or(DomainError::InvalidResponse)?}),
-                true,
-            )),
+            "ip dhcp host" => leases.push(lease_readback(validated)?),
             _ => {}
         }
         commands.push(ValidatedCli::new(
@@ -66,6 +59,32 @@ pub(super) fn request(operation: &ChangeOp) -> Result<CliChangeRequest> {
     ))?;
     request.verify.extend(leases);
     Ok(request)
+}
+
+/// The read-back of a static lease request.
+///
+/// After an addition the lease's row holds the lease's MAC address; after a removal no row of
+/// the router is the lease's row. A row that is not an object carrying a MAC address fails the
+/// removal's read-back, so an answer in another shape never reads as the lease gone.
+///
+/// # Errors
+///
+/// Returns [`DomainError::InvalidResponse`] when the request names no host.
+fn lease_readback(request: &ValidatedRequest) -> Result<VerificationSpec> {
+    let resource = ["show", "rc", "ip", "dhcp", "host"]
+        .map(str::to_owned)
+        .to_vec();
+    let expected = json!({"mac": request.value().get("host").ok_or(DomainError::InvalidResponse)?});
+    Ok(if removes(request) {
+        VerificationSpec::lacking(resource, String::new(), expected).keyed(vec!["mac".to_owned()])
+    } else {
+        VerificationSpec::collection(resource, String::new(), expected, true)
+    })
+}
+
+/// Whether `request` is a `no` line.
+fn removes(request: &ValidatedRequest) -> bool {
+    request.value().get("no") == Some(&Value::Bool(true))
 }
 
 /// Renders one validated DHCP request.
@@ -84,7 +103,9 @@ fn cli_line(request: &ValidatedRequest, pool_name: Option<&str>) -> Result<Strin
     };
     let pool = || pool_name.ok_or(DomainError::InvalidResponse);
     match request.path.as_str() {
+        "ip dhcp host" if removes(request) => Ok(format!("no ip dhcp host {}", text("host")?)),
         "ip dhcp host" => Ok(format!("ip dhcp host {} {}", text("host")?, text("ip")?)),
+        "ip dhcp pool" if removes(request) => Ok(format!("no ip dhcp pool {}", text("name")?)),
         "ip dhcp pool" => Ok(format!("ip dhcp pool {}", text("name")?)),
         "ip dhcp pool range" => Ok(format!(
             "ip dhcp pool {} range {} {}",

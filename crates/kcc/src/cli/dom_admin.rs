@@ -162,6 +162,15 @@ const fn rule_protocol(choice: RuleProtocolChoice) -> Protocol {
     }
 }
 
+/// The timed action of the command line's choice, minute, hour and days.
+const fn action_time(action: ActionChoice, minute: u8, hour: u8, days: u8) -> ActionTime {
+    let kind = match action {
+        ActionChoice::Start => ScheduleAction::Start,
+        ActionChoice::Stop => ScheduleAction::Stop,
+    };
+    ActionTime::new(kind, minute, hour, days)
+}
+
 /// Runs a `schedules` command.
 ///
 /// # Errors
@@ -177,6 +186,14 @@ pub(crate) async fn schedules(ctx: &Ctx, command: SchedulesCommand) -> Outcome {
             description: _,
         }
         | SchedulesCommand::Action {
+            name: _,
+            action: _,
+            minute: _,
+            hour: _,
+            days: _,
+        }
+        | SchedulesCommand::Remove { name: _ }
+        | SchedulesCommand::RemoveAction {
             name: _,
             action: _,
             minute: _,
@@ -198,12 +215,17 @@ pub(crate) async fn schedules(ctx: &Ctx, command: SchedulesCommand) -> Outcome {
             minute,
             hour,
             days,
+        } => schedules::plan_action(router, &name, action_time(action, minute, hour, days))?,
+        SchedulesCommand::Remove { name } => schedules::plan_remove(router, &name).await?,
+        SchedulesCommand::RemoveAction {
+            name,
+            action,
+            minute,
+            hour,
+            days,
         } => {
-            let kind = match action {
-                ActionChoice::Start => ScheduleAction::Start,
-                ActionChoice::Stop => ScheduleAction::Stop,
-            };
-            schedules::plan_action(router, &name, ActionTime::new(kind, minute, hour, days))?
+            schedules::plan_remove_action(router, &name, action_time(action, minute, hour, days))
+                .await?
         }
     };
     session

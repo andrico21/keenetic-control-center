@@ -102,8 +102,9 @@ const FORWARDS: [&str; 3] = [
     "ip static Bridge0 ISP",
 ];
 
-/// Todo 33: rules the router keeps, one switched off and one to an interface, are listed
-/// with their note and state and removed by the line of their key; a key it lacks is a 404.
+/// Todo 33, extended by todo 36: rules the router keeps, one switched off and one to an
+/// interface, are listed with their note and state and each removed by the line of its key; a
+/// key it lacks is a 404.
 #[tokio::test]
 async fn real_port_forwards_are_listed_and_removed_by_their_key() -> TestResult {
     let fixture = Fixture::new().await?;
@@ -129,9 +130,14 @@ async fn real_port_forwards_are_listed_and_removed_by_their_key() -> TestResult 
     );
     let remove = "/ui/r/home/nat/forward/remove?interface=ISP&target=02%3A00%3A00%3A00%3A31%3A01&protocol=tcp&port=8080&to=80";
     assert!(page.contains(&html(remove)), "{remove}: {page}");
+    let to_interface = "/ui/r/home/nat/forward/remove?interface=Bridge0&target=ISP";
     assert!(
-        page.contains(&en(keys::WEB_NAT_EXPLORER_ONLY)),
-        "a rule to an interface is listed, not changed here: {page}"
+        page.contains(&html(to_interface)),
+        "a rule to an interface has Remove too: {page}"
+    );
+    assert!(
+        !page.contains(&en(keys::WEB_NAT_EXPLORER_ONLY)),
+        "no rule is left to the explorer: {page}"
     );
     let stale = "/ui/r/home/nat/forward/remove?interface=ISP&target=02%3A00%3A00%3A00%3A31%3A02&protocol=tcp&port=8080&to=80";
     drop(post(&fixture, &admin, (stale, &[]), StatusCode::NOT_FOUND).await?);
@@ -151,6 +157,18 @@ async fn real_port_forwards_are_listed_and_removed_by_their_key() -> TestResult 
     assert!(
         config.contains("ip static Bridge0 ISP"),
         "the other rule stays: {config}"
+    );
+    let removed_too = post(&fixture, &admin, (to_interface, &[]), StatusCode::OK).await?;
+    assert!(
+        removed_too.contains(&en(keys::WEB_KIT_DONE_UNSAVED)),
+        "{removed_too}"
+    );
+    assert!(
+        !fixture
+            .handle()
+            .running_config_text()
+            .contains("ip static Bridge0 ISP"),
+        "the rule to an interface is removed by its line"
     );
     Ok(())
 }

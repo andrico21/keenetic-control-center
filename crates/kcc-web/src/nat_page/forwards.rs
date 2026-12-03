@@ -2,8 +2,8 @@
 //!
 //! A rule names its protocol (or none for every protocol), the incoming interface, the
 //! external port or range (or none for every port), the device it forwards to and the
-//! port there. Rules in a form the NAT domain cannot express (an address and mask instead
-//! of an interface, an interface as the target) are listed, not changed here.
+//! port there. The incoming side is an interface or an address and mask, and the target an
+//! address, a registered host or an interface; each rule can be removed.
 
 use core::{net::Ipv4Addr, str::FromStr as _};
 
@@ -87,8 +87,8 @@ impl Forward {
     ) -> Self {
         Self {
             protocol,
+            by_interface: !incoming.contains(' '),
             incoming,
-            by_interface: true,
             port,
             end_port,
             target,
@@ -191,17 +191,22 @@ impl Forward {
         self.disabled
     }
 
-    /// The domain's rule, when the NAT domain can express this one.
+    /// The domain's rule, when the NAT domain can express this one: the incoming side is an
+    /// interface or an address and mask, the target an address, a MAC address or an
+    /// interface.
     pub(crate) fn domain_rule(&self) -> Option<PortForward> {
-        if !self.by_interface {
-            return None;
-        }
+        let (interface, network) = if self.by_interface {
+            (self.incoming.clone(), None)
+        } else {
+            let (address, mask) = self.incoming.split_once(' ')?;
+            (String::new(), Some((address.to_owned(), mask.to_owned())))
+        };
         let target = if self.target.parse::<Ipv4Addr>().is_ok() {
             ForwardTarget::Address(self.target.clone())
         } else if Mac::from_str(&self.target).is_ok() {
             ForwardTarget::Host(self.target.clone())
         } else {
-            return None;
+            ForwardTarget::Interface(self.target.clone())
         };
         let protocol = match self.protocol.as_deref() {
             None => None,
@@ -213,7 +218,8 @@ impl Forward {
             Some("ipip") => Some(Protocol::IpIp),
             Some(_) => return None,
         };
-        let mut rule = PortForward::to_address(Protocol::Tcp, &self.incoming, 0, "");
+        let mut rule = PortForward::to_address(Protocol::Tcp, &interface, 0, "");
+        rule.network = network;
         rule.protocol = protocol;
         rule.port = self.port;
         rule.end_port = self.end_port;

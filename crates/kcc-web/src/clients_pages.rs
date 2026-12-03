@@ -25,6 +25,7 @@ mod dhcp;
 mod dhcp_forms;
 mod dhcp_lease;
 mod dhcp_page;
+mod dhcp_remove;
 mod dhcp_rows;
 mod dhcp_table;
 mod landing;
@@ -68,6 +69,14 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/dhcp/leases/new",
             get(dhcp_lease::lease_dialog).post(dhcp_lease::add_lease),
+        )
+        .route(
+            "/ui/r/{router}/dhcp/leases/remove",
+            get(dhcp_remove::lease_dialog).post(dhcp_remove::remove_lease),
+        )
+        .route(
+            "/ui/r/{router}/dhcp/pools/remove",
+            get(dhcp_remove::pool_dialog).post(dhcp_remove::remove_pool),
         )
         .route("/ui/r/{router}/segments", get(segments::page))
         .route(

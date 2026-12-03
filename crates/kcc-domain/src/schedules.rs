@@ -3,6 +3,7 @@
 use alloc::{collections::BTreeMap, vec};
 
 mod configured;
+mod references;
 mod verification;
 
 use kcc_app::{
@@ -15,8 +16,8 @@ use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, cli_token::validate as validate_token, decode, descriptor, lenient,
-    planning::validate, read_show,
+    cli_token, cli_token::validate as validate_token, decode, descriptor, lenient, planning,
+    planning::validate, read_show, verification as checks,
 };
 
 /// One configured schedule.
@@ -209,6 +210,87 @@ pub fn plan_action(router: &RouterCtx, name: &str, action: ActionTime) -> Result
     ]))
 }
 
+/// Plans removing the schedule `name`, named by its whole key.
+///
+/// A schedule the configuration still refers to is refused: a client, an access-list rule, a
+/// port forward or an access point names it, and what the router does with such a name once
+/// the schedule is gone is not settled.
+///
+/// # Errors
+///
+/// Returns [`DomainError::ItemAbsent`] when the router lists no schedule `name`,
+/// [`DomainError::ItemAmbiguous`] when it lists more than one, [`DomainError::ScheduleInUse`]
+/// when a line of the configuration names it, [`DomainError::InvalidCliToken`] when `name`
+/// cannot be one safe router CLI word, the reads' errors ([`DomainError::Rci`],
+/// [`DomainError::UnreadableAnswer`], [`DomainError::InvalidResponse`]), and
+/// [`DomainError::Validation`] when the catalog refuses the request.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, only read requests; cancellation changes nothing on the router.
+#[inline]
+pub async fn plan_remove(router: &RouterCtx, name: &str) -> Result<ChangeOp> {
+    validate_token(name)?;
+    let listed = configured::read(router).await?;
+    planning::only(listed.iter().filter(|row| row.is_named(name))).map(|_row| ())?;
+    references::unused(router, name).await?;
+    Ok(plan(vec![validate(
+        router,
+        "schedule",
+        &json!({"name":name,"no":true}),
+    )?]))
+}
+
+/// Plans removing one timed action of the schedule `name`: the row the router keeps with
+/// the same action, minute, hour and days.
+///
+/// The days are named in the form the catalog takes (a number); a row whose days the router
+/// writes in another form, such as a list of day numbers, is refused rather than guessed.
+///
+/// # Errors
+///
+/// Returns [`DomainError::ItemAbsent`] when the router lists no such schedule or action,
+/// [`DomainError::ItemAmbiguous`] when it lists the action twice,
+/// [`DomainError::InvalidCliToken`] when `name` cannot be one safe router CLI word, the
+/// reads' errors ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`],
+/// [`DomainError::InvalidResponse`]), and [`DomainError::Validation`] when the catalog
+/// refuses the request.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, only read requests; cancellation changes nothing on the router.
+#[inline]
+pub async fn plan_remove_action(
+    router: &RouterCtx,
+    name: &str,
+    action: ActionTime,
+) -> Result<ChangeOp> {
+    validate_token(name)?;
+    let listed = configured::read(router).await?;
+    let schedule = planning::only(listed.iter().filter(|row| row.is_named(name)))?;
+    let (minute, hour, days) = (
+        action.minute.to_string(),
+        action.hour.to_string(),
+        action.day_of_week.to_string(),
+    );
+    drop(planning::only(
+        schedule
+            .actions(router)?
+            .into_iter()
+            .filter(|row| row.is((action.action.name(), &minute, &hour, &days))),
+    )?);
+    Ok(plan(vec![
+        validate(router, "schedule", &json!({"name":name}))?,
+        validate(
+            router,
+            "schedule action",
+            &json!({
+                "action":action.action.name(),
+                "min":action.minute,
+                "hour":action.hour,
+                "dow":action.day_of_week,
+                "no":true,
+            }),
+        )?,
+    ]))
+}
+
 /// Converts a schedule plan into a protected workflow request.
 ///
 /// # Errors
@@ -227,6 +309,17 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
         .get("name")
         .and_then(Value::as_str)
         .ok_or(DomainError::InvalidResponse)?;
+    if first.value().get("no") == Some(&Value::Bool(true)) {
+        return checks::complete(CliChangeRequest::new(
+            vec![ValidatedCli::new(
+                format!("no schedule {name}"),
+                first.clone(),
+            )?],
+            Vec::new(),
+            Permission::Write,
+            json!({"operation":"schedule","name":name}),
+        ));
+    }
     let mut commands = vec![ValidatedCli::new(
         format!("schedule {name}"),
         first.clone(),
@@ -244,7 +337,12 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
                 )?
             ),
             "schedule action" => format!(
-                "schedule {name} action {} {} {} {}",
+                "{}schedule {name} action {} {} {} {}",
+                if request.value().get("no") == Some(&Value::Bool(true)) {
+                    "no "
+                } else {
+                    ""
+                },
                 request
                     .value()
                     .get("action")

@@ -96,8 +96,49 @@ async fn routing_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestR
     go(fixture, out, domain6, removed6).await
 }
 
-/// Every configured port forward kcc can name (to a registered host) and translated interface
-/// removed, one of each added.
+/// The port forward a configured `ip static` row names.
+///
+/// The row may be in whatever form the router keeps it: from an interface or from an address
+/// and mask, with or without a protocol and ports, to an address, a registered host or an
+/// interface.
+fn configured_forward(row: &Value) -> Option<PortForward> {
+    let mut rule = PortForward::to_address(Protocol::Tcp, "", 0, "");
+    rule.protocol = match text(row, "protocol").as_deref() {
+        Some("tcp") => Some(Protocol::Tcp),
+        Some("udp") => Some(Protocol::Udp),
+        Some("tcpudp") => Some(Protocol::TcpUdp),
+        Some("icmp") => Some(Protocol::Icmp),
+        Some("gre") => Some(Protocol::Gre),
+        Some("ipip") => Some(Protocol::IpIp),
+        Some(_) | None => None,
+    };
+    match (
+        text(row, "interface"),
+        text(row, "address"),
+        text(row, "mask"),
+    ) {
+        (Some(interface), _, _) => rule.interface = interface,
+        (None, Some(address), Some(mask)) => rule.network = Some((address, mask)),
+        (None, _, _) => return None,
+    }
+    rule.port = text(row, "port").and_then(|number| number.parse().ok());
+    rule.end_port = text(row, "end-port").and_then(|number| number.parse().ok());
+    rule.to_port = text(row, "to-port").and_then(|number| number.parse().ok());
+    rule.target = match (
+        text(row, "to-address"),
+        text(row, "to-host"),
+        text(row, "to-interface"),
+    ) {
+        (Some(address), _, _) => ForwardTarget::Address(address),
+        (None, Some(mac), _) => ForwardTarget::Host(mac),
+        (None, None, Some(interface)) => ForwardTarget::Interface(interface),
+        (None, None, None) => return None,
+    };
+    Some(rule)
+}
+
+/// Every configured port forward, in every form, and translated interface removed, one of each
+/// added.
 async fn nat_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult {
     let router = fixture.context();
     let forward = PortForward::to_address(Protocol::Tcp, "Bridge0", 8_080, "192.0.2.11");
@@ -112,20 +153,9 @@ async fn nat_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResul
         out.push(Replayed::new(DomainId::Nat, "forward", outcome));
     }
     for row in rows(rc, "/ip/static") {
-        let (Some(interface), Some(mac), Some(port)) = (
-            text(row, "interface"),
-            text(row, "to-host"),
-            text(row, "port").and_then(|port| port.parse::<u16>().ok()),
-        ) else {
+        let Some(configured) = configured_forward(row) else {
             continue;
         };
-        let protocol = match text(row, "protocol").as_deref() {
-            Some("udp") => Protocol::Udp,
-            Some(_) | None => Protocol::Tcp,
-        };
-        let mut configured = PortForward::to_address(protocol, &interface, port, "");
-        configured.target = ForwardTarget::Host(mac);
-        configured.to_port = text(row, "to-port").and_then(|number| number.parse().ok());
         let outcome = applied(
             fixture,
             nat::change::plan_remove_forward(router, &configured),

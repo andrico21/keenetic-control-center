@@ -110,7 +110,7 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering` | Change Wi-Fi access point and radio settings |
 | `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `update_check`, `update_start` | Acquire, update or reboot mesh members |
 | `kcc_clients_write` | write | no | no | `register`, `remove`, `access`, `schedule`, `policy`, `priority`, `default_policy`, `interface_policy`, `wake` | Register clients and change their access and policies |
-| `kcc_dhcp_write` | write | no | no | `pool`, `static_lease` | Change DHCP pools and static leases |
+| `kcc_dhcp_write` | write | no | no | `pool`, `static_lease` | Change or remove DHCP pools and static leases |
 | `kcc_segments_write` | write | no | no | `create`, `delete` | Create or delete network segments |
 | `kcc_routing_write` | write | no | no | `ipv4_route`, `ipv6_route` | Add or remove static routes |
 | `kcc_policies_write` | write | no | no | `policy`, `description`, `permit`, `multipath`, `route`, `rate_limit_input`, `rate_limit_output`, `standalone` | Change connection policies |
@@ -125,7 +125,7 @@ VPN clients and servers.
 |---|---|---|---|---|---|
 | `kcc_vpn_clients_read` | read | yes | no | `interfaces` | Read VPN client tunnels |
 | `kcc_vpn_servers_read` | read | yes | no | `configuration` | Read VPN server configuration |
-| `kcc_vpn_clients_write` | write | no | no | `create`, `delete`, `enabled`, `wireguard_generate_key`, `wireguard_listen_port`, `wireguard_peer`, `wireguard_endpoint`, `wireguard_allowed_ip`, `wireguard_keepalive`, `zerotier_network`, `zerotier_routes`, `openvpn_routes`, `openconnect_protocol`, `proxy_protocol`, `proxy_upstream`, `ike_policy`, `ike_proposal`, `ipsec_profile`, `ipsec_transform`, `crypto_map`, `ppp_password`, `ipsec_psk`, `ike_psk`, `profile_psk`, `profile_xauth` | Create and configure VPN client tunnels |
+| `kcc_vpn_clients_write` | write | no | no | `create`, `delete`, `enabled`, `wireguard_generate_key`, `wireguard_listen_port`, `wireguard_peer`, `wireguard_endpoint`, `wireguard_allowed_ip`, `wireguard_keepalive`, `zerotier_network`, `zerotier_routes`, `openvpn_routes`, `openconnect_protocol`, `proxy_protocol`, `proxy_upstream`, `ike_policy`, `ike_proposal`, `ipsec_profile`, `ipsec_transform`, `crypto_map`, `ppp_password`, `ipsec_psk`, `ike_psk`, `profile_psk`, `profile_xauth` | Create and configure VPN client tunnels, or remove a WireGuard peer |
 | `kcc_vpn_servers_write` | write | no | no | `vpn_service`, `sstp_service`, `ipsec_service`, `openconnect_service`, `vpn_interface`, `vpn_pool`, `sstp_interface`, `sstp_pool`, `wireguard_interface`, `openconnect_interface`, `openconnect_pool`, `ipsec_virtual_ip`, `ike_psk`, `password` | Configure VPN servers |
 
 ## Toolset `dns` (4 tools)
@@ -158,7 +158,7 @@ System changes, diagnostics, router users, services, components, storage, schedu
 | `kcc_services_write` | write | no | no | `set_service`, `management_port`, `management_security_level`, `http_ssl` | Change router services and management listeners |
 | `kcc_components_write` | write | no | yes | `check_update`, `install`, `remove`, `commit`, `auto_update_channel`, `auto_update_schedule` | Queue component changes, set auto-update, commit |
 | `kcc_storage_write` | destructive | no | yes | `eject`, `initialize` | Eject storage media, or initialize one (swap and ext4) for Entware |
-| `kcc_schedules_write` | write | no | no | `create`, `description`, `action` | Create schedules and set their actions |
+| `kcc_schedules_write` | write | no | no | `create`, `description`, `action` | Create or remove schedules and their actions |
 | `kcc_logging_write` | write | no | yes | `server`, `reduction`, `suppress`, `clear` | Change log servers, reduction and suppression; clear the log |
 
 ## Toolset `migration` (5 tools)

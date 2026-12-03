@@ -147,7 +147,12 @@ access, assign a connection policy or schedule, set priority, wake-on-LAN, remov
 
 `/ui/r/<router>/dhcp` has tabs for pools, static leases, current bindings and ARP
 neighbours. You can edit a pool and add a static lease ("Make static" on a binding fills
-the form). Removing pools or static leases isn't offered yet.
+the form). Each pool and each static lease has Remove, which asks for the pool's name or the
+lease's MAC address typed back, removes only that row and reads the router back; a key the
+router does not list is refused before anything is sent, and so is a pool that is the only
+one serving a static lease. On the command line these are `kcc dhcp remove-static-lease
+--mac <mac>` and `kcc dhcp remove-pool <name>`; over MCP, `kcc_dhcp_write` with
+`remove: true`.
 
 A pool hands out at most one DNS server: a second one is refused under the DNS field, and
 an empty DNS field removes the pool's DNS server (`no ip dhcp pool <name> dns-server`). Add
@@ -244,9 +249,13 @@ names more than one route is refused the same way, nothing sent.
 
 `/ui/r/<router>/nat` lists port forwards (add, remove) with the router's note and whether
 a rule is switched off, NAT interfaces (add, remove) and
-the active connection table. A rule that forwards from an address and mask or to an
-interface is listed and not changed here; removing a rule or an interface the router does
-not list is refused before anything is sent, like a route. The router answers with the whole table whatever it is asked for, so kcc
+the active connection table. Every rule has Remove, whatever form the router keeps it in:
+from an interface or from an address and mask, to an address, a registered host or an
+interface, with or without a protocol and ports. `kcc nat remove-forward` and
+`kcc_nat_write` (`op: forward`, `remove: true`) name the same whole row (`--to-address`,
+`--to-host` or `--to-interface`, and `--network`/`--mask` instead of `--interface`).
+Removing a rule or an interface the router does not list is refused before anything is
+sent, like a route. The router answers with the whole table whatever it is asked for, so kcc
 reads it once and shows it 200 connections a page; sorting and the filter apply to the page shown.
 
 ## Firewall
@@ -319,6 +328,8 @@ permission and asks for the router ID first. An address the router reports in a 
 can't remove (IPv6, a mask with gaps) has to stay in the list. kcc finds the peer again on the router
 before it sends anything: if the router no longer lists that key, the dialog says so and
 nothing is applied. A peer's preshared key is shown as set or not set
+A peer is removed from its row, or with `kcc vpn remove-wireguard-peer <tunnel> --public-key <key>`
+or `wireguard_peer` with `remove: true` over MCP.
 and is set in its dialog (left empty, the peer keeps its key). Client types other than
 WireGuard have no create form, but their credentials can be set: the password of an L2TP/IPsec, PPTP or SSTP connection, the
 IPsec key of an L2TP/IPsec connection, and the pre-shared key and XAuth password of an
@@ -362,7 +373,11 @@ rows, First address and Number of addresses.
 - **Entware**: whether the router can run Entware, its settings, and its drives; the
   guided setup, the SSH access and the packages and services are described under
   [System > Entware](#system--entware) below.
-- **Schedules**: create schedules and their actions.
+- **Schedules**: create schedules and their actions, and remove a schedule (the name typed
+  back; refused while a client, a rule or an access point still names it). `kcc schedules
+  remove <name>` and `remove-action`, and `kcc_schedules_write` with `remove: true`, do the
+  same; an action is removed by the action, minute, hour and days the router lists, and a
+  row whose days the router writes as a list of day numbers is not guessed.
 - **KeenDNS**: book or drop a name, set the access level, add proxy entries. The
   current access level and proxy entries aren't readable.
 - **Log**: the router log, live, with search and download. With `[logs] enabled` the

@@ -1,5 +1,5 @@
-//! Unit tests of the port forwarding rule parser: the forms the router stores, and the
-//! ones the NAT domain cannot change.
+//! Unit tests of the port forwarding rule parser: the forms the router stores, each a rule the
+//! NAT domain can name.
 #![expect(
     clippy::missing_errors_doc,
     clippy::missing_panics_doc,
@@ -45,8 +45,10 @@ fn stored_forms_parse_into_domain_rules() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// Todo 36: a rule from an address and mask and a rule to an interface are domain rules too, so
+/// each can be removed; only a line of an unknown shape is not a rule.
 #[test]
-fn forms_the_domain_cannot_express_are_listed_only() -> Result<(), Box<dyn Error>> {
+fn every_stored_form_is_a_domain_rule() -> Result<(), Box<dyn Error>> {
     let network = rule(&["tcp", "203.0.113.0", "255.255.255.0", "80", "192.0.2.44"])?
         .ok_or("address and mask")?;
     assert_eq!(
@@ -54,9 +56,19 @@ fn forms_the_domain_cannot_express_are_listed_only() -> Result<(), Box<dyn Error
         "203.0.113.0 255.255.255.0",
         "incoming network"
     );
-    assert!(network.domain_rule().is_none(), "no interface to name");
+    let domain = network.domain_rule().ok_or("a network rule")?;
+    assert_eq!(
+        domain.network,
+        Some(("203.0.113.0".to_owned(), "255.255.255.0".to_owned())),
+        "the network, not an interface"
+    );
+    assert!(domain.interface.is_empty(), "no interface named");
     let to_interface = rule(&["tcp", "ISP", "80", "Wireguard0"])?.ok_or("to an interface")?;
-    assert!(to_interface.domain_rule().is_none(), "interface target");
+    assert_eq!(
+        to_interface.domain_rule().map(|found| found.target),
+        Some(ForwardTarget::Interface("Wireguard0".to_owned())),
+        "interface target"
+    );
     assert!(
         rule(&["tcp", "ISP", "80", "192.0.2.44", "443", "extra"])?.is_none(),
         "an unknown tail"
@@ -88,6 +100,6 @@ fn named_members_are_the_rule_of_their_words() -> Result<(), Box<dyn Error>> {
     let listed = Forward::from_rule(&network).ok_or("an address and mask")?;
     assert_eq!(listed.incoming(), "203.0.113.0 255.255.255.0");
     assert_eq!(listed.target(), "ISP");
-    assert!(listed.domain_rule().is_none(), "listed, not changed here");
+    assert!(listed.domain_rule().is_some(), "removable too");
     Ok(())
 }

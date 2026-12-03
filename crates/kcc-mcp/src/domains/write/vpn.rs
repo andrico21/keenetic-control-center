@@ -78,6 +78,10 @@ pub(super) struct VpnInput {
     /// Mask for `wireguard_allowed_ip`.
     #[serde(default)]
     mask: Option<String>,
+    /// `wireguard_peer`: removes the peer of `public_key` instead of adding it; the router
+    /// must list it.
+    #[serde(default)]
+    remove: bool,
     /// Pre-shared key or password; never returned or logged.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
@@ -105,6 +109,10 @@ fn client_change(input: &VpnInput) -> Result<VpnClientChange, McpFailure> {
         "wireguard_listen_port" => VpnClientChange::WireGuardListenPort {
             name,
             port: needed(input.number)?,
+        },
+        "wireguard_peer" if input.remove => VpnClientChange::RemoveWireGuardPeer {
+            name,
+            public_key: key()?,
         },
         "wireguard_peer" => VpnClientChange::WireGuardPeer {
             name,

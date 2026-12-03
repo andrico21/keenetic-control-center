@@ -120,6 +120,10 @@ impl From<DomainError> for Failure {
             | DomainError::RouteAbsent
             | DomainError::RouteAmbiguous
             | DomainError::NatEntryAbsent
+            | DomainError::ItemAbsent
+            | DomainError::ItemAmbiguous
+            | DomainError::DhcpPoolInUse
+            | DomainError::ScheduleInUse
             | _ => Exit::Validation,
         };
         Self::text(exit, &error)
