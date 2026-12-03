@@ -137,6 +137,7 @@ pub(crate) fn checked(name: Option<&str>, bytes: &[u8]) -> Result<(String, Secre
     }
     let source = SourceConfig::from_bytes(bytes).map_err(|error| match error {
         SourceError::Parse(parse) => Refusal::Unparsable(parse.line()),
+        SourceError::BareCarriageReturn { line } => Refusal::Unparsable(line),
         SourceError::ChecksumMismatch => Refusal::Checksum,
         SourceError::InvalidUtf8
         | SourceError::UseUploadedFile
@@ -223,6 +224,11 @@ mod tests {
             checked(None, b"interface Bridge0\n  description x\n   up\n").err(),
             Some(Refusal::Unparsable(3)),
             "indentation"
+        );
+        assert_eq!(
+            checked(None, b"system\r description x\r!\r").err(),
+            Some(Refusal::Unparsable(1)),
+            "CR endings"
         );
         assert_eq!(
             checked(None, b"! comment only\n").err(),

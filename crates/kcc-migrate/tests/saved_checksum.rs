@@ -14,7 +14,10 @@
 mod tests {
     use core::error::Error;
 
-    use kcc_migrate::source::{SourceConfig, SourceError};
+    use kcc_migrate::{
+        refusal::RefusalClass,
+        source::{SourceConfig, SourceError},
+    };
     use kcc_testkit::saved_config::{self, crlf, digest, real_shape, split, stated, with_checksum};
 
     /// The result of a test.
@@ -128,15 +131,70 @@ mod tests {
         Ok(())
     }
 
-    /// Todo 42: a file with bare CR endings is one line to the parser, so nothing of it is
-    /// accepted as a command, whatever its checksum header claims.
+    /// The class a refused `text` is logged under, `None` when it is accepted.
+    fn refusal_of(text: &str) -> Option<RefusalClass> {
+        SourceConfig::from_bytes(text.as_bytes()).err()?.class()
+    }
+
+    /// Todo 42: a file with bare CR endings is refused as text that does not parse.
+    ///
+    /// The refusal names the first line holding a bare CR, with or without a header and a
+    /// digest: such a file is never an accepted empty source and never one long command.
     #[test]
-    fn bare_cr_endings_never_yield_commands() -> TestResult {
-        let cr_only = real_file()?.replace("\r\n", "\r");
-        match SourceConfig::from_bytes(cr_only.as_bytes()) {
-            Ok(source) => assert!(source.ast.nodes.is_empty(), "no command is accepted"),
-            Err(_refused) => {}
-        }
+    fn bare_cr_endings_are_refused() -> TestResult {
+        let file = real_file()?;
+        let (header, body) = split(&file);
+        let whole = file.replace("\r\n", "\r");
+        assert_eq!(
+            refusal_of(&whole),
+            Some(RefusalClass::DoesNotParse { line: 1 }),
+            "the whole file with CR endings"
+        );
+        let cr_body = body.replace("\r\n", "\r");
+        let first_body_line = header.matches('\n').count().saturating_add(1);
+        assert_eq!(
+            refusal_of(&with(&file, &cr_body, &digest(cr_body.as_bytes()))),
+            Some(RefusalClass::DoesNotParse {
+                line: first_body_line
+            }),
+            "a CR-only body behind a CRLF header whose digest was recomputed"
+        );
+        let lf_then_cr = "interface Bridge0\n description x\r up\r\n";
+        assert_eq!(
+            refusal_of(&with(&file, lf_then_cr, &digest(lf_then_cr.as_bytes()))),
+            Some(RefusalClass::DoesNotParse {
+                line: first_body_line.saturating_add(1)
+            }),
+            "a bare CR inside a line of a body with LF endings"
+        );
+        Ok(())
+    }
+
+    /// Todo 42: the digest covers every byte after the leading header lines.
+    ///
+    /// A `! $$$ ` line at the end of the body is hashed like any other, so its digest
+    /// verifies and the digest of the body without it does not.
+    #[test]
+    fn a_header_looking_line_inside_the_body_is_hashed() -> TestResult {
+        let file = real_file()?;
+        let (_, body) = split(&file);
+        let late = format!("{body}! $$$ Version: 1.0.0\r\n");
+        accepted(&with(&file, &late, &digest(late.as_bytes())))?;
+        assert!(
+            digest_differs(&with(&file, &late, &digest(body.as_bytes()))),
+            "the digest of the body without the late line"
+        );
+        Ok(())
+    }
+
+    /// Todo 42: the header block is the whole leading run of `! $$$ ` lines, however many:
+    /// an extra one directly after the six of a router is not hashed.
+    #[test]
+    fn every_line_of_the_leading_header_run_is_left_out_of_the_digest() -> TestResult {
+        let file = real_file()?;
+        let (header, body) = split(&file);
+        let extra = format!("{header}! $$$ Username: admin\r\n{body}");
+        accepted(&extra)?;
         Ok(())
     }
 

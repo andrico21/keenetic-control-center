@@ -29,9 +29,10 @@ All notable changes to this project are documented in this file. The format is b
   fails when a front end adds a kind of item and does not remove it.
 - **The 5.1 command catalog also comes from the router.** `kcc-capture --complete` walks a
   test device's command tree through the router's own `help` completion (at most two
-  requests per second, `help` queries only, stopping at the first non-200 or unexpected
-  answer, resumable, under the live contract) and writes a value-free tree: keyword paths,
-  syntax hints and executable flags, no router description and no value.
+  requests per second, `help` queries only, stopping at the first status other than 200,
+  answer of another shape or answer larger than a router's, resumable, its files always
+  created fresh with mode 0600, under the live contract) and writes a value-free tree:
+  keyword paths, syntax hints and executable flags, no router description and no value.
   `cargo xtask catalog from-router --version 5.1 --tree <file>` merges it into `catalog/5.1`:
   every command has a `source` (`manual` or `router`), the commands no manual documents are
   added with a synopsis and argument types derived from the router's hint, unlisted ones are
@@ -225,7 +226,9 @@ All notable changes to this project are documented in this file. The format is b
   backups keep those bytes, and the fake router and the capture tool send and record the
   real shape. Every refusal now says why (not text, checksum does not match its text, line
   N does not parse, too large) and logs one WARN with the router, the path (router,
-  upload, backup) and the cause class, never a value, a hash or the text.
+  upload, backup) and the cause class, never a value, a hash or the text. A file whose
+  line endings are a bare CR is refused as "line N does not parse" instead of being taken
+  as an empty source.
 - **A named WireGuard peer's preshared and obfuscation keys are redacted.** A real router
   writes `wireguard peer <key> <name>` and the key under it; the redaction registry expected
   the peer line without a name, so such a key stayed readable in every redacted copy of a

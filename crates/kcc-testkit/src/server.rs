@@ -1659,9 +1659,20 @@ async fn rci_post_root(
                         .saturating_sub(shared.faults.batch_answers_dropped),
                 );
             }
-            Json(answer).into_response()
+            let status = shared
+                .faults
+                .help_status
+                .filter(|_| is_help_batch(&parsed))
+                .unwrap_or(StatusCode::OK);
+            (status, Json(answer)).into_response()
         },
     )
+}
+
+/// Whether a root POST body carries a `help` item.
+fn is_help_batch(body: &Value) -> bool {
+    body.as_array()
+        .is_some_and(|items| items.iter().any(|item| item.get("help").is_some()))
 }
 
 /// `POST /rci/<path>`.

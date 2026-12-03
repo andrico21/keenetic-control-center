@@ -13,6 +13,16 @@ use super::CompleteError;
 /// Longest line a `help` item may carry.
 const MAX_LINE: usize = 120;
 
+/// Most child keywords an answer may list. A real router lists at most 51 under one node.
+const MAX_CHILDREN: usize = 500;
+
+/// Most values an answer may offer for its next argument slot. The values are never kept,
+/// and the largest list of a real router's tree has 3,657.
+const MAX_CHOICES: usize = 20_000;
+
+/// Longest text member of an answer (the hint), in bytes. A real router's longest has 548.
+const MAX_TEXT: usize = 1024;
+
 /// Whether `line` is a line the crawler may ask about: at most 120 characters out of
 /// letters, digits, space and `_ . / : -`.
 pub(super) fn is_safe_line(line: &str) -> bool {
@@ -56,8 +66,9 @@ fn is_keyword(word: &str) -> bool {
 ///
 /// # Errors
 ///
-/// [`CompleteError::UnexpectedShape`] for any other structure or member kind. The error
-/// carries no part of the answer.
+/// [`CompleteError::UnexpectedShape`] for any other structure or member kind, and
+/// [`CompleteError::TooLarge`] for more children or choices, or a longer text, than a router
+/// sends. The errors carry no part of the answer.
 pub(super) fn decode(body: &Value) -> Result<Reply, CompleteError> {
     let answer = body
         .as_array()
@@ -74,11 +85,15 @@ pub(super) fn decode(body: &Value) -> Result<Reply, CompleteError> {
         .ok_or(CompleteError::UnexpectedShape)?;
     let text = |name: &str| match answer.get(name) {
         None => Ok(String::new()),
+        Some(Value::String(text)) if text.len() > MAX_TEXT => Err(CompleteError::TooLarge),
         Some(Value::String(text)) => Ok(text.clone()),
         Some(_) => Err(CompleteError::UnexpectedShape),
     };
     let children = match answer.get("command") {
         None => BTreeSet::new(),
+        Some(Value::Object(commands)) if commands.len() > MAX_CHILDREN => {
+            return Err(CompleteError::TooLarge);
+        }
         Some(Value::Object(commands)) if commands.values().all(Value::is_object) => commands
             .keys()
             .filter(|word| is_keyword(word))
@@ -88,6 +103,9 @@ pub(super) fn decode(body: &Value) -> Result<Reply, CompleteError> {
     };
     let choices = match answer.get("choice") {
         None => Vec::new(),
+        Some(Value::Array(items)) if items.len() > MAX_CHOICES => {
+            return Err(CompleteError::TooLarge);
+        }
         Some(Value::Array(items)) => items
             .iter()
             .map(|item| item.as_str().map(str::to_owned))
@@ -172,6 +190,34 @@ mod tests {
         assert!(reply.cr);
         let empty = decode(&answer(&json!({"completion": "", "hint": ""})))?;
         assert!(empty.children.is_empty() && empty.choices.is_empty() && !empty.cr);
+        Ok(())
+    }
+
+    /// An answer is read up to the size a router sends (500 children, 20,000 choices, a hint of
+    /// 1,024 bytes, far above its real tree's 51, 3,657 and 548) and refused beyond it.
+    #[test]
+    fn an_answer_larger_than_a_routers_is_refused() -> Result<(), CompleteError> {
+        let children = |count: usize| {
+            let listed = (0..count)
+                .map(|n| (format!("k{n}"), json!({"description": "d"})))
+                .collect::<serde_json::Map<_, _>>();
+            json!({"command": listed})
+        };
+        let choices = |count: usize| json!({"choice": vec!["v "; count]});
+        let hint = |bytes: usize| json!({"hint": "h".repeat(bytes)});
+        assert_eq!(decode(&answer(&children(500)))?.children.len(), 500);
+        assert_eq!(decode(&answer(&choices(3_657)))?.choices.len(), 3_657);
+        assert_eq!(decode(&answer(&hint(1024)))?.hint.len(), 1024);
+        for (member, body) in [
+            ("children", children(501)),
+            ("choices", choices(20_001)),
+            ("hint", hint(1025)),
+        ] {
+            assert!(
+                matches!(decode(&answer(&body)), Err(CompleteError::TooLarge)),
+                "{member}"
+            );
+        }
         Ok(())
     }
 

@@ -201,7 +201,12 @@ impl State {
     }
 }
 
-/// Writes `value` as JSON to `path` through a sibling file with mode 0600, then renames.
+/// Writes `value` as JSON to `path` through a fresh sibling file with mode 0600, then
+/// renames.
+///
+/// A sibling that is already there (a stale file, or a link planted at its name) is removed
+/// first and the new one is created exclusively, so no earlier mode is kept and no link is
+/// followed.
 ///
 /// # Errors
 ///
@@ -209,14 +214,19 @@ impl State {
 fn write_private(path: &Path, value: &Value) -> Result<(), CompleteError> {
     use io::Write as _;
 
+    let sibling = path.with_extension("part");
+    match fs::remove_file(&sibling) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
     let mut options = fs::OpenOptions::new();
-    let _: &mut fs::OpenOptions = options.write(true).create(true).truncate(true);
+    let _: &mut fs::OpenOptions = options.write(true).create_new(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt as _;
         let _: &mut fs::OpenOptions = options.mode(0o600);
     }
-    let sibling = path.with_extension("part");
     let mut file = options.open(&sibling)?;
     file.write_all(&serde_json::to_vec(value).map_err(io::Error::other)?)?;
     file.flush()?;

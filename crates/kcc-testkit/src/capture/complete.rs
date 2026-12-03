@@ -2,10 +2,11 @@
 //!
 //! The crawl walks the tree breadth-first, one `POST /rci/ [{"help": ["<line>"]}]` per
 //! node and nothing else: `help` only completes and describes syntax, it never runs a line.
-//! It keeps to two requests per second against a real router, stops at the first non-200 or
-//! answer of another shape, caps the nodes and the depth, and writes an owner-only
-//! checkpoint it resumes from. The tree it writes holds keyword paths, argument
-//! placeholders, syntax hints and executable flags: no router description and no value.
+//! It keeps to two requests per second against a real router, stops at the first status
+//! other than 200, answer of another shape or answer larger than a router's, caps the
+//! nodes, the depth and the queue, and writes an owner-only checkpoint it resumes from. The
+//! tree it writes holds keyword paths, argument placeholders, syntax hints and executable
+//! flags: no router description and no value.
 //! The `no` subtree is not walked (a `no` form belongs to its command).
 
 pub mod gate;
@@ -29,6 +30,10 @@ use self::{
     wire::{decode, is_safe_line, request},
 };
 
+/// Most lines the crawl keeps waiting for an answer. A real router's whole tree is about
+/// 3,600 nodes; a router that queues more than this is not describing a command tree.
+const MAX_QUEUE: usize = 10_000;
+
 /// Why a crawl stopped before the tree was complete or could not start.
 #[derive(Debug)]
 #[non_exhaustive]
@@ -42,6 +47,9 @@ pub enum CompleteError {
     /// The answer was not the shape `help` answers in; the crawl stopped and kept the
     /// checkpoint.
     UnexpectedShape,
+    /// An answer, or the lines it queued, was larger than any router's tree is; the crawl
+    /// stopped and kept the checkpoint.
+    TooLarge,
     /// A checkpoint or output file could not be read or written.
     Io(io::Error),
     /// The checkpoint file is not one of this tool's.
@@ -58,6 +66,9 @@ impl fmt::Display for CompleteError {
             Self::UnexpectedShape => {
                 f.write_str("a help answer had an unexpected shape; the crawl stopped")
             }
+            Self::TooLarge => {
+                f.write_str("a help answer was larger than a router's; the crawl stopped")
+            }
             Self::Io(error) => write!(f, "cannot read or write a crawl file: {error}"),
             Self::BadCheckpoint => f.write_str("the checkpoint file is not a crawl checkpoint"),
             Self::PaceRefused => {
@@ -73,7 +84,9 @@ impl Error for CompleteError {
         match self {
             Self::Rci(error) => Some(error),
             Self::Io(error) => Some(error),
-            Self::UnexpectedShape | Self::BadCheckpoint | Self::PaceRefused => None,
+            Self::UnexpectedShape | Self::TooLarge | Self::BadCheckpoint | Self::PaceRefused => {
+                None
+            }
         }
     }
 }
@@ -220,7 +233,7 @@ async fn ask_all(
             continue;
         }
         throttle.wait().await;
-        let answered = match client.post_root(&request(&query)).await {
+        let answered = match client.post_root_exact(&request(&query)).await {
             Ok(RciBody::Json(response)) => decode(&response.value),
             Ok(RciBody::Text(_) | _) => Err(CompleteError::UnexpectedShape),
             Err(error) => Err(error.into()),
@@ -232,12 +245,16 @@ async fn ask_all(
                 return Err(error);
             }
         };
-        state.requests = state.requests.saturating_add(1);
-        for next in next_lines(&pending, &reply) {
-            if next.len() <= options.max_depth {
-                state.queue.push_back(next);
-            }
+        let more = next_lines(&pending, &reply)
+            .into_iter()
+            .filter(|next| next.len() <= options.max_depth)
+            .collect::<Vec<_>>();
+        if state.queue.len().saturating_add(more.len()) > MAX_QUEUE {
+            state.queue.push_front(pending);
+            return Err(CompleteError::TooLarge);
         }
+        state.requests = state.requests.saturating_add(1);
+        state.queue.extend(more);
         drop(state.nodes.insert(key, Node::of(pending.len(), &reply)));
         if state.requests.saturating_sub(saved) >= 50 {
             state.save(options.checkpoint)?;

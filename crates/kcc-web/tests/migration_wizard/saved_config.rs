@@ -196,4 +196,53 @@ mod tests {
         );
         Ok(())
     }
+
+    /// Todo 42: a file with bare CR endings is refused at the source step, not taken as an
+    /// empty source.
+    ///
+    /// The answer is 422 with the cause named, and ONE WARN carries a cause class, the path
+    /// kind and the line, and no text of the file.
+    #[tokio::test]
+    async fn a_file_with_bare_cr_endings_is_refused_with_one_warning() -> TestResult {
+        let (captured, _guard) = log_capture::start();
+        let fixture = setup::fixture().await?;
+        let admin = fixture.login("admin").await?;
+        let sent = saved_config::committed()?.replace("\r\n", "\r");
+        let page = start(&fixture, &admin).await?;
+        let refused = fixture
+            .post_multipart(
+                &format!("{page}/source"),
+                &admin,
+                (&[("kind", "file")], Some(&sent)),
+            )
+            .await?;
+        assert_eq!(refused.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let mut args = FluentArgs::new();
+        args.set("line", 1_usize);
+        let message = html(&tr(
+            Locale::En,
+            keys::WEB_MIGRATE_SOURCE_ERROR_PARSE,
+            Some(&args),
+        ));
+        let shown = text(refused).await?;
+        assert!(shown.contains(&message), "the cause is named: {shown}");
+        let warned: Vec<String> = captured
+            .lines_at("WARN")
+            .into_iter()
+            .filter(|line| line.contains("configuration refused"))
+            .collect();
+        assert_eq!(warned.len(), 1, "one WARN: {warned:?}");
+        let warn = warned.first().ok_or("one WARN")?;
+        assert!(
+            warn.contains("cause=\"does_not_parse\"")
+                && warn.contains("path=\"upload\"")
+                && warn.contains("line=1"),
+            "{warn}"
+        );
+        assert!(
+            !captured.text().contains("$$$") && !captured.text().contains("Md5"),
+            "no text of the file in the log"
+        );
+        Ok(())
+    }
 }

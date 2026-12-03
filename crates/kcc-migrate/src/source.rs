@@ -59,10 +59,14 @@ impl SourceConfig {
     ///
     /// # Errors
     ///
-    /// Returns an error for non-UTF-8 input, malformed configuration text, or a checksum mismatch.
+    /// Returns an error for non-UTF-8 input, a carriage return that does not end a CRLF,
+    /// malformed configuration text, or a checksum mismatch.
     #[inline]
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, SourceError> {
         let text = str::from_utf8(bytes).map_err(|_error| SourceError::InvalidUtf8)?;
+        if let Some(line) = bare_cr_line(bytes) {
+            return Err(SourceError::BareCarriageReturn { line });
+        }
         let ast = parse(text)?;
         verify_checksum(bytes, &ast.header)?;
         let header = ast.header.clone();
@@ -134,6 +138,13 @@ pub enum SourceError {
     /// Configuration syntax is malformed.
     #[error("source configuration does not parse at line {}", .0.line())]
     Parse(#[from] ParseError),
+    /// A carriage return that does not end a CRLF: the parser would read such text as one
+    /// line.
+    #[error("source configuration has a bare carriage return at line {line}")]
+    BareCarriageReturn {
+        /// One-based line of the first one.
+        line: usize,
+    },
     /// Header checksum differs from the configuration body.
     #[error("source configuration checksum does not match its text")]
     ChecksumMismatch,
@@ -157,10 +168,19 @@ impl SourceError {
         match self {
             Self::InvalidUtf8 => Some(RefusalClass::NotUtf8),
             Self::Parse(error) => Some(RefusalClass::DoesNotParse { line: error.line() }),
+            Self::BareCarriageReturn { line } => Some(RefusalClass::DoesNotParse { line: *line }),
             Self::ChecksumMismatch => Some(RefusalClass::DigestDiffers),
             Self::UseUploadedFile | Self::Rci(_) | Self::BackupNotResolved => None,
         }
     }
+}
+
+/// The one-based line of the first carriage return in `bytes` that does not end a CRLF.
+fn bare_cr_line(bytes: &[u8]) -> Option<usize> {
+    let at = (0..bytes.len()).find(|index| {
+        bytes.get(*index) == Some(&b'\r') && bytes.get(index.saturating_add(1)) != Some(&b'\n')
+    })?;
+    Some(bytes.get(..at)?.split(|byte| *byte == b'\n').count())
 }
 
 /// The bytes after the leading header lines of a configuration.

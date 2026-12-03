@@ -398,6 +398,40 @@ impl RciClient {
         .await
     }
 
+    /// Sends a POST to `/rci/` like [`Self::post_root`] and accepts only HTTP 200: any other
+    /// status, another 2xx included, is [`RciError::Http`].
+    ///
+    /// # Errors
+    ///
+    /// Returns authentication, transport, HTTP, size, decode, or RCI errors.
+    // NOT cancel-safe: cancellation after transmission may leave a completed router mutation.
+    #[inline]
+    pub async fn post_root_exact(&self, body: &Value) -> Result<RciBody, RciError> {
+        let admission = Admission::take(&self.semaphore, self.observer()).await?;
+        admission.report_logged(
+            (&self.journal, &Method::POST, "/rci/"),
+            async {
+                let response = self
+                    .session
+                    .request(
+                        Method::POST,
+                        "/rci/",
+                        Some(body),
+                        RequestKind::PostRejectedBeforeBody,
+                    )
+                    .await?;
+                map_status(response.status())?;
+                if response.status() != StatusCode::OK {
+                    return Err(RciError::Http {
+                        status: response.status().as_u16(),
+                    });
+                }
+                decode_response(response, self.options.response_bytes).await
+            }
+            .await,
+        )
+    }
+
     /// Sends an RCI DELETE with serialized query parameters.
     ///
     /// # Errors

@@ -23,6 +23,14 @@ mod draft;
 )]
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 mod fixtures;
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+mod hostile_tests;
 mod hint;
 mod input;
 mod observed;

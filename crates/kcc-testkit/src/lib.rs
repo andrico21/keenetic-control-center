@@ -81,7 +81,7 @@ use std::{
 };
 
 use axum::{
-    http::{HeaderValue, Method},
+    http::{HeaderValue, Method, StatusCode},
     serve::Listener as AxumListener,
 };
 use kcc_config::config_text::ParseError;
@@ -187,6 +187,8 @@ pub struct FaultInjection {
     /// Prefixes of a `help` item with the answer planted for each, in place of the
     /// catalog's.
     help_answers: BTreeMap<String, Value>,
+    /// The HTTP status of every root answer to a `help` item; `None` is 200.
+    help_status: Option<StatusCode>,
 }
 
 /// What answers the fake router's `help` items.
@@ -230,6 +232,15 @@ impl FaultInjection {
         P: Into<String>,
     {
         drop(self.help_answers.insert(prefix.into(), answer));
+        self
+    }
+
+    /// Answers every root `help` item with `status` and its usual body, as a router (or a
+    /// proxy in front of it) that signals success with another code than 200 would.
+    #[inline]
+    #[must_use]
+    pub const fn help_status(mut self, status: StatusCode) -> Self {
+        self.help_status = Some(status);
         self
     }
 
