@@ -4,7 +4,10 @@ use core::error::Error;
 
 use serde_json::json;
 
-use super::fixtures::{arg, merged, root, tree, word, write_tree};
+use super::{
+    fixtures::{arg, merged, root, tree, word, write_tree},
+    hint::is_secret_name,
+};
 use crate::catalog_build::{CommandKind, provenance::Source};
 
 /// Todo 43: a hint that starts at its own words and an executable keyword line are commands; keyword alternatives, namespaces, the `no` subtree and RCI-layer nodes are not.
@@ -97,6 +100,40 @@ fn argument_types_come_from_the_manuals_or_the_secret_vocabulary() -> Result<(),
         "a key is a secret; the public key is not"
     );
     Ok(())
+}
+
+/// A placeholder named like a credential is a secret in every spelling the router uses; a
+/// public key and ordinary names are not.
+#[test]
+fn credential_spellings_are_secret_names() {
+    for name in [
+        "pwd",
+        "pass",
+        "user-pwd",
+        "apikey",
+        "api_key",
+        "cert",
+        "hash",
+        "otp",
+        "puk",
+        "auth-token",
+        "auth-method",
+        "signature",
+        "pin",
+    ] {
+        assert!(is_secret_name(name), "{name}");
+    }
+    for name in [
+        "public-key",
+        "passive",
+        "tag",
+        "method",
+        "number",
+        "ipui",
+        "serial",
+    ] {
+        assert!(!is_secret_name(name), "{name}");
+    }
 }
 
 /// Todo 43: a router-only command claims no `no` form, no setting and no model but the crawled one.

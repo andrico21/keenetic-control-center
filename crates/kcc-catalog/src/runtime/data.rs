@@ -126,6 +126,8 @@ pub(super) const DESTRUCTIVE_PATHS: &[&str] = &[
     "easyconfig components install",
     "system drivers",
     "system update acknowledge",
+    "mws update start",
+    "mws member update start",
 ];
 
 /// Families no manual documents and nobody has classified yet: the command and everything

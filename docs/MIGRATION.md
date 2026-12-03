@@ -232,7 +232,23 @@ catalog and known router inventories, not a hardware-verified fact.
   installation, so a migration reports them as skipped hardware settings and presets
   don't capture them. To run Entware on the target, set it up there (`kcc entware setup`,
   [USER_GUIDE.md](USER_GUIDE.md) System > Entware).
+- **Telephony and capture hardware**: `nvox dect` (the DECT base, its PIN and serial) and
+  `nvox fxs` (the phone ports) are skipped hardware settings, and so is the output
+  directory of a packet capture.
+- **Actions**: `system update acknowledge`, `easyconfig components` and `easyconfig pppoe`
+  lines do something on the source rather than set something the target keeps; they are
+  skipped.
 - **Embedded save commands**: the plan never contains a save; finishing is your choice.
+
+### Lines that wait for you
+
+Some commands exist only in the router's own command tree, so no manual and no rule has
+judged them. A line of such a command that is classed above an ordinary write (it can cut
+access, start a scan or a capture, or change a management setting) is never copied
+unseen: it is `needs-input`, and the plan stays blocked until you leave the line out (in
+the Web review; the CLI has no such option, so take the line out of a `file:` copy of the
+source). The same holds by rule for `authentication` (login methods), a packet capture's
+`filter` (it holds the source site's addresses), `ip dhcp relay` and `ip nat to-source`.
 
 ### Realm-bound passwords
 

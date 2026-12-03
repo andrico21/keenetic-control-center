@@ -111,14 +111,21 @@ fn secret_word_index(words: &[&str]) -> Option<usize> {
         ]
         | ["wpa-eap", "radius", "secret", rest @ ..]
         | ["snmp", "community", rest @ ..]
-        | ["web-api", "password", rest @ ..]
+        | ["web-api" | "kabinet", "password", rest @ ..]
         | ["ip", "http", "proxy", _, "password", rest @ ..]
         | ["user", _, "password", "md5" | "nt" | "plain", rest @ ..]
         | [
             "chilli",
             "radiussecret" | "uamsecret" | "macpasswd",
             rest @ ..,
-        ] => secret_after_kind(argument_index(offset, command, rest), rest),
+        ]
+        | ["chilli", "login", _, "username", _, "password", rest @ ..]
+        | ["nvox", "dect", "base", "pin", rest @ ..]
+        | ["nvox", "sip", _, "password", rest @ ..]
+        | ["dyndns", "profile", _, "password", rest @ ..]
+        | ["nextdns", "authenticate", _, rest @ ..] => {
+            secret_after_kind(argument_index(offset, command, rest), rest)
+        }
         _ => None,
     }
 }
@@ -192,6 +199,12 @@ mod tests {
             "wpa-eap radius secret omicron\n",
             "snmp community pi\n",
             "ip http proxy upstream password rho\n",
+            "kabinet password psi\n",
+            "nvox dect base pin sigma\n",
+            "nvox sip office password tau\n",
+            "dyndns profile office password upsilon\n",
+            "nextdns authenticate login-1 phi\n",
+            "interface Bridge0\n chilli login 02:00:00:00:00:01 username user-1 password chi\n!\n",
             "system description visible\n",
         );
         let parsed = parse(input);
@@ -203,10 +216,10 @@ mod tests {
             .into_iter()
             .map(|line| line.to_string())
             .collect();
-        assert_eq!(lines.len(), 20, "all commands remain present");
+        assert_eq!(lines.len(), 26, "all commands remain present");
         assert_eq!(
             lines.iter().filter(|line| line.contains(REDACTED)).count(),
-            19,
+            25,
             "every registered secret is replaced: {lines:?}"
         );
         assert_eq!(
@@ -233,6 +246,12 @@ mod tests {
             "rho",
             "obfuscated-interface",
             "obfuscated-peer",
+            "sigma",
+            "tau",
+            "upsilon",
+            "phi",
+            "chi",
+            "psi",
         ] {
             assert!(
                 lines

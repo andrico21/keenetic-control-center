@@ -3,6 +3,8 @@
 mod data;
 mod query;
 #[cfg(test)]
+mod registry_tests;
+#[cfg(test)]
 mod rule_tests;
 mod schema;
 

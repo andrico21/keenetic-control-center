@@ -162,6 +162,66 @@ disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-printer"
 
 [[rule]]
+id = "hardware-nvox-dect"
+match = "nvox dect **"
+disposition = "skip-hardware"
+reason_key = "migration-reason-hardware-telephony"
+
+[[rule]]
+id = "hardware-nvox-fxs"
+match = "nvox fxs **"
+disposition = "skip-hardware"
+reason_key = "migration-reason-hardware-telephony"
+
+[[rule]]
+id = "hardware-capture-output"
+match = "monitor capture ** output-directory **"
+disposition = "skip-hardware"
+reason_key = "migration-reason-hardware-capture"
+
+[[rule]]
+id = "review-capture-filter"
+match = "monitor ** filter **"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+
+[[rule]]
+id = "review-authentication"
+match = "authentication **"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+
+[[rule]]
+id = "review-dhcp-relay"
+match = "interface * ip dhcp relay **"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+
+[[rule]]
+id = "review-nat-to-source"
+match = "interface * ip nat to-source **"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+
+[[rule]]
+id = "action-update-acknowledge"
+match = "system update acknowledge **"
+disposition = "skip-identity"
+reason_key = "migration-reason-source-action"
+
+[[rule]]
+id = "action-easyconfig-components"
+match = "easyconfig components **"
+disposition = "skip-identity"
+reason_key = "migration-reason-source-action"
+
+[[rule]]
+id = "action-easyconfig-pppoe"
+match = "easyconfig pppoe **"
+disposition = "skip-identity"
+reason_key = "migration-reason-source-action"
+
+[[rule]]
 id = "realm-bound-password-hash"
 match = "user * password md5 **"
 disposition = "needs-input"

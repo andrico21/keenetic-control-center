@@ -137,6 +137,8 @@ pub(super) fn reason(
             | Reason::HardwareRadio
             | Reason::HardwarePrinter
             | Reason::HardwareInterface
+            | Reason::HardwareTelephony
+            | Reason::HardwareCapture
             | Reason::HardwareEntware,
         ) => keys::MIGRATE_REASON_SKIP_HARDWARE,
         (
@@ -147,9 +149,12 @@ pub(super) fn reason(
             | Reason::IdentityMws
             | Reason::PreflightAgreement
             | Reason::KernelTunable
+            | Reason::SourceAction
             | Reason::IdentityMac,
         ) => keys::MIGRATE_REASON_SKIP_IDENTITY,
-        (None, Reason::ManagementReconnect) => keys::MIGRATE_REASON_NEEDS_INPUT,
+        (None, Reason::ManagementReconnect | Reason::ReviewRequired) => {
+            keys::MIGRATE_REASON_NEEDS_INPUT
+        }
         (None, Reason::UnsupportedCommand) => keys::MIGRATE_REASON_UNSUPPORTED,
     };
     tr(locale, key, Some(&args))

@@ -50,6 +50,12 @@ pub enum Reason {
     /// The source's USB devices.
     #[serde(rename = "migration-reason-hardware-usb")]
     HardwareUsb,
+    /// The source's telephony hardware: the DECT base and the phone ports.
+    #[serde(rename = "migration-reason-hardware-telephony")]
+    HardwareTelephony,
+    /// The source's packet-capture storage.
+    #[serde(rename = "migration-reason-hardware-capture")]
+    HardwareCapture,
     /// The source's radios.
     #[serde(rename = "migration-reason-hardware-radio")]
     HardwareRadio,
@@ -80,6 +86,13 @@ pub enum Reason {
     /// A kernel tunable of the source's hardware.
     #[serde(rename = "migration-reason-kernel-tunable")]
     KernelTunable,
+    /// A command that does something on the source, not a setting the target keeps.
+    #[serde(rename = "migration-reason-source-action")]
+    SourceAction,
+    /// A setting of a router-only command that can cut access or holds the source's
+    /// addresses; an operator decides.
+    #[serde(rename = "migration-reason-review-required")]
+    ReviewRequired,
     /// The target's catalog has no such command.
     #[serde(rename = "migration-reason-unsupported-command")]
     UnsupportedCommand,
@@ -105,6 +118,8 @@ impl Reason {
             Self::HardwareEntware => "migration-reason-hardware-entware",
             Self::HardwareButton => "migration-reason-hardware-button",
             Self::HardwareUsb => "migration-reason-hardware-usb",
+            Self::HardwareTelephony => "migration-reason-hardware-telephony",
+            Self::HardwareCapture => "migration-reason-hardware-capture",
             Self::HardwareRadio => "migration-reason-hardware-radio",
             Self::HardwarePrinter => "migration-reason-hardware-printer",
             Self::HardwareInterface => "migration-reason-hardware-interface",
@@ -115,6 +130,8 @@ impl Reason {
             Self::IdentityMac => "migration-reason-identity-mac",
             Self::PreflightAgreement => "migration-reason-preflight-agreement",
             Self::KernelTunable => "migration-reason-kernel-tunable",
+            Self::SourceAction => "migration-reason-source-action",
+            Self::ReviewRequired => "migration-reason-review-required",
             Self::UnsupportedCommand => "migration-reason-unsupported-command",
             Self::ManagementReconnect => "migration-reason-management-reconnect",
         }

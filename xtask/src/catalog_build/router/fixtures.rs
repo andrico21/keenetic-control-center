@@ -84,7 +84,7 @@ pub(super) fn root() -> Result<tempfile::TempDir, Box<dyn Error>> {
     fs::create_dir_all(directory.path().join("crates/kcc-catalog/src"))?;
     fs::write(
         directory.path().join("catalog/overlay.toml"),
-        "[[rci_layer]]\npaths = [\"whoami\"]\nreason = \"test\"\n",
+        "[[rci_layer]]\npaths = [\"whoami\"]\nreason = \"test\"\n\n[[action_show]]\npaths = [\"show dial\"]\nreason = \"test\"\n",
     )?;
     Ok(directory)
 }

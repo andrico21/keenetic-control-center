@@ -69,6 +69,9 @@ sample argument values, so it stays outside the repository (it is created with m
 - The RCI-layer nodes the router answers but `help` does not list (`show rc`, `show sc`,
   `whoami`, `help`, `continue`, `break`, `exec`, `probe`) are in `overlay.toml`
   (`[[rci_layer]]`).
+- A `show` path the router lists whose nature is an action (`show nvox try-dial` places a
+  call) is named under `[[action_show]]` in `overlay.toml`: the merge makes it an action, so
+  a GET is refused and it needs `Write`, never a plain read.
 
 Router-only commands get their risk class from `overlay.toml` and the tables in
 `kcc-catalog` like any other command: a family no manual documents (`authentication`,

@@ -64,7 +64,7 @@ use self::{
     observed::{Applied, Observed},
     select::Context,
 };
-use super::{Command, command_error, provenance::Source, read_text};
+use super::{Command, CommandKind, command_error, provenance::Source, read_text};
 use crate::{Verdict, failure::GateError};
 
 /// The router-observation files `catalog from-router` reads.
@@ -78,18 +78,22 @@ pub(crate) struct Inputs<'paths> {
     pub model: Option<&'paths str>,
 }
 
-/// The part of `catalog/overlay.toml` the merge reads: the RCI-layer nodes.
+/// The part of `catalog/overlay.toml` the merge reads: the RCI-layer nodes and the `show`
+/// paths that act.
 #[derive(Debug, Deserialize)]
 struct Overlay {
     /// `[[rci_layer]]` tables.
     #[serde(default)]
-    rci_layer: Vec<Layer>,
+    rci_layer: Vec<Listed>,
+    /// `[[action_show]]` tables.
+    #[serde(default)]
+    action_show: Vec<Listed>,
 }
 
-/// One `[[rci_layer]]` table; its reason is documentation.
+/// One overlay table of paths; its reason is documentation.
 #[derive(Debug, Deserialize)]
-struct Layer {
-    /// Paths of nodes the router answers over RCI but that are not command-line grammar.
+struct Listed {
+    /// The paths the table names.
     paths: Vec<String>,
 }
 
@@ -143,7 +147,8 @@ where
         }
     }
     let groups = input::groups(&document);
-    let rci_layer = rci_layer(root)?;
+    let overlay = overlay(root)?;
+    let rci_layer = listed(&overlay.rci_layer);
     let drafts = select::drafts(&Context {
         groups: &groups,
         manual: &commands,
@@ -157,6 +162,13 @@ where
         Some(path) => parse_probes(path)?.apply(&mut commands, &model, version),
         None => Applied::default(),
     };
+    for path in listed(&overlay.action_show) {
+        if let Some(command) = commands.get_mut(&path)
+            && command.provenance.source == Source::Router
+        {
+            command.kind = CommandKind::Action;
+        }
+    }
     let router = shards::summary(&commands, &model);
     writeln!(
         out,
@@ -224,21 +236,26 @@ pub(super) fn record(
     shards::record(root, version, shards::summary(union, model))
 }
 
-/// The RCI-layer node paths of `catalog/overlay.toml`: nodes the router lists in its tree
-/// but that are not commands of the grammar, so they are not catalog commands.
+/// The overlay of `catalog/overlay.toml`.
+///
+/// It names the nodes the router lists that are not commands of the grammar
+/// (`[[rci_layer]]`) and the `show` paths that act, which are actions and never reads
+/// (`[[action_show]]`).
 ///
 /// # Errors
 ///
 /// A read or parse error of the overlay.
-fn rci_layer(root: &Path) -> Result<BTreeSet<String>, GateError> {
+fn overlay(root: &Path) -> Result<Overlay, GateError> {
     let path = root.join("catalog").join("overlay.toml");
-    let overlay: Overlay =
-        toml::from_str(&read_text(&path)?).map_err(|source| GateError::Toml { path, source })?;
-    Ok(overlay
-        .rci_layer
-        .into_iter()
-        .flat_map(|layer| layer.paths)
-        .collect())
+    toml::from_str(&read_text(&path)?).map_err(|source| GateError::Toml { path, source })
+}
+
+/// Every path of a list of overlay tables.
+fn listed(tables: &[Listed]) -> BTreeSet<String> {
+    tables
+        .iter()
+        .flat_map(|table| table.paths.iter().cloned())
+        .collect()
 }
 
 /// Reads and parses one JSON input.

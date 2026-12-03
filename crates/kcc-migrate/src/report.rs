@@ -262,6 +262,8 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         | "migration-reason-hardware-usb"
         | "migration-reason-hardware-radio"
         | "migration-reason-hardware-interface"
+        | "migration-reason-hardware-telephony"
+        | "migration-reason-hardware-capture"
         | "migration-reason-hardware-printer" => keys::MIGRATE_REASON_SKIP_HARDWARE,
         "migration-reason-identity-ndns"
         | "migration-reason-identity-cloud"
@@ -269,10 +271,12 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         | "migration-reason-identity-mws"
         | "migration-reason-preflight-agreement"
         | "migration-reason-kernel-tunable"
+        | "migration-reason-source-action"
         | "migration-reason-identity-mac" => keys::MIGRATE_REASON_SKIP_IDENTITY,
         "migration-reason-install-component"
         | "migration-reason-scalar-conflict"
         | "migration-reason-management-reconnect"
+        | "migration-reason-review-required"
         | "preset-needs-input" => keys::MIGRATE_REASON_NEEDS_INPUT,
         "migration-reason-operator-prune" | "preset-mirror-remove" => keys::MIGRATE_REASON_PRUNE,
         _ => keys::MIGRATE_REASON_UNSUPPORTED,

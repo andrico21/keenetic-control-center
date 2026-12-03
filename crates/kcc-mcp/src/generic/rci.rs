@@ -223,14 +223,20 @@ pub(crate) async fn rci_read(server: &KccMcp, input: RciReadInput) -> Result<Val
     let ReadKind::Get = input.kind;
     let (identity, host) = server.authorize_host(Permission::Read, input.host)?;
     let catalog = server.catalog(host.as_str()).await?;
-    let _validated = checked(&catalog, &input.catalog_path, HttpMethod::Get, &input.value)?;
+    let validated = checked(&catalog, &input.catalog_path, HttpMethod::Get, &input.value)?;
+    let kind = catalog
+        .lookup(&input.catalog_path)
+        .map(|command| command.kind);
+    // A read sends only what the catalog classes as a read. A setting's class is the class
+    // of changing it; reading one is an ordinary GET.
+    if validated.risk > Risk::Read && kind != Some(CommandKind::Setting) {
+        tracing::warn!(path = %input.catalog_path, "MCP RCI read refused: class above a read");
+        return Err(McpFailure::ValidationFailed);
+    }
     let client = client(server, &host).await?;
     let path =
         RciPath::from_segments(&input.path).map_err(|_error| McpFailure::InvalidArguments)?;
-    let body = if catalog
-        .lookup(&input.catalog_path)
-        .is_some_and(|command| command.kind == CommandKind::Show)
-    {
+    let body = if kind == Some(CommandKind::Show) {
         client.show(&path, &input.value).await
     } else {
         client.get(&path, &input.value).await

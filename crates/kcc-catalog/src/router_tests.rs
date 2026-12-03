@@ -12,6 +12,7 @@
 
 use core::{error::Error, str::FromStr as _};
 
+use kcc_config::mask::is_secret_name;
 use kcc_rci::version::FirmwareVersion;
 use serde_json::json;
 
@@ -52,23 +53,28 @@ const MANAGEMENT_WORDS: [&str; 12] = [
     "telnet",
 ];
 
-/// Argument-name parts that stand for a credential. It is written out here on purpose: it
-/// must not be the generator's own list.
-const SECRET_PARTS: [&str; 13] = [
-    "password",
-    "passwd",
-    "passphrase",
-    "secret",
-    "psk",
-    "token",
-    "credential",
-    "credentials",
-    "key",
-    "pin",
-    "community",
-    "private",
-    "preshared",
+/// Argument-name parts that stand for a credential and that `kcc-config` does not redact by
+/// name. With its `is_secret_name` they are this test's own vocabulary: the test never asks
+/// the generator's check.
+const CREDENTIAL_PARTS: [&str; 9] = [
+    "pwd",
+    "pass",
+    "apikey",
+    "cert",
+    "hash",
+    "otp",
+    "puk",
+    "auth",
+    "signature",
 ];
+
+/// Whether an argument name stands for a credential.
+fn names_a_credential(name: &str) -> bool {
+    is_secret_name(name)
+        || name
+            .split(['-', '_'])
+            .any(|part| CREDENTIAL_PARTS.contains(&part.to_ascii_lowercase().as_str()))
+}
 
 fn catalog() -> Result<Catalog, Box<dyn Error>> {
     Ok(Catalog::for_firmware_and_model(
@@ -152,10 +158,7 @@ fn every_credential_argument_of_a_router_only_command_is_declared() -> Result<()
     let mut declared = 0_usize;
     for command in router_only(&catalog) {
         for (name, argument) in &command.arguments {
-            let secret = name != "public-key"
-                && name
-                    .split(['-', '_'])
-                    .any(|part| SECRET_PARTS.contains(&part.to_ascii_lowercase().as_str()));
+            let secret = names_a_credential(name);
             assert_eq!(
                 secret,
                 argument.kind == ArgumentKind::Password,

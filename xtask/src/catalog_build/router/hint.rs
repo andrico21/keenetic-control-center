@@ -28,9 +28,11 @@ impl Problem {
 }
 
 /// Word fragments that make a placeholder name a secret: the value is a credential.
-const SECRET_PARTS: [&str; 13] = [
+const SECRET_PARTS: [&str; 22] = [
     "password",
     "passwd",
+    "pwd",
+    "pass",
     "passphrase",
     "secret",
     "psk",
@@ -38,10 +40,17 @@ const SECRET_PARTS: [&str; 13] = [
     "credential",
     "credentials",
     "key",
+    "apikey",
     "pin",
+    "puk",
+    "otp",
     "community",
     "private",
     "preshared",
+    "cert",
+    "hash",
+    "auth",
+    "signature",
 ];
 
 /// The one placeholder name that carries a public value although it names a key.

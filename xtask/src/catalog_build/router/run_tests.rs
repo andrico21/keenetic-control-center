@@ -12,7 +12,7 @@ use super::{
     hint::{Problem, grammar},
     run,
 };
-use crate::catalog_build::provenance::Source;
+use crate::catalog_build::{CommandKind, provenance::Source};
 
 /// Todo 43: probes mark hidden and absent commands and add hidden reads without syntax.
 #[test]
@@ -57,6 +57,27 @@ fn probes_mark_hidden_and_absent_commands_and_add_hidden_reads() -> Result<(), B
         !commands.contains_key("ip route import"),
         "a hidden configuration command with no syntax is left out"
     );
+    Ok(())
+}
+
+/// A `show` path the overlay lists as acting is merged as an action, never a read; any other
+/// router-listed `show` path stays a read.
+#[test]
+fn a_show_the_overlay_says_acts_is_merged_as_an_action() -> Result<(), Box<dyn Error>> {
+    let directory = root()?;
+    let tree_path = write_tree(directory.path(), &tree())?;
+    let probes = directory.path().join("probes.json");
+    fs::write(
+        &probes,
+        serde_json::to_vec(&json!({
+            "show dial": {"status": "hidden-present"},
+            "show lans": {"status": "hidden-present"},
+        }))?,
+    )?;
+    let commands = merged(directory.path(), &tree_path, Some(&probes))?;
+    let kind = |path: &str| commands.get(path).map(|command| command.kind);
+    assert_eq!(kind("show dial"), Some(CommandKind::Action));
+    assert_eq!(kind("show lans"), Some(CommandKind::Show));
     Ok(())
 }
 

@@ -2094,6 +2094,7 @@ dependencies = [
 name = "kcc-catalog"
 version = "1.0.0"
 dependencies = [
+ "kcc-config",
  "kcc-rci",
  "kcc-testkit",
  "proptest",

@@ -19,6 +19,7 @@ toml = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
+kcc-config = { version = "1.0.0", path = "../kcc-config" }
 kcc-testkit = { version = "1.0.0", path = "../kcc-testkit" }
 proptest = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
