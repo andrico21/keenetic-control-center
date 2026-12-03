@@ -16,6 +16,7 @@ mod tests {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
     use kcc_i18n::keys;
     use kcc_testkit::FaultInjection;
+    use serde_json::json;
 
     use crate::{
         kinds::sent,
@@ -211,6 +212,35 @@ mod tests {
             !body.contains(&en(keys::WEB_KIT_DONE_UNSAVED)),
             "not reported applied: {body}"
         );
+        Ok(())
+    }
+
+    /// Todo 36: a key the router lists twice is refused as ambiguous and nothing is sent.
+    ///
+    /// The page reports a failed change, never done, and no removal line reaches the router.
+    #[tokio::test]
+    async fn a_key_the_router_lists_twice_is_not_removed() -> TestResult {
+        let listed = key(0xFB);
+        let rows = json!([{"key": listed}, {"key": listed}]);
+        let faults =
+            FaultInjection::default().rc_override("/interface/Wireguard7/wireguard/peer", rows);
+        let (fixture, [first, ..]) = holding(faults).await?;
+        let operator = fixture.login("operator").await?;
+        let before = sent(fixture.handle());
+
+        let body = text(
+            fixture
+                .post(&address("Wireguard7", &first), &operator, "")
+                .await?,
+        )
+        .await?;
+
+        assert!(
+            !body.contains(&en(keys::WEB_KIT_DONE_UNSAVED)),
+            "not reported applied: {body}"
+        );
+        assert_eq!(sent(fixture.handle()), before, "nothing sent");
+        assert_eq!(fixture.outcomes("web.vpn_peer_remove")?, ["failed"]);
         Ok(())
     }
 }

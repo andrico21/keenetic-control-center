@@ -16,7 +16,7 @@ use crate::{
     key,
     support::{
         outcome::TestResult,
-        page::{body_rows, en, form, text},
+        page::{body_rows, en, en_with, form, text},
         web::{Browser, Fixture},
     },
     vpn_peers_real::{INTERFACES, RC_INTERFACES, router},
@@ -125,7 +125,7 @@ fn shown_allowed(page: &str) -> TestResult<Vec<String>> {
 
 /// Every parser line the router received after its first `before` requests, the lines of a
 /// batch included.
-fn commands_since(fixture: &Fixture, before: usize) -> Vec<String> {
+pub(crate) fn commands_since(fixture: &Fixture, before: usize) -> Vec<String> {
     fixture
         .handle()
         .request_log()
@@ -167,6 +167,33 @@ async fn removing(fixture: &Fixture, browser: &Browser, pairs: &[(&str, &str)]) 
     assert!(
         body.contains(&en(keys::WEB_KIT_DONE_UNSAVED)),
         "the change is reported applied: {body}"
+    );
+    Ok(())
+}
+
+/// Sends `pairs` to the peer dialog's address as `browser`, to a router whose `interface`
+/// configuration is a fixture.
+///
+/// A fixture root replaces the live configuration in every `show rc` answer, so the router
+/// never shows a change. The lines are sent and the read-back of the peer's rows says that the
+/// router did not apply them.
+pub(crate) async fn unapplied(
+    fixture: &Fixture,
+    browser: &Browser,
+    pairs: &[(&str, &str)],
+) -> TestResult<()> {
+    let sent = fixture
+        .post("/ui/r/home/vpn/form/peer", browser, &form(pairs))
+        .await?;
+    assert_eq!(sent.status(), StatusCode::OK, "the change");
+    let body = text(sent).await?;
+    let failed = en_with(
+        keys::WEB_KIT_VERIFICATION_FAILED,
+        &[("field", "/Wireguard0/wireguard/peer")],
+    );
+    assert!(
+        body.contains(&failed),
+        "the rows still show the old value: {body}"
     );
     Ok(())
 }
@@ -239,7 +266,11 @@ async fn public_keys_are_shown_whole_and_no_secret_key_is() -> TestResult {
 
 /// Adds a connection `Wireguard4` with one peer `key(1)` holding `allowed`, as `operator`
 /// does from the dialogs.
-async fn with_peer(fixture: &Fixture, operator: &Browser, allowed: &str) -> TestResult<String> {
+pub(crate) async fn with_peer(
+    fixture: &Fixture,
+    operator: &Browser,
+    allowed: &str,
+) -> TestResult<String> {
     let page = "/ui/r/home/vpn/form";
     drop(
         fixture
@@ -436,7 +467,7 @@ async fn the_real_shape_dialog_shows_the_current_addresses_and_an_edit_changes_t
         ]
     };
     let before = fixture.handle().request_log().len();
-    removing(&fixture, &admin, &edit("192.0.2.0/24, 203.0.113.0/24")).await?;
+    unapplied(&fixture, &admin, &edit("192.0.2.0/24, 203.0.113.0/24")).await?;
     assert_eq!(
         allowed_commands(&fixture, before),
         [
@@ -641,7 +672,7 @@ async fn an_address_kcc_cannot_remove_has_to_stay_in_the_list() -> TestResult {
     );
     assert_eq!(commands_since(&fixture, before), Vec::<String>::new());
     let before_kept = fixture.handle().request_log().len();
-    removing(&fixture, &admin, &edit("192.0.2.0/24, 2001:db8::/32")).await?;
+    unapplied(&fixture, &admin, &edit("192.0.2.0/24, 2001:db8::/32")).await?;
     assert_eq!(
         allowed_commands(&fixture, before_kept),
         [

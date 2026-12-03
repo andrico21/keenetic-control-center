@@ -36,21 +36,21 @@ const SECRET_PARTS: [&str; 10] = [
 /// Whole member names that are secrets, after normalization.
 const SECRET_NAMES: [&str; 3] = ["key", "pin", "community"];
 
-/// The one `*_key` member name that is not a secret, after normalization: a WireGuard public
-/// key, which the other end of the tunnel needs.
-const PUBLIC_KEY: &str = "public_key";
+/// The one `*_key` member name that is not a secret, exactly as the router spells it: a
+/// WireGuard public key, which the other end of the tunnel needs.
+const PUBLIC_KEY: &str = "public-key";
 
 /// Whether a member or argument named `name` holds a secret.
 ///
 /// Case is ignored and `-` counts as `_`. A name is a secret when it is `key`, `pin` or
 /// `community`, ends in `_key`, or contains `password`, `passwd`, `passphrase`, `token`,
-/// `secret`, `api_key`, `private_key`, `ns3`, `psk` or `preshared`; the exact name
-/// `public-key`, a WireGuard public key, is not.
+/// `secret`, `api_key`, `private_key`, `ns3`, `psk` or `preshared`; only the member named
+/// exactly `public-key`, a WireGuard public key, is not: `public_key` and `Public-Key` are.
 #[must_use]
 #[inline]
 pub fn is_secret_name(name: &str) -> bool {
     let normalized = name.to_ascii_lowercase().replace('-', "_");
-    normalized != PUBLIC_KEY
+    name != PUBLIC_KEY
         && (SECRET_NAMES.contains(&normalized.as_str())
             || normalized.ends_with("_key")
             || SECRET_PARTS.iter().any(|part| normalized.contains(part)))

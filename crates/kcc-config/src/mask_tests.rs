@@ -63,14 +63,18 @@ fn secret_names_are_classified_in_every_form() {
     }
 }
 
-/// Todo 37: a WireGuard public key is not a secret, whatever its spelling, and the
-/// exception is that exact member name only: every other `*_key` name stays a secret.
+/// Todo 37: a WireGuard public key is not a secret, and the exception is the exact member
+/// name `public-key` only.
+///
+/// Every other spelling and every other `*_key` name stays a secret, at any depth.
 #[test]
 fn a_public_key_is_not_a_secret_but_every_other_key_is() {
-    for plain in ["public-key", "public_key", "Public-Key", "PUBLIC_KEY"] {
-        assert!(!is_secret_name(plain), "{plain} is not a secret");
-    }
+    assert!(!is_secret_name("public-key"), "public-key is not a secret");
     for secret in [
+        "public_key",
+        "Public-Key",
+        "PUBLIC-KEY",
+        "PUBLIC_KEY",
         "private-key",
         "preshared-key",
         "obfs-key",
@@ -78,17 +82,44 @@ fn a_public_key_is_not_a_secret_but_every_other_key_is() {
         "public-key-secret",
         "key",
         "api_key",
+        "psk",
+        "secret",
+        "token",
     ] {
         assert!(is_secret_name(secret), "{secret} is still a secret");
     }
     let mut value = json!({"wireguard": {"public-key": "k1", "private-key": "k2",
-        "peer": [{"public-key": "k3", "preshared-key": "k4"}]}});
+        "peer": [{"public-key": "k3", "preshared-key": "k4", "public_key": "k5"}]}});
     mask_json(&mut value, "<redacted>");
     assert_eq!(
         value,
         json!({"wireguard": {"public-key": "k1", "private-key": "<redacted>",
-            "peer": [{"public-key": "k3", "preshared-key": "<redacted>"}]}})
+            "peer": [{"public-key": "k3", "preshared-key": "<redacted>",
+                "public_key": "<redacted>"}]}})
     );
+}
+
+/// Todo 37: every secret-named member stays masked at any depth, beside a `public-key` that
+/// is shown.
+#[test]
+fn secret_named_members_stay_masked_at_any_depth() {
+    let names = [
+        "private-key",
+        "preshared-key",
+        "psk",
+        "key",
+        "secret",
+        "token",
+    ];
+    for name in names {
+        let mut value = json!({"a": {"b": [{"c": {"public-key": "shown", name: "hidden"}}]}});
+        mask_json(&mut value, "<redacted>");
+        assert_eq!(
+            value,
+            json!({"a": {"b": [{"c": {"public-key": "shown", name: "<redacted>"}}]}}),
+            "{name}"
+        );
+    }
 }
 
 /// SEC1-04: a secret member is replaced whole by the caller's marker, whatever its

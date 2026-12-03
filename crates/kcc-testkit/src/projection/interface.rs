@@ -96,6 +96,7 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
             [wireguard, peer, key, tail @ ..] if wireguard == "wireguard" && peer == "peer" => {
                 wireguard_identity(fields, name);
                 peer_field(fields, key, tail);
+                peer_row(fields, key, tail);
             }
             _ => {}
         }
@@ -104,7 +105,8 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
 }
 
 /// Projects configured interfaces as `show interface` reports them: without the radio's
-/// `country-code`, which a 5.1.10 router keeps only in its configuration.
+/// `country-code` and the `wireguard.peer` rows, which a 5.1.10 router keeps only in its
+/// configuration.
 pub(super) fn shown(command_lines: &[Vec<String>]) -> Value {
     let mut projected = interfaces(command_lines);
     for entry in projected
@@ -114,6 +116,7 @@ pub(super) fn shown(command_lines: &[Vec<String>]) -> Value {
     {
         if let Some(fields) = entry.as_object_mut() {
             drop(fields.remove("country-code"));
+            drop(fields.remove("wireguard"));
         }
     }
     projected
@@ -161,6 +164,69 @@ fn peer_field(fields: &mut Map<String, Value>, key: &str, tail: &[String]) {
         }
         [field, ..] if matches!(field.as_str(), "preshared-key" | "obfs-key") => {
             drop(peer.insert(field.clone(), json!({"present":true})));
+        }
+        _ => {}
+    }
+}
+
+/// Adds one peer line to the interface's `wireguard.peer` rows, as a 5.1.10 router keeps them.
+///
+/// The rows are an array of objects carrying the peer's whole `key`, its `comment`, its
+/// `endpoint` as the one `host:port` member `address`, its `keepalive-interval` and its
+/// `allow-ips` rows of `address` and `mask`.
+fn peer_row(fields: &mut Map<String, Value>, key: &str, tail: &[String]) {
+    let Some(rows) = fields
+        .entry("wireguard".to_owned())
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+        .map(|node| node.entry("peer").or_insert_with(|| json!([])))
+        .and_then(Value::as_array_mut)
+    else {
+        return;
+    };
+    let position = rows
+        .iter()
+        .position(|row| row.get("key").and_then(Value::as_str) == Some(key));
+    let index = position.unwrap_or_else(|| {
+        rows.push(json!({"key": key}));
+        rows.len().saturating_sub(1)
+    });
+    let Some(row) = rows.get_mut(index).and_then(Value::as_object_mut) else {
+        return;
+    };
+    match tail {
+        [field, address, mask] if field == "allow-ips" => {
+            if let Some(list) = row
+                .entry("allow-ips")
+                .or_insert_with(|| json!([]))
+                .as_array_mut()
+            {
+                list.push(json!({"address": address, "mask": mask}));
+            }
+        }
+        [field, text] if field == "comment" => {
+            drop(row.insert("comment".to_owned(), Value::String(text.clone())));
+        }
+        [field, address, port] if field == "endpoint" => {
+            drop(row.insert(
+                "endpoint".to_owned(),
+                json!({"address": format!("{address}:{port}")}),
+            ));
+        }
+        [field, address] if field == "endpoint" => {
+            drop(row.insert("endpoint".to_owned(), json!({"address": address})));
+        }
+        [field, seconds] if field == "keepalive-interval" => {
+            let interval = seconds
+                .parse::<u64>()
+                .map_or_else(|_error| Value::String(seconds.clone()), Value::from);
+            drop(row.insert(
+                "keepalive-interval".to_owned(),
+                json!({"interval": interval}),
+            ));
+        }
+        [field, ..] if field == "preshared-key" => {
+            drop(row.insert("preshared-key".to_owned(), json!("<redacted>")));
         }
         _ => {}
     }

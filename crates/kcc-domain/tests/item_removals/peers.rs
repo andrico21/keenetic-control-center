@@ -7,7 +7,8 @@ use kcc_domain::{
     DomainError,
     vpn_clients::{self, VpnClientChange},
 };
-use kcc_testkit::FaultInjection;
+use kcc_testkit::{FaultInjection, model::Firmware};
+use serde_json::{Value, json};
 
 use super::{listed, removals};
 use crate::support::{Fixture, PROFILES, TestResult};
@@ -126,6 +127,135 @@ async fn a_peer_the_router_keeps_fails_its_removal() -> TestResult {
             "{firmware:?}: {outcome:?}"
         );
         drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// A connection `Wireguard7` served with the `wireguard.peer` member `peers`.
+///
+/// The member replaces the rows the router derives from its configuration, which makes the
+/// keyed read-back the only check that can fail.
+async fn with_peer_rows(firmware: Firmware, peers: Value) -> TestResult<Fixture> {
+    let faults =
+        FaultInjection::default().rc_override("/interface/Wireguard7/wireguard/peer", peers);
+    let fixture = Fixture::spawn_with_faults(firmware, faults).await?;
+    connection(&fixture);
+    Ok(fixture)
+}
+
+/// Removes the peer `public_key` of `Wireguard7` and returns the workflow's outcome.
+async fn removed(fixture: &Fixture, public_key: String) -> TestResult<Result<(), WorkflowError>> {
+    let mut changes = fixture.changes().await?;
+    let plan = vpn_clients::plan_change(
+        fixture.context(),
+        &VpnClientChange::RemoveWireGuardPeer {
+            name: "Wireguard7".to_owned(),
+            public_key,
+        },
+    )
+    .await?;
+    Ok(changes
+        .apply_cli(vpn_clients::change_request(&plan)?)
+        .await
+        .map(drop))
+}
+
+/// Todo 36: where the router keeps its peers as rows, the removal is read back by the row's
+/// key and fails closed.
+///
+/// A row the router still lists with the key, a row that is a string, an object under another
+/// member name, a single object, a number and `null` never show the peer gone, though the
+/// configuration line is gone.
+#[tokio::test]
+async fn a_peer_row_that_does_not_show_the_peer_gone_fails_the_removal() -> TestResult {
+    let kept = [
+        json!([{"key": key(1)}, {"key": key(2)}]),
+        json!([key(1)]),
+        json!([{"public-key": key(1)}]),
+        json!({"key": key(2)}),
+        json!(3_u8),
+        Value::Null,
+    ];
+    for firmware in PROFILES {
+        for rows in &kept {
+            let fixture = with_peer_rows(firmware, rows.clone()).await?;
+
+            let outcome = removed(&fixture, key(1)).await?;
+
+            assert!(
+                matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+                "{firmware:?}: {rows}: {outcome:?}"
+            );
+            let running = fixture.handle().running_config_text();
+            assert!(!running.contains(&key(1)), "the line is gone: {running}");
+            fixture.shutdown().await?;
+        }
+    }
+    Ok(())
+}
+
+/// Todo 36: the same removal is done when the rows are the other peer's only.
+#[tokio::test]
+async fn a_peer_row_list_without_the_key_shows_the_peer_gone() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = with_peer_rows(firmware, json!([{"key": key(2)}])).await?;
+
+        let outcome = removed(&fixture, key(1)).await?;
+
+        assert!(outcome.is_ok(), "{firmware:?}: {outcome:?}");
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// Todo 36: a router that lists one key twice is refused as ambiguous before anything is sent.
+#[tokio::test]
+async fn a_peer_key_listed_twice_is_ambiguous_and_nothing_is_sent() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = with_peer_rows(firmware, json!([{"key": key(1)}, {"key": key(1)}])).await?;
+
+        let refused = vpn_clients::plan_change(
+            fixture.context(),
+            &VpnClientChange::RemoveWireGuardPeer {
+                name: "Wireguard7".to_owned(),
+                public_key: key(1),
+            },
+        )
+        .await;
+
+        assert!(
+            matches!(refused, Err(DomainError::ItemAmbiguous)),
+            "{firmware:?}: {refused:?}"
+        );
+        assert_eq!(removals(&fixture), Vec::<String>::new(), "nothing sent");
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// Todo 36: the only peer of a connection is removed and verified, though the router then lists
+/// no `wireguard` member for the connection at all.
+#[tokio::test]
+async fn the_last_peer_of_a_connection_is_removed_and_verified() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        for line in [
+            "interface Wireguard7".to_owned(),
+            format!("interface Wireguard7 wireguard peer {}", key(1)),
+            format!(
+                "interface Wireguard7 wireguard peer {} allow-ips 192.0.2.0 255.255.255.0",
+                key(1)
+            ),
+        ] {
+            assert!(fixture.handle().configure(&line), "{line}");
+        }
+
+        let outcome = removed(&fixture, key(1)).await?;
+
+        assert!(outcome.is_ok(), "{firmware:?}: {outcome:?}");
+        let running = fixture.handle().running_config_text();
+        assert!(!running.contains(&key(1)), "{firmware:?}: {running}");
         fixture.shutdown().await?;
     }
     Ok(())

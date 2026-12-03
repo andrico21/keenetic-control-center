@@ -328,7 +328,9 @@ needs the Write permission and no router ID, and the dialog's Apply is its confi
 address the router reports in a form kcc can't remove (IPv6, a mask with gaps) has to stay in
 the list. kcc finds the peer again on the router before it sends anything: if the router no
 longer lists that key, the dialog says so and nothing is applied. A peer's preshared key is
-shown as set or not set and is set in its dialog (left empty, the peer keeps its key). A peer
+shown as set or not set and is set in its dialog (left empty, the peer keeps its key); it is
+written with the change in one request, and where that change would first ask for a confirmation
+the dialog refuses the key under its field instead of losing it. A peer
 is removed from its row, which asks for a plain confirmation showing the peer's whole public
 key (the Write permission, like a route or a port forward; deleting the connection itself
 stays destructive), or with `kcc vpn remove-wireguard-peer <tunnel> --public-key <key>` or

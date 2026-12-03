@@ -32,8 +32,11 @@ mod planned;
 mod reads;
 #[path = "live_capture_decode/shape.rs"]
 mod shape;
+mod support;
 #[path = "live_capture_decode/users.rs"]
 mod users;
+#[path = "live_capture_decode/wireguard_readback.rs"]
+mod wireguard_readback;
 
 use core::fmt::Display;
 use std::{env, fs, path::PathBuf};

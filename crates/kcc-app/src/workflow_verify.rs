@@ -207,13 +207,37 @@ impl<'spec> Readback<'spec> {
         self.field().and_then(Value::as_str)
     }
 
-    /// The field is missing from an object the router did return.
+    /// The field is missing from objects the router did return.
+    ///
+    /// Following its pointer from the selected value, every member met is an object up to one
+    /// that lacks the next, so a parent the router left out with its last row counts as
+    /// missing too. A member that is not an object, or an index an array lacks, never shows
+    /// the field absent.
     fn field_absent(&self) -> bool {
-        self.spec.field.rsplit_once('/').is_some_and(|(parent, _)| {
-            self.selected()
-                .and_then(|value| value.pointer(parent))
-                .is_some_and(Value::is_object)
-        }) && self.field().is_none()
+        let Some(mut at) = self.selected() else {
+            return false;
+        };
+        for segment in self.spec.field.split('/').skip(1) {
+            let name = segment.replace("~1", "/").replace("~0", "~");
+            at = match at {
+                Value::Object(members) => match members.get(&name) {
+                    Some(member) => member,
+                    None => return true,
+                },
+                Value::Array(items) => {
+                    match name
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|index| items.get(index))
+                    {
+                        Some(item) => item,
+                        None => return false,
+                    }
+                }
+                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => return false,
+            };
+        }
+        false
     }
 }
 

@@ -403,6 +403,22 @@ All notable changes to this project are documented in this file. The format is b
   address; an address the router reports in another form (IPv6, or a mask with gaps) has to
   stay in the list, and dropping it is refused before anything is sent.
 
+  A WireGuard peer change is reported done only when the router's own rows show it. A peer
+  creation, an endpoint, an allowed address (added or removed) and a keepalive are read back
+  from the peer's row in `show rc interface`, found by the peer's whole public key, not from
+  the running-configuration text: a real router writes a named peer as `wireguard peer <key>
+  !<name>` and an endpoint as the one token `<host>:<port>`, so the text check reported a
+  removal that did not happen as done for the peers that have a name, and an edit that the
+  router applied as failed. A removed address must leave the peer's row listed without it;
+  an unreadable row, or a router that lists no row for the peer, is a failed read-back. A
+  preshared key typed in the peer dialog is written with the edit; where the change would
+  first ask for a confirmation (a router kcc cannot tell its own connection on, or a tunnel
+  that carries it), which would send the other values again and never the key, the dialog
+  refuses the key under its field instead of dropping it behind a success. A peer key that
+  `show rc interface` lists twice is refused as ambiguous before anything is sent. The
+  secret-name rule keeps one exception, the member named exactly `public-key`; `public_key`
+  and other spellings are secret-named like any `*_key` name.
+
 - **Static routes and port forwards are listed on a 5.1.10 router.** The Routing page showed
   no static route and the Port forwarding page no rule, whatever the router held, because
   both read the line as `command` words that the rows of a 5.1.10 router do not have: they

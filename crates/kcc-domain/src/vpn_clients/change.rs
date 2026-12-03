@@ -10,7 +10,7 @@ use kcc_app::{
 use kcc_catalog::{Risk, ValidationIssue};
 use serde_json::{Value, json};
 
-use super::{VpnClientChange, peer_removal, read, render};
+use super::{VpnClientChange, peer_readback, peer_removal, read, render};
 use crate::{
     ChangeOp, DomainError, OperationDescriptor, Result, RouterCtx, descriptor, interfaces,
     planning::validate, read_show, verification,
@@ -72,8 +72,9 @@ pub(super) async fn plan(router: &RouterCtx, change: &VpnClientChange) -> Result
     }
     let mut operation = unclassified(router, change)?;
     if let VpnClientChange::RemoveWireGuardPeer { name, public_key } = change {
-        peer_removal::require_listed(router, name, public_key).await?;
         operation.verify = peer_removal::verification(router, &operation, name, public_key).await?;
+    } else {
+        operation.verify = peer_readback::checks(change);
     }
     let mut classified = classify(router, operation).await?;
     // One peer and one allowed address are items of their connection: removed under the Write

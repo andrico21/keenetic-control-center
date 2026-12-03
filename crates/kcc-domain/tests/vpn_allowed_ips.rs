@@ -49,7 +49,8 @@ fn allowed(key: &str, range: (&str, &str), remove: bool) -> VpnClientChange {
 /// The line is `no interface <name> wireguard peer <key> allow-ips <address> <mask>`, which
 /// the catalog's negative form of `allow-ips` (an optional address and mask) validates and
 /// classes destructive; the plan overrides that to `Write`, as for any item of a connection. Its
-/// read-back is that line's absence from the running configuration.
+/// read-back is the peer's row of the router's `interface` configuration, found by the peer's
+/// key: the row is listed, and no row of that peer holds the address.
 #[tokio::test]
 async fn one_allowed_address_is_removed_by_its_own_negated_line() -> TestResult {
     for firmware in PROFILES {
@@ -101,9 +102,16 @@ async fn one_allowed_address_is_removed_by_its_own_negated_line() -> TestResult 
             "{firmware:?}"
         );
         assert_eq!(
-            request.verify.first().and_then(|spec| spec.predicate),
-            Some(PresencePredicate::ConfigCommandAbsent),
-            "{firmware:?}: read back by the line's absence"
+            request
+                .verify
+                .iter()
+                .map(|spec| spec.predicate)
+                .collect::<Vec<_>>(),
+            [
+                Some(PresencePredicate::Holds),
+                Some(PresencePredicate::Lacks)
+            ],
+            "{firmware:?}: read back from the peer's row, by its key"
         );
         drop(changes.apply_cli(request).await?);
 

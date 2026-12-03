@@ -224,10 +224,11 @@ pub(crate) async fn dialog(
 /// VPN domains, runs them and answers with the outcome and the region read back.
 ///
 /// A peer's preshared key is taken out of the form first and written with the peer; it never
-/// goes into the address a confirmation sends the other values to. An edited peer is named by
-/// its whole public key: the peers are read again now, and a key the connection does not list
-/// is refused before anything is sent. Dropping an allowed address is a plain change like
-/// removing a route: the dialog's own submit confirms it.
+/// goes into the address a confirmation sends the other values to, so a change that would ask
+/// for a confirmation first is refused with a finding on the key instead of dropping it. An
+/// edited peer is named by its whole public key: the peers are read again now, and a key the
+/// connection does not list is refused before anything is sent. Dropping an allowed address is
+/// a plain change like removing a route: the dialog's own submit confirms it.
 ///
 /// # Errors
 ///
@@ -307,7 +308,7 @@ pub(crate) async fn submit(
                 }
                 let (operation, request) = changes.request(ctx).await?;
                 let joined = match peer_key {
-                    Some(key) => key.joined(request, ctx)?,
+                    Some(key) => key.joined(request, operation.risk, ctx)?,
                     None => request,
                 };
                 Ok(Planned::of(&[operation], Change::Cli(joined)))

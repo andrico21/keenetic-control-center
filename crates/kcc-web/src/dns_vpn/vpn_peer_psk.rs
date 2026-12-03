@@ -2,10 +2,12 @@
 //!
 //! It is write-only, taken out of the form before anything else reads it, and written by
 //! the VPN client domain in the same change as the peer, with a read-back that checks
-//! only that the router reports a key.
+//! only that the router reports a key. A change that would ask for a confirmation first
+//! refuses it: the confirmation sends the other values again, and never the key.
 
 use kcc_app::workflow::CliChangeRequest;
-use kcc_domain::{Result as DomainResult, RouterCtx, vpn_clients};
+use kcc_catalog::{Risk, ValidationIssue};
+use kcc_domain::{DomainError, Result as DomainResult, RouterCtx, vpn_clients};
 use kcc_i18n::keys;
 use secrecy::{ExposeSecret as _, SecretString};
 
@@ -54,16 +56,26 @@ impl PeerKey {
         }
     }
 
-    /// `request` with the key's protected write and its read-back appended.
+    /// `request`, planned at `risk`, with the key's protected write and its read-back
+    /// appended.
     ///
     /// # Errors
     ///
-    /// Returns the catalog's findings about the key.
+    /// Returns the catalog's findings about the key, and a finding on the field when `risk`
+    /// is one the kit confirms first: the confirmed request would not carry the key.
     pub(crate) fn joined(
         self,
         mut request: CliChangeRequest,
+        risk: Risk,
         ctx: &RouterCtx,
     ) -> DomainResult<CliChangeRequest> {
+        if risk > Risk::Write {
+            return Err(DomainError::Validation {
+                issues: vec![ValidationIssue::InvalidValue {
+                    field: FIELD.to_owned(),
+                }],
+            });
+        }
         let operation =
             vpn_clients::plan_wireguard_peer_psk(ctx, &self.tunnel, &self.public_key, self.psk)?;
         let written = vpn_clients::change_request(&operation)?;

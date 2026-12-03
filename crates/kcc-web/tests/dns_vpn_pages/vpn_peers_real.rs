@@ -144,10 +144,11 @@ async fn the_peers_of_every_real_wireguard_connection_are_shown() -> TestResult 
 /// Todo 32: every change of the page to an existing connection of the real answers reads
 /// them and is planned.
 ///
-/// Switching it off and on, editing a peer by its whole key, adding one, and deleting it after its name is
-/// typed each read the bridge membership of `show rc interface` first, whose first bridge
-/// gives its single `inherit` member as one object; no answer says that kcc could not read
-/// the answer, and each switch is audited as it was made.
+/// Switching it off and on, editing a peer by its whole key, adding one, and deleting it after
+/// its name is typed each read the bridge membership of `show rc interface` first, whose first
+/// bridge gives its single `inherit` member as one object; no answer says that kcc could not
+/// read the answer, and each switch is audited as it was made. The peer rows are a fixture the
+/// router never changes, so the edit and the addition are sent and read back as not applied.
 #[tokio::test]
 async fn every_page_change_of_a_real_shape_connection_reads_the_answers() -> TestResult {
     let fixture = Fixture::with_router(router("planted-wg-switch", Some("127.0.0.1"))?).await?;
@@ -198,10 +199,17 @@ async fn every_page_change_of_a_real_shape_connection_reads_the_answers() -> Tes
         assert_eq!(response.status(), StatusCode::OK, "{path}");
         let body = text(response).await?;
         assert!(!body.contains(&unreadable), "{path}: {body}");
-        assert!(
-            body.contains(&en(keys::WEB_KIT_DONE_UNSAVED)),
-            "{path}: {body}"
-        );
+        // The `interface` rows are a fixture the router never changes, so the read-back of a
+        // peer's rows says that it did not apply the change.
+        let expected = if path == "form/peer" {
+            en_with(
+                keys::WEB_KIT_VERIFICATION_FAILED,
+                &[("field", "/Wireguard0/wireguard/peer")],
+            )
+        } else {
+            en(keys::WEB_KIT_DONE_UNSAVED)
+        };
+        assert!(body.contains(&expected), "{path}: {body}");
     }
     assert_eq!(
         fixture.outcomes("web.vpn_state")?,
