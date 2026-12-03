@@ -174,16 +174,10 @@ disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-telephony"
 
 [[rule]]
-id = "hardware-capture-output"
-match = "monitor capture ** output-directory **"
+id = "diagnostic-capture"
+match = "monitor **"
 disposition = "skip-hardware"
-reason_key = "migration-reason-hardware-capture"
-
-[[rule]]
-id = "review-capture-filter"
-match = "monitor ** filter **"
-disposition = "needs-input"
-reason_key = "migration-reason-review-required"
+reason_key = "migration-reason-diagnostic-capture"
 
 [[rule]]
 id = "review-authentication"

@@ -64,8 +64,9 @@ the results.
 - The target's firmware must be the same as or newer than the source's.
 - A documentation-based target firmware needs an explicit acknowledgement
   (`--ack-documentation-tier`).
-- Interfaces, ports and radios that don't exist on the target must be mapped, or the
-  plan is blocked; in the CLI exclude them with `--exclude`.
+- The Web wizard maps the source's interfaces, ports and radios onto the target's (step
+  3); `kcc migrate` and the MCP plan use the default maps, in which an object keeps its
+  name, and a bridge member the target doesn't have is skipped as missing hardware.
 - Router-user password hashes are realm-bound (see below); you type the password.
 - Lines kcc can't send through a validated request are marked `unsupported` and left
   out. The CLI plan, the MCP plan and the Web wizard's review and preview show the same
@@ -232,9 +233,11 @@ catalog and known router inventories, not a hardware-verified fact.
   installation, so a migration reports them as skipped hardware settings and presets
   don't capture them. To run Entware on the target, set it up there (`kcc entware setup`,
   [USER_GUIDE.md](USER_GUIDE.md) System > Entware).
-- **Telephony and capture hardware**: `nvox dect` (the DECT base, its PIN and serial) and
-  `nvox fxs` (the phone ports) are skipped hardware settings, and so is the output
-  directory of a packet capture.
+- **Telephony hardware**: `nvox dect` (the DECT base, its PIN and serial) and `nvox fxs`
+  (the phone ports) are skipped hardware settings.
+- **Diagnostic capture**: every `monitor` line is skipped by rule. It is the source's
+  packet capture: its output directory is bound to a volume, its filter holds the source
+  site's host addresses, and its enable would start a capture on the target.
 - **Actions**: `system update acknowledge`, `easyconfig components` and `easyconfig pppoe`
   lines do something on the source rather than set something the target keeps; they are
   skipped.
@@ -244,11 +247,21 @@ catalog and known router inventories, not a hardware-verified fact.
 
 Some commands exist only in the router's own command tree, so no manual and no rule has
 judged them. A line of such a command that is classed above an ordinary write (it can cut
-access, start a scan or a capture, or change a management setting) is never copied
-unseen: it is `needs-input`, and the plan stays blocked until you leave the line out (in
-the Web review; the CLI has no such option, so take the line out of a `file:` copy of the
-source). The same holds by rule for `authentication` (login methods), a packet capture's
-`filter` (it holds the source site's addresses), `ip dhcp relay` and `ip nat to-source`.
+access, start a scan or change a management setting) is never copied unseen: it is
+`needs-input`, and the plan stays blocked until you leave the line out. The same holds by
+rule for `authentication` (login methods), `ip dhcp relay` and `ip nat to-source`; the
+source's packet capture (`monitor`) is not among them, it is skipped (see above).
+
+A password or a component can be supplied, but a held line has nothing to type: it
+either goes or stays out. The Web review lets you leave a setting out, and
+`kcc_migration_plan` takes the source setting indices to leave out (`exclude`).
+`kcc migrate` has no such option (its options are `--from`, `--ack-documentation-tier`,
+`--reconnect-url` and `--user-password`; `--exclude` belongs to `kcc preset` and
+`kcc copy`), so `plan`, `report` and `apply` stop with exit 4 ("The plan needs more
+input") until you take the line out of a copy of the source saved as a file and migrate
+from it (`--from file:<path>`). Delete the `! $$$ Md5 checksum:` header line of that copy
+too: the checksum covers the original text, so an edited file that still carries it is
+refused.
 
 ### Realm-bound passwords
 

@@ -32,3 +32,4 @@ migrate-report-counts = Counts
 migrate-report-items = Items
 migrate-report-residual = Residual target settings
 migrate-apply-stopped-after = Settings applied before the run stopped: { $count }. The router is back on its saved configuration, so none of them remain. Fix the cause, then plan the migration again.
+migrate-reason-skip-diagnostics = Skipped because diagnostic capture settings are not migrated.

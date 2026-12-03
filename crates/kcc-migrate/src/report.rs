@@ -263,8 +263,8 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         | "migration-reason-hardware-radio"
         | "migration-reason-hardware-interface"
         | "migration-reason-hardware-telephony"
-        | "migration-reason-hardware-capture"
         | "migration-reason-hardware-printer" => keys::MIGRATE_REASON_SKIP_HARDWARE,
+        "migration-reason-diagnostic-capture" => keys::MIGRATE_REASON_SKIP_DIAGNOSTICS,
         "migration-reason-identity-ndns"
         | "migration-reason-identity-cloud"
         | "migration-reason-identity-certificate"

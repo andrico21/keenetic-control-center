@@ -1519,6 +1519,10 @@ pub const MIGRATE_REPORT_RESIDUAL: MessageKey = MessageKey::new("migrate-report-
 /// `migrate-apply-stopped-after` in `migrate.ftl`.
 pub const MIGRATE_APPLY_STOPPED_AFTER: MessageKey = MessageKey::new("migrate-apply-stopped-after");
 
+/// `migrate-reason-skip-diagnostics` in `migrate.ftl`.
+pub const MIGRATE_REASON_SKIP_DIAGNOSTICS: MessageKey =
+    MessageKey::new("migrate-reason-skip-diagnostics");
+
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
 
@@ -9804,7 +9808,7 @@ pub const WEB_COMPLETE_FROM_CATALOG: MessageKey = MessageKey::new("web-complete-
 pub const WEB_COMPLETE_MORE: MessageKey = MessageKey::new("web-complete-more");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3020] = [
+pub static ALL: [MessageKey; 3021] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10283,6 +10287,7 @@ pub static ALL: [MessageKey; 3020] = [
     MIGRATE_REPORT_ITEMS,
     MIGRATE_REPORT_RESIDUAL,
     MIGRATE_APPLY_STOPPED_AFTER,
+    MIGRATE_REASON_SKIP_DIAGNOSTICS,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,

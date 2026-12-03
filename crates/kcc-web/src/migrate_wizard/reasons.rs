@@ -138,9 +138,9 @@ pub(super) fn reason(
             | Reason::HardwarePrinter
             | Reason::HardwareInterface
             | Reason::HardwareTelephony
-            | Reason::HardwareCapture
             | Reason::HardwareEntware,
         ) => keys::MIGRATE_REASON_SKIP_HARDWARE,
+        (None, Reason::DiagnosticCapture) => keys::MIGRATE_REASON_SKIP_DIAGNOSTICS,
         (
             None,
             Reason::IdentityNdns

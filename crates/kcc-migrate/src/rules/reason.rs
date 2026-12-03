@@ -53,9 +53,9 @@ pub enum Reason {
     /// The source's telephony hardware: the DECT base and the phone ports.
     #[serde(rename = "migration-reason-hardware-telephony")]
     HardwareTelephony,
-    /// The source's packet-capture storage.
-    #[serde(rename = "migration-reason-hardware-capture")]
-    HardwareCapture,
+    /// The source's diagnostic packet capture: its output directory, filter and enable.
+    #[serde(rename = "migration-reason-diagnostic-capture")]
+    DiagnosticCapture,
     /// The source's radios.
     #[serde(rename = "migration-reason-hardware-radio")]
     HardwareRadio,
@@ -119,7 +119,7 @@ impl Reason {
             Self::HardwareButton => "migration-reason-hardware-button",
             Self::HardwareUsb => "migration-reason-hardware-usb",
             Self::HardwareTelephony => "migration-reason-hardware-telephony",
-            Self::HardwareCapture => "migration-reason-hardware-capture",
+            Self::DiagnosticCapture => "migration-reason-diagnostic-capture",
             Self::HardwareRadio => "migration-reason-hardware-radio",
             Self::HardwarePrinter => "migration-reason-hardware-printer",
             Self::HardwareInterface => "migration-reason-hardware-interface",

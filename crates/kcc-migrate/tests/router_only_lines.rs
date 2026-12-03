@@ -46,18 +46,18 @@ mod tests {
         ),
         (
             "monitor capture interface Bridge0 enable",
-            Disposition::NeedsInput,
-            GUARD,
+            Disposition::SkipHardware,
+            "diagnostic-capture",
         ),
         (
             "monitor capture interface Bridge0 output-directory dir-1",
             Disposition::SkipHardware,
-            "hardware-capture-output",
+            "diagnostic-capture",
         ),
         (
             "monitor capture interface Bridge0 filter host-1",
-            Disposition::NeedsInput,
-            "review-capture-filter",
+            Disposition::SkipHardware,
+            "diagnostic-capture",
         ),
         (
             "nvox dect base serial S000001",
