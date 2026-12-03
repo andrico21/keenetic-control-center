@@ -1,12 +1,9 @@
 //! Independent running and startup CLI configuration state.
 
-use core::fmt::Write as _;
-
 use kcc_config::config_text::{Ast, ConfigHeader, ParseError, Token, parse, print};
-use md5::{Digest as _, Md5};
 use serde_json::{Value, json};
 
-use crate::{cli_engine, projection};
+use crate::{cli_engine, projection, saved_config};
 
 /// Mutable CLI configuration state owned by one fake-router instance.
 #[derive(Clone, Debug)]
@@ -186,21 +183,15 @@ fn body(ast: &Ast) -> String {
 
 /// Lowercase MD5 of a configuration body.
 fn body_checksum(text: &str) -> String {
-    let digest = Md5::digest(text.as_bytes());
-    let mut checksum = String::with_capacity(32);
-    for byte in digest {
-        let _result = write!(checksum, "{byte:02x}");
-    }
-    checksum
+    saved_config::digest(text.as_bytes())
 }
 
-/// Adds generated headers to the canonical command body.
+/// The file a router sends for `ast`.
+///
+/// CRLF endings, the header lines in the router's order and a checksum over the exact body
+/// bytes, recomputed at every read so a simulated change is always in step with it.
 fn render(ast: &Ast, model: &str, version: &str) -> String {
-    let commands = body(ast);
-    let checksum = body_checksum(&commands);
-    format!(
-        "! $$$ Model: {model}\n! $$$ Version: {version}\n! $$$ Agent: http/rci\n! $$$ Md5 checksum: {checksum}\n{commands}"
-    )
+    saved_config::real_shape(&saved_config::header(model, version), &body(ast))
 }
 
 /// Successful parser status.

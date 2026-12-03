@@ -1,16 +1,18 @@
 //! Normalized configuration and health verification.
 
 use alloc::collections::BTreeSet;
-use core::fmt::Write as _;
 
 use kcc_config::config_text::{Ast, flatten};
 use kcc_rci::{ConfigKind, RciBody, RciClient, RciPath};
-use md5::{Digest as _, Md5};
 use secrecy::ExposeSecret as _;
 use serde_json::Value;
 
 use super::{Applier, ApplyError, WireGuardPublicKey, normalize};
-use crate::{management, source::SourceConfig};
+use crate::{
+    management,
+    refusal::PathKind,
+    source::{SourceConfig, md5_hex},
+};
 
 /// Checks every planned addition and removal against canonical running configuration.
 ///
@@ -24,7 +26,7 @@ pub(super) async fn run(applier: &mut Applier) -> Result<(), ApplyError> {
         .download_config(ConfigKind::Running)
         .await
         .map_err(|_error| ApplyError::Unreachable)?;
-    let source = SourceConfig::from_bytes(bytes.expose_secret())
+    let source = SourceConfig::read(bytes.expose_secret(), PathKind::Router, None)
         .map_err(|_error| ApplyError::Verification)?;
     let actual = flatten(&source.ast)
         .iter()
@@ -36,7 +38,7 @@ pub(super) async fn run(applier: &mut Applier) -> Result<(), ApplyError> {
         .iter()
         .map(|line| normalize::line(line.expose_secret()))
         .collect::<Result<BTreeSet<_>, _>>()?;
-    let baseline = SourceConfig::from_bytes(applier.baseline.expose_secret())
+    let baseline = SourceConfig::read(applier.baseline.expose_secret(), PathKind::Router, None)
         .map_err(|_error| ApplyError::Verification)?;
     let original_lines = flatten(&baseline.ast)
         .iter()
@@ -196,11 +198,7 @@ pub(super) fn normalized_digest(ast: &Ast) -> String {
 
 /// Formats the MD5 used by router drift identities.
 pub(super) fn digest(text: &str) -> String {
-    let mut output = String::with_capacity(32);
-    for byte in Md5::digest(text.as_bytes()) {
-        let _result = write!(output, "{byte:02x}");
-    }
-    output
+    md5_hex(text.as_bytes())
 }
 
 #[cfg(test)]

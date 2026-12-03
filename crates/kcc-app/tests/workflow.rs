@@ -51,6 +51,31 @@ mod namespaces;
 #[path = "workflow/request_ids.rs"]
 mod request_ids;
 
+/// Todo 42: the automatic backup before a first write keeps the saved file the router
+/// sent byte for byte (CRLF endings, its checksum header).
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "integration-test assertions and fixtures define the contract"
+)]
+#[tokio::test]
+async fn the_pre_change_backup_keeps_the_saved_file_exactly() -> Result<(), Box<dyn Error>> {
+    let fixture = Fixture::spawn(FaultInjection::default()).await?;
+    let before = fixture.handle.startup_config_text();
+    assert!(before.contains("\r\n"), "the router sends CRLF endings");
+    let mut changes = fixture.begin().await?;
+    let _result = changes.apply(description_request("first")).await?;
+    let listed = fixture.backups.list("router")?;
+    let [info] = listed.as_slice() else {
+        return Err(format!("one backup expected: {listed:?}").into());
+    };
+    let kept = fixture.backups.get("router", &info.name)?;
+    assert_eq!(secrecy::ExposeSecret::expose_secret(&kept), &before);
+    fixture.shutdown().await?;
+    Ok(())
+}
+
 #[expect(
     clippy::missing_errors_doc,
     clippy::missing_panics_doc,

@@ -4,7 +4,7 @@ use kcc_rci::SecretBytes;
 use secrecy::ExposeSecret as _;
 
 use super::{ApplyError, ApplyRequest, verify};
-use crate::source::SourceConfig;
+use crate::{refusal::PathKind, source::SourceConfig};
 
 /// Compares canonical source and target identities captured by the planner.
 ///
@@ -16,9 +16,9 @@ pub(super) fn check(
     backup: &SecretBytes,
     running: &SecretBytes,
 ) -> Result<(), ApplyError> {
-    let startup = SourceConfig::from_bytes(backup.expose_secret())
+    let startup = SourceConfig::read(backup.expose_secret(), PathKind::Router, None)
         .map_err(|_error| ApplyError::Validation)?;
-    let active = SourceConfig::from_bytes(running.expose_secret())
+    let active = SourceConfig::read(running.expose_secret(), PathKind::Router, None)
         .map_err(|_error| ApplyError::Validation)?;
     let source_md5 = source
         .header

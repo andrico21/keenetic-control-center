@@ -28,6 +28,7 @@ mod tests {
         persist::StateStore,
         secrets::MasterKey,
     };
+    use kcc_testkit::saved_config;
     use secrecy::{ExposeSecret as _, SecretString};
     use tempfile::TempDir;
     use tokio::task::spawn_blocking;
@@ -93,6 +94,28 @@ mod tests {
         assert_eq!(
             backups.get("router", &second.name)?.expose_secret(),
             "second"
+        );
+        Ok(())
+    }
+
+    /// Todo 42: a router's saved configuration (CRLF endings, a checksum over the raw
+    /// bytes) comes back from the store byte for byte, so its checksum still holds.
+    #[test]
+    fn a_stored_router_file_keeps_its_exact_bytes() -> TestResult {
+        let (_directory, backups) = store(Arc::new(FixedClock::new(100)))?;
+        let file = saved_config::committed()?;
+        assert!(file.contains("\r\n"), "the file has CRLF endings");
+
+        let created = backups.create("router", "manual", &SecretString::from(file.clone()))?;
+        let opened = backups.get("router", &created.name)?;
+
+        assert_eq!(opened.expose_secret(), &file, "the same bytes");
+        assert_eq!(u64::try_from(file.len())?, created.size);
+        let (_, body) = saved_config::split(opened.expose_secret());
+        assert_eq!(
+            saved_config::stated(opened.expose_secret()),
+            Some(saved_config::digest(body.as_bytes()).as_str()),
+            "its checksum covers the stored body"
         );
         Ok(())
     }

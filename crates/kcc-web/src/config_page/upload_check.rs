@@ -8,9 +8,12 @@ use core::str;
 
 use axum::http::StatusCode;
 use fluent_bundle::FluentArgs;
-use kcc_config::{config_text::ParseError, mask::REDACTED_MARK};
+use kcc_config::mask::REDACTED_MARK;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
-use kcc_migrate::source::{SourceConfig, SourceError};
+use kcc_migrate::{
+    refusal::{PathKind, RefusalClass},
+    source::{SourceConfig, SourceError},
+};
 use secrecy::SecretString;
 
 use super::{backup_rows::UPLOADED, store::REASON_ROOM};
@@ -86,6 +89,31 @@ impl Refusal {
         }
         (status, tr(locale, key, Some(&args)), audit)
     }
+
+    /// Logs the refusal of the file uploaded for `router` once at WARN with its cause
+    /// class and, for text that does not parse, its line; never a value of the file.
+    pub(crate) fn warn(self, router: &str) {
+        let path = PathKind::Upload;
+        match self {
+            Self::Missing => {}
+            Self::TooLarge => RefusalClass::TooLarge.warn(path, Some(router)),
+            Self::NotText => RefusalClass::NotUtf8.warn(path, Some(router)),
+            Self::Unparsable(line) => RefusalClass::DoesNotParse { line }.warn(path, Some(router)),
+            Self::Checksum => RefusalClass::DigestDiffers.warn(path, Some(router)),
+            Self::Empty => tracing::warn!(
+                path = path.name(),
+                router,
+                cause = "empty",
+                "configuration refused"
+            ),
+            Self::Redacted => tracing::warn!(
+                path = path.name(),
+                router,
+                cause = "redacted",
+                "configuration refused"
+            ),
+        }
+    }
 }
 
 /// The reason and the text of an uploaded file named `name` that is a configuration.
@@ -108,7 +136,7 @@ pub(crate) fn checked(name: Option<&str>, bytes: &[u8]) -> Result<(String, Secre
         return Err(Refusal::NotText);
     }
     let source = SourceConfig::from_bytes(bytes).map_err(|error| match error {
-        SourceError::Parse(parse) => Refusal::Unparsable(line(&parse)),
+        SourceError::Parse(parse) => Refusal::Unparsable(parse.line()),
         SourceError::ChecksumMismatch => Refusal::Checksum,
         SourceError::InvalidUtf8
         | SourceError::UseUploadedFile
@@ -123,20 +151,6 @@ pub(crate) fn checked(name: Option<&str>, bytes: &[u8]) -> Result<(String, Secre
         return Err(Refusal::Redacted);
     }
     Ok((reason(name), SecretString::from(text.to_owned())))
-}
-
-/// The line a parse error names.
-const fn line(error: &ParseError) -> usize {
-    match *error {
-        ParseError::UnterminatedQuote { line }
-        | ParseError::InvalidIndent {
-            line,
-            spaces: _,
-            width: _,
-        }
-        | ParseError::IndentJump { line, level: _ } => line,
-        _ => 0,
-    }
 }
 
 /// The reason of an upload named `name`: `upload`, then the file name without its

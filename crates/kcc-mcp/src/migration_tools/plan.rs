@@ -7,6 +7,7 @@ use kcc_i18n::locale::Locale;
 use kcc_migrate::{
     inventory::{InventoryClient, InventoryError, TargetInventory},
     planner::{Choices, MigrationMaps, PlanError, Planner},
+    refusal::PathKind,
     report::MigrationReport,
     source::SourceConfig,
 };
@@ -163,7 +164,12 @@ async fn source_config(server: &KccMcp, source: &RouterId) -> Result<SourceConfi
         .download_config(ConfigKind::Startup)
         .await
         .map_err(|error| map_rci(&error))?;
-    SourceConfig::from_bytes(bytes.expose_secret()).map_err(|_error| McpFailure::ValidationFailed)
+    SourceConfig::read(
+        bytes.expose_secret(),
+        PathKind::Router,
+        Some(source.as_str()),
+    )
+    .map_err(|_error| McpFailure::ValidationFailed)
 }
 
 /// Plans a migration from `source` onto `host`, or lists the items that block it.

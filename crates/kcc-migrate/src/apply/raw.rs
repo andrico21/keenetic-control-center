@@ -1,6 +1,6 @@
 //! Explicit same-hardware startup restore through the protected workflow.
 
-use core::{str::from_utf8, time::Duration};
+use core::time::Duration;
 
 use kcc_app::{
     permissions::Permission,
@@ -13,7 +13,10 @@ use serde_json::json;
 use tokio::time::timeout;
 
 use super::{Applier, ApplyError, ApplyReport};
-use crate::source::SourceConfig;
+use crate::{
+    refusal::PathKind,
+    source::{SourceConfig, body_of, md5_hex},
+};
 
 /// Explicit raw restore operation retaining the prepared migration's write lease.
 #[derive(Debug)]
@@ -58,14 +61,9 @@ impl RawRestore {
         if self.applier.report.finished {
             return Err(ApplyError::Validation);
         }
-        let source =
-            SourceConfig::from_bytes(bytes.expose_secret()).map_err(|_error| ApplyError::Source)?;
-        let text = from_utf8(bytes.expose_secret()).map_err(|_error| ApplyError::Source)?;
-        let body = text
-            .split_inclusive('\n')
-            .skip_while(|line| line.trim_start().starts_with("! $$$ "))
-            .collect::<String>();
-        let expected_md5 = super::verify::digest(&body);
+        let source = SourceConfig::read(bytes.expose_secret(), PathKind::Backup, None)
+            .map_err(|_error| ApplyError::Source)?;
+        let expected_md5 = md5_hex(body_of(bytes.expose_secret()));
         let client = self.applier.changes.client();
         let info = client
             .detect()
@@ -113,7 +111,7 @@ impl RawRestore {
                 .download_config(kind)
                 .await
                 .map_err(|_error| ApplyError::Unreachable)?;
-            let actual = SourceConfig::from_bytes(current.expose_secret())
+            let actual = SourceConfig::read(current.expose_secret(), PathKind::Router, None)
                 .map_err(|_error| ApplyError::Verification)?;
             if actual.header.md5.as_deref() != Some(expected_md5.as_str()) {
                 return Err(ApplyError::Verification);

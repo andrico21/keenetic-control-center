@@ -128,6 +128,23 @@ pub enum ParseError {
     },
 }
 
+impl ParseError {
+    /// The one-based source line the error names.
+    #[inline]
+    #[must_use]
+    pub const fn line(&self) -> usize {
+        match *self {
+            Self::UnterminatedQuote { line }
+            | Self::InvalidIndent {
+                line,
+                spaces: _,
+                width: _,
+            }
+            | Self::IndentJump { line, level: _ } => line,
+        }
+    }
+}
+
 /// Parses Keenetic startup- or running-configuration text.
 ///
 /// # Errors
@@ -562,6 +579,42 @@ mod tests {
             let parsed = parse(&text)?;
             proptest::prop_assert_eq!(parsed, generated);
         }
+    }
+
+    /// Todo 42: a router's file (CRLF endings) parses to what the same text with LF endings
+    /// does, and no header value keeps a carriage return.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the two texts parse differently or a header value is not exact.
+    #[test]
+    fn crlf_text_parses_like_lf_text() {
+        let lf = "! $$$ Agent: http/rci\n! $$$ Md5 checksum: 0123456789abcdef0123456789abcdef\n\
+                  ! $$$ Version: 5.1.10\ninterface Bridge0\n description lab\n!\n";
+        let crlf = lf.replace('\n', "\r\n");
+        assert_eq!(parse(&crlf), parse(lf));
+        let header = parse(&crlf).map(|ast| ast.header);
+        assert_eq!(
+            header.as_ref().ok().and_then(|found| found.md5.as_deref()),
+            Some("0123456789abcdef0123456789abcdef")
+        );
+        assert_eq!(
+            header.ok().and_then(|found| found.version),
+            Some("5.1.10".to_owned())
+        );
+    }
+
+    /// Todo 42: every parse error names the line it stopped at.
+    ///
+    /// # Panics
+    ///
+    /// Panics when an error names another line.
+    #[test]
+    fn parse_errors_name_their_line() {
+        let line = |text: &str| parse(text).err().map(|error| error.line());
+        assert_eq!(line("a\nb \"open\n"), Some(2), "unterminated quote");
+        assert_eq!(line("a\n  b\n   c\n"), Some(3), "indentation");
+        assert_eq!(line("a\n b\n    c\n"), Some(3), "indentation jump");
     }
 
     /// Checks four-space indentation and escaped quoted arguments.

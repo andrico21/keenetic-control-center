@@ -43,7 +43,7 @@ use crate::{
         retention, runs, screen,
         service::Wizards,
         services::Services,
-        source::source_text,
+        source::{Source, source_text},
         store::Sealed,
     },
 };
@@ -274,7 +274,11 @@ async fn offered(
         .backups()
         .get(router, backup)
         .ok()?;
-    parse_source(&text).ok().map(drop)?;
+    let source = Source::Backup {
+        router: router.to_owned(),
+        name: backup.to_owned(),
+    };
+    parse_source(&text, &source).ok().map(drop)?;
     Some((router.to_owned(), backup.to_owned(), text))
 }
 

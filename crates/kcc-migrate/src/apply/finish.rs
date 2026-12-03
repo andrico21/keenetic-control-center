@@ -23,7 +23,7 @@ use secrecy::ExposeSecret as _;
 use tokio::time::timeout;
 
 use super::{Applier, ApplyError};
-use crate::source::SourceConfig;
+use crate::{refusal::PathKind, source::SourceConfig};
 
 /// Commits only a successfully verified, unfinished apply.
 ///
@@ -201,7 +201,7 @@ async fn wait_restored(applier: &mut Applier) -> Result<(), ApplyError> {
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, only downloads configuration.
 async fn original_restored(applier: &Applier) -> Result<(), ApplyError> {
-    let before = SourceConfig::from_bytes(applier.backup.expose_secret())
+    let before = SourceConfig::read(applier.backup.expose_secret(), PathKind::Router, None)
         .map_err(|_error| ApplyError::Verification)?;
     for kind in [ConfigKind::Startup, ConfigKind::Running] {
         let bytes = applier
@@ -210,7 +210,7 @@ async fn original_restored(applier: &Applier) -> Result<(), ApplyError> {
             .download_config(kind)
             .await
             .map_err(|_error| ApplyError::Unreachable)?;
-        let after = SourceConfig::from_bytes(bytes.expose_secret())
+        let after = SourceConfig::read(bytes.expose_secret(), PathKind::Router, None)
             .map_err(|_error| ApplyError::Verification)?;
         if before.header.md5 != after.header.md5 {
             return Err(ApplyError::Verification);

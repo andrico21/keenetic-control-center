@@ -97,6 +97,7 @@ const fn plain_read(request: &Request) -> bool {
             | Request::Get(_)
             | Request::Root
             | Request::RunningConfig
+            | Request::StartupConfig
             | Request::ShowRc(_)
     )
 }

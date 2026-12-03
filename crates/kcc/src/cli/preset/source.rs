@@ -50,7 +50,7 @@ impl Origin {
             scoped_role(ctx, services, &permissions)?
         };
         let bytes = source_arg.read(services).await?;
-        let config = SourceConfig::from_bytes(bytes.expose_secret())
+        let config = SourceConfig::read(bytes.expose_secret(), source_arg.path(), router)
             .map_err(|error| Failure::text(Exit::Validation, &error))?;
         let firmware = config
             .firmware

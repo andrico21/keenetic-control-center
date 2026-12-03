@@ -21,6 +21,7 @@ use kcc_migrate::{
     apply::{Applier, ApplyError, ApplyRequest, ApplySource, RawRestore},
     inventory::{InventoryClient, InventoryError, TargetInventory},
     planner::{Choices, MigrationMaps, PlanError, Planner},
+    refusal::PathKind,
     source::SourceConfig,
 };
 use kcc_rci::{ConfigKind, SecretBytes};
@@ -148,7 +149,7 @@ pub(crate) async fn run(job: RawJob) -> Result<(), RawFailure> {
         .download_config(ConfigKind::Running)
         .await
         .map_err(|error| RawFailure::Router(rci_problem(Family::Changes, &error)))?;
-    let current = SourceConfig::from_bytes(running.expose_secret())
+    let current = SourceConfig::read(running.expose_secret(), PathKind::Router, Some(&job.router))
         .map_err(|_error| RawFailure::Router(ReadProblem::from(keys::WEB_KIT_UNREADABLE)))?;
     let inventory =
         TargetInventory::collect(&InventoryClient::from_client(&client), current.firmware)

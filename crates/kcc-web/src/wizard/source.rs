@@ -12,9 +12,10 @@ use kcc_i18n::{
     keys,
     locale::Locale,
 };
+use kcc_migrate::refusal::PathKind;
 use serde::{Deserialize, Serialize};
 
-use super::services::Services;
+use super::{refused::Refused, services::Services};
 use crate::{
     admin_shared::Timestamp,
     page::{Localize as _, Shell},
@@ -48,6 +49,15 @@ pub(crate) enum Source {
 }
 
 impl Source {
+    /// How the source's text reached kcc.
+    pub(crate) const fn path(&self) -> PathKind {
+        match self {
+            Self::Router { router: _ } => PathKind::Router,
+            Self::File { name: _ } => PathKind::Upload,
+            Self::Backup { router: _, name: _ } => PathKind::Backup,
+        }
+    }
+
     /// The router whose scope the source needs, when it has one.
     pub(crate) fn router(&self) -> Option<&str> {
         match self {
@@ -262,9 +272,9 @@ pub(crate) fn refuse(
     panel: Panel,
     kind: &'static str,
     field: Field,
-    message: MessageKey,
+    message: impl Into<Refused>,
     locale: Locale,
 ) -> Answer {
-    let refused = panel.refusing(kind, field, tr(locale, message, None));
+    let refused = panel.refusing(kind, field, message.into().text(locale));
     respond::unprocessable(&refused).into()
 }

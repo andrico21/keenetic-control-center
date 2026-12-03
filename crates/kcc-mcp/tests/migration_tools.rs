@@ -21,8 +21,9 @@ mod tests {
         permissions::{Permission, Role},
     };
     use kcc_testkit::{
-        FakeRouter, migration,
+        FakeRouter, FaultInjection, log_capture, migration,
         model::{Firmware, Model, Profile},
+        saved_config,
     };
     use serde_json::{Value, json};
     use tokio::{sync::oneshot, time::timeout};
@@ -99,6 +100,49 @@ mod tests {
                 && entry.params_redacted == json!({"reason":"confirm_required"})
         }));
         Ok(())
+    }
+
+    /// Todo 42: a source whose saved file states another digest is `validation_failed`.
+    ///
+    /// One WARN names the router, the path kind and the cause class.
+    #[tokio::test]
+    async fn a_source_file_with_another_digest_is_refused_with_one_warning() -> TestResult {
+        let (captured, _guard) = log_capture::start();
+        let file = saved_config::committed()?;
+        let wrong = saved_config::with_checksum(&file, &"0".repeat(32));
+        let faults = FaultInjection::default().config_answers_text("startup-config.txt", wrong);
+        let routers = vec![
+            (
+                "lab-src",
+                FakeRouter::builder(Profile::default())
+                    .faults(faults)
+                    .build()?,
+            ),
+            ("lab-1", target(Profile::default())?),
+        ];
+        let lab = Lab::start(routers, admin()).await?;
+        let reply = lab
+            .call(
+                "kcc_migration_plan",
+                json!({"host": "lab-1", "source": "lab-src"}),
+                false,
+            )
+            .await?;
+        assert_eq!(reply.error(), Some("validation_failed"), "{reply:?}");
+        let warned: Vec<String> = captured
+            .lines_at("WARN")
+            .into_iter()
+            .filter(|line| line.contains("configuration refused"))
+            .collect();
+        assert_eq!(warned.len(), 1, "one WARN: {warned:?}");
+        let warn = warned.first().ok_or("one WARN")?;
+        assert!(
+            warn.contains("cause=\"digest_differs\"")
+                && warn.contains("path=\"router\"")
+                && warn.contains("router=\"lab-src\""),
+            "{warn}"
+        );
+        lab.stop().await
     }
 
     /// An identity scoped to `lab-*` cannot plan from `prod-1`; neither router is contacted.

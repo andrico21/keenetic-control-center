@@ -1,10 +1,13 @@
 //! Todo 31 (D): migration dry runs of a real router's whole running configuration onto fake
 //! targets, every line accounted for.
 //!
-//! The source is the running configuration of the capture named by `KCC_LIVE_CAPTURE_DIR`
+//! The source is the saved configuration of the capture named by `KCC_LIVE_CAPTURE_DIR`
 //! (absolute) when it is set, and otherwise the committed real-shape configuration of
-//! KN-1811 on 5.1.10. Only the planner runs: nothing is applied, and a line counted as default
-//! copy is not verified on a router. Failures and the report (appended to the file
+//! KN-1811 on 5.1.10, in the file shape a router sends (CRLF endings, six header lines, a
+//! checksum over the raw body), so every dry run goes through the checksum rule. A capture
+//! without its saved configuration (one made before that item existed) is sealed from its
+//! running configuration. Only the planner runs: nothing is applied, and a line counted as
+//! default copy is not verified on a router. Failures and the report (appended to the file
 //! `KCC_COVERAGE_REPORT` names, when set) carry families, classes and counts only, never a
 //! configuration value.
 
@@ -27,7 +30,8 @@ mod tests {
 
     use std::{env, path::PathBuf};
 
-    use kcc_testkit::{capture::replay::Replay, model::Model};
+    use kcc_migrate::{presets::groups::SettingsGroupEngine, source::SourceConfig};
+    use kcc_testkit::{capture::replay::Replay, model::Model, saved_config};
 
     use crate::{
         accounting::{self, Accounting},
@@ -35,16 +39,20 @@ mod tests {
         report,
     };
 
-    /// The running configuration to migrate and the name of its source.
+    /// The saved configuration to migrate, in the shape a router sends it, and the name of
+    /// its source.
     fn source_text() -> TestResult<(String, &'static str)> {
         let (replay, name) = match env::var_os("KCC_LIVE_CAPTURE_DIR") {
             Some(directory) => (Replay::load(&PathBuf::from(directory))?, "capture"),
             None => (Replay::committed()?, "committed real-shape configuration"),
         };
-        let text = replay
+        if let Some(saved) = replay.startup_config() {
+            return Ok((saved.to_owned(), name));
+        }
+        let running = replay
             .running_config()
             .ok_or("the source has no running configuration")?;
-        Ok((text.to_owned(), name))
+        Ok((saved_config::reseal(running)?, name))
     }
 
     /// `Ok` when the dry run `found` has no problem.
@@ -58,6 +66,47 @@ mod tests {
             )
             .into())
         }
+    }
+
+    /// Todo 42: the saved configuration of the source reads through the checksum rule.
+    ///
+    /// Its header states the digest of its exact bytes, the file has CRLF endings, and it
+    /// parses to commands.
+    #[test]
+    fn the_saved_configuration_passes_the_checksum_rule() -> TestResult {
+        let (text, _name) = source_text()?;
+        if !text.contains("\r\n") || saved_config::stated(&text).is_none() {
+            return Err("the file lacks its CRLF endings or its checksum header".into());
+        }
+        let source = SourceConfig::from_bytes(text.as_bytes())?;
+        if source.ast.nodes.is_empty() {
+            return Err("the checked file holds no command".into());
+        }
+        Ok(())
+    }
+
+    /// Todo 42: a preset copy reads the saved configuration through the checksum rule.
+    ///
+    /// Every settings group is selected from the parsed file the way a preset capture does,
+    /// and at least one group finds settings in it.
+    #[test]
+    fn a_preset_is_selected_from_the_saved_configuration() -> TestResult {
+        let (text, _name) = source_text()?;
+        let source = SourceConfig::from_bytes(text.as_bytes())?;
+        let engine = SettingsGroupEngine::embedded()?;
+        let mut found = 0_usize;
+        for group in engine.groups()? {
+            found = found.saturating_add(
+                engine
+                    .select(&source.ast, &[group.id.as_str()])?
+                    .lines
+                    .len(),
+            );
+        }
+        if found == 0 {
+            return Err("no settings group found a setting in the saved configuration".into());
+        }
+        Ok(())
     }
 
     /// Todo 31: every line of the real running configuration has exactly one migration class

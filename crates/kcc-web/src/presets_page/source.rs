@@ -11,16 +11,11 @@ use axum::{
     extract::{Path, State},
     response::Response,
 };
-use kcc_i18n::{
-    bundle::{MessageKey, tr},
-    keys,
-};
+use kcc_i18n::{bundle::tr, keys};
 use kcc_migrate::presets::{
     groups::SettingsGroupEngine,
     model::{CaptureRequest, Preset, PresetSource, PresetSourceKind},
 };
-use kcc_rci::ConfigKind;
-use secrecy::{ExposeSecret as _, SecretString};
 use serde_json::json;
 
 use super::{
@@ -43,8 +38,8 @@ use crate::{
         respond::{self, Answer},
     },
     wizard::{
-        analysis::parse_source, flow::Flow as _, screen, service::Wizards, services::Services,
-        source::Source,
+        flow::Flow as _, refused::Refused, screen, service::Wizards, services::Services,
+        source::Source, source_read::router_config,
     },
 };
 
@@ -152,11 +147,11 @@ pub(super) async fn submit(
         Audit::new("web.preset_copy_source", id.clone())
             .append(&state, &user, "forbidden")
             .await;
-        let refusal = (true, keys::WEB_MIGRATE_SOURCE_ERROR_ROUTER);
+        let refusal = (true, keys::WEB_MIGRATE_SOURCE_ERROR_ROUTER.into());
         return Err(refused(services, &id, chosen, refusal).await);
     }
     if groups.is_empty() {
-        let refusal = (false, keys::WEB_PRESETS_ERROR_GROUPS);
+        let refusal = (false, keys::WEB_PRESETS_ERROR_GROUPS.into());
         return Err(refused(services, &id, chosen, refusal).await);
     }
     let preset = match copied(services, (&id, &router), &groups, state.unix_seconds()).await {
@@ -193,38 +188,22 @@ async fn copied(
     (id, router): (&str, &str),
     groups: &[String],
     now: u64,
-) -> Result<Preset, (bool, MessageKey)> {
-    let unread = (true, keys::WEB_MIGRATE_SOURCE_ERROR_READ);
-    let client = services
-        .fleet()
-        .registry()
-        .client(router)
+) -> Result<Preset, (bool, Refused)> {
+    let (text, config) = router_config(services, router)
         .await
-        .map_err(|_error| unread)?;
-    let bytes = client
-        .download_config(ConfigKind::Startup)
-        .await
-        .map_err(|error| {
-            tracing::warn!(%error, router, "copy source: saved configuration not read");
-            unread
-        })?;
-    let text = String::from_utf8(bytes.expose_secret().to_vec())
-        .map(SecretString::from)
-        .map_err(|_error| (true, keys::WEB_MIGRATE_SOURCE_ERROR_PARSE))?;
-    let config =
-        parse_source(&text).map_err(|_problem| (true, keys::WEB_MIGRATE_SOURCE_ERROR_PARSE))?;
+        .map_err(|refused| (true, refused))?;
     let source = Source::Router {
         router: router.to_owned(),
     };
     let (model, firmware) = facts(services, &source, &text)
         .await
-        .ok_or((true, keys::WEB_PRESETS_FIRMWARE_MISSING))?;
+        .ok_or_else(|| (true, keys::WEB_PRESETS_FIRMWARE_MISSING.into()))?;
     let chosen = groups.iter().map(String::as_str).collect::<Vec<_>>();
     let selection = SettingsGroupEngine::embedded()
         .and_then(|engine| engine.select(&config.ast, &chosen))
-        .map_err(|_error| (false, keys::WEB_PRESETS_ERROR_GROUPS))?;
+        .map_err(|_error| (false, keys::WEB_PRESETS_ERROR_GROUPS.into()))?;
     if selection.lines.is_empty() {
-        return Err((false, keys::WEB_PRESETS_ERROR_GROUPS));
+        return Err((false, keys::WEB_PRESETS_ERROR_GROUPS.into()));
     }
     let facts = PresetSource::new(
         PresetSourceKind::Router,
@@ -251,10 +230,10 @@ async fn refused(
     services: Services<'_>,
     id: &str,
     chosen: (Option<&str>, &[String]),
-    (on_router, key): (bool, MessageKey),
+    (on_router, refusal): (bool, Refused),
 ) -> Answer {
     let mut panel = Panel::new(services, id, chosen).await;
-    let message = tr(services.user().locale(), key, None);
+    let message = refusal.text(services.user().locale());
     if on_router {
         panel.router_error = message;
     } else {

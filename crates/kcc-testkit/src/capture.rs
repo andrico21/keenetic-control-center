@@ -19,7 +19,8 @@ mod vocabulary;
 use alloc::collections::BTreeMap;
 use core::{error::Error, fmt, time::Duration};
 use std::{
-    fs, io,
+    fs,
+    io::{self, Write as _},
     path::{Path, PathBuf},
 };
 
@@ -39,6 +40,7 @@ use self::self_check::hits::LeakHit;
 use crate::{
     anonymize::{AnonymizeError, Anonymizer, Identifier, IdentifierKind, vocabulary::Vocabulary},
     outbound::lan_policy,
+    saved_config,
 };
 
 /// Largest accepted response per captured item, in bytes.
@@ -62,6 +64,12 @@ pub enum Request {
     Root,
     /// `/ci/running-config.txt`.
     RunningConfig,
+    /// `/ci/startup-config.txt`: the saved configuration as the router sends it.
+    ///
+    /// The capture writes it anonymized and sealed again in the router's file shape (CRLF
+    /// endings, header lines in its order, a checksum over the written bytes), so tests
+    /// run the checksum path on it.
+    StartupConfig,
     /// `show rc` for the union of space-separated command paths.
     ShowRc(&'static [&'static str]),
     /// `POST /rci/show/log` with `{"once": true, "max-lines": 50}`.
@@ -132,6 +140,7 @@ pub fn items() -> Vec<Item> {
         ("whoami", Request::Get("whoami")),
         ("rci-root", Request::Root),
         ("running-config", Request::RunningConfig),
+        ("startup-config", Request::StartupConfig),
         ("show-rc-ip-static", Request::ShowRc(&["ip static"])),
         ("show-rc-ip-dhcp-host", Request::ShowRc(&["ip dhcp host"])),
         ("show-rc-access-list", Request::ShowRc(&["access-list"])),
@@ -283,6 +292,12 @@ pub const CALL_SITES: &[(&str, &str)] = &[
         "running-config",
         "kcc_domain::dhcp::read_pools; kcc_domain::firewall read; kcc_domain segment and \
          membership reads; kcc-app workflow verify; kcc-migrate inventory; kcc-web config pages",
+    ),
+    (
+        "startup-config",
+        "kcc-migrate SourceConfig::read (the checksum rule of every preset, migration, backup \
+         and raw restore source); kcc-web preset and migration sources; kcc-app backups; \
+         kcc-migrate inventory",
     ),
     ("show-rc-ip-static", "kcc_domain::nat read (port forwards)"),
     (
@@ -755,17 +770,10 @@ pub async fn fetch(connection: &Connection, request: &Request) -> Result<RawBody
                 .await?
         }
         Request::RunningConfig => {
-            let bytes = client.download_config(ConfigKind::Running).await?;
-            let text = String::from_utf8(bytes.expose_secret().to_vec()).map_err(|error| {
-                RciError::Decode(DecodeDetail::new(
-                    "running-config",
-                    "$",
-                    DecodeProblem::NotUtf8 {
-                        bytes: error.as_bytes().len(),
-                    },
-                ))
-            })?;
-            return Ok(RawBody(Raw::Config(Zeroizing::new(text))));
+            return config_text(client, (ConfigKind::Running, "running-config")).await;
+        }
+        Request::StartupConfig => {
+            return config_text(client, (ConfigKind::Startup, "startup-config")).await;
         }
         Request::Root => return read_root(&connection.session).await,
         Request::Continued(path, body, max_gets) => {
@@ -784,6 +792,30 @@ pub async fn fetch(connection: &Connection, request: &Request) -> Result<RawBody
             },
         ))),
     }
+}
+
+/// Downloads the configuration file of `kind`, which the item `item` records, as text.
+///
+/// # Errors
+///
+/// Request, HTTP or size errors, and a decode error for a file that is not UTF-8.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, one read-only request.
+async fn config_text(
+    client: &RciClient,
+    (kind, item): (ConfigKind, &'static str),
+) -> Result<RawBody, RciError> {
+    let bytes = client.download_config(kind).await?;
+    let text = String::from_utf8(bytes.expose_secret().to_vec()).map_err(|error| {
+        RciError::Decode(DecodeDetail::new(
+            item,
+            "$",
+            DecodeProblem::NotUtf8 {
+                bytes: error.as_bytes().len(),
+            },
+        ))
+    })?;
+    Ok(RawBody(Raw::Config(Zeroizing::new(text))))
 }
 
 /// Reads `GET /rci/` with the item byte cap.
@@ -971,6 +1003,7 @@ fn anonymize(
                 | Request::Get(_)
                 | Request::Root
                 | Request::RunningConfig
+                | Request::StartupConfig
                 | Request::ShowRc(_)
                 | Request::ShowLog
                 | Request::Continued(..)
@@ -982,7 +1015,13 @@ fn anonymize(
             Ok(("json", text))
         }
         Raw::Text(text) => Ok(("txt", anonymizer.text(text)?)),
-        Raw::Config(text) => Ok(("txt", anonymizer.config(text)?)),
+        Raw::Config(text) => {
+            let config = anonymizer.config(text)?;
+            if item.request == Request::StartupConfig {
+                return Ok(("txt", saved_config::reseal(&config)?));
+            }
+            Ok(("txt", config))
+        }
     }
 }
 
@@ -1018,13 +1057,30 @@ impl Rendered {
     /// I/O errors from writing a file.
     fn write_files(&self, directory: &Path) -> io::Result<()> {
         for (name, content) in &self.files {
-            fs::write(directory.join(name), content)?;
+            write_private(&directory.join(name), content)?;
         }
         let mut manifest =
             serde_json::to_string_pretty(&self.manifest).map_err(io::Error::other)?;
         manifest.push('\n');
-        fs::write(directory.join(MANIFEST), manifest)
+        write_private(&directory.join(MANIFEST), &manifest)
     }
+}
+
+/// Writes `content` to the new file `path`, readable by its owner only on Unix: a capture
+/// is derived from a private network and stays local.
+///
+/// # Errors
+///
+/// I/O errors from creating or writing the file.
+fn write_private(path: &Path, content: &str) -> io::Result<()> {
+    let mut options = fs::OpenOptions::new();
+    let _: &mut fs::OpenOptions = options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        let _: &mut fs::OpenOptions = options.mode(0o600);
+    }
+    options.open(path)?.write_all(content.as_bytes())
 }
 
 #[cfg(test)]
@@ -1032,13 +1088,70 @@ mod tests {
     //! Capture against the fake router.
 
     use core::{error::Error, net::SocketAddr};
-    use std::{env, fs, process};
+    use std::{env, fs, path::Path, process};
 
     use kcc_rci::{RouterUrl, capabilities::RouterInfo};
     use secrecy::SecretString;
 
     use super::{CaptureError, connect, read_all, render, verify_serial};
-    use crate::{DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, model::Profile};
+    use crate::{DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, model::Profile, saved_config};
+
+    /// Checks that `directory` holds the saved configuration in the shape a router sends.
+    ///
+    /// # Errors
+    ///
+    /// An unreadable file.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the file is not readable by its owner only, or lacks the router's header
+    /// order, CRLF endings or a checksum over the written bytes.
+    #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+    fn assert_startup_in_router_shape(directory: &Path) -> Result<(), Box<dyn Error>> {
+        let file = directory.join("startup-config.txt");
+        let startup = fs::read_to_string(&file)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = fs::metadata(&file)?.permissions().mode();
+            assert_eq!(
+                mode & 0o777,
+                0o600,
+                "a capture file is readable by its owner only"
+            );
+        }
+        let (header, body) = saved_config::split(&startup);
+        let fields: Vec<&str> = header
+            .split_inclusive('\n')
+            .filter_map(|line| {
+                line.strip_prefix("! $$$ ")?
+                    .split_once(':')
+                    .map(|(name, _)| name)
+            })
+            .collect();
+        assert_eq!(
+            fields,
+            saved_config::HEADER_ORDER,
+            "the router's six header lines"
+        );
+        assert!(
+            header
+                .split_inclusive('\n')
+                .all(|line| line.ends_with("\r\n")),
+            "the header lines end with CRLF: {header:?}"
+        );
+        assert_eq!(
+            saved_config::stated(&startup),
+            Some(saved_config::digest(body.as_bytes()).as_str()),
+            "the saved configuration is written in the router's shape, its checksum over the written bytes"
+        );
+        assert_eq!(
+            body.matches('\n').count(),
+            body.matches("\r\n").count(),
+            "CRLF endings, no bare LF"
+        );
+        Ok(())
+    }
 
     /// Captures the fake router, writes only anonymized files and refuses other serials.
     ///
@@ -1087,6 +1200,7 @@ mod tests {
         for name in &names {
             all.push_str(&fs::read_to_string(directory.join(name))?);
         }
+        assert_startup_in_router_shape(&directory)?;
         fs::remove_dir_all(&root)?;
         assert!(directory.ends_with("KN-1811-5.1.3"), "{directory:?}");
         for expected in [
@@ -1094,6 +1208,7 @@ mod tests {
             "show-version.json",
             "show-interface.json",
             "running-config.txt",
+            "startup-config.txt",
             "rci-root.json",
             "show-log.json",
         ] {

@@ -145,6 +145,16 @@ preview, the log stream, ping). A continued item is written as a JSON array of i
 in order: the answer to the `POST`, then each answer to the `GET`s that follow.
 `manifest.json` lists every item with its file or its skipped status.
 
+The capture includes the router's saved configuration (`startup-config.txt`, from
+`GET /ci/startup-config.txt`), so a test can run the checksum rule on the shape a real
+router sends. A router's file uses CRLF line endings, six leading `! $$$ ` header lines and
+an `Md5 checksum` over the exact bytes after them; the capture anonymizes the commands like
+the running configuration and then writes the file in that shape again, with CRLF endings,
+the router's header order and a checksum computed over the anonymized bytes. Like every
+capture file it is local, readable by its owner only (`0600`) and never committed. The
+committed fixtures hold no such file: git stores LF only, so tests build the real shape
+with `kcc_testkit::saved_config` and compute its digest at run time.
+
 Captures stay local. The default `--out` is the fixtures directory, so give another one
 for a router you don't want to commit; `.omo/evidence/` is ignored by git. Nothing from
 a capture goes into a commit, a test, a document or a comment as a value. Before

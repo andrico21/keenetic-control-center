@@ -8,6 +8,7 @@ use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::{
     DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, migration,
     model::{Firmware, Model, Profile},
+    saved_config::{self, real_shape},
 };
 use serde_json::Value;
 
@@ -30,7 +31,12 @@ pub(crate) async fn target(firmware: Firmware) -> Result<(Env, Handle), Box<dyn 
     let env = Env::new("")?;
     let password = env.write("router.password", DEFAULT_PASSWORD)?;
     env.write_config(&router("target", address, &password))?;
-    drop(env.write("source.txt", SOURCE)?);
+    // The file a router sends: CRLF endings, its header lines, a checksum over the raw body.
+    let saved = real_shape(
+        &saved_config::header("Keenetic Giga", "4.3.0"),
+        "interface Bridge11\n description migrated-1\n!\n",
+    );
+    drop(env.write("source.txt", &saved)?);
     Ok((env, handle))
 }
 

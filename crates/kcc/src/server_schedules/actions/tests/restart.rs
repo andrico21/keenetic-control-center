@@ -9,6 +9,7 @@ use kcc_app::{
     jobs::JobStatus,
     schedules::{ledger::RunOutcome, model::Schedule},
 };
+use secrecy::ExposeSecret as _;
 use serde_json::json;
 use tokio::time::timeout;
 
@@ -50,6 +51,14 @@ async fn a_backup_is_stored_under_the_schedule() -> TestResult {
             .iter()
             .any(|name| name.ends_with("-scheduled-0000000000000a04.txt")),
         "{names:?}"
+    );
+    let sent = bench.fake()?.startup_config_text();
+    let stored = names.first().ok_or("one backup")?;
+    assert!(sent.contains("\r\n"), "the router sends CRLF endings");
+    assert_eq!(
+        bench.backups.get(ROUTER, stored)?.expose_secret(),
+        &sent,
+        "the backup keeps the saved file byte for byte (todo 42)"
     );
     Ok(())
 }

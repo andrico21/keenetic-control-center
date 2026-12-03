@@ -133,7 +133,7 @@ mod tests {
                             | "/rci/components/preview"
                             | "/rci/tools/ping"
                     )
-                    || path == "/ci/running-config.txt"
+                    || matches!(path, "/ci/running-config.txt" | "/ci/startup-config.txt")
             }
             Method::POST => matches!(
                 path,

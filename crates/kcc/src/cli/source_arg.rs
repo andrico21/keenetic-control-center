@@ -1,6 +1,7 @@
 //! The `--from` source of `migrate` and `preset`: one grammar and one reader.
 
 use kcc_i18n::keys;
+use kcc_migrate::refusal::PathKind;
 use kcc_rci::{ConfigKind, SecretBytes};
 use secrecy::ExposeSecret as _;
 use tokio::fs::read;
@@ -28,6 +29,15 @@ pub(crate) enum SourceArg<'text> {
 }
 
 impl<'text> SourceArg<'text> {
+    /// How the source's bytes reach kcc.
+    pub(crate) const fn path(self) -> PathKind {
+        match self {
+            Self::File(_) => PathKind::Upload,
+            Self::Router(_) => PathKind::Router,
+            Self::Backup { router: _, name: _ } => PathKind::Backup,
+        }
+    }
+
     /// The router the source belongs to; a file belongs to none.
     pub(crate) const fn router(self) -> Option<&'text str> {
         match self {

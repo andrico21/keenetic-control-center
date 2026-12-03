@@ -7,6 +7,8 @@ use kcc_rci::{RciError, capabilities::RouterInfo, version::FirmwareVersion};
 use md5::{Digest as _, Md5};
 use thiserror::Error;
 
+use crate::refusal::{PathKind, RefusalClass};
+
 /// One item that must be supplied by an operator before migration can continue safely.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -50,7 +52,10 @@ pub struct SourceConfig {
 }
 
 impl SourceConfig {
-    /// Parses uploaded configuration bytes and validates an advertised MD5 checksum.
+    /// Parses configuration bytes and validates an advertised MD5 checksum.
+    ///
+    /// The checksum covers the exact bytes after the leading `! $$$ ` header lines (a
+    /// router's file uses CRLF line endings and its digest keeps them).
     ///
     /// # Errors
     ///
@@ -59,7 +64,7 @@ impl SourceConfig {
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, SourceError> {
         let text = str::from_utf8(bytes).map_err(|_error| SourceError::InvalidUtf8)?;
         let ast = parse(text)?;
-        verify_checksum(text, &ast.header)?;
+        verify_checksum(bytes, &ast.header)?;
         let header = ast.header.clone();
         let hw_id = header
             .model
@@ -87,6 +92,23 @@ impl SourceConfig {
         })
     }
 
+    /// Parses the configuration that came by `path` (from `router`, when known).
+    ///
+    /// As [`from_bytes`](Self::from_bytes), and logs one WARN naming the cause class when
+    /// the configuration is refused.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`from_bytes`](Self::from_bytes).
+    #[inline]
+    pub fn read(bytes: &[u8], path: PathKind, router: Option<&str>) -> Result<Self, SourceError> {
+        Self::from_bytes(bytes).inspect_err(|error| {
+            if let Some(class) = error.class() {
+                class.warn(path, router);
+            }
+        })
+    }
+
     /// Returns the source firmware after applying an explicit operator override.
     #[inline]
     #[must_use]
@@ -110,10 +132,10 @@ pub enum SourceError {
     #[error("source configuration is not UTF-8")]
     InvalidUtf8,
     /// Configuration syntax is malformed.
-    #[error("source configuration could not be parsed")]
+    #[error("source configuration does not parse at line {}", .0.line())]
     Parse(#[from] ParseError),
     /// Header checksum differs from the configuration body.
-    #[error("source configuration checksum does not match")]
+    #[error("source configuration checksum does not match its text")]
     ChecksumMismatch,
     /// Live authentication failed; upload a configuration file instead.
     #[error("live source authentication failed; use an uploaded configuration file")]
@@ -126,30 +148,55 @@ pub enum SourceError {
     BackupNotResolved,
 }
 
-/// Checks the header checksum against the exact post-header configuration body.
+impl SourceError {
+    /// The class of a refusal of the configuration itself; `None` for a failure to reach
+    /// or authenticate to its source.
+    #[inline]
+    #[must_use]
+    pub const fn class(&self) -> Option<RefusalClass> {
+        match self {
+            Self::InvalidUtf8 => Some(RefusalClass::NotUtf8),
+            Self::Parse(error) => Some(RefusalClass::DoesNotParse { line: error.line() }),
+            Self::ChecksumMismatch => Some(RefusalClass::DigestDiffers),
+            Self::UseUploadedFile | Self::Rci(_) | Self::BackupNotResolved => None,
+        }
+    }
+}
+
+/// The bytes after the leading header lines of a configuration.
+///
+/// A line is a header line when it starts, after optional whitespace, with `! $$$ `; the
+/// header ends at the first line that is not one. Every byte is kept, line endings included.
+pub(crate) fn body_of(bytes: &[u8]) -> &[u8] {
+    let mut start = 0_usize;
+    for line in bytes.split_inclusive(|byte| *byte == b'\n') {
+        if !line.trim_ascii_start().starts_with(b"! $$$ ") {
+            break;
+        }
+        start = start.saturating_add(line.len());
+    }
+    bytes.get(start..).unwrap_or_default()
+}
+
+/// The lowercase hex MD5 of `bytes`.
+pub(crate) fn md5_hex(bytes: &[u8]) -> String {
+    let mut hex = String::with_capacity(32);
+    for byte in Md5::digest(bytes) {
+        let _result = write!(hex, "{byte:02x}");
+    }
+    hex
+}
+
+/// Checks the header checksum against the exact bytes after the header lines.
 ///
 /// # Errors
 ///
 /// Returns [`SourceError::ChecksumMismatch`] when the advertised digest differs.
-fn verify_checksum(text: &str, header: &ConfigHeader) -> Result<(), SourceError> {
+fn verify_checksum(bytes: &[u8], header: &ConfigHeader) -> Result<(), SourceError> {
     let Some(expected) = header.md5.as_deref() else {
         return Ok(());
     };
-    let joined_body = text
-        .lines()
-        .skip_while(|line| line.trim_start().starts_with("! $$$ "))
-        .collect::<Vec<_>>()
-        .join("\n");
-    let body = if text.ends_with('\n') && !joined_body.is_empty() {
-        format!("{joined_body}\n")
-    } else {
-        joined_body
-    };
-    let mut actual = String::with_capacity(32);
-    for byte in Md5::digest(body.as_bytes()) {
-        let _result = write!(actual, "{byte:02x}");
-    }
-    if actual.eq_ignore_ascii_case(expected.trim()) {
+    if md5_hex(body_of(bytes)).eq_ignore_ascii_case(expected.trim()) {
         Ok(())
     } else {
         Err(SourceError::ChecksumMismatch)

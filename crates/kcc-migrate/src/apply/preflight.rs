@@ -25,6 +25,7 @@ use super::{
 };
 use crate::{
     planner::{LoginPassword, plain_password},
+    refusal::PathKind,
     source::SourceConfig,
 };
 
@@ -52,8 +53,9 @@ pub(super) async fn prepare(mut request: ApplyRequest) -> Result<Applier, Unprep
     let mut changes = begun.map_err(|_error| ApplyError::Workflow)?;
     let original = changes.client();
     let bytes = source_bytes(&request, &original).await?;
-    let source =
-        SourceConfig::from_bytes(bytes.expose_secret()).map_err(|_error| ApplyError::Source)?;
+    let (path, router) = origin(&request.source);
+    let source = SourceConfig::read(bytes.expose_secret(), path, router)
+        .map_err(|_error| ApplyError::Source)?;
     let info = original
         .detect()
         .await
@@ -230,6 +232,24 @@ async fn initialize(
         }
     }
     Ok(())
+}
+
+/// Where the bytes of `source` came from, and the router they belong to when known: a
+/// live router, an uploaded file, or a stored backup or preset.
+fn origin(source: &ApplySource) -> (PathKind, Option<&str>) {
+    match source {
+        ApplySource::LiveRouter { id, client: _ } => (PathKind::Router, Some(id.as_str())),
+        ApplySource::File(_) => (PathKind::Upload, None),
+        ApplySource::Backup {
+            store: _,
+            router,
+            name: _,
+        } => (PathKind::Backup, Some(router.as_str())),
+        ApplySource::Preset {
+            bytes: _,
+            source_router,
+        } => (PathKind::Backup, source_router.as_deref()),
+    }
 }
 
 /// Loads the chosen source without probing unrelated routers.

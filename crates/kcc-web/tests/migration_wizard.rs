@@ -31,6 +31,8 @@ mod preview;
 mod records;
 #[path = "migration_wizard/retention.rs"]
 mod retention;
+#[path = "migration_wizard/saved_config.rs"]
+mod saved_config;
 #[path = "migration_wizard/secret_retention.rs"]
 mod secret_retention;
 #[path = "migration_wizard/secrets.rs"]

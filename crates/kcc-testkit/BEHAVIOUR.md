@@ -288,8 +288,19 @@ captured); `show mws associations` answers `{}` when there are none.
   **assumed**
 - Every profile seeds running and startup `kcc-config` ASTs from
   `fixtures/<hw_id>/startup-config.txt`. Seed addresses are documentation ranges.
-- `GET /ci/running-config.txt` and `GET /ci/startup-config.txt` print canonical AST text
-  with model, version, `http/rci` agent, and the lowercase MD5 of the command body.
+- `GET /ci/running-config.txt` and `GET /ci/startup-config.txt` print canonical AST text in
+  the shape of a real router's file (**captured: KN-1811 5.1.10 (line endings, header lines
+  and checksum rule); assumed: other models, 4.3, 5.0**): CRLF line endings with no bare LF
+  and a final CRLF; six leading `! $$$ ` header lines in the order `Agent`, `Last change`,
+  `Md5 checksum`, `Model`, `Username`, `Version`; and an `Md5 checksum` that is the
+  lowercase MD5 of the exact bytes after the header lines, CRLF kept. The text, the header
+  and the digest are recomputed at every read, so a simulated change moves the digest. The
+  `Last change` time is a fixed synthetic one, the `Model` value is the hardware id, and
+  the other models and firmware lines send the same shape only by assumption.
+  `kcc_testkit::saved_config` builds the same file for tests (`real_shape`, `reseal`,
+  `committed`), so no test needs a committed copy whose digest could drift. An uploaded
+  file is parsed and printed again, so a raw restore verifies only a file the router would
+  have printed itself.
 - Root `POST {"parse":"<full-path line>"}` mutates only running config. Supported
   stand-in catalog commands cover interface creation/removal, description and IP address,
   save/reboot, fail-safe, components, and tools used by this simulator. Unknown commands

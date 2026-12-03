@@ -108,7 +108,10 @@ async fn verbs_show_parse_and_config_transfer_use_the_real_router_surface() -> T
         .await?;
     assert_eq!(text, RciBody::Text("route text".to_owned()));
     let startup = client.download_config(ConfigKind::Startup).await?;
-    assert!(startup.expose_secret().starts_with(b"! $$$ Model:"));
+    assert!(
+        startup.expose_secret().starts_with(b"! $$$ Agent:"),
+        "a router's file starts with its header lines, `Agent` first"
+    );
     let uploaded = SecretBytes::from(
         b"interface Bridge0\n description \"Engine upload\"\n ip address 192.0.2.1 255.255.255.0\n!\n".to_vec(),
     );

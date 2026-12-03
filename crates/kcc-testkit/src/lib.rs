@@ -56,6 +56,7 @@ pub mod ndw2;
 mod ntp;
 pub mod outbound;
 mod projection;
+pub mod saved_config;
 mod server;
 pub mod stall;
 pub mod time;

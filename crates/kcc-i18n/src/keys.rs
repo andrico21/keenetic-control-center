@@ -5536,6 +5536,18 @@ pub const WEB_MIGRATE_SOURCE_ERROR_LARGE: MessageKey =
 pub const WEB_MIGRATE_SOURCE_ERROR_PARSE: MessageKey =
     MessageKey::new("web-migrate-source-error-parse");
 
+/// `web-migrate-source-error-digest` in `web.ftl`.
+pub const WEB_MIGRATE_SOURCE_ERROR_DIGEST: MessageKey =
+    MessageKey::new("web-migrate-source-error-digest");
+
+/// `web-migrate-source-error-utf8` in `web.ftl`.
+pub const WEB_MIGRATE_SOURCE_ERROR_UTF8: MessageKey =
+    MessageKey::new("web-migrate-source-error-utf8");
+
+/// `web-migrate-source-error-router-large` in `web.ftl`.
+pub const WEB_MIGRATE_SOURCE_ERROR_ROUTER_LARGE: MessageKey =
+    MessageKey::new("web-migrate-source-error-router-large");
+
 /// `web-migrate-source-error-backup` in `web.ftl`.
 pub const WEB_MIGRATE_SOURCE_ERROR_BACKUP: MessageKey =
     MessageKey::new("web-migrate-source-error-backup");
@@ -9723,7 +9735,7 @@ pub const WEB_DNS_ROUTE_REJECT: MessageKey = MessageKey::new("web-dns-route-reje
 pub const WEB_DNS_ROUTE_FLAGS_HELP: MessageKey = MessageKey::new("web-dns-route-flags-help");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 2995] = [
+pub static ALL: [MessageKey; 2998] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -11493,6 +11505,9 @@ pub static ALL: [MessageKey; 2995] = [
     WEB_MIGRATE_SOURCE_ERROR_FILE,
     WEB_MIGRATE_SOURCE_ERROR_LARGE,
     WEB_MIGRATE_SOURCE_ERROR_PARSE,
+    WEB_MIGRATE_SOURCE_ERROR_DIGEST,
+    WEB_MIGRATE_SOURCE_ERROR_UTF8,
+    WEB_MIGRATE_SOURCE_ERROR_ROUTER_LARGE,
     WEB_MIGRATE_SOURCE_ERROR_BACKUP,
     WEB_MIGRATE_TARGET_TITLE,
     WEB_MIGRATE_TARGET_TEXT,

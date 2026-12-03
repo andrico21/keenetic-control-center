@@ -156,6 +156,20 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **Reading a router's saved configuration for a preset, a migration or an upload works on
+  a real router.** A real KN-1811 on 5.1.10 sends `startup-config.txt` with CRLF line
+  endings, six `! $$$ ` header lines and an `Md5 checksum` over the exact bytes after
+  them, line endings included. kcc recomputed the digest over the text with its line
+  endings turned into LF, so no real file ever verified: Presets > New preset > "A router
+  of the fleet", the migration wizard's source step, the CLI and MCP preset and migration
+  sources, the configuration upload and the raw restore all refused the router's own file
+  as "not a router configuration, or its checksum does not match its text". The checksum
+  is now verified over the exact bytes of the file (a file with LF endings or without a
+  final newline verifies the same way, a file whose digest differs is still refused),
+  backups keep those bytes, and the fake router and the capture tool send and record the
+  real shape. Every refusal now says why (not text, checksum does not match its text, line
+  N does not parse, too large) and logs one WARN with the router, the path (router,
+  upload, backup) and the cause class, never a value, a hash or the text.
 - **A named WireGuard peer's preshared and obfuscation keys are redacted.** A real router
   writes `wireguard peer <key> <name>` and the key under it; the redaction registry expected
   the peer line without a name, so such a key stayed readable in every redacted copy of a

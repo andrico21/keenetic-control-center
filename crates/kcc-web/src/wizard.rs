@@ -29,6 +29,7 @@ pub(crate) mod launch;
 pub(crate) mod live;
 pub(crate) mod names;
 pub(crate) mod passwords;
+pub(crate) mod refused;
 pub(crate) mod report;
 pub(crate) mod results;
 pub(crate) mod resume;

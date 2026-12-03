@@ -15,8 +15,7 @@ use axum::{
 };
 use kcc_app::permissions::Permission;
 use kcc_i18n::{bundle::MessageKey, keys};
-use kcc_migrate::source::SourceConfig;
-use secrecy::{ExposeSecret as _, SecretString};
+use secrecy::SecretString;
 use serde_json::json;
 
 use super::drafts::{Draft, Drafts};
@@ -33,6 +32,7 @@ use crate::{
         respond::{self, Answer},
     },
     wizard::{
+        analysis::parse_source,
         ids::fresh_id,
         services::Services,
         source::{self, Field, Panel, Source},
@@ -159,7 +159,7 @@ pub(super) async fn facts(
     source: &Source,
     text: &SecretString,
 ) -> Option<(String, String)> {
-    let config = SourceConfig::from_bytes(text.expose_secret().as_bytes()).ok()?;
+    let config = parse_source(text, source).ok()?;
     let reported = match source {
         Source::Router { router } => match services.fleet().registry().client(router).await {
             Ok(client) => client

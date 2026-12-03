@@ -18,7 +18,7 @@ use axum::{
 };
 use fluent_bundle::FluentArgs;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
-use kcc_migrate::source::SourceConfig;
+use kcc_migrate::{refusal::PathKind, source::SourceConfig};
 use kcc_rci::SecretBytes;
 use secrecy::ExposeSecret as _;
 use serde_json::Value;
@@ -115,7 +115,8 @@ pub(crate) async fn raw_restore(
         })
         .and_then(|found| {
             let shown = state.router_name(&router);
-            same_model(text.expose_secret(), found.as_deref(), (&shown, locale))
+            let facts = (router.as_str(), shown.as_str(), locale);
+            same_model(text.expose_secret(), found.as_deref(), facts)
         });
     if let Err(failure) = checked {
         return Ok(stop(opened, name, failure).await);
@@ -152,8 +153,8 @@ pub(crate) async fn raw_restore(
     Ok(changed(outcome, None, None, locale))
 }
 
-/// Whether the backup `text` can be restored raw onto a router of `model`, shown as
-/// `named`: it must name the same model and the firmware it was saved on.
+/// Whether the backup `text` of `router` can be restored raw onto a router of `model`,
+/// shown as `named`: it must name the same model and the firmware it was saved on.
 ///
 /// # Errors
 ///
@@ -161,9 +162,9 @@ pub(crate) async fn raw_restore(
 fn same_model(
     text: &str,
     model: Option<&str>,
-    (named, locale): (&str, Locale),
+    (router, named, locale): (&str, &str, Locale),
 ) -> Result<(), Failure> {
-    let Ok(source) = SourceConfig::from_bytes(text.as_bytes()) else {
+    let Ok(source) = SourceConfig::read(text.as_bytes(), PathKind::Backup, Some(router)) else {
         return Err(RawFailure::Unreadable.failure(locale));
     };
     let mut args = FluentArgs::new();

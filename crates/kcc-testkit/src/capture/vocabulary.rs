@@ -121,6 +121,7 @@ impl<'run> Fields<'run> {
             Request::Show(_)
             | Request::Get(_)
             | Request::RunningConfig
+            | Request::StartupConfig
             | Request::ShowLog
             | Request::Continued(..)
             | Request::InterfaceStat(_) => item.name.clone(),
@@ -247,6 +248,7 @@ fn request_words() -> Vec<String> {
                 .collect(),
             Request::Root
             | Request::RunningConfig
+            | Request::StartupConfig
             | Request::ShowLog
             | Request::InterfaceStat(_) => Vec::new(),
         })

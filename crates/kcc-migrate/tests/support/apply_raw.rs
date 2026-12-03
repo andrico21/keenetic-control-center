@@ -13,7 +13,11 @@ mod tests {
     use kcc_i18n::{bundle::tr, keys, locale::Locale};
     use kcc_migrate::apply::{Applier, ApplyError, RawRestore};
     use kcc_rci::SecretBytes;
-    use kcc_testkit::{FaultInjection, model::Profile};
+    use kcc_testkit::{
+        FaultInjection,
+        model::Profile,
+        saved_config::{self, real_shape},
+    };
 
     use crate::support::Fixture;
 
@@ -33,7 +37,13 @@ mod tests {
         );
         assert_eq!(restore.report().failure, Some(ApplyError::HardwareMismatch));
         assert_eq!(fixture.handle.startup_config_text(), before);
-        let same = SecretBytes::from(b"! $$$ Model: Keenetic Ultra\n! $$$ Version: 4.3.0\ninterface Bridge8\n description raw-source\n!\n".to_vec());
+        let same = SecretBytes::from(
+            real_shape(
+                &saved_config::header("Keenetic Ultra", "4.3.0"),
+                "interface Bridge8\n description raw-source\n!\n",
+            )
+            .into_bytes(),
+        );
         restore.restore(&same).await?;
         assert!(restore.report().verified);
         assert_eq!(restore.report().failure, None);
@@ -54,7 +64,13 @@ mod tests {
         let fixture = Fixture::spawn(Profile::default(), FaultInjection::default()).await?;
         let applier = Applier::prepare(fixture.request(0).await?).await?;
         let mut restore = RawRestore::new(applier, true)?;
-        let source = SecretBytes::from(b"! $$$ Model: Keenetic Ultra\n! $$$ Version: 4.3.0\ninterface Bridge8\n  description raw-source\n!\n".to_vec());
+        let source = SecretBytes::from(
+            real_shape(
+                &saved_config::header("Keenetic Ultra", "4.3.0"),
+                "interface Bridge8\n  description raw-source\n!\n",
+            )
+            .into_bytes(),
+        );
         assert_eq!(
             restore.restore(&source).await,
             Err(ApplyError::Verification)

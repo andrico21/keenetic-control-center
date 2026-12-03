@@ -20,6 +20,8 @@ mod fixture;
 mod master_key;
 #[path = "cli_presets/presets.rs"]
 mod presets;
+#[path = "cli_presets/saved_config.rs"]
+mod saved_config;
 #[path = "cli_presets/scope.rs"]
 mod scope;
 #[path = "support/spawning.rs"]

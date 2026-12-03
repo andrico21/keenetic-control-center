@@ -23,6 +23,8 @@ mod preview;
 mod records;
 #[path = "presets_pages/retention.rs"]
 mod retention;
+#[path = "presets_pages/saved_config.rs"]
+mod saved_config;
 #[path = "presets_pages/scope.rs"]
 mod scope;
 #[path = "presets_pages/secret_retention.rs"]

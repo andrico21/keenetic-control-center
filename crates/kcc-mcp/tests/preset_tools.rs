@@ -15,10 +15,17 @@ mod lab;
 mod tests {
     use kcc_app::{
         audit::ActorKind,
+        backups::BackupStore,
         permissions::{Permission, Role},
+        persist::StateStore,
+        secrets::MasterKey,
     };
     use kcc_mcp::registry::definitions::tools;
-    use kcc_testkit::{FakeRouter, RequestRecord, migration, model::Profile};
+    use kcc_testkit::{
+        FakeRouter, FaultInjection, RequestRecord, log_capture, migration, model::Profile,
+        saved_config,
+    };
+    use secrecy::ExposeSecret as _;
     use serde_json::{Value, json};
 
     use super::lab::{Lab, TestResult, admin, lab_only};
@@ -289,6 +296,75 @@ mod tests {
             .find(|entry| entry.action == "mcp.kcc_preset_apply")
             .ok_or("missing preset apply refusal audit")?;
         assert_eq!(failed.outcome, "forbidden");
+        lab.stop().await
+    }
+
+    /// Todo 42: a source whose saved file states another digest is `validation_failed`.
+    ///
+    /// One WARN names the router, the path kind and the cause class, and holds no digest.
+    #[tokio::test]
+    async fn a_source_file_with_another_digest_is_refused_with_one_warning() -> TestResult {
+        let (captured, _guard) = log_capture::start();
+        let file = saved_config::committed()?;
+        let wrong = saved_config::with_checksum(&file, &"0".repeat(32));
+        let faults = FaultInjection::default().config_answers_text("startup-config.txt", wrong);
+        let routers = vec![(
+            "lab-src",
+            FakeRouter::builder(Profile::default())
+                .faults(faults)
+                .build()?,
+        )];
+        let lab = Lab::start(routers, admin()).await?;
+        let refused = lab
+            .call(
+                "kcc_preset_capture",
+                json!({"source": "lab-src", "groups": ["dns-secure"], "name": "copy"}),
+                false,
+            )
+            .await?;
+        assert_eq!(refused.error(), Some("validation_failed"), "{refused:?}");
+        let warned: Vec<String> = captured
+            .lines_at("WARN")
+            .into_iter()
+            .filter(|line| line.contains("configuration refused"))
+            .collect();
+        assert_eq!(warned.len(), 1, "one WARN: {warned:?}");
+        let warn = warned.first().ok_or("one WARN")?;
+        assert!(
+            warn.contains("cause=\"digest_differs\"")
+                && warn.contains("path=\"router\"")
+                && warn.contains("router=\"lab-src\""),
+            "{warn}"
+        );
+        assert!(
+            !captured.text().contains(&"0".repeat(32)),
+            "no digest in the log"
+        );
+        lab.stop().await
+    }
+
+    /// Todo 42: a backup made by `kcc_backup_create` keeps the saved file the router sent
+    /// byte for byte (CRLF endings, its checksum header).
+    #[tokio::test]
+    async fn a_backup_made_by_the_tool_keeps_the_saved_file_exactly() -> TestResult {
+        let routers = vec![("lab-1", FakeRouter::builder(Profile::default()).build()?)];
+        let lab = Lab::start(routers, admin()).await?;
+        let created = lab
+            .call("kcc_backup_create", json!({"host": "lab-1"}), false)
+            .await?;
+        let name = created
+            .value()?
+            .get("name")
+            .and_then(Value::as_str)
+            .ok_or("no backup name")?
+            .to_owned();
+        let sent = lab.router("lab-1")?.startup_config_text();
+        assert!(sent.contains("\r\n"), "the router sends CRLF endings");
+        let store = BackupStore::new(
+            StateStore::open(&lab.state_dir())?,
+            MasterKey::from_bytes([5_u8; 32]),
+        );
+        assert_eq!(store.get("lab-1", &name)?.expose_secret(), &sent);
         lab.stop().await
     }
 

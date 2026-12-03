@@ -1,0 +1,33 @@
+# Every production source that reads a router's saved configuration (it calls
+# `ConfigKind::Startup`, `SourceConfig::read` or `SourceConfig::from_bytes`), the test that
+# runs it on a file in the shape a real router sends (CRLF endings, six header lines, a
+# checksum over the raw body: built by `kcc_testkit::saved_config` or served by the fake
+# router, which sends that shape), or why it reads no configuration of its own.
+#   <path below crates/> | <test crate> | <test function>
+#   <path below crates/> | not a reader: <reason>
+# The saved_readers test fails on a source this table lacks, on a row whose source reads
+# nothing, and on a named test that does not exist or does not use that shape.
+kcc-app/src/workflow.rs | kcc-app | the_pre_change_backup_keeps_the_saved_file_exactly
+kcc-mcp/src/config_tools/backups.rs | kcc-mcp | a_backup_made_by_the_tool_keeps_the_saved_file_exactly
+kcc-mcp/src/migration_tools/plan.rs | kcc-mcp | a_source_file_with_another_digest_is_refused_with_one_warning
+kcc-mcp/src/preset_tools/capture.rs | kcc-mcp | a_source_file_with_another_digest_is_refused_with_one_warning
+kcc-migrate/src/apply/drift.rs | kcc-migrate | raw_restore_checks_hardware_and_verifies_uploaded_startup
+kcc-migrate/src/apply/finish.rs | kcc-migrate | line_17_stops_and_rollback_restores_startup
+kcc-migrate/src/apply/preflight.rs | kcc-migrate | raw_restore_checks_hardware_and_verifies_uploaded_startup
+kcc-migrate/src/apply/raw.rs | kcc-migrate | raw_restore_checks_hardware_and_verifies_uploaded_startup
+kcc-migrate/src/apply/verify.rs | kcc-migrate | verification_without_internet_passes
+kcc-migrate/src/inventory.rs | kcc-migrate | inventories_cover_all_fake_router_models
+kcc-rci/src/configuration_answer.rs | not a reader: it names the `show sc` read, whose answer is JSON
+kcc-rci/src/engine.rs | not a reader: the transport hands the bytes on unchanged
+kcc-testkit/src/capture.rs | kcc-testkit | captures_fake_router_into_anonymized_fixture
+kcc-web/src/config_page/create.rs | kcc-web | a_real_shape_file_is_stored_and_read_back_exactly
+kcc-web/src/config_page/raw.rs | kcc-web | a_backup_of_the_same_model_restores_raw_after_the_router_name
+kcc-web/src/config_page/restore.rs | kcc-web | a_backup_of_the_same_model_restores_raw_after_the_router_name
+kcc-web/src/config_page/upload_check.rs | kcc-web | each_refused_upload_names_its_cause_and_is_logged_once
+kcc-web/src/wizard/refused.rs | kcc-web | each_refusal_names_its_cause_and_is_logged_once
+kcc-web/src/wizard/source_read.rs | kcc-web | a_real_shape_file_is_read_from_a_file_a_backup_and_a_router
+kcc/src/cli/migrate_plan.rs | kcc | plan_writes_a_plan_file
+kcc/src/cli/persist.rs | kcc | a_backup_made_by_the_cli_keeps_the_saved_file_exactly
+kcc/src/cli/preset/source.rs | kcc | a_real_shape_file_is_captured_from_a_file_a_backup_and_a_router
+kcc/src/cli/source_arg.rs | kcc | a_real_shape_file_is_captured_from_a_file_a_backup_and_a_router
+kcc/src/server_schedules/actions/backup.rs | kcc | a_backup_is_stored_under_the_schedule

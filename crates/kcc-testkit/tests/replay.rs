@@ -9,13 +9,17 @@
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 mod tests {
     use core::{error::Error, net::SocketAddr, str::FromStr as _};
+    use std::fs;
 
     use kcc_rci::{
-        OutboundPolicy, RciBody, RciClient, RciClientOptions, RciError, RciPath, RouterUrl,
-        auth::Credentials,
+        ConfigKind, OutboundPolicy, RciBody, RciClient, RciClientOptions, RciError, RciPath,
+        RouterUrl, auth::Credentials,
     };
-    use kcc_testkit::{DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, model::Profile};
-    use secrecy::SecretString;
+    use kcc_testkit::{
+        DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, capture::replay::Replay, model::Profile,
+        saved_config,
+    };
+    use secrecy::{ExposeSecret as _, SecretString};
     use serde_json::{Value, json};
 
     /// Fallible test result.
@@ -156,6 +160,33 @@ mod tests {
         assert_eq!(shown, hotspot);
         assert!(matches!(absent, Err(RciError::NotFound)), "{absent:?}");
         assert_eq!(rc, json!({"user": users}));
+        Ok(())
+    }
+
+    /// Todo 42: a captured saved configuration is served byte for byte after a reload.
+    ///
+    /// Its CRLF endings and its checksum are kept through the capture directory.
+    #[tokio::test]
+    async fn a_replayed_saved_configuration_is_served_as_captured() -> TestResult {
+        let file = saved_config::committed()?;
+        let directory = tempfile::tempdir()?;
+        fs::write(directory.path().join("startup-config.txt"), &file)?;
+        fs::write(
+            directory.path().join("manifest.json"),
+            r#"{"items": [{"name": "startup-config", "file": "startup-config.txt"}]}"#,
+        )?;
+        let replay = Replay::load(directory.path())?;
+        assert_eq!(replay.startup_config(), Some(file.as_str()));
+        let (address, _handle) = replay
+            .builder()?
+            .build()?
+            .serve(SocketAddr::from(([127, 0, 0, 1], 0)))
+            .await?;
+        let session = client(address).await?;
+
+        let sent = session.download_config(ConfigKind::Startup).await?;
+
+        assert_eq!(sent.expose_secret(), file.as_bytes());
         Ok(())
     }
 }

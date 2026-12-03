@@ -57,7 +57,7 @@ impl Planned {
             .principal()
             .authorize(&[Permission::Read, Permission::Migrate], &routers)?;
         let (bytes, source) = read_source(services, from).await?;
-        let config = SourceConfig::from_bytes(bytes.expose_secret())
+        let config = SourceConfig::read(bytes.expose_secret(), from.path(), from.router())
             .map_err(|error| Failure::text(Exit::Validation, &error))?;
         let client = services.registry().bootstrap_client(&role, &target).await?;
         let inventory =

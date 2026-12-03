@@ -74,7 +74,8 @@ impl Analysis {
         record: &Record,
         source_text: &SecretString,
     ) -> Result<Self, Problem> {
-        let source = parse_source(source_text)?;
+        let origin = record.source().ok_or(Problem::Source)?;
+        let source = parse_source(source_text, origin)?;
         let typed = record
             .source_firmware()
             .and_then(|text| FirmwareVersion::from_str(text).ok());

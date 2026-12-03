@@ -289,7 +289,9 @@ remove that password is refused.
 
 Configuration and backups offers a raw restore of a backup onto the same router model:
 kcc uploads the file as the startup configuration, reboots, reconnects at the current
-address and compares the router's checksum with the uploaded text.
+address and compares the router's checksum with the uploaded text. A router's checksum
+covers the exact bytes of its file (CRLF line endings included, the header lines left out),
+so a backup is kept and uploaded byte for byte.
 
 - The backup must name the same hardware and a firmware version; otherwise use the
   wizard.

@@ -30,6 +30,9 @@ const ROOT_ITEM: &str = "rci-root";
 /// The item holding the running configuration text.
 const RUNNING_CONFIG: &str = "running-config";
 
+/// The item holding the saved configuration, in the shape the router sends it.
+const STARTUP_CONFIG: &str = "startup-config";
+
 /// The file-stem prefix of a `show rc` item or fixture.
 const RC_PREFIX: &str = "show-rc-";
 
@@ -247,6 +250,17 @@ impl Replay {
         }
     }
 
+    /// The saved configuration as the router sent it (CRLF endings, its header lines, its
+    /// checksum over the exact bytes), if this source has it.
+    #[inline]
+    #[must_use]
+    pub fn startup_config(&self) -> Option<&str> {
+        match self.items.get(STARTUP_CONFIG) {
+            Some(Body::Text(text)) => Some(text),
+            Some(Body::Json(_)) | None => None,
+        }
+    }
+
     /// The `{root: ..}` tree of `rci-root` for an item named `show-rc-<root>` that this
     /// source does not hold; `None` for another name or a root `rci-root` lacks.
     #[inline]
@@ -289,7 +303,8 @@ impl Replay {
     ///
     /// `show` items become `show` fixtures (a text answer is served as text), the
     /// [`rc_tree`](Self::rc_tree) roots `show rc` fixtures, `running-config` the running
-    /// configuration, and each continued item its continued exchange. The one-shot
+    /// configuration, `startup-config` the saved one, and each continued item its
+    /// continued exchange. The one-shot
     /// `show-log` item answers a `show log` read with `once: true`, `show-log-stream` a
     /// read without `once`.
     ///
@@ -321,6 +336,9 @@ impl Replay {
                 }
                 (Request::RunningConfig, Body::Text(text)) => {
                     faults = faults.config_answers_text("running-config.txt", text.clone());
+                }
+                (Request::StartupConfig, Body::Text(text)) => {
+                    faults = faults.config_answers_text("startup-config.txt", text.clone());
                 }
                 (Request::Continued(path, _, _), Body::Json(Value::Array(answers))) => {
                     builder = builder.continued_fixture(*path, answers.clone());

@@ -10,6 +10,7 @@ use kcc_migrate::{
         groups::SettingsGroupEngine,
         model::{CaptureRequest, Preset, PresetSource, PresetSourceKind},
     },
+    refusal::PathKind,
     source::SourceConfig,
 };
 use kcc_rci::ConfigKind;
@@ -118,7 +119,7 @@ fn slug(name: &str) -> Result<String, McpFailure> {
 // NOT cancel-safe: it only reads the router's startup configuration or a stored backup, but it may
 // sign in first, and a sign-in dropped mid-way can leave an orphaned router session.
 async fn read(server: &KccMcp, origin: &Origin) -> Result<SourceConfig, McpFailure> {
-    let bytes = match origin {
+    let (bytes, path, router_id) = match origin {
         Origin::Router(router) => {
             let client = server
                 .registry
@@ -129,7 +130,7 @@ async fn read(server: &KccMcp, origin: &Origin) -> Result<SourceConfig, McpFailu
                 .download_config(ConfigKind::Startup)
                 .await
                 .map_err(|error| map_rci(&error))?;
-            bytes.expose_secret().to_vec()
+            (bytes.expose_secret().to_vec(), PathKind::Router, router)
         }
         Origin::Backup(router, name) => {
             let (backups, owner, backup) = (
@@ -137,18 +138,21 @@ async fn read(server: &KccMcp, origin: &Origin) -> Result<SourceConfig, McpFailu
                 router.as_str().to_owned(),
                 name.clone(),
             );
-            blocking::run(move || backups.get(&owner, &backup))
+            let text = blocking::run(move || backups.get(&owner, &backup))
                 .await?
                 .map_err(|error| {
                     tracing::warn!(error = ?error, "MCP preset backup source unavailable");
                     McpFailure::InvalidArguments
-                })?
-                .expose_secret()
-                .as_bytes()
-                .to_vec()
+                })?;
+            (
+                text.expose_secret().as_bytes().to_vec(),
+                PathKind::Backup,
+                router,
+            )
         }
     };
-    SourceConfig::from_bytes(&bytes).map_err(|_error| McpFailure::ValidationFailed)
+    SourceConfig::read(&bytes, path, Some(router_id.as_str()))
+        .map_err(|_error| McpFailure::ValidationFailed)
 }
 
 /// Captures a preset; transient copies stay in memory and are never written to disk.

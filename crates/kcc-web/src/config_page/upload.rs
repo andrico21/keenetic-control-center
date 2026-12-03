@@ -96,6 +96,7 @@ pub(crate) async fn upload(
     let (reason, text) = match read.and_then(|(name, bytes)| checked(name.as_deref(), &bytes)) {
         Ok(ready) => ready,
         Err(refusal) => {
+            refusal.warn(&router);
             let (status, message, audit) = refusal.describe(locale);
             let answer = shown(&router, locale, message, status);
             return Err(opened.refuse("upload", audit, answer).await);
@@ -137,6 +138,7 @@ pub(crate) async fn limit(request: Request, next: Next) -> Response {
         && !response.headers().contains_key("hx-retarget");
     match (bare, locale, router) {
         (true, Some(found), Some(id)) => {
+            Refusal::TooLarge.warn(&id);
             let (status, message, _audit) = Refusal::TooLarge.describe(found);
             shown(&id, found, message, status)
         }

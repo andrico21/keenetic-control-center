@@ -16,11 +16,15 @@ use kcc_i18n::{
     keys,
     locale::Locale,
 };
-use kcc_rci::ConfigKind;
+use kcc_migrate::{
+    refusal::{PathKind, RefusalClass},
+    source::SourceConfig,
+};
+use kcc_rci::{ConfigKind, RciError};
 use secrecy::{ExposeSecret as _, SecretString};
 
 use super::{
-    analysis::parse_source,
+    refused::{Refused, parsed},
     services::Services,
     source::{Field, Source},
 };
@@ -57,7 +61,10 @@ pub(crate) async fn limit(request: Request, next: Next) -> Response {
         .map(CurrentUser::locale);
     let response = next.run(request).await;
     match (response.status() == StatusCode::PAYLOAD_TOO_LARGE, locale) {
-        (true, Some(found)) => too_large(found),
+        (true, Some(found)) => {
+            RefusalClass::TooLarge.warn(PathKind::Upload, None);
+            too_large(found)
+        }
         (_, _) => response,
     }
 }
@@ -123,6 +130,7 @@ pub(crate) async fn read(mut fields: Multipart) -> Result<Submitted, MessageKey>
 /// The message of a multipart failure.
 fn unread(error: &MultipartError) -> MessageKey {
     if error.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        RefusalClass::TooLarge.warn(PathKind::Upload, None);
         keys::WEB_MIGRATE_SOURCE_ERROR_LARGE
     } else {
         keys::WEB_MIGRATE_SOURCE_ERROR_FILE
@@ -148,23 +156,34 @@ fn display_name(name: &str) -> String {
     }
 }
 
+/// The configuration `bytes` of `source`, as text and parsed.
+///
+/// # Errors
+///
+/// Returns the refusal naming the cause class (logged once at WARN) for bytes that are
+/// not UTF-8, do not parse as a configuration, or whose checksum does not match.
+pub(crate) fn checked(
+    bytes: Vec<u8>,
+    source: &Source,
+) -> Result<(SecretString, SourceConfig), Refused> {
+    let config = parsed(&bytes, source)?;
+    let text = String::from_utf8(bytes)
+        .map(SecretString::from)
+        .map_err(|_error| Refused::of(RefusalClass::NotUtf8, source.path()))?;
+    Ok((text, config))
+}
+
 /// The uploaded file as the source.
 ///
 /// # Errors
 ///
 /// Returns the file field and its message when no file came or it is no configuration.
-fn from_file(file: Option<(String, Vec<u8>)>) -> Result<Chosen, (Field, MessageKey)> {
-    let (name, bytes) = file.ok_or((Field::File, keys::WEB_MIGRATE_SOURCE_ERROR_FILE))?;
-    let text = String::from_utf8(bytes)
-        .map(SecretString::from)
-        .map_err(|_error| (Field::File, keys::WEB_MIGRATE_SOURCE_ERROR_PARSE))?;
-    parse_source(&text)
-        .map(drop)
-        .map_err(|_problem| (Field::File, keys::WEB_MIGRATE_SOURCE_ERROR_PARSE))?;
-    Ok(Chosen {
-        source: Source::File { name },
-        text,
-    })
+fn from_file(file: Option<(String, Vec<u8>)>) -> Result<Chosen, (Field, Refused)> {
+    let (name, bytes) =
+        file.ok_or_else(|| (Field::File, keys::WEB_MIGRATE_SOURCE_ERROR_FILE.into()))?;
+    let source = Source::File { name };
+    let (text, _config) = checked(bytes, &source).map_err(|refused| (Field::File, refused))?;
+    Ok(Chosen { source, text })
 }
 
 /// The stored backup `value` (`<router>/<name>`) as the source.
@@ -174,8 +193,8 @@ fn from_file(file: Option<(String, Vec<u8>)>) -> Result<Chosen, (Field, MessageK
 /// Returns the backup field and its message for a backup the user may not use or that
 /// does not parse.
 // cancel-safe: reads only.
-async fn from_backup(services: Services<'_>, value: &str) -> Result<Chosen, (Field, MessageKey)> {
-    let refused = (Field::Backup, keys::WEB_MIGRATE_SOURCE_ERROR_BACKUP);
+async fn from_backup(services: Services<'_>, value: &str) -> Result<Chosen, (Field, Refused)> {
+    let refused = (Field::Backup, keys::WEB_MIGRATE_SOURCE_ERROR_BACKUP.into());
     let (router, name) = value.split_once('/').ok_or(refused)?;
     if !services.permits(router).await {
         return Err(refused);
@@ -186,16 +205,13 @@ async fn from_backup(services: Services<'_>, value: &str) -> Result<Chosen, (Fie
         .backups()
         .get(router, name)
         .map_err(|_error| refused)?;
-    parse_source(&text)
-        .map(drop)
-        .map_err(|_problem| (Field::Backup, keys::WEB_MIGRATE_SOURCE_ERROR_PARSE))?;
-    Ok(Chosen {
-        source: Source::Backup {
-            router: router.to_owned(),
-            name: name.to_owned(),
-        },
-        text,
-    })
+    let source = Source::Backup {
+        router: router.to_owned(),
+        name: name.to_owned(),
+    };
+    let _config = parsed(text.expose_secret().as_bytes(), &source)
+        .map_err(|message| (Field::Backup, message))?;
+    Ok(Chosen { source, text })
 }
 
 /// The startup configuration of `router` as the source.
@@ -206,11 +222,34 @@ async fn from_backup(services: Services<'_>, value: &str) -> Result<Chosen, (Fie
 /// does not answer, or whose configuration does not parse.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
-async fn from_router(services: Services<'_>, router: &str) -> Result<Chosen, (Field, MessageKey)> {
+async fn from_router(services: Services<'_>, router: &str) -> Result<Chosen, (Field, Refused)> {
     if !services.permits(router).await {
-        return Err((Field::Router, keys::WEB_MIGRATE_SOURCE_ERROR_ROUTER));
+        return Err((Field::Router, keys::WEB_MIGRATE_SOURCE_ERROR_ROUTER.into()));
     }
-    let unread = (Field::Router, keys::WEB_MIGRATE_SOURCE_ERROR_READ);
+    let (text, _config) = router_config(services, router)
+        .await
+        .map_err(|refused| (Field::Router, refused))?;
+    let source = Source::Router {
+        router: router.to_owned(),
+    };
+    Ok(Chosen { source, text })
+}
+
+/// The startup configuration `router` saved, as text and parsed; the caller has checked
+/// that the user may read it.
+///
+/// # Errors
+///
+/// Returns the refusal for a router that does not answer (logged with its error) or
+/// whose configuration is too large, is not UTF-8, does not parse or fails its
+/// checksum (logged once with its cause class).
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+pub(crate) async fn router_config(
+    services: Services<'_>,
+    router: &str,
+) -> Result<(SecretString, SourceConfig), Refused> {
+    let unread = Refused::from(keys::WEB_MIGRATE_SOURCE_ERROR_READ);
     let client = services
         .fleet()
         .registry()
@@ -221,21 +260,18 @@ async fn from_router(services: Services<'_>, router: &str) -> Result<Chosen, (Fi
         .download_config(ConfigKind::Startup)
         .await
         .map_err(|error| {
-            tracing::warn!(%error, router, "migration source: startup configuration not read");
-            unread
+            if matches!(error, RciError::BodyTooLarge) {
+                RefusalClass::TooLarge.warn(PathKind::Router, Some(router));
+                Refused::of(RefusalClass::TooLarge, PathKind::Router)
+            } else {
+                tracing::warn!(%error, router, "migration source: startup configuration not read");
+                unread
+            }
         })?;
-    let text = String::from_utf8(bytes.expose_secret().to_vec())
-        .map(SecretString::from)
-        .map_err(|_error| (Field::Router, keys::WEB_MIGRATE_SOURCE_ERROR_PARSE))?;
-    parse_source(&text)
-        .map(drop)
-        .map_err(|_problem| (Field::Router, keys::WEB_MIGRATE_SOURCE_ERROR_PARSE))?;
-    Ok(Chosen {
-        source: Source::Router {
-            router: router.to_owned(),
-        },
-        text,
-    })
+    let source = Source::Router {
+        router: router.to_owned(),
+    };
+    checked(bytes.expose_secret().to_vec(), &source)
 }
 
 impl Chosen {
@@ -251,14 +287,14 @@ impl Chosen {
 pub(crate) async fn choose(
     services: Services<'_>,
     form: Submitted,
-) -> (&'static str, Result<Chosen, (Field, MessageKey)>) {
+) -> (&'static str, Result<Chosen, (Field, Refused)>) {
     match form.kind.as_str() {
         "file" => ("file", from_file(form.file)),
         "backup" => ("backup", from_backup(services, &form.backup).await),
         "router" => ("router", from_router(services, &form.router).await),
         _ => (
             "router",
-            Err((Field::Kind, keys::WEB_MIGRATE_SOURCE_ERROR_KIND)),
+            Err((Field::Kind, keys::WEB_MIGRATE_SOURCE_ERROR_KIND.into())),
         ),
     }
 }

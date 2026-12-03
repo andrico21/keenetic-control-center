@@ -6,6 +6,8 @@ use kcc_migrate::{inventory::InventoryError, source::SourceConfig};
 use kcc_rci::capabilities::{RouterInfo, SystemMode};
 use secrecy::{ExposeSecret as _, SecretString};
 
+use super::{refused::parsed, source::Source};
+
 /// Why the analysis could not be made.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Problem {
@@ -26,13 +28,14 @@ pub(crate) enum Problem {
     Unreachable,
 }
 
-/// The source configuration in `text`.
+/// The source configuration in `text`, which `source` supplied.
 ///
 /// # Errors
 ///
-/// Returns [`Problem::Source`] when it does not parse or its checksum does not match.
-pub(crate) fn parse_source(text: &SecretString) -> Result<SourceConfig, Problem> {
-    SourceConfig::from_bytes(text.expose_secret().as_bytes()).map_err(|_error| Problem::Source)
+/// Returns [`Problem::Source`] when it does not parse or its checksum does not match; the
+/// cause class is logged once.
+pub(crate) fn parse_source(text: &SecretString, source: &Source) -> Result<SourceConfig, Problem> {
+    parsed(text.expose_secret().as_bytes(), source).map_err(|_refused| Problem::Source)
 }
 
 /// The problem an inventory failure means.
