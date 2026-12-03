@@ -6,8 +6,8 @@ use std::sync::LazyLock;
 use serde::Deserialize;
 
 use crate::{
-    Argument, ArgumentKind, CatalogError, CatalogVersion, Command, CommandKind, cli::Synopsis,
-    generated,
+    Argument, ArgumentKind, CatalogError, CatalogVersion, Command, CommandKind, CommandSource,
+    cli::Synopsis, generated,
 };
 
 /// Parsed data shared by all router views of one firmware line.
@@ -46,6 +46,15 @@ struct RawCommand {
     /// Whether the manual states that the router persists the command at once.
     #[serde(default)]
     persists_immediately: bool,
+    /// Where the command entered the catalog; a shard without the member is manual.
+    #[serde(default)]
+    source: CommandSource,
+    /// Whether the router answers the command although its `help` does not list it.
+    #[serde(default)]
+    hidden: bool,
+    /// Router models probed to lack the command.
+    #[serde(default)]
+    absent_on: BTreeSet<String>,
     /// Generated arguments keyed by request member name.
     arguments: BTreeMap<String, RawArgument>,
     /// Ordered CLI grammar, absent for undocumented command groups.
@@ -113,6 +122,22 @@ pub(super) const DESTRUCTIVE_PATHS: &[&str] = &[
     "opkg disk",
     "opkg initrc",
     "media initialize",
+    "easyconfig components commit",
+    "easyconfig components install",
+    "system drivers",
+    "system update acknowledge",
+];
+
+/// Families no manual documents and nobody has classified yet: the command and everything
+/// below it is `Destructive` until a human decides otherwise
+/// (`[[destructive_family]]` in `catalog/overlay.toml`).
+pub(super) const DESTRUCTIVE_FAMILIES: &[&str] =
+    &["authentication", "cloud ndmp", "discovery", "monitor"];
+
+/// RCI-layer nodes: reachable through the RCI surface but not part of the CLI grammar the
+/// router's `help` completes (`[[rci_layer]]` in `catalog/overlay.toml`).
+pub(super) const RCI_LAYER_PATHS: &[&str] = &[
+    "show rc", "show sc", "whoami", "help", "continue", "break", "exec", "probe",
 ];
 
 /// Overlay paths the router persists at once, without a configuration save
@@ -130,13 +155,23 @@ pub(super) const MANAGEMENT_PREFIXES: &[&str] = &[
     "service telnet",
     "cloud control2 security-level",
     "access-list ",
+    "ipv6 access-list",
 ];
 
 /// Exact command paths that can replace the management interface or its routing context.
 ///
 /// `opkg dns-override` disables TCP and UDP port 53 of the DNS proxy; clients and kcc may
 /// lose name resolution.
-pub(super) const MANAGEMENT_PATHS: &[&str] = &["ip route", "system mode", "opkg dns-override"];
+pub(super) const MANAGEMENT_PATHS: &[&str] = &[
+    "ip route",
+    "system mode",
+    "opkg dns-override",
+    "easyconfig pppoe start",
+    "easyconfig pppoe stop",
+    "nvox dect base pin",
+    "interface ip nat to-source",
+    "interface power-cycle",
+];
 
 /// Interface command endings affecting management access.
 pub(super) const MANAGEMENT_INTERFACE_SUFFIXES: &[&str] = &[
@@ -148,6 +183,7 @@ pub(super) const MANAGEMENT_INTERFACE_SUFFIXES: &[&str] = &[
     " inherit",
     " role",
     " schedule",
+    " ipv6 access-group",
 ];
 
 /// Interface command trees that can alter the address, uplink route, or link identity.
@@ -158,6 +194,7 @@ pub(super) const MANAGEMENT_INTERFACE_TREES: &[&str] = &[
     " ip global",
     " mac address",
     " mac clone",
+    " ip dhcp relay",
 ];
 
 /// Gets one lazily parsed data set.
@@ -217,6 +254,9 @@ fn load(version: CatalogVersion) -> Result<CatalogData, CatalogError> {
                 kind: raw.kind,
                 prefix_no: raw.prefix_no,
                 arguments,
+                source: raw.source,
+                hidden: raw.hidden,
+                absent_on: raw.absent_on,
                 persists_immediately: raw.persists_immediately
                     || PERSISTS_IMMEDIATELY_PATHS
                         .iter()

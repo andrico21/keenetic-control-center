@@ -1,0 +1,349 @@
+# The top two levels of the command tree a KN-1811 on 5.1.10 lists through `help` (keyword
+# paths only: no argument, no value, no router text). The tree-coverage gate reads the first
+# word of each line and fails when `router_tree.txt` has no row for it, so a firmware or a
+# model that adds a top-level word fails the suite until the word is classified.
+# Regenerate it from a crawl made with `kcc-capture --complete` (see catalog/README.md).
+access
+access-list
+access-list auto-delete
+access-list deny
+access-list permit
+access-list rule
+authentication
+authentication tag
+cifs
+cifs automount
+cifs map-hidden
+cifs permissive
+cifs share
+cloud
+cloud control2
+cloud ndmp
+cloud webui
+components
+components auto-update
+components check-update
+components commit
+components install
+components list
+components list-sandboxes
+components preset
+components preview
+components remove
+components validity-period
+copy
+discovery
+discovery auto-scan
+discovery debug
+discovery full-scan
+dns-proxy
+dns-proxy debug
+dns-proxy filter
+dns-proxy https
+dns-proxy intercept
+dns-proxy max-ttl
+dns-proxy proceed
+dns-proxy rebind-protect
+dns-proxy route
+dns-proxy srr-reset
+dns-proxy timeout
+dns-proxy tls
+dpn
+dpn accept
+dyndns
+dyndns profile
+easyconfig
+easyconfig check
+easyconfig components
+easyconfig disable
+easyconfig pppoe
+erase
+eula
+eula accept
+igmp-proxy
+igmp-proxy fast-leave
+igmp-proxy force
+interface
+interface atf
+interface authentication
+interface auto-ssid
+interface backhaul
+interface band-steering
+interface beamforming
+interface ccp
+interface channel
+interface compatibility
+interface connect
+interface country-code
+interface debug
+interface description
+interface down
+interface duplex
+interface dyndns
+interface encryption
+interface flowcontrol
+interface ft
+interface hide-ssid
+interface iapp
+interface idle-timeout
+interface igmp
+interface include
+interface inherit
+interface ip
+interface ipcp
+interface ipv6
+interface ipv6cp
+interface lcp
+interface led
+interface lldp
+interface mac
+interface peer
+interface peer-isolation
+interface ping-check
+interface pmf
+interface pmksa-lifetime
+interface power
+interface power-cycle
+interface pppoe
+interface preamble-short
+interface reconnect-delay
+interface rekey-interval
+interface rename
+interface rf
+interface role
+interface rrm
+interface rssi-threshold
+interface schedule
+interface security-level
+interface speed
+interface ssdp
+interface ssid
+interface standby
+interface storm-control
+interface suspend
+interface switchport
+interface traffic-shape
+interface tx-burst
+interface tx-queue
+interface up
+interface vht
+interface vlan
+interface wireguard
+interface wmm
+interface wps
+interface wsd
+ip
+ip arp
+ip conntrack
+ip dhcp
+ip host
+ip hotspot
+ip http
+ip name-server
+ip nat
+ip policy
+ip route
+ip search-domain
+ip ssh
+ip static
+ip telnet
+ip traffic-shape
+iperf3
+iperf3 interface
+iperf3 port
+iperf3 security-level
+ipv6
+ipv6 access-list
+ipv6 local-prefix
+ipv6 name-server
+ipv6 pass
+ipv6 route
+ipv6 static
+ipv6 subnet
+isolate-private
+known
+known host
+ls
+mdns
+mdns reflector
+media
+mkdir
+monitor
+monitor capture
+more
+mws
+mws acquire
+mws auto-ap-shutdown
+mws backhaul
+mws log
+mws member
+mws reboot
+mws revisit
+mws stp
+mws update
+mws wlan
+mws zone
+ndns
+ndns book-name
+ndns check-name
+ndns drop-name
+ndns get-booked
+ndns get-update
+no
+ntce
+ntce debug
+ntce filter
+ntce memory-watcher
+ntce qos
+ntce stats
+ntce upstream
+ntp
+ntp master
+ntp server
+ntp source
+ntp sync-period
+nvox
+nvox call-history
+nvox dect
+nvox fxs
+nvox parallel
+nvox phone
+nvox phonebook
+nvox postdial
+nvox sip
+nvox sip-common
+object-group
+object-group fqdn
+object-group ip
+ping-check
+ping-check profile
+ppe
+pppoe
+pppoe pass
+printer
+schedule
+schedule action
+schedule description
+schedule led
+service
+service cifs
+service dhcp
+service dns-proxy
+service http
+service igmp-proxy
+service internet-checker
+service iperf3
+service mdns
+service mws
+service ntce
+service ntp
+service nvox
+service ssh
+service sstp-server
+service telnet
+service upnp
+show
+show access
+show acme
+show associations
+show button
+show cifs
+show clock
+show cloud
+show components
+show configurator
+show credits
+show device-list
+show dns-proxy
+show dot1x
+show dpn
+show drivers
+show dyndns
+show easyconfig
+show eula
+show interface
+show internet
+show ip
+show ipv6
+show led
+show log
+show media
+show monitor
+show mws
+show ndns
+show ndss
+show ntce
+show ntp
+show nvox
+show object-group
+show ping-check
+show printers
+show processes
+show running-config
+show schedule
+show signature
+show site-survey
+show ssh
+show sstp-server
+show system
+show tags
+show threads
+show upnp
+show usb
+show user
+show version
+sms
+sstp-server
+sstp-server allow-bridging
+sstp-server camouflage
+sstp-server debug
+sstp-server dhcp
+sstp-server dns-servers
+sstp-server interface
+sstp-server ipv6cp
+sstp-server lcp
+sstp-server mru
+sstp-server mtu
+sstp-server multi-login
+sstp-server pool-range
+sstp-server session-logout
+sstp-server session-preempt
+sstp-server static-ip
+system
+system button
+system caption
+system clock
+system configuration
+system country
+system debug
+system description
+system domainname
+system drivers
+system eject
+system hostname
+system led
+system log
+system mode
+system mount
+system ndss
+system reboot
+system set
+system swap
+system trace
+system update
+system usb
+system zram
+tools
+tools arping
+tools iperf3
+tools ping
+tools ping6
+tools traceroute
+upnp
+upnp lan
+user
+user home
+user password
+user tag
+ussd
+whoami

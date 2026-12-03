@@ -22,8 +22,8 @@ mod secret_value;
 mod validate;
 
 pub use catalog_types::{
-    Argument, ArgumentKind, CatalogError, CatalogVersion, Command, CommandKind, ModelMatch,
-    NextWords, Risk,
+    Argument, ArgumentKind, CatalogError, CatalogVersion, Command, CommandKind, CommandSource,
+    ModelMatch, NextWords, Risk,
 };
 pub use request::ValidatedRequest;
 pub use runtime::Catalog;
@@ -41,6 +41,8 @@ mod number_keyword_tests;
 mod persists_tests;
 #[cfg(test)]
 mod risk_tests;
+#[cfg(test)]
+mod router_tests;
 #[cfg(test)]
 mod secret_tests;
 #[cfg(test)]

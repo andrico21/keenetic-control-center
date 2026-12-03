@@ -9,7 +9,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use self::corrections::Corrections;
+use self::{corrections::Corrections, provenance::Provenance};
 use crate::{
     Verdict,
     catalog::{self, Entry, Lock},
@@ -55,7 +55,7 @@ struct GroupFile<'catalog> {
 }
 
 /// A structural command record. No description or example prose is retained.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "these independent manual Yes/No fields are serialized as booleans by contract"
@@ -71,6 +71,9 @@ struct Command {
     page: usize,
     /// Official PDF URL.
     source_url: String,
+    /// Where the command came from and what the router showed of it.
+    #[serde(flatten)]
+    provenance: Provenance,
     /// Runtime request kind inferred from structural fields.
     kind: CommandKind,
     /// Whether `no` is accepted.
@@ -84,23 +87,23 @@ struct Command {
     /// Whether this bookmark is a command group entry.
     group_entry: bool,
     /// Interface class restriction, when present.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     interface_type: Option<String>,
     /// CLI context entered by this command, when present.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     context: Option<String>,
     /// Parsed synopsis grammar.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     synopsis: Option<Grammar>,
     /// Argument types keyed by argument name.
     arguments: BTreeMap<String, ValueType>,
     /// Non-fatal parser diagnostics.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     parse_warnings: Vec<String>,
 }
 
 /// Runtime request kind.
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 enum CommandKind {
     /// Read-only `show` command.
     Show,
@@ -141,7 +144,7 @@ enum ValueType {
 }
 
 /// Small synopsis grammar AST.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "node", content = "value")]
 enum Grammar {
     /// Ordered nodes.
@@ -159,7 +162,7 @@ enum Grammar {
 }
 
 /// Per-version index metadata.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 struct Index {
     /// Firmware catalog version.
     version: String,
@@ -179,6 +182,9 @@ struct Index {
     synopsis_coverage_percent: usize,
     /// Input PDF hashes keyed by model id.
     source_sha256s: BTreeMap<String, String>,
+    /// What the router's own command tree added, when `catalog from-router` ran.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    router: Option<provenance::RouterIndex>,
 }
 
 /// Parsed model result before unioning.
@@ -248,6 +254,7 @@ where
         ));
     }
     corrections.complete(&mut union, version, &models)?;
+    let observed = router::carry_over(root, version, &mut union)?;
     let coverage = reference_synopsis_count
         .checked_mul(100)
         .and_then(|value| value.checked_div(reference_leaf_count))
@@ -271,6 +278,9 @@ where
         coverage,
     )?;
     write_generated(root)?;
+    if let Some(model) = observed {
+        router::record(root, version, &union, &model)?;
+    }
     writeln!(
         out,
         "catalog {version}: {} commands, {} groups, KN-1811 synopsis {reference_synopsis_count}/{reference_leaf_count} ({coverage}%)",
@@ -526,6 +536,7 @@ fn parse_section(
         since,
         page,
         source_url: entry.url.clone(),
+        provenance: Provenance::default(),
         kind,
         prefix_no,
         multiple_input,
@@ -1103,6 +1114,7 @@ fn write_catalog(
         synopsis_count,
         synopsis_coverage_percent: coverage,
         source_sha256s: hashes.clone(),
+        router: None,
     };
     let index_path = output_dir.join("index.json");
     write_json(&index_path, &index)?;
@@ -1257,6 +1269,8 @@ mod committed_tests;
 mod corrections;
 #[cfg(test)]
 mod expected;
+mod provenance;
+pub(crate) mod router;
 #[cfg(test)]
 #[expect(
     clippy::missing_errors_doc,

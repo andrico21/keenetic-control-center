@@ -6,6 +6,7 @@
 //! the second can also scrub them from free text), and [`Rendered::write`] stores only the
 //! anonymized result under `<out>/<hw_id>-<title>/`. Raw responses never reach the disk.
 
+pub mod complete;
 mod continued;
 mod detector;
 pub mod families;

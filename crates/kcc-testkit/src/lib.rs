@@ -44,7 +44,8 @@ pub mod fake_loki;
 pub mod fake_telegram;
 pub mod firmware_update;
 mod fixtures;
-mod help;
+pub mod help;
+mod help_catalog;
 mod inflight;
 pub mod leak;
 pub mod live_matrix;
@@ -806,7 +807,7 @@ impl FakeRouterBuilder {
                 Account::new(user.login, ha1, user.tags)
             })
             .collect();
-        let help_catalog = help::catalog_for(firmware, model.hw_id());
+        let help_catalog = help_catalog::catalog_for(firmware, model.hw_id());
         let shared = Shared::new(
             server::random_upper(12),
             realm,

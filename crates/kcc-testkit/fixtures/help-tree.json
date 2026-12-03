@@ -1,0 +1,220 @@
+{
+ "note": "synthetic command tree for the fake router's help completion: invented keywords, hints and object names",
+ "choices": {
+  "interface": [
+   "Bridge0",
+   "Bridge1",
+   "GigabitEthernet0",
+   "WifiMaster0",
+   "WifiMaster0/AccessPoint0"
+  ],
+  "monitor capture interface": [
+   "Bridge0",
+   "GigabitEthernet0"
+  ]
+ },
+ "nodes": {
+  "": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "interface",
+    "ip",
+    "monitor",
+    "show",
+    "system"
+   ]
+  },
+  "show": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "ip",
+    "version"
+   ]
+  },
+  "show version": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  },
+  "show ip": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "route"
+   ]
+  },
+  "show ip route": {
+   "hint": "route [{table}]",
+   "cr": true,
+   "children": []
+  },
+  "interface": {
+   "hint": "interface {name}",
+   "cr": false,
+   "children": []
+  },
+  "interface {name}~Bridge": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "description",
+    "ip",
+    "up"
+   ]
+  },
+  "interface {name}~Bridge description": {
+   "hint": "description {description}",
+   "cr": false,
+   "children": []
+  },
+  "interface {name}~Bridge description {description}": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  },
+  "interface {name}~Bridge up": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  },
+  "interface {name}~Bridge ip": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "address"
+   ]
+  },
+  "interface {name}~Bridge ip address": {
+   "hint": "address {address} {mask}",
+   "cr": false,
+   "children": []
+  },
+  "interface {name}~Bridge ip address {address}": {
+   "hint": "address {address} {mask}",
+   "cr": false,
+   "children": []
+  },
+  "interface {name}~Bridge ip address {address} {mask}": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  },
+  "interface {name}~GigabitEthernet": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "up"
+   ]
+  },
+  "interface {name}~GigabitEthernet up": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  },
+  "interface {name}~WifiMaster/AccessPoint": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "authentication"
+   ]
+  },
+  "interface {name}~WifiMaster/AccessPoint authentication": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "wpa-psk"
+   ]
+  },
+  "interface {name}~WifiMaster/AccessPoint authentication wpa-psk": {
+   "hint": "wpa-psk {psk}",
+   "cr": false,
+   "children": []
+  },
+  "interface {name}~WifiMaster/AccessPoint authentication wpa-psk {psk}": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  },
+  "interface {name}~WifiMaster": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "down"
+   ]
+  },
+  "interface {name}~WifiMaster down": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  },
+  "ip": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "http"
+   ]
+  },
+  "ip http": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "port"
+   ]
+  },
+  "ip http port": {
+   "hint": "port {port}",
+   "cr": false,
+   "children": []
+  },
+  "ip http port {port}": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  },
+  "monitor": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "capture"
+   ]
+  },
+  "monitor capture": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "interface"
+   ]
+  },
+  "monitor capture interface": {
+   "hint": "interface {name}",
+   "cr": false,
+   "children": []
+  },
+  "monitor capture interface {name}": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "enable"
+   ]
+  },
+  "monitor capture interface {name} enable": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  },
+  "system": {
+   "hint": "",
+   "cr": false,
+   "children": [
+    "reboot"
+   ]
+  },
+  "system reboot": {
+   "hint": "",
+   "cr": true,
+   "children": []
+  }
+ }
+}

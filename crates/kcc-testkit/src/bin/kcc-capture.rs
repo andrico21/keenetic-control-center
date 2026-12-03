@@ -7,16 +7,25 @@
 //! output for every identifier the anonymizer learned; on a hit it deletes the output and
 //! exits with status 3. Only then does `--identifiers-out` add the learned identifiers to
 //! its file.
+//!
+//! With `--complete` the tool does not capture resources: it walks the router's command
+//! tree through its own `help` completion (see [`kcc_testkit::capture::complete`]). That
+//! mode runs only under the live contract of `AGENTS.md`: `KCC_LIVE_URL`,
+//! `KCC_LIVE_LOGIN`, `KCC_LIVE_PASSWORD_FILE`, `KCC_LIVE_TARGET_CONFIG` (its profile must be
+//! `test_device = true`) and `KCC_LIVE_ALLOW_SERIAL`; a flag of the same meaning wins over
+//! its variable.
 
 use core::error::Error;
-use std::{fs, io, path::PathBuf, process::ExitCode};
+use std::{env, fs, io, path::PathBuf, process::ExitCode};
 
 use clap::Parser;
 use kcc_rci::{RouterUrl, capabilities::RouterInfo};
 use kcc_testkit::{
     DEFAULT_LOGIN,
     capture::{
-        CaptureError, connect, fidelity,
+        CaptureError,
+        complete::{self, Options as CrawlOptions, gate::Live},
+        connect, fidelity,
         identifiers_out::{append_identifiers, refused},
         read_all, render,
         self_check::self_check,
@@ -32,17 +41,35 @@ use zeroize::Zeroizing;
 #[command(about = "Capture anonymized read-only fixtures from a Keenetic/Netcraze router")]
 struct Args {
     /// Router origin, e.g. `http://192.168.1.1`.
-    #[arg(long)]
-    url: String,
+    #[arg(long, required_unless_present = "complete")]
+    url: Option<String>,
     /// Router account.
-    #[arg(long, default_value = DEFAULT_LOGIN)]
-    login: String,
-    /// File holding the password (trailing newline ignored).
     #[arg(long)]
-    password_file: PathBuf,
+    login: Option<String>,
+    /// File holding the password (trailing newline ignored).
+    #[arg(long, required_unless_present = "complete")]
+    password_file: Option<PathBuf>,
     /// Comma-separated router serials this tool may read.
-    #[arg(long, value_delimiter = ',', required = true)]
+    #[arg(long, value_delimiter = ',', required_unless_present = "complete")]
     allow_serial: Vec<String>,
+    /// Walk the router's command tree through its `help` completion instead of capturing
+    /// resources: `help` queries only, at most two requests per second, stopping at the
+    /// first non-200 or unexpected answer. Needs the live contract (see the module docs).
+    #[arg(long, requires_all = ["checkpoint", "tree_out"], conflicts_with_all = ["out", "identifiers_out"])]
+    complete: bool,
+    /// With `--complete`: the owner-only checkpoint file (an existing one is resumed). It
+    /// keeps sample argument values, so keep it outside the repository.
+    #[arg(long)]
+    checkpoint: Option<PathBuf>,
+    /// With `--complete`: where the value-free command tree is written (owner-only).
+    #[arg(long)]
+    tree_out: Option<PathBuf>,
+    /// With `--complete`: most nodes answered in one run.
+    #[arg(long, default_value_t = 6000)]
+    max_nodes: usize,
+    /// With `--complete`: longest line asked about, in words.
+    #[arg(long, default_value_t = 14)]
+    max_depth: usize,
     /// Fixture root; the capture goes to `<out>/<hw_id>-<title>/`.
     #[arg(long, default_value = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures"))]
     out: PathBuf,
@@ -63,10 +90,18 @@ struct Args {
 /// An unreadable password file, a refused or unreachable router, or an I/O error.
 // NOT cancel-safe: meant as the top-level task; a cancelled run may leave a partial fixture.
 async fn capture(args: Args) -> Result<(), Box<dyn Error>> {
-    let raw = Zeroizing::new(fs::read_to_string(&args.password_file)?);
+    let (Some(url), Some(password_file)) = (args.url.as_deref(), args.password_file.as_deref())
+    else {
+        return Err("--url and --password-file are required".into());
+    };
+    let raw = Zeroizing::new(fs::read_to_string(password_file)?);
     let password = SecretString::from(raw.trim_end_matches(['\r', '\n']).to_owned());
-    let router = args.url.parse::<RouterUrl>()?;
-    let connection = connect(router.clone(), args.login, password, args.allow_loopback).await?;
+    let router = url.parse::<RouterUrl>()?;
+    let login = args
+        .login
+        .clone()
+        .unwrap_or_else(|| DEFAULT_LOGIN.to_owned());
+    let connection = connect(router.clone(), login, password, args.allow_loopback).await?;
     drop(verify_serial(&connection.client, &args.allow_serial).await?);
     let info = RouterInfo::detect(&connection.session, &router).await?;
     let hw_id = info.hw_id().unwrap_or("unknown").to_owned();
@@ -101,6 +136,78 @@ async fn capture(args: Args) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// The value of a live-contract variable: the flag of the same meaning, else the environment.
+fn lookup(args: &Args, name: &str) -> Option<String> {
+    let flag = match name {
+        "KCC_LIVE_URL" => args.url.clone(),
+        "KCC_LIVE_LOGIN" => args.login.clone(),
+        "KCC_LIVE_PASSWORD_FILE" => args
+            .password_file
+            .as_ref()
+            .map(|path| path.to_string_lossy().into_owned()),
+        "KCC_LIVE_ALLOW_SERIAL" => {
+            (!args.allow_serial.is_empty()).then(|| args.allow_serial.join(","))
+        }
+        _ => None,
+    };
+    flag.or_else(|| env::var(name).ok())
+}
+
+/// Walks the command tree of a test device through its `help` completion and writes the
+/// value-free tree.
+///
+/// # Errors
+///
+/// A missing live-contract variable, a router that is not a test device or whose serial is
+/// not allowed, or any [`complete::CompleteError`]; the checkpoint then keeps the progress.
+// NOT cancel-safe: meant as the top-level task; a cancelled run is resumed from its checkpoint.
+async fn complete_tree(args: &Args) -> Result<(), Box<dyn Error>> {
+    let live = Live::from_lookup(|name| lookup(args, name))?;
+    complete::gate::admit(&fs::read_to_string(&live.config)?, &live.url)?;
+    let (Some(checkpoint), Some(tree)) = (args.checkpoint.as_deref(), args.tree_out.as_deref())
+    else {
+        return Err("--checkpoint and --tree-out are required".into());
+    };
+    let raw = Zeroizing::new(fs::read_to_string(&live.password_file)?);
+    let password = SecretString::from(raw.trim_end_matches(['\r', '\n']).to_owned());
+    let router = live.url.parse::<RouterUrl>()?;
+    let connection = connect(router.clone(), live.login, password, args.allow_loopback).await?;
+    drop(verify_serial(&connection.client, &live.allow_serial).await?);
+    let info = RouterInfo::detect(&connection.session, &router).await?;
+    let model = info.hw_id().unwrap_or("unknown").to_owned();
+    let firmware = info
+        .version
+        .title
+        .as_deref()
+        .unwrap_or("unknown")
+        .to_owned();
+    let mut options = CrawlOptions::new(checkpoint, tree, &model, &firmware);
+    options.max_nodes = args.max_nodes;
+    options.max_depth = args.max_depth;
+    let summary = complete::crawl(&connection.client, &options).await?;
+    tracing::info!(
+        requests = summary.requests,
+        nodes = summary.nodes,
+        complete = summary.complete,
+        "command tree written"
+    );
+    Ok(())
+}
+
+/// Captures, or walks the command tree with `--complete`.
+///
+/// # Errors
+///
+/// The failure of the mode that ran.
+// NOT cancel-safe: meant as the top-level task.
+async fn run(args: Args) -> Result<(), Box<dyn Error>> {
+    if args.complete {
+        complete_tree(&args).await
+    } else {
+        capture(args).await
+    }
+}
+
 fn main() -> ExitCode {
     tracing_subscriber::fmt().with_writer(io::stderr).init();
     let args = Args::parse();
@@ -108,7 +215,7 @@ fn main() -> ExitCode {
         .enable_all()
         .build()
         .map_err(Box::<dyn Error>::from)
-        .and_then(|runtime| runtime.block_on(capture(args)));
+        .and_then(|runtime| runtime.block_on(run(args)));
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

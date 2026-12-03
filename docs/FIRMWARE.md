@@ -31,13 +31,18 @@ prints.
 - **Command catalog.** Each line has its own catalog generated from that line's
   manuals (`catalog/4.3`, `catalog/5.0`, `catalog/5.1`); 5.2 and newer use the 5.1
   catalog until a 5.2 catalog exists. Commands missing from a router's catalog are
-  refused before anything is sent, so pages and tools hide them.
+  refused before anything is sent, so pages and tools hide them. The 5.1 catalog also
+  holds what a KN-1811 on 5.1.10 showed of its own command tree: commands no manual
+  documents (`source: router`, known for that model), commands the router answers but
+  does not list (`hidden`), and manual commands that model lacks (`absent_on`). See
+  [catalog/README.md](../catalog/README.md).
 - **Sign-in.** kcc picks the scheme the router advertises: `x-ndw2-interactive` on
   the lines up to 5.1, `x-ndw4-interactive` (Argon2-based, expected on 5.2) when the
   router offers it, or HTTP digest. ndw4 is tested only against the simulator.
 - **Migration direction.** Configuration moves only onto the same or a newer line.
-- **Missing everywhere.** No catalog has `ipv6 access-list`, so IPv6 firewall lists
-  are read-only.
+- **IPv6 access lists.** Only the 5.1 catalog knows `ipv6 access-list` (from a router's own
+  command tree, not from a manual), and no kcc page or tool changes them, so IPv6 firewall
+  lists are read-only.
 
 ## Confirmed on hardware
 

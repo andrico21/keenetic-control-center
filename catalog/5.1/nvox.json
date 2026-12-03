@@ -24,6 +24,7 @@
       "since": "2.00",
       "page": 852,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -59,6 +60,7 @@
       "since": "2.06",
       "page": 852,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -102,6 +104,7 @@
       "since": "3.05",
       "page": 853,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -156,6 +159,7 @@
       "since": "3.05",
       "page": 853,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -222,6 +226,7 @@
       "since": "3.05",
       "page": 854,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -265,6 +270,7 @@
       "since": "3.05",
       "page": 855,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -339,6 +345,42 @@
       }
     },
     {
+      "path": "nvox call-history handset-edit",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "call-history"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-edit"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "nvox call-history length",
       "models": [
         "KN-1011",
@@ -360,6 +402,7 @@
       "since": "3.05",
       "page": 856,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -405,6 +448,607 @@
       }
     },
     {
+      "path": "nvox dect base early-encryption",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "early-encryption"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect base encryption",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "encryption"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect base handset-delete",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-delete"
+          },
+          {
+            "node": "Argument",
+            "value": "ipui"
+          }
+        ]
+      },
+      "arguments": {
+        "ipui": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect base handset-paging",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-paging"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Argument",
+                  "value": "ipui"
+                },
+                {
+                  "node": "Optional",
+                  "value": {
+                    "node": "Argument",
+                    "value": "melody"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "ipui": {
+          "type": "String"
+        },
+        "melody": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect base handset-poll-interval",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-poll-interval"
+          },
+          {
+            "node": "Argument",
+            "value": "interval"
+          }
+        ]
+      },
+      "arguments": {
+        "interval": {
+          "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "nvox dect base handset-register",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-register"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect base pin",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "pin"
+          },
+          {
+            "node": "Argument",
+            "value": "pin"
+          }
+        ]
+      },
+      "arguments": {
+        "pin": {
+          "type": "Password"
+        }
+      }
+    },
+    {
+      "path": "nvox dect base repeater",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "repeater"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect base serial",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "serial"
+          },
+          {
+            "node": "Argument",
+            "value": "serial"
+          }
+        ]
+      },
+      "arguments": {
+        "serial": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect handset",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset"
+          },
+          {
+            "node": "Argument",
+            "value": "ipui"
+          }
+        ]
+      },
+      "arguments": {
+        "ipui": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect handset deny-interception",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "deny-interception"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect handset deny-pickup",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "deny-pickup"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect handset disable-continuous-ring",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "disable-continuous-ring"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect handset name",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "name"
+          },
+          {
+            "node": "Argument",
+            "value": "name"
+          }
+        ]
+      },
+      "arguments": {
+        "name": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect handset profile",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "profile"
+          },
+          {
+            "node": "Argument",
+            "value": "profile"
+          }
+        ]
+      },
+      "arguments": {
+        "profile": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "nvox fxs",
       "models": [
         "KN-1011",
@@ -426,6 +1070,7 @@
       "since": "2.00",
       "page": 856,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -470,6 +1115,7 @@
       "since": "3.05",
       "page": 857,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -557,6 +1203,7 @@
       "since": "3.05",
       "page": 858,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -621,6 +1268,7 @@
       "since": "3.05",
       "page": 859,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -686,6 +1334,7 @@
       "since": "3.05",
       "page": 859,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -736,6 +1385,7 @@
       "since": "3.05",
       "page": 860,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -794,6 +1444,7 @@
       "since": "3.05",
       "page": 861,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -831,6 +1482,390 @@
       }
     },
     {
+      "path": "nvox fxs port",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "fxs"
+          },
+          {
+            "node": "Keyword",
+            "value": "port"
+          },
+          {
+            "node": "Argument",
+            "value": "id"
+          }
+        ]
+      },
+      "arguments": {
+        "id": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port avoid-20-cid-2",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "avoid-20-cid-2"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port cid-2-enabled",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "cid-2-enabled"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port disable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "disable"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port disable-hash-ends-dial",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "disable-hash-ends-dial"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port echo-canc-disable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "echo-canc-disable"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port impedance",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "impedance"
+          },
+          {
+            "node": "Argument",
+            "value": "impedance"
+          }
+        ]
+      },
+      "arguments": {
+        "impedance": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port int-number",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "int-number"
+          },
+          {
+            "node": "Argument",
+            "value": "number"
+          }
+        ]
+      },
+      "arguments": {
+        "number": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port interceptable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "interceptable"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port name",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "name"
+          },
+          {
+            "node": "Argument",
+            "value": "name"
+          }
+        ]
+      },
+      "arguments": {
+        "name": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port pickupable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "pickupable"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port volume-rx",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "volume-rx"
+          },
+          {
+            "node": "Argument",
+            "value": "volume"
+          }
+        ]
+      },
+      "arguments": {
+        "volume": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port volume-tx",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "volume-tx"
+          },
+          {
+            "node": "Argument",
+            "value": "volume"
+          }
+        ]
+      },
+      "arguments": {
+        "volume": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "nvox fxs port-paging",
       "models": [
         "KN-1011",
@@ -852,6 +1887,7 @@
       "since": "3.05",
       "page": 861,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": true,
       "multiple_input": false,
@@ -914,6 +1950,7 @@
       "since": "3.05",
       "page": 862,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -956,6 +1993,50 @@
       }
     },
     {
+      "path": "nvox fxs serial",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "fxs"
+          },
+          {
+            "node": "Keyword",
+            "value": "serial"
+          },
+          {
+            "node": "Argument",
+            "value": "serial"
+          }
+        ]
+      },
+      "arguments": {
+        "serial": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "nvox fxs unmute-timer",
       "models": [
         "KN-1011",
@@ -977,6 +2058,7 @@
       "since": "3.05",
       "page": 863,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1035,6 +2117,7 @@
       "since": "3.05",
       "page": 863,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1101,6 +2184,7 @@
       "since": "3.05",
       "page": 865,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1167,6 +2251,7 @@
       "since": "3.05",
       "page": 865,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1233,6 +2318,7 @@
       "since": "3.05",
       "page": 864,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1291,6 +2377,7 @@
       "since": "3.05",
       "page": 866,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1357,6 +2444,7 @@
       "since": "3.05",
       "page": 867,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1423,6 +2511,7 @@
       "since": "3.05",
       "page": 868,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1489,6 +2578,7 @@
       "since": "3.05",
       "page": 868,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1555,6 +2645,7 @@
       "since": "3.05",
       "page": 869,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1600,6 +2691,50 @@
       }
     },
     {
+      "path": "nvox parallel replace",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "parallel"
+          },
+          {
+            "node": "Keyword",
+            "value": "replace"
+          },
+          {
+            "node": "Argument",
+            "value": "replace"
+          }
+        ]
+      },
+      "arguments": {
+        "replace": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "nvox parallel toggle",
       "models": [
         "KN-1011",
@@ -1621,6 +2756,7 @@
       "since": "3.05",
       "page": 870,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1687,6 +2823,7 @@
       "since": "3.05",
       "page": 871,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1753,6 +2890,7 @@
       "since": "3.05",
       "page": 871,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -1797,6 +2935,7 @@
       "since": "3.05",
       "page": 872,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -1904,6 +3043,7 @@
       "since": "3.05",
       "page": 873,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1962,6 +3102,7 @@
       "since": "3.05",
       "page": 874,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2020,6 +3161,7 @@
       "since": "3.05",
       "page": 874,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2078,6 +3220,7 @@
       "since": "3.05",
       "page": 875,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2136,6 +3279,7 @@
       "since": "4.02",
       "page": 876,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -2183,6 +3327,7 @@
       "since": "3.05",
       "page": 876,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2241,6 +3386,7 @@
       "since": "4.02",
       "page": 877,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -2305,6 +3451,7 @@
       "since": "3.05",
       "page": 878,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2363,6 +3510,7 @@
       "since": "3.05",
       "page": 879,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2429,6 +3577,7 @@
       "since": "3.05",
       "page": 879,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2495,6 +3644,7 @@
       "since": "3.05",
       "page": 880,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2561,6 +3711,7 @@
       "since": "3.05",
       "page": 881,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2627,6 +3778,7 @@
       "since": "3.05",
       "page": 881,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2693,6 +3845,7 @@
       "since": "3.05",
       "page": 882,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2759,6 +3912,7 @@
       "since": "2.00",
       "page": 883,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": true,
       "multiple_input": true,
@@ -2801,6 +3955,29 @@
       }
     },
     {
+      "path": "nvox sip admin-only",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "admin-only"
+      },
+      "arguments": {}
+    },
+    {
       "path": "nvox sip audio-protocol",
       "models": [
         "KN-1011",
@@ -2822,6 +3999,7 @@
       "since": "3.05",
       "page": 883,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2885,6 +4063,7 @@
       "since": "4.01",
       "page": 884,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -2943,6 +4122,7 @@
       "since": "3.05",
       "page": 885,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3001,6 +4181,7 @@
       "since": "3.05",
       "page": 886,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -3073,6 +4254,7 @@
       "since": "3.05",
       "page": 887,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -3137,6 +4319,7 @@
       "since": "3.05",
       "page": 887,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3187,6 +4370,7 @@
       "since": "3.05",
       "page": 888,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3237,6 +4421,7 @@
       "since": "3.05",
       "page": 889,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3295,6 +4480,7 @@
       "since": "3.05",
       "page": 889,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3345,6 +4531,7 @@
       "since": "4.01",
       "page": 890,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3395,6 +4582,7 @@
       "since": "3.05",
       "page": 891,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3445,6 +4633,7 @@
       "since": "3.05",
       "page": 891,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3495,6 +4684,7 @@
       "since": "3.05",
       "page": 892,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3553,6 +4743,7 @@
       "since": "3.05",
       "page": 892,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3603,6 +4794,7 @@
       "since": "3.05",
       "page": 893,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3661,6 +4853,7 @@
       "since": "3.05",
       "page": 894,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3719,6 +4912,7 @@
       "since": "3.05",
       "page": 894,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3769,6 +4963,7 @@
       "since": "3.05",
       "page": 895,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3832,6 +5027,7 @@
       "since": "4.01",
       "page": 896,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3882,6 +5078,7 @@
       "since": "4.01",
       "page": 896,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3932,6 +5129,7 @@
       "since": "4.02",
       "page": 897,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -3982,6 +5180,7 @@
       "since": "3.05",
       "page": 898,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4040,6 +5239,7 @@
       "since": "3.05",
       "page": 898,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4097,6 +5297,7 @@
       "since": "3.05",
       "page": 899,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4155,6 +5356,7 @@
       "since": "3.05",
       "page": 900,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4220,6 +5422,7 @@
       "since": "3.05",
       "page": 900,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4278,6 +5481,7 @@
       "since": "3.05",
       "page": 901,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4336,6 +5540,7 @@
       "since": "3.05",
       "page": 902,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4394,6 +5599,7 @@
       "since": "3.05",
       "page": 902,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -4461,6 +5667,7 @@
       "since": "3.05",
       "page": 903,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4519,6 +5726,7 @@
       "since": "3.05",
       "page": 904,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4569,6 +5777,7 @@
       "since": "3.05",
       "page": 904,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4606,6 +5815,41 @@
       }
     },
     {
+      "path": "nvox sip melody",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "melody"
+          },
+          {
+            "node": "Argument",
+            "value": "melody"
+          }
+        ]
+      },
+      "arguments": {
+        "melody": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "nvox sip name",
       "models": [
         "KN-1011",
@@ -4627,6 +5871,7 @@
       "since": "3.05",
       "page": 905,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4685,6 +5930,7 @@
       "since": "3.05",
       "page": 906,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -4752,6 +5998,7 @@
       "since": "3.05",
       "page": 906,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4810,6 +6057,7 @@
       "since": "3.05",
       "page": 907,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4868,6 +6116,7 @@
       "since": "3.05",
       "page": 908,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4926,6 +6175,7 @@
       "since": "3.05",
       "page": 909,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -4984,6 +6234,7 @@
       "since": "3.05",
       "page": 909,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5042,6 +6293,7 @@
       "since": "3.05",
       "page": 910,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5100,6 +6352,7 @@
       "since": "3.05",
       "page": 911,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5158,6 +6411,7 @@
       "since": "3.05",
       "page": 911,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5208,6 +6462,7 @@
       "since": "3.05",
       "page": 912,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5266,6 +6521,7 @@
       "since": "3.05",
       "page": 913,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5324,6 +6580,7 @@
       "since": "3.05",
       "page": 913,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5388,6 +6645,7 @@
       "since": "3.05",
       "page": 914,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5446,6 +6704,7 @@
       "since": "3.05",
       "page": 915,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5508,6 +6767,7 @@
       "since": "3.05",
       "page": 916,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5574,6 +6834,7 @@
       "since": "4.01",
       "page": 917,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5632,6 +6893,7 @@
       "since": "2.00",
       "page": 918,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -5667,6 +6929,7 @@
       "since": "3.05",
       "page": 918,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5717,6 +6980,7 @@
       "since": "3.05",
       "page": 919,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5775,6 +7039,7 @@
       "since": "3.05",
       "page": 920,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5825,6 +7090,7 @@
       "since": "3.09",
       "page": 920,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5875,6 +7141,7 @@
       "since": "3.05",
       "page": 921,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5933,6 +7200,7 @@
       "since": "3.05",
       "page": 922,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -5991,6 +7259,7 @@
       "since": "3.05",
       "page": 923,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -6026,6 +7295,7 @@
       "since": "3.05",
       "page": 923,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6091,6 +7361,7 @@
       "since": "3.05",
       "page": 924,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6156,6 +7427,7 @@
       "since": "3.05",
       "page": 924,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6221,6 +7493,7 @@
       "since": "3.05",
       "page": 925,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6286,6 +7559,7 @@
       "since": "3.05",
       "page": 926,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6355,6 +7629,7 @@
       "since": "3.05",
       "page": 927,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6413,6 +7688,7 @@
       "since": "3.05",
       "page": 927,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6471,6 +7747,7 @@
       "since": "3.05",
       "page": 928,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6529,6 +7806,7 @@
       "since": "3.05",
       "page": 928,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6587,6 +7865,7 @@
       "since": "3.05",
       "page": 929,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6645,6 +7924,7 @@
       "since": "3.05",
       "page": 930,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6703,6 +7983,7 @@
       "since": "3.05",
       "page": 931,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6761,6 +8042,7 @@
       "since": "3.05",
       "page": 932,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6819,6 +8101,7 @@
       "since": "3.05",
       "page": 933,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -6877,6 +8160,7 @@
       "since": "3.05",
       "page": 933,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,

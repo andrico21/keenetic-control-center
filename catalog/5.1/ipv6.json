@@ -3,6 +3,1206 @@
   "group": "ipv6",
   "commands": [
     {
+      "path": "ipv6 access-list",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ipv6"
+          },
+          {
+            "node": "Keyword",
+            "value": "access-list"
+          },
+          {
+            "node": "Argument",
+            "value": "acl"
+          }
+        ]
+      },
+      "arguments": {
+        "acl": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "ipv6 access-list auto-delete",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "auto-delete"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "ipv6 access-list deny",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Alternative",
+        "value": [
+          {
+            "node": "Sequence",
+            "value": [
+              {
+                "node": "Keyword",
+                "value": "deny"
+              },
+              {
+                "node": "Group",
+                "value": {
+                  "node": "Sequence",
+                  "value": [
+                    {
+                      "node": "Group",
+                      "value": {
+                        "node": "Alternative",
+                        "value": [
+                          {
+                            "node": "Keyword",
+                            "value": "tcp"
+                          },
+                          {
+                            "node": "Keyword",
+                            "value": "udp"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "node": "Group",
+                      "value": {
+                        "node": "Alternative",
+                        "value": [
+                          {
+                            "node": "Argument",
+                            "value": "source"
+                          },
+                          {
+                            "node": "Group",
+                            "value": {
+                              "node": "Sequence",
+                              "value": [
+                                {
+                                  "node": "Keyword",
+                                  "value": "host"
+                                },
+                                {
+                                  "node": "Argument",
+                                  "value": "source"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "node": "Keyword",
+                            "value": "any"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "node": "Optional",
+                      "value": {
+                        "node": "Sequence",
+                        "value": [
+                          {
+                            "node": "Keyword",
+                            "value": "port"
+                          },
+                          {
+                            "node": "Group",
+                            "value": {
+                              "node": "Alternative",
+                              "value": [
+                                {
+                                  "node": "Group",
+                                  "value": {
+                                    "node": "Sequence",
+                                    "value": [
+                                      {
+                                        "node": "Group",
+                                        "value": {
+                                          "node": "Alternative",
+                                          "value": [
+                                            {
+                                              "node": "Keyword",
+                                              "value": "lt"
+                                            },
+                                            {
+                                              "node": "Keyword",
+                                              "value": "gt"
+                                            },
+                                            {
+                                              "node": "Keyword",
+                                              "value": "eq"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "source-port"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "node": "Group",
+                                  "value": {
+                                    "node": "Sequence",
+                                    "value": [
+                                      {
+                                        "node": "Keyword",
+                                        "value": "range"
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "source-port"
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "source-end-port"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "node": "Group",
+                      "value": {
+                        "node": "Alternative",
+                        "value": [
+                          {
+                            "node": "Argument",
+                            "value": "destination"
+                          },
+                          {
+                            "node": "Group",
+                            "value": {
+                              "node": "Sequence",
+                              "value": [
+                                {
+                                  "node": "Keyword",
+                                  "value": "host"
+                                },
+                                {
+                                  "node": "Argument",
+                                  "value": "destination"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "node": "Keyword",
+                            "value": "any"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "node": "Optional",
+                      "value": {
+                        "node": "Sequence",
+                        "value": [
+                          {
+                            "node": "Keyword",
+                            "value": "port"
+                          },
+                          {
+                            "node": "Group",
+                            "value": {
+                              "node": "Alternative",
+                              "value": [
+                                {
+                                  "node": "Group",
+                                  "value": {
+                                    "node": "Sequence",
+                                    "value": [
+                                      {
+                                        "node": "Group",
+                                        "value": {
+                                          "node": "Alternative",
+                                          "value": [
+                                            {
+                                              "node": "Keyword",
+                                              "value": "lt"
+                                            },
+                                            {
+                                              "node": "Keyword",
+                                              "value": "gt"
+                                            },
+                                            {
+                                              "node": "Keyword",
+                                              "value": "eq"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "destination-port"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "node": "Group",
+                                  "value": {
+                                    "node": "Sequence",
+                                    "value": [
+                                      {
+                                        "node": "Keyword",
+                                        "value": "range"
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "destination-port"
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "destination-end-port"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Group",
+                          "value": {
+                            "node": "Alternative",
+                            "value": [
+                              {
+                                "node": "Keyword",
+                                "value": "ipv6"
+                              },
+                              {
+                                "node": "Keyword",
+                                "value": "esp"
+                              },
+                              {
+                                "node": "Keyword",
+                                "value": "ahp"
+                              },
+                              {
+                                "node": "Keyword",
+                                "value": "pcp"
+                              },
+                              {
+                                "node": "Keyword",
+                                "value": "sctp"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "node": "Argument",
+                        "value": "protocol"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Argument",
+                        "value": "source"
+                      },
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Sequence",
+                          "value": [
+                            {
+                              "node": "Keyword",
+                              "value": "host"
+                            },
+                            {
+                              "node": "Argument",
+                              "value": "source"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "node": "Keyword",
+                        "value": "any"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Argument",
+                        "value": "destination"
+                      },
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Sequence",
+                          "value": [
+                            {
+                              "node": "Keyword",
+                              "value": "host"
+                            },
+                            {
+                              "node": "Argument",
+                              "value": "destination"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "node": "Keyword",
+                        "value": "any"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "icmp"
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Argument",
+                        "value": "source"
+                      },
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Sequence",
+                          "value": [
+                            {
+                              "node": "Keyword",
+                              "value": "host"
+                            },
+                            {
+                              "node": "Argument",
+                              "value": "source"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "node": "Keyword",
+                        "value": "any"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Argument",
+                        "value": "destination"
+                      },
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Sequence",
+                          "value": [
+                            {
+                              "node": "Keyword",
+                              "value": "host"
+                            },
+                            {
+                              "node": "Argument",
+                              "value": "destination"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "node": "Keyword",
+                        "value": "any"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Optional",
+                  "value": {
+                    "node": "Group",
+                    "value": {
+                      "node": "Alternative",
+                      "value": [
+                        {
+                          "node": "Keyword",
+                          "value": "icmp-message"
+                        },
+                        {
+                          "node": "Group",
+                          "value": {
+                            "node": "Sequence",
+                            "value": [
+                              {
+                                "node": "Argument",
+                                "value": "icmp-type"
+                              },
+                              {
+                                "node": "Optional",
+                                "value": {
+                                  "node": "Argument",
+                                  "value": "icmp-code"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "destination": {
+          "type": "String"
+        },
+        "destination-end-port": {
+          "type": "Integer"
+        },
+        "destination-port": {
+          "type": "Integer"
+        },
+        "icmp-code": {
+          "type": "String"
+        },
+        "icmp-type": {
+          "type": "String"
+        },
+        "protocol": {
+          "type": "String"
+        },
+        "source": {
+          "type": "String"
+        },
+        "source-end-port": {
+          "type": "Integer"
+        },
+        "source-port": {
+          "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "ipv6 access-list permit",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Alternative",
+        "value": [
+          {
+            "node": "Sequence",
+            "value": [
+              {
+                "node": "Keyword",
+                "value": "permit"
+              },
+              {
+                "node": "Group",
+                "value": {
+                  "node": "Sequence",
+                  "value": [
+                    {
+                      "node": "Group",
+                      "value": {
+                        "node": "Alternative",
+                        "value": [
+                          {
+                            "node": "Keyword",
+                            "value": "tcp"
+                          },
+                          {
+                            "node": "Keyword",
+                            "value": "udp"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "node": "Group",
+                      "value": {
+                        "node": "Alternative",
+                        "value": [
+                          {
+                            "node": "Argument",
+                            "value": "source"
+                          },
+                          {
+                            "node": "Group",
+                            "value": {
+                              "node": "Sequence",
+                              "value": [
+                                {
+                                  "node": "Keyword",
+                                  "value": "host"
+                                },
+                                {
+                                  "node": "Argument",
+                                  "value": "source"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "node": "Keyword",
+                            "value": "any"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "node": "Optional",
+                      "value": {
+                        "node": "Sequence",
+                        "value": [
+                          {
+                            "node": "Keyword",
+                            "value": "port"
+                          },
+                          {
+                            "node": "Group",
+                            "value": {
+                              "node": "Alternative",
+                              "value": [
+                                {
+                                  "node": "Group",
+                                  "value": {
+                                    "node": "Sequence",
+                                    "value": [
+                                      {
+                                        "node": "Group",
+                                        "value": {
+                                          "node": "Alternative",
+                                          "value": [
+                                            {
+                                              "node": "Keyword",
+                                              "value": "lt"
+                                            },
+                                            {
+                                              "node": "Keyword",
+                                              "value": "gt"
+                                            },
+                                            {
+                                              "node": "Keyword",
+                                              "value": "eq"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "source-port"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "node": "Group",
+                                  "value": {
+                                    "node": "Sequence",
+                                    "value": [
+                                      {
+                                        "node": "Keyword",
+                                        "value": "range"
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "source-port"
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "source-end-port"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "node": "Group",
+                      "value": {
+                        "node": "Alternative",
+                        "value": [
+                          {
+                            "node": "Argument",
+                            "value": "destination"
+                          },
+                          {
+                            "node": "Group",
+                            "value": {
+                              "node": "Sequence",
+                              "value": [
+                                {
+                                  "node": "Keyword",
+                                  "value": "host"
+                                },
+                                {
+                                  "node": "Argument",
+                                  "value": "destination"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "node": "Keyword",
+                            "value": "any"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "node": "Optional",
+                      "value": {
+                        "node": "Sequence",
+                        "value": [
+                          {
+                            "node": "Keyword",
+                            "value": "port"
+                          },
+                          {
+                            "node": "Group",
+                            "value": {
+                              "node": "Alternative",
+                              "value": [
+                                {
+                                  "node": "Group",
+                                  "value": {
+                                    "node": "Sequence",
+                                    "value": [
+                                      {
+                                        "node": "Group",
+                                        "value": {
+                                          "node": "Alternative",
+                                          "value": [
+                                            {
+                                              "node": "Keyword",
+                                              "value": "lt"
+                                            },
+                                            {
+                                              "node": "Keyword",
+                                              "value": "gt"
+                                            },
+                                            {
+                                              "node": "Keyword",
+                                              "value": "eq"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "destination-port"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "node": "Group",
+                                  "value": {
+                                    "node": "Sequence",
+                                    "value": [
+                                      {
+                                        "node": "Keyword",
+                                        "value": "range"
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "destination-port"
+                                      },
+                                      {
+                                        "node": "Argument",
+                                        "value": "destination-end-port"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Group",
+                          "value": {
+                            "node": "Alternative",
+                            "value": [
+                              {
+                                "node": "Keyword",
+                                "value": "ipv6"
+                              },
+                              {
+                                "node": "Keyword",
+                                "value": "esp"
+                              },
+                              {
+                                "node": "Keyword",
+                                "value": "ahp"
+                              },
+                              {
+                                "node": "Keyword",
+                                "value": "pcp"
+                              },
+                              {
+                                "node": "Keyword",
+                                "value": "sctp"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "node": "Argument",
+                        "value": "protocol"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Argument",
+                        "value": "source"
+                      },
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Sequence",
+                          "value": [
+                            {
+                              "node": "Keyword",
+                              "value": "host"
+                            },
+                            {
+                              "node": "Argument",
+                              "value": "source"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "node": "Keyword",
+                        "value": "any"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Argument",
+                        "value": "destination"
+                      },
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Sequence",
+                          "value": [
+                            {
+                              "node": "Keyword",
+                              "value": "host"
+                            },
+                            {
+                              "node": "Argument",
+                              "value": "destination"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "node": "Keyword",
+                        "value": "any"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "icmp"
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Argument",
+                        "value": "source"
+                      },
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Sequence",
+                          "value": [
+                            {
+                              "node": "Keyword",
+                              "value": "host"
+                            },
+                            {
+                              "node": "Argument",
+                              "value": "source"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "node": "Keyword",
+                        "value": "any"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Alternative",
+                    "value": [
+                      {
+                        "node": "Argument",
+                        "value": "destination"
+                      },
+                      {
+                        "node": "Group",
+                        "value": {
+                          "node": "Sequence",
+                          "value": [
+                            {
+                              "node": "Keyword",
+                              "value": "host"
+                            },
+                            {
+                              "node": "Argument",
+                              "value": "destination"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "node": "Keyword",
+                        "value": "any"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Optional",
+                  "value": {
+                    "node": "Group",
+                    "value": {
+                      "node": "Alternative",
+                      "value": [
+                        {
+                          "node": "Keyword",
+                          "value": "icmp-message"
+                        },
+                        {
+                          "node": "Group",
+                          "value": {
+                            "node": "Sequence",
+                            "value": [
+                              {
+                                "node": "Argument",
+                                "value": "icmp-type"
+                              },
+                              {
+                                "node": "Optional",
+                                "value": {
+                                  "node": "Argument",
+                                  "value": "icmp-code"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "destination": {
+          "type": "String"
+        },
+        "destination-end-port": {
+          "type": "Integer"
+        },
+        "destination-port": {
+          "type": "Integer"
+        },
+        "icmp-code": {
+          "type": "String"
+        },
+        "icmp-type": {
+          "type": "String"
+        },
+        "protocol": {
+          "type": "String"
+        },
+        "source": {
+          "type": "String"
+        },
+        "source-end-port": {
+          "type": "Integer"
+        },
+        "source-port": {
+          "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "ipv6 access-list rule",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "rule"
+          },
+          {
+            "node": "Argument",
+            "value": "index"
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Alternative",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "disable"
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Sequence",
+                    "value": [
+                      {
+                        "node": "Keyword",
+                        "value": "schedule"
+                      },
+                      {
+                        "node": "Argument",
+                        "value": "schedule"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Sequence",
+                    "value": [
+                      {
+                        "node": "Keyword",
+                        "value": "order"
+                      },
+                      {
+                        "node": "Argument",
+                        "value": "new-index"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Sequence",
+                    "value": [
+                      {
+                        "node": "Keyword",
+                        "value": "description"
+                      },
+                      {
+                        "node": "Argument",
+                        "value": "description"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "description": {
+          "type": "String"
+        },
+        "index": {
+          "type": "Integer"
+        },
+        "new-index": {
+          "type": "Integer"
+        },
+        "schedule": {
+          "type": "ObjectName"
+        }
+      }
+    },
+    {
       "path": "ipv6 local-prefix",
       "models": [
         "KN-1011",
@@ -40,6 +1240,7 @@
       "since": "2.00",
       "page": 450,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -150,6 +1351,7 @@
       "since": "2.00",
       "page": 451,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -309,6 +1511,7 @@
       "since": "2.06",
       "page": 452,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -402,6 +1605,7 @@
       "since": "2.00",
       "page": 453,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -574,6 +1778,7 @@
       "since": "2.12",
       "page": 454,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -798,6 +2003,7 @@
       "since": "5.00",
       "page": 455,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -936,6 +2142,7 @@
       "since": "2.00",
       "page": 456,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -1026,6 +2233,7 @@
       "since": "2.00",
       "page": 456,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1061,6 +2269,29 @@
           "type": "Interface"
         }
       }
+    },
+    {
+      "path": "ipv6 subnet debug",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "debug"
+      },
+      "arguments": {}
     },
     {
       "path": "ipv6 subnet dns-server",
@@ -1100,6 +2331,7 @@
       "since": "4.03",
       "page": 457,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1207,6 +2439,7 @@
       "since": "2.00",
       "page": 458,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1285,6 +2518,7 @@
       "since": "2.00",
       "page": 459,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": false,
       "multiple_input": false,
@@ -1348,6 +2582,7 @@
       "since": "4.00",
       "page": 459,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1430,6 +2665,7 @@
       "since": "4.00",
       "page": 460,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,

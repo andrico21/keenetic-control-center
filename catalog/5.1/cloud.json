@@ -40,6 +40,7 @@
       "since": "3.05",
       "page": 62,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": false,
       "multiple_input": false,
@@ -90,6 +91,372 @@
       }
     },
     {
+      "path": "cloud ndmp debug",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "debug"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "cloud ndmp link delete",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "link"
+          },
+          {
+            "node": "Keyword",
+            "value": "delete"
+          },
+          {
+            "node": "Argument",
+            "value": "service"
+          }
+        ]
+      },
+      "arguments": {
+        "service": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "cloud ndmp link prepare",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "link"
+          },
+          {
+            "node": "Keyword",
+            "value": "prepare"
+          },
+          {
+            "node": "Argument",
+            "value": "service"
+          }
+        ]
+      },
+      "arguments": {
+        "service": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "cloud ndmp link prepare-uri",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "link"
+          },
+          {
+            "node": "Keyword",
+            "value": "prepare-uri"
+          },
+          {
+            "node": "Argument",
+            "value": "service"
+          }
+        ]
+      },
+      "arguments": {
+        "service": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "cloud ndmp link subscribe",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "link"
+          },
+          {
+            "node": "Keyword",
+            "value": "subscribe"
+          },
+          {
+            "node": "Argument",
+            "value": "service"
+          },
+          {
+            "node": "Argument",
+            "value": "rule"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Keyword",
+              "value": "debug"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "rule": {
+          "type": "Integer"
+        },
+        "service": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "cloud ndmp link validate",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "link"
+          },
+          {
+            "node": "Keyword",
+            "value": "validate"
+          },
+          {
+            "node": "Argument",
+            "value": "service"
+          },
+          {
+            "node": "Argument",
+            "value": "public-key"
+          }
+        ]
+      },
+      "arguments": {
+        "public-key": {
+          "type": "String"
+        },
+        "service": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "cloud ndmp list-services",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "list-services"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "cloud ndmp reset",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "reset"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "cloud webui cdn",
       "models": [
         "KN-1011",
@@ -127,6 +494,7 @@
       "since": "5.01",
       "page": 63,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": false,
       "multiple_input": false,

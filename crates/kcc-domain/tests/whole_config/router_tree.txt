@@ -1,0 +1,63 @@
+# How kcc covers each top-level word of the command tree a KN-1811 on 5.1.10 lists through
+# its own `help` (value-free).
+#
+# One row per top-level word of router_tree_fixture.txt:
+#   <word> | <UI feature ids F01-F47 of router-feature-gap, or -> | <status> | <domain or reason>
+# Status:
+#   modelled     a kcc domain reads or changes it (the domain or its scope is named);
+#   catalog-only the 5.1 catalog validates its commands (raw CLI, MCP and the console), but
+#                no kcc domain, page or tool models it (the reason says what is missing);
+#   unmodelled   neither: the reason says why.
+# The router_tree test fails on a word of the fixture without a row, on a row that names no
+# word of the fixture, on an unknown status, on a feature id that is not F01-F47 or `-`, and
+# on a catalog-only or unmodelled row without a reason.
+
+access | F35 | catalog-only | file permissions: the file manager is not modelled
+access-list | F19 | modelled | Firewall
+authentication | - | catalog-only | access tag to login method mapping: router-only, classified destructive until decided
+cifs | F36 | catalog-only | the SMB server has no kcc domain
+cloud | F24 | modelled | KeenDns
+components | F27 | modelled | Components
+copy | F29 | catalog-only | file copy: the file manager is not modelled
+discovery | - | catalog-only | network scan settings: router-only, classified destructive until decided
+dns-proxy | F16 F18 F23 | modelled | Dns
+dpn | F34 | catalog-only | the legal agreement acknowledgement has no kcc domain
+dyndns | F25 | catalog-only | third-party dynamic DNS profiles have no kcc domain
+easyconfig | - | catalog-only | the initial-setup wizard state has no kcc domain
+erase | F29 | catalog-only | file erase: the file manager is not modelled
+eula | F47 | catalog-only | the licence acknowledgement has no kcc domain
+igmp-proxy | F13 | catalog-only | IGMP proxy and IPTV settings have no kcc domain
+interface | F05 F08 F09 F12 F13 F26 F30 F31 | modelled | Segments Interfaces Wan Wifi VpnClients
+ip | F10 F11 F13 F21 F23 F24 F38 F41 | modelled | Dhcp Dns Clients Services Nat Policies Routing
+iperf3 | F39 | modelled | Diagnostics
+ipv6 | F18 F20 F22 F23 | modelled | Routing Dns (IPv6 firewall and pinholing are not modelled)
+isolate-private | - | catalog-only | private-network isolation has no kcc domain
+known | F11 F26 | modelled | Clients
+ls | F29 F35 | catalog-only | file listing: the file manager is not modelled
+mdns | F13 | catalog-only | multicast DNS relay has no kcc domain
+media | F35 | modelled | Storage
+mkdir | F29 | catalog-only | make directory: the file manager is not modelled
+monitor | F40 | catalog-only | packet capture has no kcc domain; classified destructive until decided
+more | F29 | catalog-only | file view: the file manager is not modelled
+mws | F14 | modelled | Mesh
+ndns | F24 | modelled | KeenDns
+no | - | unmodelled | the negation prefix belongs to each command (prefix_no), it is not a family
+ntce | F02 F03 F15 F17 | catalog-only | IntelliQoS, traffic analyser and application filter have no kcc domain
+ntp | F28 | modelled | System
+nvox | F43 F44 F45 | catalog-only | telephony has no kcc domain
+object-group | F23 | modelled | Dns
+ping-check | F05 | catalog-only | connection checks have no kcc domain
+ppe | F28 | catalog-only | the hardware network accelerator setting has no kcc domain
+pppoe | F13 | catalog-only | PPPoE pass-through has no kcc domain
+printer | F35 | catalog-only | printers have no kcc domain
+schedule | F11 F12 | modelled | Schedules
+service | F38 | modelled | Services
+show | F01 F46 | modelled | every domain read
+sms | F06 | catalog-only | SMS needs a modem: hardware-dependent
+sstp-server | F37 | modelled | VpnServers
+system | F28 F32 F33 F34 | modelled | System
+tools | F39 | modelled | Diagnostics
+upnp | F21 F22 | modelled | Firewall
+user | F38 | modelled | RouterUsers
+ussd | F06 | catalog-only | USSD needs a modem: hardware-dependent
+whoami | F46 | unmodelled | an RCI-layer read of the signed-in account (catalog overlay rci_layer), no kcc domain

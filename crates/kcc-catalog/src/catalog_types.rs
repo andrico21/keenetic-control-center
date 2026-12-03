@@ -66,6 +66,19 @@ pub enum CommandKind {
     Action,
 }
 
+/// Where a catalog command came from.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq)]
+#[non_exhaustive]
+#[serde(rename_all = "lowercase")]
+pub enum CommandSource {
+    /// Documented by the official manuals.
+    #[default]
+    Manual,
+    /// Known only from the router's own command tree, seen on the models in
+    /// [`Command::models`].
+    Router,
+}
+
 /// One argument's validation category.
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -134,6 +147,13 @@ pub struct Command {
     /// Whether the router saves the command itself at once: no configuration save is
     /// needed and the fail-safe timer cannot roll it back.
     pub persists_immediately: bool,
+    /// Where the command came from.
+    pub source: CommandSource,
+    /// Whether the router answers the command although its `help` does not list it.
+    pub hidden: bool,
+    /// Router models probed to lack the command. The catalog is per firmware line, so a
+    /// manual command stays in it; use [`crate::Catalog::lacks`] to ask about a view.
+    pub absent_on: BTreeSet<String>,
 }
 
 /// Coarse authorization and confirmation risk.

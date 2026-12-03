@@ -40,6 +40,10 @@
       "since": "4.02",
       "page": 533,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -91,6 +95,10 @@
       "since": "4.02",
       "page": 534,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -164,6 +172,10 @@
       "since": "4.03",
       "page": 534,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -237,6 +249,10 @@
       "since": "5.00",
       "page": 535,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -328,6 +344,10 @@
       "since": "4.02",
       "page": 536,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -409,6 +429,10 @@
       "since": "4.02",
       "page": 536,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -490,6 +514,10 @@
       "since": "4.02",
       "page": 537,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -563,6 +591,10 @@
       "since": "4.02",
       "page": 537,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -654,6 +686,10 @@
       "since": "4.03",
       "page": 538,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -758,6 +794,10 @@
       "since": "4.03",
       "page": 539,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": false,
       "multiple_input": false,
@@ -828,6 +868,10 @@
       "since": "4.03",
       "page": 539,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -901,6 +945,10 @@
       "since": "4.02",
       "page": 540,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "absent_on": [
+        "KN-1811"
+      ],
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,

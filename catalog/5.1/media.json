@@ -3,6 +3,41 @@
   "group": "media",
   "commands": [
     {
+      "path": "media",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "media"
+          },
+          {
+            "node": "Argument",
+            "value": "name"
+          }
+        ]
+      },
+      "arguments": {
+        "name": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "media initialize",
       "models": [
         "KN-1011",
@@ -28,6 +63,8 @@
       "since": "5.01",
       "page": 463,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "hidden": true,
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -95,6 +132,8 @@
       "since": "5.01",
       "page": 464,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "hidden": true,
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -161,6 +200,8 @@
       "since": "5.01",
       "page": 465,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "hidden": true,
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -241,6 +282,8 @@
       "since": "5.01",
       "page": 465,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
+      "hidden": true,
       "kind": "Action",
       "prefix_no": true,
       "multiple_input": false,

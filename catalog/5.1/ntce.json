@@ -40,6 +40,7 @@
       "since": "3.07",
       "page": 513,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,
@@ -91,6 +92,7 @@
       "since": "3.07",
       "page": 514,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -157,6 +159,7 @@
       "since": "4.02",
       "page": 514,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -261,6 +264,7 @@
       "since": "4.02",
       "page": 515,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -365,6 +369,7 @@
       "since": "4.02",
       "page": 516,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": true,
@@ -452,6 +457,7 @@
       "since": "4.02",
       "page": 516,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -557,6 +563,7 @@
       "since": "4.02",
       "page": 517,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -621,6 +628,29 @@
       }
     },
     {
+      "path": "ntce filter profile enable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "enable"
+      },
+      "arguments": {}
+    },
+    {
       "path": "ntce filter profile group",
       "models": [
         "KN-1011",
@@ -658,6 +688,7 @@
       "since": "4.02",
       "page": 518,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -763,6 +794,7 @@
       "since": "4.02",
       "page": 518,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -864,6 +896,7 @@
       "since": "4.02",
       "page": 519,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": false,
       "multiple_input": false,
@@ -946,6 +979,7 @@
       "since": "3.08",
       "page": 520,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -973,6 +1007,49 @@
         ]
       },
       "arguments": {}
+    },
+    {
+      "path": "ntce qos category",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ntce"
+          },
+          {
+            "node": "Keyword",
+            "value": "qos"
+          },
+          {
+            "node": "Keyword",
+            "value": "category"
+          },
+          {
+            "node": "Argument",
+            "value": "category"
+          }
+        ]
+      },
+      "arguments": {
+        "category": {
+          "type": "String"
+        }
+      }
     },
     {
       "path": "ntce qos category priority",
@@ -1012,6 +1089,7 @@
       "since": "3.08",
       "page": 520,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1121,6 +1199,7 @@
       "since": "3.07",
       "page": 521,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1156,6 +1235,85 @@
         ]
       },
       "arguments": {}
+    },
+    {
+      "path": "ntce stats disable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ntce"
+          },
+          {
+            "node": "Keyword",
+            "value": "stats"
+          },
+          {
+            "node": "Keyword",
+            "value": "disable"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "ntce upstream rate-limit",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ntce"
+          },
+          {
+            "node": "Keyword",
+            "value": "upstream"
+          },
+          {
+            "node": "Keyword",
+            "value": "rate-limit"
+          },
+          {
+            "node": "Argument",
+            "value": "interface"
+          }
+        ]
+      },
+      "arguments": {
+        "interface": {
+          "type": "Interface"
+        }
+      }
     },
     {
       "path": "ntce upstream rate-limit input",
@@ -1195,6 +1353,7 @@
       "since": "4.01",
       "page": 522,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,
@@ -1308,6 +1467,7 @@
       "since": "4.01",
       "page": 522,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Setting",
       "prefix_no": true,
       "multiple_input": false,

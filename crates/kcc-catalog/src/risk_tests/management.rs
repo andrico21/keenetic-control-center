@@ -277,13 +277,22 @@ fn raw_negative_management_line_keeps_bracket() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// IPv6 bindings are rejected until an embedded manual provides their command grammar.
+/// IPv6 bindings are rejected on the lines no source documents them for, and the 5.1 line,
+/// which knows them from a router's own command tree, classes them as management.
 #[test]
-fn undocumented_ipv6_binding_fails_validation() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+fn ipv6_binding_is_known_only_where_a_source_documents_it() -> Result<(), Box<dyn Error>> {
+    for version in ["4.3.0", "5.0.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         let result = catalog.validate("interface ipv6 access-group", HttpMethod::Post, &json!({}));
-        assert!(matches!(result, Err(issues) if !issues.is_empty()));
+        assert!(
+            matches!(result, Err(issues) if !issues.is_empty()),
+            "{version}"
+        );
     }
+    let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str("5.1.0")?, None)?;
+    let request = catalog
+        .validate("interface ipv6 access-group", HttpMethod::Post, &json!({}))
+        .map_err(|issues| format!("{issues:?}"))?;
+    assert_eq!(request.risk, Risk::Management);
     Ok(())
 }

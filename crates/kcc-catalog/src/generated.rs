@@ -857,6 +857,13 @@ pub static FILES: &[(&str, &str)] = &[
         )),
     ),
     (
+        "catalog/5.1/authentication.json",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../catalog/5.1/authentication.json"
+        )),
+    ),
+    (
         "catalog/5.1/cifs.json",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -889,6 +896,13 @@ pub static FILES: &[(&str, &str)] = &[
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../catalog/5.1/crypto.json"
+        )),
+    ),
+    (
+        "catalog/5.1/discovery.json",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../catalog/5.1/discovery.json"
         )),
     ),
     (
@@ -1043,6 +1057,13 @@ pub static FILES: &[(&str, &str)] = &[
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../catalog/5.1/mkdir.json"
+        )),
+    ),
+    (
+        "catalog/5.1/monitor.json",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../catalog/5.1/monitor.json"
         )),
     ),
     (

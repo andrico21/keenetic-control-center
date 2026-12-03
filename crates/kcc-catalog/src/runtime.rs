@@ -13,8 +13,9 @@ use kcc_rci::{capabilities::RouterInfo, version::FirmwareVersion};
 use secrecy::SecretString;
 
 use self::data::{
-    BACKGROUND_PATHS, CatalogData, DESTRUCTIVE_PATHS, MANAGEMENT_INTERFACE_SUFFIXES,
-    MANAGEMENT_INTERFACE_TREES, MANAGEMENT_PATHS, MANAGEMENT_PREFIXES, data,
+    BACKGROUND_PATHS, CatalogData, DESTRUCTIVE_FAMILIES, DESTRUCTIVE_PATHS,
+    MANAGEMENT_INTERFACE_SUFFIXES, MANAGEMENT_INTERFACE_TREES, MANAGEMENT_PATHS,
+    MANAGEMENT_PREFIXES, RCI_LAYER_PATHS, data,
 };
 #[cfg(test)]
 use crate::{
@@ -115,6 +116,29 @@ impl Catalog {
         BACKGROUND_PATHS.contains(&path) && self.lookup(path).is_some()
     }
 
+    /// Whether the router model of this view was probed to lack a command the manuals
+    /// document. An all-model view has no model to ask about and never says so.
+    #[inline]
+    #[must_use]
+    pub fn lacks(&self, path: &str) -> bool {
+        match &self.model_match {
+            ModelMatch::Exact(model) => self
+                .data
+                .commands
+                .get(path)
+                .is_some_and(|command| command.absent_on.contains(model)),
+            ModelMatch::Union => false,
+        }
+    }
+
+    /// Whether `path` is an RCI-layer node: the router answers it over RCI but its `help`
+    /// does not list it, because it is not part of the command-line grammar.
+    #[inline]
+    #[must_use]
+    pub fn is_rci_layer(path: &str) -> bool {
+        RCI_LAYER_PATHS.contains(&path)
+    }
+
     /// Classifies a visible command's operational risk.
     #[inline]
     #[must_use]
@@ -123,6 +147,10 @@ impl Catalog {
         if DESTRUCTIVE_PATHS
             .iter()
             .any(|pattern| path_matches(pattern, path))
+            || DESTRUCTIVE_FAMILIES.iter().any(|family| {
+                path.strip_prefix(family)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+            })
         {
             return Some(Risk::Destructive);
         }

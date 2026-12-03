@@ -1,0 +1,257 @@
+{
+  "version": "5.1",
+  "group": "discovery",
+  "commands": [
+    {
+      "path": "discovery auto-scan interface",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "discovery"
+          },
+          {
+            "node": "Keyword",
+            "value": "auto-scan"
+          },
+          {
+            "node": "Keyword",
+            "value": "interface"
+          },
+          {
+            "node": "Argument",
+            "value": "interface"
+          }
+        ]
+      },
+      "arguments": {
+        "interface": {
+          "type": "Interface"
+        }
+      }
+    },
+    {
+      "path": "discovery auto-scan interval",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "discovery"
+          },
+          {
+            "node": "Keyword",
+            "value": "auto-scan"
+          },
+          {
+            "node": "Keyword",
+            "value": "interval"
+          },
+          {
+            "node": "Argument",
+            "value": "interval"
+          }
+        ]
+      },
+      "arguments": {
+        "interval": {
+          "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "discovery auto-scan passive",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "discovery"
+          },
+          {
+            "node": "Keyword",
+            "value": "auto-scan"
+          },
+          {
+            "node": "Keyword",
+            "value": "passive"
+          },
+          {
+            "node": "Argument",
+            "value": "rate"
+          },
+          {
+            "node": "Keyword",
+            "value": "hps"
+          }
+        ]
+      },
+      "arguments": {
+        "rate": {
+          "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "discovery auto-scan timeout",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "discovery"
+          },
+          {
+            "node": "Keyword",
+            "value": "auto-scan"
+          },
+          {
+            "node": "Keyword",
+            "value": "timeout"
+          },
+          {
+            "node": "Argument",
+            "value": "timeout"
+          }
+        ]
+      },
+      "arguments": {
+        "timeout": {
+          "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "discovery debug",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "discovery"
+          },
+          {
+            "node": "Keyword",
+            "value": "debug"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "discovery full-scan",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "discovery"
+          },
+          {
+            "node": "Keyword",
+            "value": "full-scan"
+          },
+          {
+            "node": "Argument",
+            "value": "interface"
+          }
+        ]
+      },
+      "arguments": {
+        "interface": {
+          "type": "Interface"
+        }
+      }
+    }
+  ]
+}

@@ -60,6 +60,8 @@ mod replay_system;
 mod replay_vpn;
 #[path = "whole_config/report.rs"]
 mod report;
+#[path = "whole_config/router_tree.rs"]
+mod router_tree;
 mod support;
 #[path = "whole_config/table.rs"]
 mod table;

@@ -40,6 +40,7 @@
       "since": "5.0",
       "page": 43,
       "source_url": "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.0/en/cli_manual_kn-1011.pdf",
+      "source": "manual",
       "kind": "Action",
       "prefix_no": false,
       "multiple_input": false,

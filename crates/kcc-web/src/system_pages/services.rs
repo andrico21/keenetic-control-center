@@ -14,7 +14,7 @@ use axum::{
     response::{IntoResponse as _, Response},
 };
 use kcc_app::permissions::Permission;
-use kcc_catalog::{Catalog, Risk};
+use kcc_catalog::{Catalog, CommandSource, Risk};
 use kcc_domain::{RouterCtx, configuration::SafetyNet, services};
 use kcc_i18n::keys;
 
@@ -127,10 +127,15 @@ impl Service {
     }
 }
 
-/// The service names the router's catalog knows, one word each.
+/// The service names the router's catalog knows, one word each, that kcc can switch on and
+/// off.
+///
+/// A service only the router's own command tree names has no `no` form established, so kcc
+/// could not switch it off: it stays listed when the configuration turns it on, not switched.
 pub(crate) fn known(catalog: &Catalog) -> Vec<String> {
     catalog
         .commands()
+        .filter(|command| command.source == CommandSource::Manual || command.prefix_no)
         .filter_map(|command| command.path.strip_prefix("service "))
         .filter(|name| !name.contains(' '))
         .map(str::to_owned)

@@ -14,8 +14,9 @@ use kcc_rci::version::FirmwareVersion;
 use super::{
     Catalog,
     data::{
-        DESTRUCTIVE_PATHS, MANAGEMENT_INTERFACE_SUFFIXES, MANAGEMENT_INTERFACE_TREES,
-        MANAGEMENT_PATHS, MANAGEMENT_PREFIXES, PERSISTS_IMMEDIATELY_PATHS, argument_kind,
+        DESTRUCTIVE_FAMILIES, DESTRUCTIVE_PATHS, MANAGEMENT_INTERFACE_SUFFIXES,
+        MANAGEMENT_INTERFACE_TREES, MANAGEMENT_PATHS, MANAGEMENT_PREFIXES,
+        PERSISTS_IMMEDIATELY_PATHS, RCI_LAYER_PATHS, argument_kind,
     },
     path_matches,
 };
@@ -139,6 +140,8 @@ fn entware_commands_carry_their_risk_class() -> Result<(), Box<dyn Error>> {
 #[derive(serde::Deserialize)]
 struct OverlayFile {
     destructive: Vec<OverlayRule>,
+    destructive_family: Vec<OverlayRule>,
+    rci_layer: Vec<OverlayRule>,
 }
 
 #[derive(serde::Deserialize)]
@@ -157,5 +160,40 @@ fn overlay_destructive_paths_mirror_the_runtime_table() -> Result<(), Box<dyn Er
         .collect();
     let enforced: BTreeSet<&str> = DESTRUCTIVE_PATHS.iter().copied().collect();
     assert_eq!(documented, enforced);
+    Ok(())
+}
+
+/// Todo 43: `catalog/overlay.toml` documents exactly the unclassified families and the
+/// RCI-layer nodes the runtime enforces, and every family names a command of the catalog.
+#[test]
+fn overlay_families_and_rci_layer_mirror_the_runtime_tables() -> Result<(), Box<dyn Error>> {
+    let overlay: OverlayFile = toml::from_str(include_str!("../../../../catalog/overlay.toml"))?;
+    let listed = |rules: &[OverlayRule]| -> BTreeSet<String> {
+        rules
+            .iter()
+            .flat_map(|rule| rule.paths.iter().cloned())
+            .collect()
+    };
+    let owned = |table: &[&str]| -> BTreeSet<String> {
+        table.iter().map(|path| (*path).to_owned()).collect()
+    };
+    assert_eq!(
+        listed(&overlay.destructive_family),
+        owned(DESTRUCTIVE_FAMILIES)
+    );
+    assert_eq!(listed(&overlay.rci_layer), owned(RCI_LAYER_PATHS));
+    let catalog = catalog_for("5.1.0")?;
+    for family in DESTRUCTIVE_FAMILIES {
+        assert!(
+            catalog.commands().any(|command| {
+                command.path == *family || command.path.starts_with(&format!("{family} "))
+            }),
+            "dead family: {family}"
+        );
+        assert_eq!(
+            catalog.risk(family).or(Some(Risk::Destructive)),
+            Some(Risk::Destructive)
+        );
+    }
     Ok(())
 }

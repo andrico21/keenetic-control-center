@@ -32,7 +32,7 @@ use crate::{
     entware_install::Installer,
     failsafe::{FailSafe, ScheduledReboot},
     firmware_update::FirmwareUpdate,
-    help,
+    help, help_catalog,
     inflight::Counter,
     migration::{Fixture as MigrationFixture, State as MigrationState},
     ndw2,
@@ -1217,6 +1217,11 @@ impl Shared {
     /// Applies one POST body element at `pointer`.
     fn post_one(&self, settings: &mut Value, pointer: &str, body: &Value) -> Value {
         if pointer.is_empty()
+            && let Some(lines) = body.get("help")
+        {
+            return help::answer(lines);
+        }
+        if pointer.is_empty()
             && body.pointer("/put/filename").and_then(Value::as_str) == Some("flash:startup-config")
         {
             return serde_json::json!({"put":{"port":"1"}});
@@ -1226,9 +1231,9 @@ impl Shared {
         {
             return match &self.help_catalog {
                 Some(catalog) if !self.faults.help_unknown => {
-                    help::answer(catalog, &self.faults.help_answers, prefixes)
+                    help_catalog::answer(catalog, &self.faults.help_answers, prefixes)
                 }
-                Some(_) | None => help::unknown_command(),
+                Some(_) | None => help_catalog::unknown_command(),
             };
         }
         if pointer.is_empty()

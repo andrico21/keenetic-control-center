@@ -7,8 +7,8 @@ use std::path::Path;
 use serde::Deserialize;
 
 use super::{
-    Command, CommandKind, Grammar, UntypedArgument, ValueType, command_error, parse_arguments,
-    parse_synopsis, read_text,
+    Command, CommandKind, Grammar, Provenance, UntypedArgument, ValueType, command_error,
+    parse_arguments, parse_synopsis, read_text,
 };
 use crate::failure::GateError;
 
@@ -95,6 +95,7 @@ impl Corrections {
                     since: version.to_owned(),
                     page: 0,
                     source_url: String::new(),
+                    provenance: Provenance::default(),
                     kind: CommandKind::Setting,
                     prefix_no: true,
                     multiple_input: false,

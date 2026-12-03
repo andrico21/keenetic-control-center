@@ -333,7 +333,8 @@ The threat model is in [docs/SECURITY.md](docs/SECURITY.md).
 - Telegram notifications cover the events of the `kcc serve` process: a change or audit
   entry made by the CLI or `kcc mcp stdio` is not announced.
 - OpenVPN credentials can't be written (the 5.1 catalog has no command for them); IPv6
-  access lists are read-only (no catalog has `ipv6 access-list`).
+  access lists are read-only (the 5.1 catalog knows `ipv6 access-list` from a router's own
+  command tree, but no kcc page or tool changes them).
 - MCP migration plans, transient MCP presets and unsaved preset drafts in the Web UI live
   in memory and are lost on restart. An armed router timer still rolls the router back.
 - Wide tables scroll sideways on phones without a visual cue.

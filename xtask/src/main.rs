@@ -148,6 +148,23 @@ enum CatalogTask {
         #[arg(long)]
         version: String,
     },
+    /// Merge the command tree `kcc-capture --complete` crawled on a router into the
+    /// committed catalog: router-only commands, unlisted (hidden) ones, and the manual
+    /// ones the router lacks.
+    FromRouter {
+        /// Firmware version; only `5.1` is observed on a router.
+        #[arg(long)]
+        version: String,
+        /// The crawled command tree (value-free JSON).
+        #[arg(long)]
+        tree: PathBuf,
+        /// Exact-path probes of unlisted commands (path to a record with a `status`).
+        #[arg(long)]
+        probes: Option<PathBuf>,
+        /// Hardware model the tree was crawled on (default: the tree's `meta.model`).
+        #[arg(long)]
+        model: Option<String>,
+    },
 }
 
 /// Outcome of a gate that ran to completion.
@@ -197,6 +214,21 @@ where
         }
         Task::Catalog(CatalogTask::Extract) => catalog_extract::run(&root, out),
         Task::Catalog(CatalogTask::Build { version }) => catalog_build::run(&root, version, out),
+        Task::Catalog(CatalogTask::FromRouter {
+            version,
+            tree,
+            probes,
+            model,
+        }) => catalog_build::router::run(
+            &root,
+            version,
+            &catalog_build::router::Inputs {
+                tree,
+                probes: probes.as_deref(),
+                model: model.as_deref(),
+            },
+            out,
+        ),
         Task::I18nGen => i18n::generate(&root, out),
         Task::I18nCheck { locales_dir } => i18n::check(&root, locales_dir.as_deref(), out),
         Task::AssetsCheck { assets_dir } => assets::run(&root, assets_dir.as_deref(), out),

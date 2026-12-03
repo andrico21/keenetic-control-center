@@ -19,12 +19,74 @@ Regenerate a firmware catalog with:
 cargo xtask catalog build --version 5.1
 ```
 
+## The router's own part (5.1)
+
+The manuals do not document every command a router has, and a router lacks some that the
+manuals document. `catalog/5.1` therefore also carries what a KN-1811 on 5.1.10 shows of
+its own command tree. Every command has a `source`: `manual`, or `router` for a command no
+manual documents. The router part is built in two steps, both read-only on the router:
+
+```text
+kcc-capture --complete --checkpoint <private-file> --tree-out <tree.json>   # live contract
+cargo xtask catalog from-router --version 5.1 --tree <tree.json> [--probes <probes.json>] [--model KN-1811]
+```
+
+`kcc-capture --complete` walks the tree through the router's own `help` completion (one
+`POST /rci/ [{"help": ["<line>"]}]` per node, at most two per second, stopping at the first
+non-200 or unexpected answer, never executing a line). It runs only under the live contract
+of `AGENTS.md` (`KCC_LIVE_URL`, `KCC_LIVE_LOGIN`, `KCC_LIVE_PASSWORD_FILE`,
+`KCC_LIVE_TARGET_CONFIG` with `test_device = true`, `KCC_LIVE_ALLOW_SERIAL`). The tree it
+writes holds keyword paths, argument placeholder names, the router's syntax hints and
+executable (`cr`) flags: no router description and no argument value. The checkpoint keeps
+sample argument values, so it stays outside the repository (it is created with mode 0600).
+`--probes` names a file of exact-path `help` probes of commands the crawl does not list
+(`{"<path>": {"status": "hidden-present" | "absent" | ...}}`).
+
+`catalog from-router` merges the tree:
+
+- A node is a router-only command when the syntax hint it answers starts at the node's own
+  words (`rate-limit {interface}` for `ip policy rate-limit`), or when it is an executable
+  keyword line with no hint and no children. A keyword alternative of the nearest command
+  above (`slaac` under `mode (slaac | dhcp)`) is that command's syntax, and a namespace is
+  covered by the request prefix: neither is a command. The `no` subtree is not read.
+- The synopsis is the hint read in the manuals' synopsis grammar, spelled from the command
+  that holds its context slot (`interface`, `ipv6 subnet`) or from the root. A hint that is
+  elided (`...`), names a placeholder that is not a plain word or is not in the grammar gives
+  no synopsis and a `parse_warnings` entry.
+- Argument types come from the manuals, never from the router: a name every manual command
+  types alike keeps that type, a name that stands for a credential (password, passphrase,
+  secret, key, pin, token, psk, community, private, preshared; `public-key` excepted) is a
+  `Password`, and any other name takes the generator's own fallback (`Interface`, `Integer`
+  for the integer names it lists, else unconstrained `String`).
+- A router-only command is seen on the crawled model only (`models`), is a read (`show`) or
+  an action, has `prefix_no: false` with `prefix_no_unknown: true` (the router's `no`
+  completion answers for every command, so it cannot tell), and no manual page or URL.
+- `hidden: true` marks a command the router answers although `help` does not list it;
+  `absent_on: ["KN-1811"]` marks a manual command the probes found absent on the model (the
+  catalog is per firmware line, not per hardware, so the command stays and
+  `Catalog::lacks` says "this router lacks it"). A hidden `show` path no catalog line has is
+  added without syntax; any other hidden path is reported and left out.
+- The RCI-layer nodes the router answers but `help` does not list (`show rc`, `show sc`,
+  `whoami`, `help`, `continue`, `break`, `exec`, `probe`) are in `overlay.toml`
+  (`[[rci_layer]]`).
+
+Router-only commands get their risk class from `overlay.toml` and the tables in
+`kcc-catalog` like any other command: a family no manual documents (`authentication`,
+`cloud ndmp`, `discovery`, `monitor`) is destructive until a human decides. The merge is
+repeatable: it recomputes the router part from the manual part, and `catalog build` keeps
+the router part it finds in the committed shards. Neither the manuals' text nor any router
+description is committed.
+
 ## Tests
 
 `cargo test --manifest-path xtask/Cargo.toml` needs no network or cache: hermetic guards
 check the committed `<version>/*.json` shards (documented keyword literals, semantic
 argument types, structural spot facts, the 98% synopsis gate and the 12-word string cap),
-and the parser is tested on small inline facts-only fixtures.
+and the parser is tested on small inline facts-only fixtures. The router part has its own
+guards: every command names its source, a router-only command claims nothing the router did
+not show, every secret-named argument is a `Password`, at least 90% of the listed
+router-only commands have a synopsis (the rest carry the reason), and the index counts what
+the shards hold.
 
 The parser tests over the extracted KN-1811 5.1 manual (including the 13-consecutive-word
 copyright check against the source text) are `#[ignore]`d because `catalog/.cache` is

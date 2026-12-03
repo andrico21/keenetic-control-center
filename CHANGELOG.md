@@ -23,6 +23,24 @@ All notable changes to this project are documented in this file. The format is b
   interface; `kcc nat remove-forward` and `kcc_nat_write` can name those rows (`--to-host`,
   `--to-interface`, `--network`/`--mask`, no protocol or port). A test derived from the code
   fails when a front end adds a kind of item and does not remove it.
+- **The 5.1 command catalog also comes from the router.** `kcc-capture --complete` walks a
+  test device's command tree through the router's own `help` completion (at most two
+  requests per second, `help` queries only, stopping at the first non-200 or unexpected
+  answer, resumable, under the live contract) and writes a value-free tree: keyword paths,
+  syntax hints and executable flags, no router description and no value.
+  `cargo xtask catalog from-router --version 5.1 --tree <file>` merges it into `catalog/5.1`:
+  every command has a `source` (`manual` or `router`), the commands no manual documents are
+  added with a synopsis and argument types derived from the router's hint, unlisted ones are
+  `hidden`, manual commands the router lacks carry `absent_on`, and the RCI-layer nodes
+  (`show rc`, `show sc`, `whoami`, `help`, `continue`, `break`, `exec`, `probe`) are in
+  `catalog/overlay.toml`. A raw `kcc_rci_execute` or `kcc_cli_parse` of such a command is now
+  validated with typed arguments and a risk class instead of being an unvalidated
+  destructive call; every password, key, PSK, PIN and token argument is a declared secret,
+  and the families no manual documents (`authentication`, `cloud ndmp`, `discovery`,
+  `monitor`) are destructive until a human decides. The fake router answers `help` in the
+  router's shape from a synthetic command tree, and
+  `crates/kcc-domain/tests/whole_config/router_tree.txt` classifies every top-level word of
+  the router's tree, failing the suite on a new word.
 
 - **Every failed router request leaves one precise log line.** kcc-rci now logs through
   one helper: a failed request is one WARN line with the router's ID, the method, the

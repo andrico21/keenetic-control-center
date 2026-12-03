@@ -3,12 +3,20 @@ paths = ["tools ping", "tools ping6", "tools traceroute", "tools arping", "tools
 reason = "Router responses expose continued:true at runtime; the manuals do not classify background processes."
 
 [[destructive]]
-paths = ["system reboot", "system configuration factory-reset", "system configuration fail-safe rollback", "system configuration fail-safe timer", "system configuration fail-safe keep-alive", "components commit", "erase", "copy", "media * format", "mws member reboot", "mws reboot", "system eject", "interface esim profile delete", "opkg disk", "opkg initrc", "media initialize"]
-reason = "These operations erase data, reboot hardware, replace configuration, or irreversibly mutate components. opkg disk mounts a drive and runs its init scripts as root; opkg initrc chooses the root init script; media initialize wipes the partition table."
+paths = ["system reboot", "system configuration factory-reset", "system configuration fail-safe rollback", "system configuration fail-safe timer", "system configuration fail-safe keep-alive", "components commit", "erase", "copy", "media * format", "mws member reboot", "mws reboot", "system eject", "interface esim profile delete", "opkg disk", "opkg initrc", "media initialize", "easyconfig components commit", "easyconfig components install", "system drivers", "system update acknowledge"]
+reason = "These operations erase data, reboot hardware, replace configuration, or irreversibly mutate components. opkg disk mounts a drive and runs its init scripts as root; opkg initrc chooses the root init script; media initialize wipes the partition table. The router's own command tree added the last four: committing or installing components from the setup wizard, loading or unloading drivers, and acknowledging a system update."
+
+[[destructive_family]]
+paths = ["authentication", "cloud ndmp", "discovery", "monitor"]
+reason = "Families the router's own command tree has and no manual documents. Nobody has classified them yet, so each command and every command below it is destructive until a human decides: authentication maps access tags to login methods, cloud ndmp links or unlinks the router from the cloud, discovery scans the network, monitor captures packets to storage."
+
+[[rci_layer]]
+paths = ["show rc", "show sc", "whoami", "help", "continue", "break", "exec", "probe"]
+reason = "RCI-layer nodes: the router answers them over RCI but its help does not list them, because they are not part of the command-line grammar."
 
 [[secret]]
-paths = ["interface wireguard private-key", "interface wireguard peer preshared-key", "user password"]
-reason = "These arguments carry credentials even where the manual's structural Value column says String."
+paths = ["interface wireguard private-key", "interface wireguard peer preshared-key", "user password", "nvox dect base pin"]
+reason = "These arguments carry credentials even where the manual's structural Value column says String. The router's own command tree added the DECT base PIN, which the generator types as a password from its name."
 
 [[post_only_show]]
 paths = ["show log"]

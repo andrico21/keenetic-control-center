@@ -92,9 +92,15 @@ async fn ipv6_access_lists_are_not_offered_on_firmware_4_3_9() -> TestResult {
         }
         assert_eq!(
             DESCRIPTOR
-                .available_writes(&fixture.context().catalog)
+                .available_reads(&fixture.context().catalog)
                 .any(|operation| operation.catalog_path == "ipv6 access-list"),
             available
+        );
+        assert!(
+            !DESCRIPTOR
+                .available_writes(&fixture.context().catalog)
+                .any(|operation| operation.catalog_path == "ipv6 access-list"),
+            "no operation changes an IPv6 access list"
         );
         fixture.shutdown().await?;
     }

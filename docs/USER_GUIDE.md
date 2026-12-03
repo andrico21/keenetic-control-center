@@ -266,7 +266,7 @@ reads it once and shows it 200 connections a page; sorting and the filter apply 
 bindings and UPnP redirects. You can add, remove, move, enable or disable rules, set a
 rule's description or schedule, and bind or unbind a list. A change that touches the
 interface kcc reaches the router through is a risky change. IPv6 access lists are
-read-only, because no firmware catalog has `ipv6 access-list`.
+read-only: kcc has no page or tool that changes them.
 
 ## DNS
 

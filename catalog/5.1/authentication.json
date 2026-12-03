@@ -1,0 +1,56 @@
+{
+  "version": "5.1",
+  "group": "authentication",
+  "commands": [
+    {
+      "path": "authentication",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.1",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "authentication"
+          },
+          {
+            "node": "Keyword",
+            "value": "tag"
+          },
+          {
+            "node": "Argument",
+            "value": "tag"
+          },
+          {
+            "node": "Keyword",
+            "value": "method"
+          },
+          {
+            "node": "Argument",
+            "value": "method"
+          }
+        ]
+      },
+      "arguments": {
+        "method": {
+          "type": "String"
+        },
+        "tag": {
+          "type": "String"
+        }
+      }
+    }
+  ]
+}

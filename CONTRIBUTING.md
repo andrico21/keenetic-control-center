@@ -154,6 +154,13 @@ the router's header order and a checksum computed over the anonymized bytes. Lik
 capture file it is local, readable by its owner only (`0600`) and never committed. The
 committed fixtures hold no such file: git stores LF only, so tests build the real shape
 with `kcc_testkit::saved_config` and compute its digest at run time.
+`kcc-capture --complete` is the other mode: it walks the router's command tree through
+its own `help` completion (`help` queries only, at most two a second, stopping at the first
+non-200 or unexpected answer) and writes a value-free tree for `cargo xtask catalog
+from-router` (see `catalog/README.md`). It runs only under the live contract of
+`AGENTS.md` (`KCC_LIVE_URL`, `KCC_LIVE_LOGIN`, `KCC_LIVE_PASSWORD_FILE`,
+`KCC_LIVE_TARGET_CONFIG` with `test_device = true`, `KCC_LIVE_ALLOW_SERIAL`) and keeps an
+owner-only checkpoint (`--checkpoint`, outside the repository) it resumes from.
 
 Captures stay local. The default `--out` is the fixtures directory, so give another one
 for a router you don't want to commit; `.omo/evidence/` is ignored by git. Nothing from
