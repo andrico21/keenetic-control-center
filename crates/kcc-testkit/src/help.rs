@@ -4,9 +4,10 @@
 //! `{"help": {completion, hint, command, choice, cr}}` per line: the child keywords with a
 //! description, the syntax hint, the values of the next argument slot, and `cr` when the
 //! line is executable. This module answers the same shape from a synthetic command tree
-//! (`fixtures/help-tree.json`), so a client of `help` and the `kcc-capture --complete`
-//! crawler can be tested without a router. The tree holds only invented keywords, hints and
-//! object names.
+//! (`fixtures/help-tree.json`), so the `kcc-capture --complete` crawler can be tested without
+//! a router. The tree holds only invented keywords, hints and object names. The fake answers
+//! from it only when its faults ask for it (`FaultInjection::help_from_tree`); otherwise
+//! `help_catalog` answers from the catalog of the router's firmware line.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
@@ -179,20 +180,11 @@ impl Tree {
     }
 }
 
-/// Answers one `help` item: `lines` is the item's value, one line or a list of lines. The
-/// answer holds one `{"help": ...}` per line, in order; a line that is not text answers like
-/// an unknown one.
-pub(crate) fn answer(lines: &Value) -> Value {
-    let asked = match lines {
-        Value::Array(items) => items.iter().collect::<Vec<_>>(),
-        text @ (Value::Null
-        | Value::Bool(_)
-        | Value::Number(_)
-        | Value::String(_)
-        | Value::Object(_)) => vec![text],
-    };
-    let answers = asked
-        .into_iter()
+/// Answers one `help` item whose lines are `lines`. The answer holds one `{"help": ...}` per
+/// line, in order; a line that is not text answers like an unknown one.
+pub(crate) fn answer(lines: &[Value]) -> Value {
+    let answers = lines
+        .iter()
         .map(|line| PARSED.complete(line.as_str().unwrap_or("x\u{1}")))
         .collect::<Vec<_>>();
     json!({"help": answers})
@@ -221,7 +213,7 @@ mod tests {
     /// word, `cr` for an executable line, and an empty answer for an unknown one.
     #[test]
     fn the_fake_answers_help_in_the_real_shape() {
-        let lines = json!(["", "show ", "show v", "show version ", "nosuch "]);
+        let lines = ["", "show ", "show v", "show version ", "nosuch "].map(|line| json!(line));
         let answers = answer(&lines);
         let at = |path: &str| answers.pointer(path).cloned();
         assert_eq!(
@@ -242,10 +234,10 @@ mod tests {
     /// follow.
     #[test]
     fn an_interface_name_selects_the_variant_of_its_type() {
-        let answers = answer(&json!([
-            "interface Bridge0 ",
-            "interface WifiMaster0/AccessPoint0 "
-        ]));
+        let answers = answer(&[
+            json!("interface Bridge0 "),
+            json!("interface WifiMaster0/AccessPoint0 "),
+        ]);
         assert_eq!(
             answers.pointer("/help/0/help/command/description/description"),
             Some(&json!(DESCRIPTION))

@@ -22,12 +22,8 @@ pub(super) async fn require_listed(router: &RouterCtx, name: &str, public_key: &
         .iter()
         .filter(|client| client.id == name)
         .filter_map(|client| client.wireguard.as_ref())
-        .flat_map(|wireguard| &wireguard.peers)
-        .filter(|peer| {
-            peer.public_key
-                .as_ref()
-                .is_some_and(|key| key.expose() == public_key)
-        });
+        .flat_map(|wireguard| wireguard.peers.keys())
+        .filter(|key| key.as_str() == public_key);
     planning::only(peers).map(drop)
 }
 

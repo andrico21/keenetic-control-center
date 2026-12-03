@@ -1,9 +1,12 @@
-//! Todo 36 on the Web: a static lease, a DHCP pool, a schedule and a WireGuard peer are removed
-//! with the typed confirmation, the role's permission and the CSRF token; a key the router does
-//! not list is 404 and sends nothing, and a router that ignores a removal is reported not applied.
+//! Todo 36 on the Web: a static lease, a DHCP pool and a schedule are removed with the typed
+//! confirmation, the role's permission and the CSRF token; a key the router does not list is 404
+//! and sends nothing, and a router that ignores a removal is reported not applied. A WireGuard
+//! peer is removed with a plain confirmation and its whole public key (`peers`).
 
 #[path = "item_removals/kinds.rs"]
 mod kinds;
+#[path = "item_removals/peers.rs"]
+mod peers;
 #[expect(
     dead_code,
     reason = "the shared Web UI test support; this suite needs part of it"
@@ -23,31 +26,16 @@ mod tests {
 
     use axum::http::StatusCode;
     use kcc_i18n::{keys, locale::Locale};
-    use kcc_testkit::{FaultInjection, Handle};
+    use kcc_testkit::FaultInjection;
 
     use crate::{
-        kinds::{Kind, kinds, typed},
+        kinds::{Kind, kinds, sent, typed},
         support::{
             outcome::TestResult,
             page::{en_with, said, text},
             web::Fixture,
         },
     };
-
-    /// The configuration lines the router was sent: every parser line but the reads.
-    fn sent(router: &Handle) -> Vec<String> {
-        router
-            .request_log()
-            .iter()
-            .flat_map(|record| {
-                record
-                    .commands()
-                    .filter_map(|line| line.map(str::to_owned))
-                    .collect::<Vec<_>>()
-            })
-            .filter(|line| !line.starts_with("show "))
-            .collect()
-    }
 
     /// A fixture holding the items of `kind`.
     async fn holding(kind: &Kind, faults: FaultInjection) -> TestResult<Fixture> {

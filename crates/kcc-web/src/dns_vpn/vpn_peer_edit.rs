@@ -53,7 +53,11 @@ pub(super) async fn edited<'call>(
 /// Returns the domain's error when the connections cannot be read.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
-async fn listed(ctx: &RouterCtx, tunnel: &str, key: &str) -> DomainResult<Option<Edited>> {
+pub(super) async fn listed(
+    ctx: &RouterCtx,
+    tunnel: &str,
+    key: &str,
+) -> DomainResult<Option<Edited>> {
     let clients = vpn_clients::read_clients(ctx).await?;
     Ok(clients
         .into_iter()

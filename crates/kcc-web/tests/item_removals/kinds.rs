@@ -1,9 +1,25 @@
-//! The kinds of item the removals of todo 36 are checked on, each with the lines that give the
-//! router the item and one other of its kind, its removal and the line the removal sends.
+//! The kinds of item the typed-name removals of todo 36 are checked on, each with the lines that
+//! give the router the item and one other of its kind, its removal and the line the removal
+//! sends.
 
-use base64::{Engine as _, engine::general_purpose::STANDARD};
+use kcc_testkit::Handle;
 
 use crate::support::page::form;
+
+/// The configuration lines the router was sent: every parser line but the reads.
+pub(crate) fn sent(router: &Handle) -> Vec<String> {
+    router
+        .request_log()
+        .iter()
+        .flat_map(|record| {
+            record
+                .commands()
+                .filter_map(|line| line.map(str::to_owned))
+                .collect::<Vec<_>>()
+        })
+        .filter(|line| !line.starts_with("show "))
+        .collect()
+}
 
 /// The confirmation answer typing `name` for the object `object`.
 pub(crate) fn typed(object: &str, name: &str) -> String {
@@ -12,11 +28,6 @@ pub(crate) fn typed(object: &str, name: &str) -> String {
         ("confirm", "yes"),
         ("confirm_name", name),
     ])
-}
-
-/// A WireGuard key made at run time from `byte`.
-fn key(byte: u8) -> String {
-    STANDARD.encode([byte; 32])
 }
 
 /// One kind of item and its removal.
@@ -41,8 +52,6 @@ pub(crate) struct Kind {
 
 /// The kinds under test.
 pub(crate) fn kinds() -> Vec<Kind> {
-    let (first, second) = (key(1), key(2));
-    let fingerprint = first.chars().take(8).collect::<String>();
     vec![
         Kind {
             what: "static lease",
@@ -79,20 +88,6 @@ pub(crate) fn kinds() -> Vec<Kind> {
             line: "no schedule night".to_owned(),
             audit: "web.schedule_remove",
             field: "schedule",
-        },
-        Kind {
-            what: "WireGuard peer",
-            lines: vec![
-                "interface Wireguard7".to_owned(),
-                format!("interface Wireguard7 wireguard peer {first}"),
-                format!("interface Wireguard7 wireguard peer {second}"),
-            ],
-            address: format!("/ui/r/home/vpn/peer/remove?tunnel=Wireguard7&peer=0.{fingerprint}"),
-            typed: fingerprint.clone(),
-            unlisted: format!("/ui/r/home/vpn/peer/remove?tunnel=Wireguard7&peer=5.{fingerprint}"),
-            line: format!("no interface Wireguard7 wireguard peer {first}"),
-            audit: "web.vpn_peer_remove",
-            field: "interface wireguard peer",
         },
     ]
 }

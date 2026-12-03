@@ -138,16 +138,15 @@ async fn live_wireguard_peer_removals() -> TestResult {
         let clients = vpn_clients::read_clients(router).await?;
         let (mut peers, mut planned) = (0_usize, 0_usize);
         for client in &clients {
-            for peer in client
+            for key in client
                 .wireguard
                 .iter()
-                .flat_map(|wireguard| &wireguard.peers)
+                .flat_map(|wireguard| wireguard.peers.keys())
             {
                 peers = peers.saturating_add(1);
-                let key = peer.public_key.as_ref().ok_or("a peer without a key")?;
                 let removal = VpnClientChange::RemoveWireGuardPeer {
                     name: client.id.clone(),
-                    public_key: key.expose().to_owned(),
+                    public_key: key.clone(),
                 };
                 drop(vpn_clients::plan_change(router, &removal).await?);
                 planned = planned.saturating_add(1);

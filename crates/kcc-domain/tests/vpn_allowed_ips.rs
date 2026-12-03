@@ -13,6 +13,7 @@ mod support;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use kcc_app::workflow::PresencePredicate;
+use kcc_catalog::Risk;
 use kcc_domain::vpn_clients::{self, VpnClientChange};
 
 use crate::support::{Fixture, PROFILES, TestResult, refused_by_catalog};
@@ -46,7 +47,8 @@ fn allowed(key: &str, range: (&str, &str), remove: bool) -> VpnClientChange {
 /// addresses of the peer stay, on both firmware profiles.
 ///
 /// The line is `no interface <name> wireguard peer <key> allow-ips <address> <mask>`, which
-/// the catalog's negative form of `allow-ips` (an optional address and mask) validates; its
+/// the catalog's negative form of `allow-ips` (an optional address and mask) validates and
+/// classes destructive; the plan overrides that to `Write`, as for any item of a connection. Its
 /// read-back is that line's absence from the running configuration.
 #[tokio::test]
 async fn one_allowed_address_is_removed_by_its_own_negated_line() -> TestResult {
@@ -79,6 +81,11 @@ async fn one_allowed_address_is_removed_by_its_own_negated_line() -> TestResult 
 
         let operation =
             vpn_clients::plan_change(fixture.context(), &allowed(&key, dropped, true)).await?;
+        assert_eq!(
+            operation.risk,
+            Risk::Write,
+            "{firmware:?}: one allowed address is removed under Write, like a route"
+        );
         let request = vpn_clients::change_request(&operation)?;
         let line = request
             .commands

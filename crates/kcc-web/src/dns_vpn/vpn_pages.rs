@@ -226,8 +226,8 @@ pub(crate) async fn dialog(
 /// A peer's preshared key is taken out of the form first and written with the peer; it never
 /// goes into the address a confirmation sends the other values to. An edited peer is named by
 /// its whole public key: the peers are read again now, and a key the connection does not list
-/// is refused before anything is sent. Dropping an allowed address is a removal, which asks for
-/// the router ID first.
+/// is refused before anything is sent. Dropping an allowed address is a plain change like
+/// removing a route: the dialog's own submit confirms it.
 ///
 /// # Errors
 ///

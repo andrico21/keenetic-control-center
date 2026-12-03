@@ -74,15 +74,26 @@ pub(super) async fn plan(router: &RouterCtx, change: &VpnClientChange) -> Result
     if let VpnClientChange::RemoveWireGuardPeer { name, public_key } = change {
         peer_removal::require_listed(router, name, public_key).await?;
         operation.verify = peer_removal::verification(router, &operation, name, public_key).await?;
-        let mut classified = classify(router, operation).await?;
-        // One peer is an item of its connection: removed under the Write permission like a
-        // route or a DNS server, while deleting the connection stays destructive.
-        if classified.risk == Risk::Destructive {
-            classified.risk = Risk::Write;
-        }
-        return Ok(classified);
     }
-    classify(router, operation).await
+    let mut classified = classify(router, operation).await?;
+    // One peer and one allowed address are items of their connection: removed under the Write
+    // permission like a route or a DNS server, while deleting the connection stays destructive.
+    if matches!(
+        change,
+        VpnClientChange::RemoveWireGuardPeer {
+            name: _,
+            public_key: _
+        } | VpnClientChange::WireGuardAllowedIpRemove {
+            name: _,
+            public_key: _,
+            address: _,
+            mask: _
+        }
+    ) && classified.risk == Risk::Destructive
+    {
+        classified.risk = Risk::Write;
+    }
+    Ok(classified)
 }
 
 /// Refuses to remove an existing interface that is not a VPN client; a name the router does

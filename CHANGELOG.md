@@ -10,13 +10,17 @@ All notable changes to this project are documented in this file. The format is b
 
 - **Static leases, DHCP pools, schedules, WireGuard peers and every port forward can be removed.**
   A real KN-1811 on 5.1.10 showed that kcc added items it could not take off again. Each of
-  these now has a removal on the Web UI (the item's name typed back, the role's permission, the
-  CSRF token), the command line (`kcc dhcp remove-static-lease|remove-pool`, `kcc schedules
-  remove|remove-action`, `kcc vpn remove-wireguard-peer`, `kcc nat remove-forward`) and MCP
-  (`remove: true` on `kcc_dhcp_write`, `kcc_schedules_write`, `kcc_vpn_clients_write`,
-  `kcc_nat_write`). A key the router does not list is refused before anything is sent (Web 404,
-  command line exit 4, MCP `validation_failed`); the line sent is the resolved row's whole key,
-  verified by reading the router back, and a router that ignores it is reported not applied. A
+  these now has a removal on the Web UI, the command line (`kcc dhcp remove-static-lease|
+  remove-pool`, `kcc schedules remove|remove-action`, `kcc vpn remove-wireguard-peer`, `kcc
+  nat remove-forward`) and MCP (`remove: true` on `kcc_dhcp_write`, `kcc_schedules_write`,
+  `kcc_vpn_clients_write`, `kcc_nat_write`). On the Web a lease, pool or schedule asks for the
+  item's name typed back, and a WireGuard peer or a port forward for a plain confirmation (the
+  peer's whole public key is shown in it), as a static route does; all of them need the role's
+  permission and the CSRF token. Removing a WireGuard peer is a plain change like removing a
+  route (the Write permission); deleting the connection stays destructive. A key the router
+  does not list is refused before anything is sent (Web 404, command line exit 4, MCP
+  `validation_failed`); the line sent is the resolved row's whole key, verified by reading the
+  router back, and a router that ignores it is reported not applied. A
   pool that is the only one serving a static lease and a schedule a client, rule or access point
   names are refused with their reason. The Port forwarding table offers Remove on all of a
   router's rules, from an interface or from an address and mask, to an address, a host or an
@@ -38,7 +42,8 @@ All notable changes to this project are documented in this file. The format is b
   destructive call; every password, key, PSK, PIN and token argument is a declared secret,
   and the families no manual documents (`authentication`, `cloud ndmp`, `discovery`,
   `monitor`) are destructive until a human decides. The fake router answers `help` in the
-  router's shape from a synthetic command tree, and
+  router's shape (from the catalog of its firmware line, or from a synthetic command tree
+  when a test asks for it), and
   `crates/kcc-domain/tests/whole_config/router_tree.txt` classifies every top-level word of
   the router's tree, failing the suite on a new word.
 
@@ -147,7 +152,9 @@ All notable changes to this project are documented in this file. The format is b
   still being typed, never reach the router, a log line or the audit log. Answers are kept
   per router and firmware for ten minutes (at most 512), a router is asked at most 30 times
   in 10 seconds, and a router that does not answer `help` is answered from the offline
-  command catalog, labelled as such (the catalog has keywords but no descriptions).
+  command catalog, labelled as such (the catalog has keywords but no descriptions, and
+  offers only the commands the router lists: not those it answers but keeps hidden, nor
+  those its model lacks).
 
 ### Changed
 
@@ -379,9 +386,10 @@ All notable changes to this project are documented in this file. The format is b
   A peer's edit dialog shows the peer's current allowed addresses, the list the table
   shows, and submitting it makes them equal the edited list: an address you add is added,
   an address you delete is removed, and an unchanged list sends nothing. Dropping an
-  address is a removal like any other: it needs the destructive permission and asks for the
-  router ID before anything is sent. kcc can remove an IPv4 allowed address; an address
-  the router reports in another form (IPv6, or a mask with gaps) has to stay in the list.
+  address is a plain change like removing a route: it needs the Write permission, asks for no
+  router ID, and the dialog's Apply is its confirmation. kcc can remove an IPv4 allowed
+  address; an address the router reports in another form (IPv6, or a mask with gaps) has to
+  stay in the list, and dropping it is refused before anything is sent.
 
 - **Static routes and port forwards are listed on a 5.1.10 router.** The Routing page showed
   no static route and the Port forwarding page no rule, whatever the router held, because

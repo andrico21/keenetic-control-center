@@ -4,14 +4,21 @@
 use alloc::collections::BTreeMap;
 
 use crate::{
-    Catalog, NextWords,
+    Catalog, Command, NextWords,
     cli_grammar::{Synopsis, command_forms},
 };
+
+/// Whether the router lists `command` in its own completion: a command it answers but does
+/// not list (`hidden`), and one its model was probed to lack, are never offered.
+fn listed(catalog: &Catalog, command: &Command) -> bool {
+    !command.hidden && !catalog.lacks(&command.path)
+}
 
 /// The words that may follow `words`, every one a keyword, in `catalog`'s view.
 ///
 /// `no` first selects the negative forms. A word that is not the next keyword of a form
-/// ends that form, so a typed value never continues a line.
+/// ends that form, so a typed value never continues a line. Only commands the router lists
+/// contribute, as its own completion would answer.
 pub(crate) fn of(
     catalog: &Catalog,
     synopses: &BTreeMap<String, Synopsis>,
@@ -20,11 +27,15 @@ pub(crate) fn of(
     let negative = words.first() == Some(&"no");
     let typed = words.strip_prefix(&["no"]).unwrap_or(words);
     let mut next = NextWords::default();
-    if words.is_empty() && catalog.commands().any(|command| command.prefix_no) {
+    if words.is_empty()
+        && catalog
+            .commands()
+            .any(|command| command.prefix_no && listed(catalog, command))
+    {
         let _inserted: bool = next.keywords.insert("no".to_owned());
     }
     for command in catalog.commands() {
-        if negative && !command.prefix_no {
+        if !listed(catalog, command) || (negative && !command.prefix_no) {
             continue;
         }
         if typed

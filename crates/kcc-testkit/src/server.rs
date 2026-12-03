@@ -2,7 +2,7 @@
 
 use alloc::{collections::BTreeMap, sync::Arc};
 use core::{
-    fmt, iter,
+    fmt, iter, slice,
     str::from_utf8,
     sync::atomic::{AtomicBool, AtomicU64, Ordering},
     time::Duration,
@@ -25,7 +25,7 @@ use tokio::{sync::watch, time::sleep};
 use zeroize::Zeroizing;
 
 use crate::{
-    FaultInjection, RequestRecord,
+    FaultInjection, HelpSource, RequestRecord,
     components::Components,
     config_state::ConfigState,
     connection_fault,
@@ -1214,27 +1214,38 @@ impl Shared {
         Value::Object(answer)
     }
 
+    /// Answers one `help` item, `lines` being its value: one prefix or a list of prefixes.
+    ///
+    /// The faults choose the source: a router without the command (an error status), the
+    /// synthetic tree a test asked for, or, by default, the catalog of this router's firmware
+    /// line and model.
+    fn answer_help(&self, lines: &Value) -> Value {
+        let prefixes = lines
+            .as_array()
+            .map_or_else(|| slice::from_ref(lines), Vec::as_slice);
+        match self.faults.help_source {
+            HelpSource::Unknown => help_catalog::unknown_command(),
+            HelpSource::Tree => help::answer(prefixes),
+            HelpSource::Catalog => self
+                .help_catalog
+                .as_ref()
+                .map_or_else(help_catalog::unknown_command, |catalog| {
+                    help_catalog::answer(catalog, &self.faults.help_answers, prefixes)
+                }),
+        }
+    }
+
     /// Applies one POST body element at `pointer`.
     fn post_one(&self, settings: &mut Value, pointer: &str, body: &Value) -> Value {
         if pointer.is_empty()
             && let Some(lines) = body.get("help")
         {
-            return help::answer(lines);
+            return self.answer_help(lines);
         }
         if pointer.is_empty()
             && body.pointer("/put/filename").and_then(Value::as_str) == Some("flash:startup-config")
         {
             return serde_json::json!({"put":{"port":"1"}});
-        }
-        if pointer.is_empty()
-            && let Some(prefixes) = body.get("help").and_then(Value::as_array)
-        {
-            return match &self.help_catalog {
-                Some(catalog) if !self.faults.help_unknown => {
-                    help_catalog::answer(catalog, &self.faults.help_answers, prefixes)
-                }
-                Some(_) | None => help_catalog::unknown_command(),
-            };
         }
         if pointer.is_empty()
             && let Some(line) = body.get("parse").and_then(Value::as_str)

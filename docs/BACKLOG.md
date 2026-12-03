@@ -41,10 +41,11 @@ the manuals and the fake router only.
   questions: removing a pool that serves static leases, and a schedule a client still names,
   are refused; whether the router would accept either is not known.
 - Removals still missing (the guard lists each as `DEFERRED` in
-  `crates/kcc-domain/tests/whole_config/item_ops.txt`): the allowed addresses of a WireGuard
-  peer (with the peers page), the IKE policy, IKE proposal, IPsec profile, IPsec transform
-  set and crypto map objects, the DNS filter profiles, the KeenDNS proxy entries and the
-  actions of a schedule on the Web UI, and a firewall rule kcc cannot place.
+  `crates/kcc-domain/tests/whole_config/item_ops.txt`): one allowed address of a WireGuard
+  peer on the command line and over MCP (the peer's edit dialog on the Web UI removes it), the
+  IKE policy, IKE proposal, IPsec profile, IPsec transform set and crypto map objects, the DNS
+  filter profiles, the KeenDNS proxy entries and the actions of a schedule on the Web UI, and
+  a firewall rule kcc cannot place.
 - DNS server rows: kcc reads and verifies DNS servers as rows of `show rc dns-proxy` and
   `show rc ip name-server`. A DNS-over-HTTPS row's member names `url` and `format` were seen
   once, not in a retained capture, and its `hash` and `domain` members are assumed. A

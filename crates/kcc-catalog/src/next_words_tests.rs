@@ -121,3 +121,29 @@ fn a_typed_value_does_not_continue_the_line() {
         "{next:?}"
     );
 }
+
+/// A command the router answers but does not list, and one its model was probed to lack, are
+/// not offered, as the router's own completion would not offer them.
+#[test]
+fn only_the_commands_the_router_lists_are_offered() {
+    let catalog = catalog("5.1.3");
+    let unlisted = |path: &str| {
+        catalog
+            .commands()
+            .find(|command| command.path == path)
+            .is_some_and(|command| command.hidden || catalog.lacks(path))
+    };
+    assert!(unlisted("show ip hotspot"), "hidden on the router");
+    assert!(unlisted("show ip ftp"), "absent on the model");
+    let next = catalog.next_words(&["show", "ip"]);
+    assert!(
+        holds(&next.keywords, &["arp", "route"]),
+        "listed commands are offered: {:?}",
+        next.keywords
+    );
+    assert!(
+        !next.keywords.contains("hotspot") && !next.keywords.contains("ftp"),
+        "{:?}",
+        next.keywords
+    );
+}

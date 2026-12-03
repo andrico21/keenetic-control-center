@@ -159,7 +159,7 @@ pub(crate) fn peers(client: &VpnClientStatus, viewer: &Viewer) -> (Region, Vec<A
                 ("allowed", held.as_str()),
                 ("keepalive", keepalive.first().map_or("", String::as_str)),
             ];
-            let removal = [("tunnel", client.id.as_str()), ("peer", row_token.as_str())];
+            let removal = [("tunnel", client.id.as_str()), ("peer", key.as_str())];
             line.with(Act::open(
                 locale,
                 keys::COMMON_EDIT,

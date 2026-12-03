@@ -18,7 +18,7 @@ mod tests {
     };
 
     use axum::http::Method;
-    use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, Handle, model::Profile};
+    use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, model::Profile};
     use tempfile::TempDir;
     use tokio::task::spawn_blocking;
 
@@ -28,9 +28,10 @@ mod tests {
     /// Serial of the fake router.
     const SERIAL: &str = "S0000000000001";
 
-    /// Serves the fake router on loopback.
+    /// Serves the fake router, completing from the synthetic tree, on loopback.
     async fn serve() -> Result<(SocketAddr, Handle), Box<dyn Error>> {
         Ok(FakeRouter::builder(Profile::default())
+            .faults(FaultInjection::default().help_from_tree())
             .build()?
             .serve(SocketAddr::from(([127, 0, 0, 1], 0)))
             .await?)

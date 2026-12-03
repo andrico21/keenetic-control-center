@@ -30,12 +30,12 @@ mod tests {
     /// Test result.
     type TestResult = Result<(), Box<dyn Error>>;
 
-    /// A fake router with `faults`, served on loopback.
+    /// A fake router with `faults` that completes from the synthetic tree, served on loopback.
     async fn serve(
         faults: FaultInjection,
     ) -> Result<(SocketAddr, kcc_testkit::Handle), Box<dyn Error>> {
         Ok(FakeRouter::builder(Profile::default())
-            .faults(faults)
+            .faults(faults.help_from_tree())
             .build()?
             .serve(SocketAddr::from(([127, 0, 0, 1], 0)))
             .await?)

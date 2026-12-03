@@ -182,11 +182,23 @@ pub struct FaultInjection {
     cut_body: Vec<String>,
     /// Path substrings whose requests are read and the connection closed unanswered.
     close_before_answer: Vec<String>,
-    /// Whether `help` answers as a router that has no such command.
-    help_unknown: bool,
+    /// What answers a `help` item.
+    help_source: HelpSource,
     /// Prefixes of a `help` item with the answer planted for each, in place of the
     /// catalog's.
     help_answers: BTreeMap<String, Value>,
+}
+
+/// What answers the fake router's `help` items.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+enum HelpSource {
+    /// The catalog of the router's firmware line and model.
+    #[default]
+    Catalog,
+    /// The synthetic command tree of `fixtures/help-tree.json`.
+    Tree,
+    /// A router that has no such command: an error status.
+    Unknown,
 }
 
 impl FaultInjection {
@@ -195,7 +207,17 @@ impl FaultInjection {
     #[inline]
     #[must_use]
     pub const fn help_unknown(mut self) -> Self {
-        self.help_unknown = true;
+        self.help_source = HelpSource::Unknown;
+        self
+    }
+
+    /// Answers every `help` item from the synthetic command tree of
+    /// `fixtures/help-tree.json` ([`help::TREE`]), the tree the `kcc-capture --complete`
+    /// crawler tests walk, instead of the catalog of the router's firmware line.
+    #[inline]
+    #[must_use]
+    pub const fn help_from_tree(mut self) -> Self {
+        self.help_source = HelpSource::Tree;
         self
     }
 

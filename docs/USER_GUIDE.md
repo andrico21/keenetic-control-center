@@ -323,14 +323,17 @@ router itself are listed by their whole public key, which you can copy to config
 other end. A peer is edited from its row: the dialog shows the peer's current allowed
 addresses as a comma-separated list, and applying it makes the peer's allowed addresses
 equal that list (an address you add is added, an address you delete is removed, an
-unchanged list sends nothing). Deleting an address is a removal: it needs the destructive
-permission and asks for the router ID first. An address the router reports in a form kcc
-can't remove (IPv6, a mask with gaps) has to stay in the list. kcc finds the peer again on the router
-before it sends anything: if the router no longer lists that key, the dialog says so and
-nothing is applied. A peer's preshared key is shown as set or not set
-A peer is removed from its row, or with `kcc vpn remove-wireguard-peer <tunnel> --public-key <key>`
-or `wireguard_peer` with `remove: true` over MCP.
-and is set in its dialog (left empty, the peer keeps its key). Client types other than
+unchanged list sends nothing). Deleting an address is a change like removing a route: it
+needs the Write permission and no router ID, and the dialog's Apply is its confirmation. An
+address the router reports in a form kcc can't remove (IPv6, a mask with gaps) has to stay in
+the list. kcc finds the peer again on the router before it sends anything: if the router no
+longer lists that key, the dialog says so and nothing is applied. A peer's preshared key is
+shown as set or not set and is set in its dialog (left empty, the peer keeps its key). A peer
+is removed from its row, which asks for a plain confirmation showing the peer's whole public
+key (the Write permission, like a route or a port forward; deleting the connection itself
+stays destructive), or with `kcc vpn remove-wireguard-peer <tunnel> --public-key <key>` or
+`wireguard_peer` with `remove: true` over MCP; a key the router does not list is refused
+before anything is sent. Client types other than
 WireGuard have no create form, but their credentials can be set: the password of an L2TP/IPsec, PPTP or SSTP connection, the
 IPsec key of an L2TP/IPsec connection, and the pre-shared key and XAuth password of an
 IPsec connection's profile (row actions). On the servers tab, Set pre-shared key sets

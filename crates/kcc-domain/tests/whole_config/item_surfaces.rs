@@ -81,9 +81,7 @@ const DEFERRED: &[&str] = &[
     "KeenDNS proxy entry web",
     "Schedule action web",
     "WireGuard allowed address cli",
-    "WireGuard allowed address domain",
     "WireGuard allowed address mcp",
-    "WireGuard allowed address web",
 ];
 
 /// Todo 36: the removals the table defers are the ones this list names, so a new deferral

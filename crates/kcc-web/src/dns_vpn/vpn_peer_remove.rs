@@ -1,27 +1,24 @@
-//! Removing a WireGuard peer: the peers table opens a confirmation that asks for the peer's
-//! key fingerprint typed back, then removes that one peer through the change workflow and
-//! reads the peers back.
+//! Removing a WireGuard peer by its whole public key, after a plain confirmation.
 //!
-//! The query names the connection and the peer's row token; a write reads the peers again,
-//! takes the key from the router's own answer and answers 404 for a token that names no
-//! peer, so nothing is sent for it.
+//! The peers table opens the confirmation, which shows the peer's whole public key; the removal
+//! then goes through the change workflow and the peers are read back. The query names the
+//! connection and the key. A write reads the peers again, takes the key from the router's own
+//! answer and answers 404 for a key the connection does not list, so nothing is sent for it and
+//! no other peer is ever removed.
 
 use axum::{
-    Form,
     extract::{Path, Query, State},
     http::HeaderMap,
     response::Response,
 };
-use kcc_domain::{
-    RouterCtx,
-    vpn_clients::{self, VpnClientChange},
-};
-use kcc_i18n::{keys, locale::Locale};
+use fluent_bundle::FluentArgs;
+use kcc_domain::vpn_clients::{self, VpnClientChange};
+use kcc_i18n::{bundle::tr, keys};
 
 use super::{
     screen::read_back,
     vpn_pages::{Spot, region},
-    vpn_peer_token::{PeerToken, named},
+    vpn_peer_edit::listed,
 };
 use crate::{
     WebState,
@@ -29,14 +26,13 @@ use crate::{
     page_kit::{
         action::Operation,
         change::Change,
-        confirm::TypedNameForm,
-        failure::plan_failure,
-        family::Family,
-        removal::Removal,
+        confirm::Resubmit,
+        read_failure::domain_problem,
         request::{Params, missing, shown_query, with_query},
         respond::Answer,
-        submit::{Planned, rejected::Rejected},
+        submit::{Formless, Planned, Submission, rejected::Rejected},
     },
+    routing_page::reply::{ConfirmDialog, Replying, unread},
 };
 
 /// The removal, audited as `web.vpn_peer_remove`: the operation that adds peers.
@@ -46,38 +42,30 @@ const REMOVE: Operation = Operation::write(
     "web.vpn_peer_remove",
 );
 
-/// The connection and the peer token a removal's query names.
+/// The connection and the whole public key a removal's query names.
 ///
 /// # Errors
 ///
-/// Answers 404 when the query names no connection or no peer token.
-fn target(query: Vec<(String, String)>) -> Result<(String, PeerToken), Answer> {
+/// Answers 404 when the query names no connection or no key.
+fn target(query: Vec<(String, String)>) -> Result<(String, String), Answer> {
     let values = Params::of(query);
-    let token = PeerToken::parse(values.text("peer")).ok_or_else(missing)?;
     let tunnel = values.text("tunnel").trim().to_owned();
-    if tunnel.is_empty() {
+    let key = values.text("peer").to_owned();
+    if tunnel.is_empty() || key.is_empty() {
         return Err(missing());
     }
-    Ok((tunnel, token))
+    Ok((tunnel, key))
 }
 
-/// The removal of the peer `token` of `tunnel` on `router`.
-fn removal<'token>(router: &str, tunnel: &str, token: &'token PeerToken) -> Removal<'token> {
-    Removal::new(
-        REMOVE,
-        with_query(
-            &format!("/ui/r/{router}/vpn/peer/remove"),
-            &[("tunnel", tunnel), ("peer", token.to_string().as_str())],
-        ),
-        token.fingerprint(),
-        (
-            keys::WEB_VPN_PEER_REMOVE_TITLE,
-            keys::WEB_VPN_PEER_REMOVE_TEXT,
-        ),
+/// The address of the removal of the peer `key` of `tunnel` on `router`.
+fn address(router: &str, tunnel: &str, key: &str) -> String {
+    with_query(
+        &format!("/ui/r/{router}/vpn/peer/remove"),
+        &[("tunnel", tunnel), ("peer", key)],
     )
 }
 
-/// `GET /ui/r/{router}/vpn/peer/remove?tunnel=&peer=`: asks for the peer's fingerprint.
+/// `GET /ui/r/{router}/vpn/peer/remove?tunnel=&peer=`: asks first, showing the whole key.
 ///
 /// # Errors
 ///
@@ -91,58 +79,47 @@ pub(crate) async fn dialog(
     Query(query): Query<Vec<(String, String)>>,
     user: CurrentUser,
 ) -> Result<Response, Answer> {
-    let (tunnel, token) = target(query)?;
-    removal(&router, &tunnel, &token)
-        .ask(&state, &user, &router)
-        .await
+    let (tunnel, key) = target(query)?;
+    let action = REMOVE.open(&state, &user, &router).await?;
+    let locale = action.locale();
+    let mut args = FluentArgs::new();
+    args.set("key", key.clone());
+    let title = tr(locale, keys::WEB_VPN_PEER_REMOVE_TITLE, Some(&args));
+    let url = address(&router, &tunnel, &key);
+    Ok(ConfirmDialog::new(locale, title, keys::WEB_VPN_PEER_REMOVE_TEXT, url).show())
 }
 
-/// The key of the peer `token` names on `tunnel`, read from the router now.
+/// `POST /ui/r/{router}/vpn/peer/remove?tunnel=&peer=`: removes the peer and reads the
+/// peers back.
 ///
 /// # Errors
 ///
-/// Returns the failure to show when the connections cannot be read.
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, reads only.
-async fn key(
-    ctx: &RouterCtx,
-    locale: Locale,
-    (tunnel, token): (&str, &PeerToken),
-) -> Result<Option<String>, Rejected> {
-    named(ctx, tunnel, token)
-        .await
-        .map_err(|error| Rejected::from(plan_failure(Family::Changes, locale, &error)))
-}
-
-/// `POST /ui/r/{router}/vpn/peer/remove?tunnel=&peer=`: removes the peer once its
-/// fingerprint is typed back.
-///
-/// # Errors
-///
-/// Answers the dialog again (422) when the typed fingerprint does not match, 404 for a peer
-/// the router does not list, and what the kit answers when the router or the permission is
-/// missing.
-// NOT cancel-safe: dropped after the change is sent, the router may keep it without its read-back,
-// audit entry or timer cleanup.
+/// Answers 404 for a key the connection does not list, and what the kit answers when the
+/// router or the permission is missing.
+// NOT cancel-safe: dropped after `submit_reading` sends the change, the router may keep it without
+// its read-back, audit entry or timer cleanup.
 pub(crate) async fn remove(
     State(state): State<WebState>,
     Path(router): Path<String>,
     Query(query): Query<Vec<(String, String)>>,
     headers: HeaderMap,
     user: CurrentUser,
-    Form(form): Form<TypedNameForm>,
 ) -> Result<Response, Answer> {
-    let (tunnel, token) = target(query)?;
-    let locale = user.locale();
-    removal(&router, &tunnel, &token)
-        .remove(
-            (&state, &user, &router),
-            &form,
-            (
-                async |ctx| Ok(key(ctx, locale, (&tunnel, &token)).await?.is_some()),
-                async |ctx| {
-                    let found = named(ctx, &tunnel, &token).await?;
-                    let public_key = found.ok_or(kcc_domain::DomainError::ItemAbsent)?;
+    let (tunnel, key) = target(query)?;
+    let action = REMOVE.open(&state, &user, &router).await?;
+    let locale = action.locale();
+    let params = Params::default();
+    let resubmit = Resubmit::new(address(&router, &tunnel, &key), "#page-outcome");
+    Ok(
+        Submission::new(action, &params, Replying::new(Formless), resubmit)
+            .submit_reading(
+                async |_params, ctx| {
+                    let found = listed(ctx, &tunnel, &key)
+                        .await
+                        .map_err(|error| unread(locale, &domain_problem(&error)))?;
+                    found.map(|peer| peer.key).ok_or(Rejected::Missing)
+                },
+                async |public_key, ctx| {
                     let operation = vpn_clients::plan_change(
                         ctx,
                         &VpnClientChange::RemoveWireGuardPeer {
@@ -161,7 +138,7 @@ pub(crate) async fn remove(
                         .with_table_query(shown_query(&headers));
                     read_back(region(ctx, &spot, &viewer).await)
                 },
-            ),
-        )
-        .await
+            )
+            .await,
+    )
 }

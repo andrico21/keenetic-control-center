@@ -107,7 +107,10 @@ not captured router behavior.
 A root item `{"help": [prefix, ..]}` is a pure query: it completes a prefix of a command
 line and executes nothing (the request log lists its prefixes in `RequestRecord::help_prefixes`
 and no parser line). The answer is `{"help": [{"help": {"completion": .., "hint": .., "command": {<keyword>: {"description": ..}}}}, ..]}`,
-one entry per prefix.
+one entry per prefix. The answers have two sources, chosen once per fake: the offline
+catalog of the profile's firmware line (the default, which the console completion tests
+use) or, when a test asks with `FaultInjection::help_from_tree`, a synthetic command tree
+(which the `kcc-capture --complete` crawler tests walk).
 
 | Behaviour | Source |
 |-----------|--------|
@@ -116,9 +119,11 @@ one entry per prefix.
 | The keywords come from the offline catalog of the profile's firmware line and model (`Catalog::next_words`); a position that takes a value answers no keyword and the hint `{<argument name>}` | **assumed** |
 | The descriptions are synthetic (`Synthetic description of <keyword>.`): the catalog carries no manual text | **assumed** |
 | A word being typed (no trailing space) lists the keywords that start with it and `completion` holds what they share beyond it | **assumed** |
+| The catalog source offers only commands the router lists: a command marked `hidden` (the router answers it but does not list it) and one the profile's model lacks (`absent_on`) are not offered | **assumed** (the catalog's marks come from a crawl of a KN-1811 on 5.1.10) |
 | A prefix no command starts with answers an empty `command` | **assumed** |
-| `FaultInjection::help_unknown` answers every `help` item with an error status, as a firmware without the command | **assumed** fault injection |
-| `FaultInjection::help_answer` plants the members of the entry of one exact prefix | **assumed** fault injection |
+| `FaultInjection::help_from_tree` answers every `help` item from the synthetic tree `fixtures/help-tree.json` (invented keywords, hints, `cr` marks and interface-type variants such as `{name}~Bridge`; one description for every keyword) in place of the catalog; a line of whole words walks the tree, a partial word filters the keywords | **assumed** (synthetic tree, the shape as above) |
+| `FaultInjection::help_unknown` answers every `help` item with an error status, as a firmware without the command, whichever source would answer | **assumed** fault injection |
+| `FaultInjection::help_answer` plants the members of the entry of one exact prefix of the catalog source | **assumed** fault injection |
 
 The committed real-shape answer of `help show ` is `fixtures/KN-1811/ui-5.1.10/help-show.json`
 (three keywords with invented descriptions); it lives apart from `real-5.1.10/` because that

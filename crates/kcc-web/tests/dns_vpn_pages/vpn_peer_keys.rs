@@ -149,39 +149,25 @@ fn allowed_commands(fixture: &Fixture, before: usize) -> Vec<String> {
         .collect()
 }
 
-/// Sends `pairs` to the peer dialog's address as `browser`, which drops an allowed address:
-/// the router asks for its ID first and nothing is sent, then the confirmation with the typed
-/// ID applies the change.
+/// Sends `pairs` to the peer dialog's address as `browser`, which drops an allowed address.
+///
+/// The edit is a plain change like removing a route, so the router is not asked for its ID and
+/// the change is applied by that one request.
 async fn removing(fixture: &Fixture, browser: &Browser, pairs: &[(&str, &str)]) -> TestResult<()> {
-    let before = fixture.handle().request_log().len();
-    let asked = fixture
+    let applied = fixture
         .post("/ui/r/home/vpn/form/peer", browser, &form(pairs))
         .await?;
-    assert_eq!(asked.status(), StatusCode::OK, "the dialog");
-    let body = text(asked).await?;
+    assert_eq!(applied.status(), StatusCode::OK, "the change");
+    let body = text(applied).await?;
     let marker = format!(
         "data-message-key=\"{}\"",
         keys::WEB_KIT_CONFIRM_DESTRUCTIVE_TEXT.id()
     );
-    assert!(body.contains(&marker), "the router asks for its ID: {body}");
-    assert_eq!(
-        commands_since(fixture, before),
-        Vec::<String>::new(),
-        "nothing is sent before the confirmation"
+    assert!(!body.contains(&marker), "no router ID is asked: {body}");
+    assert!(
+        body.contains(&en(keys::WEB_KIT_DONE_UNSAVED)),
+        "the change is reported applied: {body}"
     );
-    let action = body
-        .split(" hx-post=\"")
-        .nth(1)
-        .and_then(|rest| rest.split('"').next())
-        .ok_or("the dialog posts somewhere")?;
-    let confirmed = fixture
-        .post(
-            &unescaped(action),
-            browser,
-            &form(&[("confirm", "yes"), ("confirm_name", "home")]),
-        )
-        .await?;
-    assert_eq!(confirmed.status(), StatusCode::OK, "the confirmed change");
     Ok(())
 }
 
@@ -283,11 +269,11 @@ async fn with_peer(fixture: &Fixture, operator: &Browser, allowed: &str) -> Test
 /// edited list adds and removes exactly the differences, on both firmware profiles.
 ///
 /// The dialog's field holds the comma-separated list the table shows, with its endpoint and
-/// keepalive. Adding an address sends one `allow-ips` line. Dropping one is a removal: an
-/// operator is refused, and for an administrator the router asks for its ID before anything
-/// is sent; the confirmed change sends one `no` line for each address dropped and one line for
-/// each added, nothing for an address that stays. The peers page reads the resulting list
-/// back, and an emptied list removes the rest.
+/// keepalive. Adding an address sends one `allow-ips` line. Dropping one is a change like
+/// removing a route: an operator may make it, the router is not asked for its ID, and the one
+/// request sends one `no` line for each address dropped and one line for each added, nothing
+/// for an address that stays. The peers page reads the resulting list back, and an emptied
+/// list removes the rest.
 #[tokio::test]
 async fn an_edited_list_adds_and_removes_exactly_the_differences() -> TestResult {
     for firmware in [Firmware::V4_3, Firmware::V5_1] {
@@ -296,7 +282,6 @@ async fn an_edited_list_adds_and_removes_exactly_the_differences() -> TestResult
             .build()?;
         let fixture = Fixture::with_router(router).await?;
         let operator = fixture.login("operator").await?;
-        let admin = fixture.login("admin").await?;
         let peer_key = with_peer(&fixture, &operator, "192.0.2.0/24, 198.51.100.0/25").await?;
         let line = |verb: &str, (address, mask): (&str, &str)| {
             format!(
@@ -353,15 +338,7 @@ async fn an_edited_list_adds_and_removes_exactly_the_differences() -> TestResult
 
         let dropping = edit("198.51.100.0/25, 203.0.113.0/24, 198.51.100.128/25");
         let before_drop = fixture.handle().request_log().len();
-        let refused = fixture
-            .post("/ui/r/home/vpn/form/peer", &operator, &form(&dropping))
-            .await?;
-        assert!(
-            text(refused).await?.contains(&en(keys::ERRORS_FORBIDDEN)),
-            "{firmware:?}: dropping an address needs the destructive permission"
-        );
-        assert_eq!(commands_since(&fixture, before_drop), Vec::<String>::new());
-        removing(&fixture, &admin, &dropping).await?;
+        removing(&fixture, &operator, &dropping).await?;
         assert_eq!(
             allowed_commands(&fixture, before_drop),
             [
@@ -378,7 +355,7 @@ async fn an_edited_list_adds_and_removes_exactly_the_differences() -> TestResult
         );
 
         let before_clear = fixture.handle().request_log().len();
-        removing(&fixture, &admin, &edit("")).await?;
+        removing(&fixture, &operator, &edit("")).await?;
         assert_eq!(
             allowed_commands(&fixture, before_clear),
             [
