@@ -18,6 +18,10 @@ type Rendered = (&'static str, Value, String);
 ///
 /// Returns [`DomainError::InvalidCliToken`] when a name, key or value cannot be one safe
 /// CLI word, and [`DomainError::Validation`] for more ASC values than the router takes.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one flat arm for each variant of the change"
+)]
 pub(super) fn input(change: &VpnClientChange) -> Result<Rendered> {
     Ok(match change {
         VpnClientChange::Create { name } => (
@@ -61,6 +65,12 @@ pub(super) fn input(change: &VpnClientChange) -> Result<Rendered> {
             address,
             mask,
         } => peer_address(name, public_key, address, mask)?,
+        VpnClientChange::WireGuardAllowedIpRemove {
+            name,
+            public_key,
+            address,
+            mask,
+        } => negated(peer_address(name, public_key, address, mask)?),
         VpnClientChange::WireGuardKeepalive {
             name,
             public_key,
@@ -194,6 +204,14 @@ fn peer_address(name: &str, public_key: &str, address: &str, mask: &str) -> Resu
             format!("allow-ips {} {}", token(address)?, token(mask)?),
         ),
     )
+}
+
+/// The removal of what `positive` renders: its body negated and its line prefixed by `no`.
+fn negated((path, mut body, line): Rendered) -> Rendered {
+    if let Some(members) = body.as_object_mut() {
+        drop(members.insert("no".to_owned(), Value::Bool(true)));
+    }
+    (path, body, format!("no {line}"))
 }
 
 /// Renders a WireGuard peer keepalive interval.

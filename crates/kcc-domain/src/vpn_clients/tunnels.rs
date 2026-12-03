@@ -12,7 +12,7 @@ use alloc::collections::BTreeMap;
 use serde::{Deserialize, de::IgnoredAny};
 use serde_json::Value;
 
-use super::{SecretPresence, WireGuardPeerStatus, WireGuardStatus, wireguard_status::PublicKey};
+use super::{SecretPresence, WireGuardPeerStatus, WireGuardStatus};
 use crate::{Result, decode, lenient};
 
 /// One `show interface` entry: its WireGuard status, when it has one.
@@ -233,10 +233,10 @@ pub(super) fn status(shown: ShownTunnel, configured: Option<ConfiguredTunnel>) -
         status_row(row, peer);
     }
     WireGuardStatus {
-        public_key: shown.public_key.map(PublicKey::new),
+        public_key: shown.public_key,
         listen_port: shown.listen_port,
         private_key_present: Some(SecretPresence { present: private }),
-        peers: peers.into_values().collect(),
+        peers,
         status: shown.status,
     }
 }
@@ -249,7 +249,7 @@ fn setting_row(peer: ConfiguredPeer) -> WireGuardPeerStatus {
         .flat_map(|range| [range.address, range.mask])
         .collect();
     WireGuardPeerStatus {
-        public_key: Some(PublicKey::new(peer.key)),
+        public_key: Some(peer.key),
         comment: peer.comment,
         endpoint: peer
             .endpoint
@@ -269,7 +269,7 @@ fn setting_row(peer: ConfiguredPeer) -> WireGuardPeerStatus {
 
 /// Adds a peer's status to its record.
 fn status_row(row: &mut WireGuardPeerStatus, peer: ShownPeer) {
-    row.public_key = Some(PublicKey::new(peer.public_key));
+    row.public_key = Some(peer.public_key);
     row.description = peer.description;
     row.enabled = peer.enabled;
     row.online = peer.online;

@@ -160,14 +160,26 @@ pub(super) fn classify(command: &[String]) -> Option<Shape> {
             }
             let leaf_words = command.get(context_words..)?;
             let rule = rules.iter().find(|rule| matches_rule(leaf_words, rule))?;
+            // A peer keeps several `allow-ips` lines, each replaced and removed by itself.
+            let identity_words = if is_allowed_ip(leaf_words) {
+                usize::MAX
+            } else {
+                rule.identity_words
+            };
             return Some(Shape {
                 context_words,
-                identity_words: rule.identity_words,
-                exact_removal: rule.identity_words == usize::MAX,
+                identity_words,
+                exact_removal: identity_words == usize::MAX,
             });
         }
     }
     classify_top_level(command)
+}
+
+/// Whether `words` is the `allow-ips` line of a WireGuard peer.
+fn is_allowed_ip(words: &[String]) -> bool {
+    starts_with(words, &["wireguard", "peer"])
+        && words.get(3).is_some_and(|word| word == "allow-ips")
 }
 
 /// Classifies top-level command families.

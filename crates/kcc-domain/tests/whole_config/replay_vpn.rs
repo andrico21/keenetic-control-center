@@ -94,6 +94,12 @@ fn changes(name: &str, peer: &str) -> Vec<VpnClientChange> {
             address: "198.51.100.0".to_owned(),
             mask: "255.255.255.0".to_owned(),
         },
+        VpnClientChange::WireGuardAllowedIpRemove {
+            name: target.clone(),
+            public_key: peer_key.clone(),
+            address: "198.51.100.0".to_owned(),
+            mask: "255.255.255.0".to_owned(),
+        },
         VpnClientChange::WireGuardKeepalive {
             name: target.clone(),
             public_key: peer_key,

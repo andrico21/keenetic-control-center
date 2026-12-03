@@ -30,7 +30,6 @@ fn secret_names_are_classified_in_every_form() {
         "private_key",
         "private-key",
         "Private-Key",
-        "public-key",
         "ns3",
         "psk",
         "wpa-psk",
@@ -62,6 +61,34 @@ fn secret_names_are_classified_in_every_form() {
     ] {
         assert!(!is_secret_name(plain), "{plain} is not a secret");
     }
+}
+
+/// Todo 37: a WireGuard public key is not a secret, whatever its spelling, and the
+/// exception is that exact member name only: every other `*_key` name stays a secret.
+#[test]
+fn a_public_key_is_not_a_secret_but_every_other_key_is() {
+    for plain in ["public-key", "public_key", "Public-Key", "PUBLIC_KEY"] {
+        assert!(!is_secret_name(plain), "{plain} is not a secret");
+    }
+    for secret in [
+        "private-key",
+        "preshared-key",
+        "obfs-key",
+        "peer-public-key",
+        "public-key-secret",
+        "key",
+        "api_key",
+    ] {
+        assert!(is_secret_name(secret), "{secret} is still a secret");
+    }
+    let mut value = json!({"wireguard": {"public-key": "k1", "private-key": "k2",
+        "peer": [{"public-key": "k3", "preshared-key": "k4"}]}});
+    mask_json(&mut value, "<redacted>");
+    assert_eq!(
+        value,
+        json!({"wireguard": {"public-key": "k1", "private-key": "<redacted>",
+            "peer": [{"public-key": "k3", "preshared-key": "<redacted>"}]}})
+    );
 }
 
 /// SEC1-04: a secret member is replaced whole by the caller's marker, whatever its

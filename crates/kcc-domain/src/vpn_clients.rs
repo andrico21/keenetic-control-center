@@ -228,6 +228,13 @@ pub enum VpnClientChange {
         address: String,
         mask: String,
     },
+    /// Remove one WireGuard peer allowed-address pair.
+    WireGuardAllowedIpRemove {
+        name: String,
+        public_key: String,
+        address: String,
+        mask: String,
+    },
     /// Set a WireGuard peer keepalive interval.
     WireGuardKeepalive {
         name: String,

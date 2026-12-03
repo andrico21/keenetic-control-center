@@ -1,13 +1,9 @@
 //! The VPN dialogs: what each asks for, the VPN client or server write it runs.
 
 use kcc_domain::{vpn_clients, vpn_servers};
-use kcc_i18n::{
-    bundle::{MessageKey, tr},
-    keys,
-    locale::Locale,
-};
+use kcc_i18n::{bundle::MessageKey, keys, locale::Locale};
 
-use super::{vpn_checks, vpn_checks::Planned, vpn_peer_token::PeerToken, vpn_read::said};
+use super::{vpn_checks, vpn_checks::Planned, vpn_peer_edit::Edited, vpn_read::said};
 use crate::page_kit::{
     action::Operation,
     form::{Choice, Errors, FormDialog, Input},
@@ -71,7 +67,7 @@ pub(crate) enum VpnForm {
     Import,
     /// Add a peer to a WireGuard connection.
     Peer,
-    /// Change the peer a row token names, found again on the router before anything is sent.
+    /// Change the peer a public key names, found again on the router before anything is sent.
     PeerEdit,
     /// A server's address pool.
     Pool(Server),
@@ -226,31 +222,26 @@ impl VpnForm {
         }
     }
 
-    /// The changes `values` ask for, or the field errors that stop them; `edited` is the key
-    /// of the peer an edit names, as the router reports it now.
+    /// The changes `values` ask for, or the field errors that stop them; `edited` is the peer
+    /// an edit names, as the router lists it now.
     ///
     /// # Errors
     ///
     /// Returns every field whose value is not valid, or an edit that names no peer.
-    pub(crate) fn check(self, values: &Params, edited: Option<&str>) -> Result<Planned, Errors> {
+    pub(crate) fn check(self, values: &Params, edited: Option<&Edited>) -> Result<Planned, Errors> {
         vpn_checks::check(self, values, edited)
     }
 }
 
 /// The peer dialog on `post_to`: adding a peer asks for its key; editing one carries the
-/// row token of `values` instead and has no key to show.
+/// peer's key of `values`, shows it in the title and lists the peer's allowed addresses.
 fn peer_dialog(edit: bool, locale: Locale, post_to: String, values: &Params) -> FormDialog {
     let text = |name, label, help| Input::text(name, label).help(help);
     let opened = if edit {
-        let title = PeerToken::parse(values.text("peer")).map_or_else(
-            || tr(locale, keys::WEB_VPN_PEER_TITLE, None),
-            |token| {
-                said(
-                    locale,
-                    keys::WEB_VPN_PEER_EDIT_TITLE,
-                    ("fingerprint", token.fingerprint().to_owned()),
-                )
-            },
+        let title = said(
+            locale,
+            keys::WEB_VPN_PEER_EDIT_TITLE,
+            ("key", values.text("peer").to_owned()),
         );
         FormDialog::titled(locale, title, post_to)
             .refusing_in_dialog()
@@ -266,17 +257,18 @@ fn peer_dialog(edit: bool, locale: Locale, post_to: String, values: &Params) -> 
                 keys::WEB_VPN_PUBLIC_KEY_HELP,
             ))
     };
+    let allowed_help = if edit {
+        keys::WEB_VPN_ALLOWED_EDIT_HELP
+    } else {
+        keys::WEB_VPN_ALLOWED_HELP
+    };
     opened
         .with_input(text(
             "endpoint",
             keys::WEB_VPN_ENDPOINT,
             keys::WEB_VPN_ENDPOINT_HELP,
         ))
-        .with_input(text(
-            "allowed",
-            keys::WEB_VPN_ALLOWED_ADD,
-            keys::WEB_VPN_ALLOWED_HELP,
-        ))
+        .with_input(text("allowed", keys::WEB_VPN_ALLOWED, allowed_help))
         .with_input(text(
             "keepalive",
             keys::WEB_VPN_KEEPALIVE,

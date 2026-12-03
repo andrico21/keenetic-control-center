@@ -207,16 +207,16 @@ async fn an_invalid_description_is_refused_before_anything_is_sent() -> TestResu
 const SHOWN: &str =
     include_str!("../../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-interface.json");
 
-/// Stack review S1: no interface page and no explorer read shows a WireGuard key or a
-/// secret-named member of `show interface`.
+/// Stack review S1 and todo 37: no interface page and no explorer read shows a secret-named
+/// member of `show interface`, and the WireGuard public keys are shown whole.
 ///
 /// Key-like values planted as the public key of the router's own `wireguard` member and of
-/// its peer, and secret values under `private-key`, `preshared-key`, `psk`, `secret`,
-/// `token` and `obfs-key` of both, appear in no page of a viewer or an administrator (the
-/// interfaces list, the connection's drawer, the VPN pages) and in no explorer answer of
-/// the viewer, who holds no `RevealSecrets`.
+/// its peer are on the peers page of a viewer and of an administrator and in the viewer's
+/// explorer answer, who holds no `RevealSecrets`; secret values under `private-key`,
+/// `preshared-key`, `psk`, `secret`, `token` and `obfs-key` of both appear in no page (the
+/// interfaces list, the connection's drawer, the VPN pages) and in no explorer answer.
 #[tokio::test]
-async fn no_interface_page_shows_a_key_or_a_secret_named_member() -> TestResult {
+async fn interface_pages_show_the_public_keys_and_no_secret_named_member() -> TestResult {
     let (router_key, peer_key) = (
         format!("{}=", "+rt9".repeat(10)),
         format!("{}=", "+pr9".repeat(10)),
@@ -276,12 +276,22 @@ async fn no_interface_page_shows_a_key_or_a_secret_named_member() -> TestResult 
     pages.push(format!("explorer: {}", text(explorer).await?));
 
     for page in &pages {
-        for value in secrets.iter().map(String::as_str).chain([
-            router_key.trim_end_matches('='),
-            peer_key.trim_end_matches('='),
-        ]) {
-            assert!(!page.contains(value), "{value} leaks: {page}");
+        for secret in &secrets {
+            assert!(!page.contains(secret.as_str()), "{secret} leaks: {page}");
         }
     }
+    let keyed =
+        |page: &&String| page.contains("/vpn/peers/Wireguard0:") || page.starts_with("explorer");
+    let mut keyed_pages = 0_usize;
+    for page in pages.iter().filter(keyed) {
+        for key in [&router_key, &peer_key] {
+            assert!(page.contains(key.as_str()), "{key} is not shown: {page}");
+        }
+        keyed_pages = keyed_pages.saturating_add(1);
+    }
+    assert_eq!(
+        keyed_pages, 3,
+        "the peers page of both roles and the explorer"
+    );
     Ok(())
 }

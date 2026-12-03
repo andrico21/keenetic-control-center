@@ -180,7 +180,7 @@ async fn a_peer_is_added_and_read_back_on_the_peers_page() -> TestResult {
     )
     .await?;
     for expected in [
-        peer_key.get(..8).ok_or("a key")?,
+        peer_key.as_str(),
         "198.51.100.7:51820",
         "192.0.2.0/24",
         "<td>25</td>",
@@ -197,14 +197,9 @@ async fn a_peer_is_added_and_read_back_on_the_peers_page() -> TestResult {
     )
     .await?;
     assert!(
-        peers.contains(peer_key.get(..8).ok_or("a key")?),
-        "the peers page lists it"
+        peers.contains(&peer_key),
+        "the peers page lists it by its whole key"
     );
-    assert!(
-        !peers.contains(&peer_key),
-        "by its fingerprint, not its key"
-    );
-    assert!(!added.contains(&peer_key), "the read-back shows no key");
     Ok(())
 }
 

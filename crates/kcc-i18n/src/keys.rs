@@ -4329,9 +4329,6 @@ pub const WEB_VPN_ENDPOINT_HELP: MessageKey = MessageKey::new("web-vpn-endpoint-
 /// `web-vpn-allowed` in `web.ftl`.
 pub const WEB_VPN_ALLOWED: MessageKey = MessageKey::new("web-vpn-allowed");
 
-/// `web-vpn-allowed-add` in `web.ftl`.
-pub const WEB_VPN_ALLOWED_ADD: MessageKey = MessageKey::new("web-vpn-allowed-add");
-
 /// `web-vpn-allowed-help` in `web.ftl`.
 pub const WEB_VPN_ALLOWED_HELP: MessageKey = MessageKey::new("web-vpn-allowed-help");
 
@@ -9674,9 +9671,6 @@ pub const WEB_VPN_HANDSHAKE_AGO: MessageKey = MessageKey::new("web-vpn-handshake
 /// `web-vpn-handshake-never` in `web.ftl`.
 pub const WEB_VPN_HANDSHAKE_NEVER: MessageKey = MessageKey::new("web-vpn-handshake-never");
 
-/// `web-vpn-fingerprint` in `web.ftl`.
-pub const WEB_VPN_FINGERPRINT: MessageKey = MessageKey::new("web-vpn-fingerprint");
-
 /// `web-vpn-peer-edit-title` in `web.ftl`.
 pub const WEB_VPN_PEER_EDIT_TITLE: MessageKey = MessageKey::new("web-vpn-peer-edit-title");
 
@@ -9733,6 +9727,12 @@ pub const WEB_DNS_ROUTE_REJECT: MessageKey = MessageKey::new("web-dns-route-reje
 
 /// `web-dns-route-flags-help` in `web.ftl`.
 pub const WEB_DNS_ROUTE_FLAGS_HELP: MessageKey = MessageKey::new("web-dns-route-flags-help");
+
+/// `web-vpn-allowed-edit-help` in `web.ftl`.
+pub const WEB_VPN_ALLOWED_EDIT_HELP: MessageKey = MessageKey::new("web-vpn-allowed-edit-help");
+
+/// `web-vpn-error-allowed-kept` in `web.ftl`.
+pub const WEB_VPN_ERROR_ALLOWED_KEPT: MessageKey = MessageKey::new("web-vpn-error-allowed-kept");
 
 /// Every message key, in catalog order.
 pub static ALL: [MessageKey; 2998] = [
@@ -11129,7 +11129,6 @@ pub static ALL: [MessageKey; 2998] = [
     WEB_VPN_ENDPOINT,
     WEB_VPN_ENDPOINT_HELP,
     WEB_VPN_ALLOWED,
-    WEB_VPN_ALLOWED_ADD,
     WEB_VPN_ALLOWED_HELP,
     WEB_VPN_KEEPALIVE,
     WEB_VPN_KEEPALIVE_HELP,
@@ -12714,7 +12713,6 @@ pub static ALL: [MessageKey; 2998] = [
     WEB_VPN_HANDSHAKE,
     WEB_VPN_HANDSHAKE_AGO,
     WEB_VPN_HANDSHAKE_NEVER,
-    WEB_VPN_FINGERPRINT,
     WEB_VPN_PEER_EDIT_TITLE,
     WEB_VPN_ERROR_PEER_CHANGED,
     WEB_DNS_RECORD_REMOVE,
@@ -12734,4 +12732,6 @@ pub static ALL: [MessageKey; 2998] = [
     WEB_DNS_ROUTE_AUTO,
     WEB_DNS_ROUTE_REJECT,
     WEB_DNS_ROUTE_FLAGS_HELP,
+    WEB_VPN_ALLOWED_EDIT_HELP,
+    WEB_VPN_ERROR_ALLOWED_KEPT,
 ];

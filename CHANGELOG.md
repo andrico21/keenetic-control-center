@@ -317,15 +317,22 @@ All notable changes to this project are documented in this file. The format is b
   values. A preset that regenerates a WireGuard key also finds the new public key where
   5.1.10 reports it.
 
-  Peers are identified by a fingerprint, the first 8 characters of their public key, and
-  keys are never shown, returned or logged. The Web UI shows the fingerprint (the router's
-  own key too) and edits a peer through an opaque row token, `<position>.<fingerprint>`,
-  that is resolved against the peers read again before anything is sent; a token whose
-  peer moved is refused and nothing is applied. `kcc_vpn_clients_read` and `kcc vpn list`
-  return `peers` as a list in the order of the keys (on firmware that reports peers in the
-  older flat shape it was an object keyed by the public key), each entry with a
-  `fingerprint` member and no `public-key` member; the connection's own key is likewise a
-  `fingerprint`. A real 5.1.10 router's answers never held peers before this change.
+  WireGuard public keys are shown whole. The peers table and the "This router" panel of the
+  Web UI, `kcc_vpn_clients_read`, `kcc vpn list` and the interface reads list the router's
+  own key and each peer's key in full, because a public key is not a secret and the other
+  end of the tunnel needs it; private and preshared keys stay shown as set or not set. A
+  peer is addressed by its whole key: a change finds the peer on the router again and
+  refuses a key the router does not list, before anything is sent. `peers` of
+  `kcc_vpn_clients_read` and `kcc vpn list` is an object keyed by the whole public key,
+  as it was on firmware that reports peers in the older flat shape. A real 5.1.10 router's
+  answers never held peers before this change.
+
+  A peer's edit dialog shows the peer's current allowed addresses, the list the table
+  shows, and submitting it makes them equal the edited list: an address you add is added,
+  an address you delete is removed, and an unchanged list sends nothing. Dropping an
+  address is a removal like any other: it needs the destructive permission and asks for the
+  router ID before anything is sent. kcc can remove an IPv4 allowed address; an address
+  the router reports in another form (IPv6, or a mask with gaps) has to stay in the list.
 
 - **Static routes and port forwards are listed on a 5.1.10 router.** The Routing page showed
   no static route and the Port forwarding page no rule, whatever the router held, because
@@ -357,16 +364,14 @@ All notable changes to this project are documented in this file. The format is b
   the word `number` next to `auto` and its validator took both as words; the channel is now
   `auto` or a whole number from 1, and the word `number` is refused.
 
-- **`kcc interfaces list` and `kcc interfaces show` no longer print WireGuard keys or
-  secret-named members.** The generic interface read (the Web interface pages, the
-  command line and `kcc_interfaces_read`) kept every member of the router's `show interface`
-  answer, including the router's own WireGuard public key and each peer's, which a real
-  5.1.10 router reports under `wireguard`, and any member whose name is a secret
-  (`private-key`, `preshared-key`, `psk`, `secret`, `token`, `obfs-key` and the other names
-  kcc masks), however deep. A `public-key` member now holds the key's fingerprint, its first
-  8 characters, as on the VPN pages, and a secret-named member holds `<redacted>`; a peer
-  that older firmware lists under its public key is listed under the fingerprint. Only
-  values (and those peer names) change: no member is added or removed.
+- **`kcc interfaces list` and `kcc interfaces show` no longer print secret-named members.**
+  The generic interface read (the Web interface pages, the command line and
+  `kcc_interfaces_read`) kept every member of the router's `show interface` answer, including
+  any member whose name is a secret (`private-key`, `preshared-key`, `psk`, `secret`,
+  `token`, `obfs-key` and the other names kcc masks), however deep, which a real 5.1.10
+  router reports under `wireguard`. A secret-named member now holds `<redacted>`. A
+  WireGuard public key (the `public-key` member) is not a secret and stays whole. Only
+  values change: no member is added or removed.
 - **A static route is removed by one whole row, in both families.** `kcc routes remove` and
   the MCP route removal accepted a key that named only some of a route's members, sent a
   line that named no row (`no ip route <network> <mask> <interface>`) or the broad line of
@@ -395,12 +400,9 @@ All notable changes to this project are documented in this file. The format is b
   `kcc router edit <id> --clear-label`. A router without a name is read by 1.0.0 as before
   ([docs/CONFIG.md](docs/CONFIG.md#routers)).
 - **Output gains keys.** CLI `--json` and MCP results of the reads above only add keys;
-  nothing is removed or renamed, and metric names and labels are unchanged, with two
-  exceptions. On firmware that reports WireGuard peers in the older flat shape, `peers` of
-  `kcc vpn list` and `kcc_vpn_clients_read` becomes a list (it was an object keyed by the
-  public key) and a peer's `public-key` becomes `fingerprint`. And `kcc interfaces list|show`
-  and `kcc_interfaces_read` hold a fingerprint in a `public-key` member and `<redacted>` in
-  a secret-named member: values are replaced, no key is removed.
+  nothing is removed or renamed, and metric names and labels are unchanged, with one
+  exception: `kcc interfaces list|show` and `kcc_interfaces_read` hold `<redacted>` in a
+  secret-named member (values are replaced, no key is removed).
 
 ## [1.0.0] - 2026-11-25
 

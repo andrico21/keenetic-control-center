@@ -315,15 +315,14 @@ fn plant(shown: &mut serde_json::Value, pointer: &str) -> TestResult<Vec<String>
         .collect())
 }
 
-/// Stack review S1: a generic interface read shows no WireGuard key whole and no
-/// secret-named member, on both firmware profiles.
+/// Stack review S1 and todo 37: a generic interface read shows the WireGuard public keys
+/// whole and no secret-named member, on both firmware profiles.
 ///
 /// Key-like values planted as the public key of the router's own `wireguard` member and
-/// of its peer, and secret values under the six secret member names of that member, of
-/// the peer, of another interface and of an unknown subtree, appear in no serialisation or
-/// debug print of `read_interfaces` and `read_interface`; each public key reads as its
-/// fingerprint (the first 8 characters), each secret-named member as `<redacted>`, and the
-/// members that name no secret stay.
+/// of its peer read whole, and secret values under the six secret member names of that
+/// member, of the peer, of another interface and of an unknown subtree appear in no
+/// serialisation or debug print of `read_interfaces` and `read_interface`; each
+/// secret-named member reads as `<redacted>`, and the members that name no secret stay.
 #[tokio::test]
 async fn interface_reads_show_no_key_and_no_secret_named_member() -> TestResult {
     let (router_key, peer_key) = (keylike("+rt9"), keylike("+pr9"));
@@ -368,7 +367,7 @@ async fn interface_reads_show_no_key_and_no_secret_named_member() -> TestResult 
             serde_json::to_string(&all)?,
             serde_json::to_string(&one)?
         );
-        for value in secrets.iter().chain([&router_key, &peer_key]) {
+        for value in &secrets {
             assert!(!printed.contains(value.as_str()), "{firmware:?}: {value}");
         }
         for tunnel in [
@@ -376,11 +375,8 @@ async fn interface_reads_show_no_key_and_no_secret_named_member() -> TestResult 
             serde_json::to_value(all.get("Wireguard0").ok_or("Wireguard0")?)?,
         ] {
             for (pointer, expected) in [
-                ("/wireguard/public-key", serde_json::json!("+rt9+rt9")),
-                (
-                    "/wireguard/peer/0/public-key",
-                    serde_json::json!("+pr9+pr9"),
-                ),
+                ("/wireguard/public-key", serde_json::json!(router_key)),
+                ("/wireguard/peer/0/public-key", serde_json::json!(peer_key)),
                 ("/wireguard/private-key", serde_json::json!("<redacted>")),
                 (
                     "/wireguard/peer/0/preshared-key",
@@ -417,10 +413,13 @@ async fn interface_reads_show_no_key_and_no_secret_named_member() -> TestResult 
     Ok(())
 }
 
-/// Stack review S1: the older firmware's flat shape (the key beside the connection's own
-/// members, the peers an object keyed by their public key) shows no key whole either.
+/// Stack review S1 and todo 37: the older firmware's flat shape shows the public keys whole.
+///
+/// The key sits beside the connection's own members and the peers are an object keyed by
+/// their public key: both keys are shown whole, the peers stay listed under them, and no
+/// secret is shown.
 #[test]
-fn the_flat_shape_shows_no_key_whole_and_no_peer_named_by_its_key() -> TestResult {
+fn the_flat_shape_shows_the_public_keys_whole_and_no_secret() -> TestResult {
     let (router_key, peer_key) = (keylike("+rt9"), keylike("+pr9"));
     let planted = format!("PLANTED-{}", SECRET_MEMBERS.join("-"));
     let interfaces =
@@ -433,21 +432,28 @@ fn the_flat_shape_shows_no_key_whole_and_no_peer_named_by_its_key() -> TestResul
 
     let printed = format!("{}{interfaces:?}", serde_json::to_string(&interfaces)?);
 
-    for value in [&router_key, &peer_key, &planted] {
-        assert!(
-            !printed.contains(value.as_str()),
-            "{value} leaks: {printed}"
-        );
-    }
+    assert!(
+        !printed.contains(planted.as_str()),
+        "a secret leaks: {printed}"
+    );
     let tunnel = serde_json::to_value(interfaces.get("Wireguard0").ok_or("Wireguard0")?)?;
     assert_eq!(
         tunnel.pointer("/public-key"),
-        Some(&serde_json::json!("+rt9+rt9"))
+        Some(&serde_json::json!(router_key))
     );
     assert_eq!(
-        tunnel.pointer("/peers/+pr9+pr9/comment"),
+        tunnel.pointer(&format!("/peers/{peer_key}/public-key")),
+        Some(&serde_json::json!(peer_key)),
+        "the peer is listed under its whole key: {tunnel}"
+    );
+    assert_eq!(
+        tunnel.pointer(&format!("/peers/{peer_key}/comment")),
         Some(&serde_json::json!("peer-1")),
-        "the peer is listed under its fingerprint: {tunnel}"
+        "{tunnel}"
+    );
+    assert_eq!(
+        tunnel.pointer(&format!("/peers/{peer_key}/preshared-key")),
+        Some(&serde_json::json!("<redacted>"))
     );
     assert_eq!(
         tunnel.pointer("/listen-port"),

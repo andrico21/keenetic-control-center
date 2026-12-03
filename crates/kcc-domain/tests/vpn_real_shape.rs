@@ -21,7 +21,7 @@ use kcc_testkit::{
     FakeRouter, log_capture,
     model::{Firmware, Model, Profile},
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::support::{Fixture, PROFILES, TestResult};
 
@@ -125,28 +125,31 @@ fn client<'read>(clients: &'read Value, id: &str) -> TestResult<&'read Value> {
         .ok_or_else(|| format!("no connection {id}").into())
 }
 
-/// The serialized peers of the connection `id` in the VPN clients read.
-fn peers<'read>(clients: &'read Value, id: &str) -> TestResult<&'read Vec<Value>> {
+/// The serialized peers of the connection `id` in the VPN clients read, keyed by their
+/// whole public keys.
+fn peers<'read>(clients: &'read Value, id: &str) -> TestResult<&'read Map<String, Value>> {
     let client = client(clients, id)?;
     client
         .pointer("/wireguard/peers")
-        .and_then(Value::as_array)
-        .ok_or_else(|| format!("{id} has no list of peers: {client}").into())
+        .and_then(Value::as_object)
+        .ok_or_else(|| format!("{id} has no peers keyed by their keys: {client}").into())
 }
 
 /// The first serialized peer of the connection `id` in the VPN clients read.
 fn peer(clients: &Value, id: &str) -> TestResult<Value> {
     peers(clients, id)?
-        .first()
+        .values()
+        .next()
         .cloned()
         .ok_or_else(|| format!("{id} has no peer").into())
 }
 
-/// Todo 32: every peer of every WireGuard connection reads from the real answers.
+/// Todo 32 and todo 37: every peer of every WireGuard connection reads from the real answers.
 ///
 /// Joined by its public key: what the configuration holds (comment, endpoint, allowed
 /// addresses, keepalive, whether a preshared key is set) and what the status holds
 /// (description, enabled, online, last handshake, transfer counters, the remote endpoint).
+/// The peers are keyed by their whole public keys, and the router's own key is whole too.
 #[tokio::test]
 async fn the_wireguard_peers_read_from_the_real_answers() -> TestResult {
     for firmware in PROFILES {
@@ -157,7 +160,7 @@ async fn the_wireguard_peers_read_from_the_real_answers() -> TestResult {
 
         let first = peer(&clients, "Wireguard0")?;
         for (field, expected) in [
-            ("fingerprint", json!("peer-key")),
+            ("public-key", json!("peer-key-1")),
             ("comment", json!("peer-1")),
             ("description", json!("peer-1")),
             ("enabled", json!(true)),
@@ -190,20 +193,25 @@ async fn the_wireguard_peers_read_from_the_real_answers() -> TestResult {
         let side = client(&clients, "Wireguard0")?
             .get("wireguard")
             .ok_or("WireGuard details")?;
-        assert_eq!(side.get("fingerprint"), Some(&json!("router-k")));
-        assert_eq!(side.get("public-key"), None, "no key is returned");
-        assert_eq!(first.get("public-key"), None, "no key is returned");
+        assert_eq!(side.get("public-key"), Some(&json!("router-key-1")));
+        assert_eq!(side.get("fingerprint"), None, "the key is whole");
+        assert_eq!(
+            peers(&clients, "Wireguard0")?.keys().collect::<Vec<_>>(),
+            ["peer-key-1"],
+            "{firmware:?}: keyed by the whole key"
+        );
         assert_eq!(side.get("listen-port"), Some(&json!("51820")));
         assert_eq!(side.get("private-key"), Some(&json!({"present": true})));
     }
     Ok(())
 }
 
-/// Todo 32: no planted key reaches the read, serialized or debug-printed, or the log.
+/// Todo 32 and todo 37: no planted secret reaches the read, serialized or debug-printed, or
+/// the log; the public keys are read whole.
 ///
 /// A private key, a preshared key, an unknown key-like member and the public keys of a peer
-/// and of the router are planted in both answers; each public key is identified by its
-/// fingerprint.
+/// and of the router are planted in both answers; each public key is in the read whole, and
+/// the secrets are in neither the read nor the log.
 #[tokio::test]
 async fn planted_wireguard_secrets_leave_neither_the_read_nor_the_log() -> TestResult {
     let secret = ["PLANTED", "WG", "SECRET"].join("-");
@@ -255,23 +263,22 @@ async fn planted_wireguard_secrets_leave_neither_the_read_nor_the_log() -> TestR
     fixture.shutdown().await?;
 
     let read = format!("{} {clients:?}", serde_json::to_string(&clients)?);
-    assert!(read.contains("+/v7+/v7"), "the peer is read: {read}");
-    assert!(read.contains("+vr6+vr6"), "the router is read: {read}");
-    for planted in [&secret, &peer_key, &router_key] {
+    for whole_key in [&peer_key, &router_key] {
         assert!(
-            !read.contains(planted.as_str()),
-            "the read carries a planted key"
-        );
-        assert!(
-            !captured.text().contains(planted.as_str()),
-            "the log carries it"
+            read.contains(whole_key.as_str()),
+            "a public key is read whole"
         );
     }
+    assert!(!read.contains(secret.as_str()), "the read carries a secret");
+    assert!(
+        !captured.text().contains(secret.as_str()),
+        "the log carries a secret"
+    );
     Ok(())
 }
 
-/// Todo 32: a connection lists its peers in the order of their keys, whatever order the
-/// router answers them in, so a peer's position in the list is stable between reads.
+/// Todo 32 and todo 37: a connection lists its peers keyed by their whole public keys, in
+/// the order of the keys, whatever order the router answers them in.
 #[tokio::test]
 async fn the_peers_of_a_connection_are_listed_in_the_order_of_their_keys() -> TestResult {
     let (mut shown, mut configured) = answers()?;
@@ -301,11 +308,8 @@ async fn the_peers_of_a_connection_are_listed_in_the_order_of_their_keys() -> Te
     let clients = serde_json::to_value(vpn_clients::read_clients(fixture.context()).await?)?;
     fixture.shutdown().await?;
 
-    let fingerprints: Vec<&str> = peers(&clients, "Wireguard0")?
-        .iter()
-        .filter_map(|peer| peer.get("fingerprint").and_then(Value::as_str))
-        .collect();
-    assert_eq!(fingerprints, ["aa-peer-", "mm-peer-", "zz-peer-"]);
+    let keys: Vec<&String> = peers(&clients, "Wireguard0")?.keys().collect();
+    assert_eq!(keys, ["aa-peer-key-1", "mm-peer-key-3", "zz-peer-key-2"]);
     Ok(())
 }
 

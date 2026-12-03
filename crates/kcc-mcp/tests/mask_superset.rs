@@ -15,6 +15,7 @@ mod old_maskers;
     reason = "comparison assertions establish the masker's superset contract"
 )]
 mod tests {
+    use alloc::collections::BTreeSet;
     use core::{error::Error, net::SocketAddr};
 
     use kcc_config::{
@@ -58,13 +59,23 @@ mod tests {
         "interface Wireguard7 wireguard peer publickey obfs-key",
     ];
 
+    /// `pointers` without the WireGuard `public-key` members: the shared masker leaves a
+    /// public key readable on purpose (todo 37), which the former Web classifier masked by
+    /// its `-key` suffix.
+    fn without_public_keys(pointers: BTreeSet<String>) -> BTreeSet<String> {
+        pointers
+            .into_iter()
+            .filter(|pointer| !pointer.ends_with("/public-key"))
+            .collect()
+    }
+
     /// Both former JSON classifiers against the shared one, over `document`; returns how
     /// many members each former classifier masked.
     fn compare_json(mut document: Value) -> [usize; 2] {
         distinct_leaves(&mut document, &mut 0);
         let shared = masked(&document, mask_json);
-        let mcp = masked(&document, old_maskers::mcp);
-        let web = masked(&document, old_maskers::web);
+        let mcp = without_public_keys(masked(&document, old_maskers::mcp));
+        let web = without_public_keys(masked(&document, old_maskers::web));
         covers(&shared, &mcp, "MCP");
         covers(&shared, &web, "Web");
         [mcp.len(), web.len()]
@@ -171,6 +182,22 @@ mod tests {
                 handle.shutdown().await?;
             }
         }
+        // Scalar secret keys beside public keys, which the shared masker leaves readable.
+        let keys = json!({"Wireguard7": {"wireguard": {
+            "private-key": "a", "public-key": "b",
+            "peer": [{"public-key": "c", "preshared-key": "d"}]}}});
+        let mut distinct = keys.clone();
+        distinct_leaves(&mut distinct, &mut 0);
+        let shared = masked(&distinct, mask_json);
+        assert_eq!(
+            shared.into_iter().collect::<Vec<_>>(),
+            [
+                "/Wireguard7/wireguard/peer/0/preshared-key",
+                "/Wireguard7/wireguard/private-key"
+            ],
+            "the shared masker masks the secret keys and not the public ones"
+        );
+        documents.push(keys);
         let [mut by_mcp, mut by_web, mut words] = [0_usize; 3];
         for document in documents {
             let [mcp, web] = compare_json(document);

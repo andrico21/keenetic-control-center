@@ -42,6 +42,7 @@ VpnClientChange | WireGuardListenPort | VpnClients/wireguard_listen_port | repla
 VpnClientChange | WireGuardPeer | VpnClients/wireguard_peer | replayed
 VpnClientChange | WireGuardEndpoint | VpnClients/wireguard_endpoint | replayed
 VpnClientChange | WireGuardAllowedIp | VpnClients/wireguard_allowed_ip | replayed
+VpnClientChange | WireGuardAllowedIpRemove | VpnClients/wireguard_allowed_ip | replayed
 VpnClientChange | WireGuardKeepalive | VpnClients/wireguard_keepalive | replayed
 VpnClientChange | WireGuardAsc | VpnClients/wireguard_asc | replayed
 VpnClientChange | ZeroTierNetwork | VpnClients/zerotier_network | replayed

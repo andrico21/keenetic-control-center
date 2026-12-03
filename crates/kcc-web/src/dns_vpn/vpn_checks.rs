@@ -4,7 +4,7 @@
 use kcc_app::workflow::CliChangeRequest;
 use kcc_domain::{
     ChangeOp, DomainError, Result as DomainResult, RouterCtx,
-    vpn_clients::{self, VpnClientChange},
+    vpn_clients::{self, VpnClientChange, WireGuardPeerStatus},
     vpn_servers::{self, VpnServerChange},
 };
 use kcc_i18n::{bundle::MessageKey, keys};
@@ -13,7 +13,8 @@ use super::{
     check,
     check::Optional,
     vpn_forms::{Server, VpnForm},
-    vpn_peer_token::CHANGED,
+    vpn_peer_allowed::{self, Difference},
+    vpn_peer_edit::{CHANGED, Edited},
 };
 use crate::page_kit::{form::Errors, request::Params};
 
@@ -78,8 +79,8 @@ fn merge(aggregate: &mut Option<ChangeOp>, mut operation: ChangeOp) {
 
 /// The changes `values` ask for in the dialog `form`, or the field errors that stop them.
 ///
-/// `edited` is the key of the peer an edit names, as the router reports it now; an edit
-/// without one names no peer, which is the finding [`CHANGED`].
+/// `edited` is the peer an edit names, as the router lists it now; an edit without one
+/// names no peer, which is the finding [`CHANGED`].
 ///
 /// # Errors
 ///
@@ -87,7 +88,7 @@ fn merge(aggregate: &mut Option<ChangeOp>, mut operation: ChangeOp) {
 pub(crate) fn check(
     form: VpnForm,
     values: &Params,
-    edited: Option<&str>,
+    edited: Option<&Edited>,
 ) -> Result<Planned, Errors> {
     let mut errors = Errors::new();
     let planned = match form {
@@ -192,22 +193,29 @@ fn peer_added(values: &Params, errors: &mut Errors) -> Planned {
         ("key", keys::WEB_VPN_ERROR_KEY),
         check::wireguard_key(values.text("key")),
     );
-    peer(values, errors, key)
+    peer(values, errors, key, None)
 }
 
-/// A WireGuard peer edited: the key is the one `edited` names, read from the router; an edit
-/// that names no peer is the finding [`CHANGED`].
-fn peer_edited(values: &Params, errors: &mut Errors, edited: Option<&str>) -> Planned {
-    let Some(key) = edited else {
+/// A WireGuard peer edited: the peer `edited` names, as the router lists it now; an edit that
+/// names no peer is the finding [`CHANGED`].
+fn peer_edited(values: &Params, errors: &mut Errors, edited: Option<&Edited>) -> Planned {
+    let Some(Edited { key, peer: held }) = edited else {
         errors.push(CHANGED);
         return Planned::Clients(Vec::new());
     };
-    peer(values, errors, key.to_owned())
+    peer(values, errors, key.clone(), Some(held))
 }
 
-/// A WireGuard peer `public_key`: its creation, then the endpoint, allowed ranges and
-/// keepalive given.
-fn peer(values: &Params, errors: &mut Errors, public_key: String) -> Planned {
+/// A WireGuard peer `public_key`: its creation, its endpoint, allowed addresses and keepalive.
+///
+/// The allowed ranges to add come before those to remove. `held` is an edited peer, whose
+/// allowed addresses the typed list replaces.
+fn peer(
+    values: &Params,
+    errors: &mut Errors,
+    public_key: String,
+    held: Option<&WireGuardPeerStatus>,
+) -> Planned {
     let name = required(
         errors,
         ("tunnel", keys::WEB_VPN_ERROR_NAME),
@@ -215,10 +223,7 @@ fn peer(values: &Params, errors: &mut Errors, public_key: String) -> Planned {
     );
     let parsed = check::optional(values.text("endpoint"), check::endpoint);
     let endpoint = optional(errors, ("endpoint", keys::WEB_VPN_ERROR_ENDPOINT), parsed);
-    let ranges = check::ipv4_ranges(values.text("allowed"));
-    if ranges.is_none() {
-        errors.push(("allowed", keys::WEB_VPN_ERROR_ALLOWED));
-    }
+    let Difference { add, remove } = vpn_peer_allowed::changes(values, errors, held);
     let keepalive = optional(
         errors,
         ("keepalive", keys::WEB_VPN_ERROR_KEEPALIVE),
@@ -236,8 +241,16 @@ fn peer(values: &Params, errors: &mut Errors, public_key: String) -> Planned {
             port,
         });
     }
-    for (address, mask) in ranges.unwrap_or_default() {
+    for (address, mask) in add {
         changes.push(VpnClientChange::WireGuardAllowedIp {
+            name: name.clone(),
+            public_key: public_key.clone(),
+            address,
+            mask,
+        });
+    }
+    for (address, mask) in remove {
+        changes.push(VpnClientChange::WireGuardAllowedIpRemove {
             name: name.clone(),
             public_key: public_key.clone(),
             address,

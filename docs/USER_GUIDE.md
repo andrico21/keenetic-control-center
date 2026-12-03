@@ -309,11 +309,16 @@ and obfuscation keys to the router and verifies that the router reports each one
 without a private key gets one the router generates. kcc reports which fields of the
 file it didn't send (address, DNS, ASC). Peers of a WireGuard tunnel are listed and
 added on their own page, each with its name, state, endpoint, allowed addresses,
-keepalive, last handshake and traffic as the router reports them. Peers and the
-router's own key are identified by a fingerprint, the first 8 characters of the public
-key; kcc never shows a full key. A peer is edited from its row, and kcc finds it again on
-the router before it sends anything: if the peers changed since the page was shown, the
-dialog says so and nothing is applied. A peer's preshared key is shown as set or not set
+keepalive, last handshake and traffic as the router reports them. Each peer and the
+router itself are listed by their whole public key, which you can copy to configure the
+other end. A peer is edited from its row: the dialog shows the peer's current allowed
+addresses as a comma-separated list, and applying it makes the peer's allowed addresses
+equal that list (an address you add is added, an address you delete is removed, an
+unchanged list sends nothing). Deleting an address is a removal: it needs the destructive
+permission and asks for the router ID first. An address the router reports in a form kcc
+can't remove (IPv6, a mask with gaps) has to stay in the list. kcc finds the peer again on the router
+before it sends anything: if the router no longer lists that key, the dialog says so and
+nothing is applied. A peer's preshared key is shown as set or not set
 and is set in its dialog (left empty, the peer keeps its key). Client types other than
 WireGuard have no create form, but their credentials can be set: the password of an L2TP/IPsec, PPTP or SSTP connection, the
 IPsec key of an L2TP/IPsec connection, and the pre-shared key and XAuth password of an

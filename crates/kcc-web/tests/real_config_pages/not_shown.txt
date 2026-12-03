@@ -157,12 +157,9 @@
 /ui/r/home/vpn | type | its text is in no cell of the table (at most in a heading, a dialog or an attribute): the cell check no longer counts text elsewhere on the page; BACKLOG, owner decision
 /ui/r/home/system/storage | subsystem | its text is in no cell of the table (at most in a heading, a dialog or an attribute): the cell check no longer counts text elsewhere on the page; BACKLOG, owner decision
 
-# A peer's keys: the public key is shown as a fingerprint only and the preshared key is a secret.
-/ui/r/home/vpn/peers/Wireguard0 | key | the peer's public key is shown as a fingerprint only, never as its value: decided
+# A peer's preshared key is a secret: only whether one is set is shown.
 /ui/r/home/vpn/peers/Wireguard0 | preshared-key | a secret: a preshared key is never shown, only whether one is set: decided
-/ui/r/home/vpn/peers/Wireguard1 | key | the peer's public key is shown as a fingerprint only, never as its value: decided
 /ui/r/home/vpn/peers/Wireguard1 | preshared-key | a secret: a preshared key is never shown, only whether one is set: decided
-/ui/r/home/vpn/peers/Wireguard2 | key | the peer's public key is shown as a fingerprint only, never as its value: decided
 /ui/r/home/vpn/peers/Wireguard2 | preshared-key | a secret: a preshared key is never shown, only whether one is set: decided
 /ui/r/home/network | via | its text is in no cell of the table (at most in a heading, a dialog or an attribute): the cell check no longer counts text elsewhere on the page; BACKLOG, owner decision
 /ui/r/home/nat/sessions | packets | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)

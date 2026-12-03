@@ -39,23 +39,28 @@ mod tests {
         format!("{}=", seed.repeat(10))
     }
 
-    /// The `peers` of the connection `id` in the reply of `kcc_vpn_clients_read`.
-    fn peers<'reply>(value: &'reply Value, id: &str) -> TestResult<&'reply Vec<Value>> {
+    /// The `peers` of the connection `id` in the reply of `kcc_vpn_clients_read`, keyed by
+    /// their whole public keys.
+    fn peers<'reply>(
+        value: &'reply Value,
+        id: &str,
+    ) -> TestResult<&'reply serde_json::Map<String, Value>> {
         value
             .as_array()
             .into_iter()
             .flatten()
             .find(|client| client.get("id") == Some(&json!(id)))
             .and_then(|client| client.pointer("/wireguard/peers"))
-            .and_then(Value::as_array)
-            .ok_or_else(|| format!("{id} lists its peers as a list: {value}").into())
+            .and_then(Value::as_object)
+            .ok_or_else(|| format!("{id} lists its peers keyed by their keys: {value}").into())
     }
 
-    /// Todo 32: `kcc_vpn_clients_read` lists the WireGuard peers of the real answers.
+    /// Todo 32 and todo 37: `kcc_vpn_clients_read` lists the WireGuard peers of the real
+    /// answers.
     ///
-    /// Each peer has its fingerprint, comment, state, endpoint, allowed addresses and
-    /// counters, and a private or preshared key value planted in both answers reaches no
-    /// part of the reply.
+    /// Each peer is keyed by its whole public key and has its comment, state, endpoint,
+    /// allowed addresses and counters, and a private or preshared key value planted in both
+    /// answers reaches no part of the reply.
     #[tokio::test]
     async fn the_read_lists_the_real_peers_and_returns_no_planted_key() -> TestResult {
         let secret = ["PLANTED", "WG", "MCP"].join("-");
@@ -93,9 +98,10 @@ mod tests {
         lab.stop().await?;
 
         let listed = peers(&value, "Wireguard0")?;
-        let peer = listed.first().ok_or("its peer listed")?;
+        assert_eq!(listed.keys().collect::<Vec<_>>(), ["peer-key-1"]);
+        let peer = listed.values().next().ok_or("its peer listed")?;
         for (pointer, expected) in [
-            ("/fingerprint", json!("peer-key")),
+            ("/public-key", json!("peer-key-1")),
             ("/comment", json!("peer-1")),
             ("/enabled", json!(true)),
             ("/endpoint", json!(["198.51.100.11:51820"])),
@@ -113,14 +119,15 @@ mod tests {
         Ok(())
     }
 
-    /// Todo 32: a role without `RevealSecrets` is returned no WireGuard public key.
+    /// Todo 32 and todo 37: a role without `RevealSecrets` is returned the WireGuard public
+    /// keys whole.
     ///
     /// Key-like values planted as the public key of a peer (`public-key` in the status,
-    /// `key` in the configuration) and of the router in both answers appear nowhere in the
-    /// serialized reply, as a member or as the name of one, with `redact_clients_in_mcp` on
-    /// and off; each key is identified by its fingerprint, the first 8 characters.
+    /// `key` in the configuration) and of the router in both answers are in the reply, as
+    /// the `public-key` members and as the name of the peer, with `redact_clients_in_mcp` on
+    /// and off; they are not fingerprints.
     #[tokio::test]
-    async fn no_public_key_is_returned_to_a_role_without_reveal_secrets() -> TestResult {
+    async fn public_keys_are_returned_whole_to_a_role_without_reveal_secrets() -> TestResult {
         let (peer_key, router_key) = (keylike("+/v7"), keylike("+vr6"));
         for redact in [false, true] {
             let mut shown: Value = serde_json::from_str(INTERFACES)?;
@@ -165,35 +172,31 @@ mod tests {
             let value = reply.value()?.get("value").cloned().ok_or("a value")?;
             lab.stop().await?;
 
-            let serialized = serde_json::to_string(&value)?;
-            for key in [&peer_key, &router_key] {
-                assert!(
-                    !serialized.contains(key.as_str()),
-                    "redact {redact}: {serialized}"
-                );
-            }
-            let peer = peers(&value, "Wireguard0")?.first().ok_or("its peer")?;
-            assert_eq!(peer.get("fingerprint"), Some(&json!("+/v7+/v7")), "{peer}");
+            let peer = peers(&value, "Wireguard0")?
+                .get(&peer_key)
+                .ok_or("its peer, keyed by its whole key")?;
+            assert_eq!(peer.get("public-key"), Some(&json!(peer_key)), "{peer}");
             let tunnel = value
                 .as_array()
                 .into_iter()
                 .flatten()
                 .find(|client| client.get("id") == Some(&json!("Wireguard0")))
-                .and_then(|client| client.pointer("/wireguard/fingerprint"));
-            assert_eq!(tunnel, Some(&json!("+vr6+vr6")), "{value}");
+                .and_then(|client| client.pointer("/wireguard/public-key"));
+            assert_eq!(tunnel, Some(&json!(router_key)), "redact {redact}: {value}");
         }
         Ok(())
     }
 
-    /// Stack review S1: `kcc_interfaces_read` returns no WireGuard key and no secret-named
-    /// member.
+    /// Stack review S1 and todo 37: `kcc_interfaces_read` returns the WireGuard public keys
+    /// whole and no secret-named member.
     ///
     /// Key-like values planted as the public key of the router's own `wireguard` member and
-    /// of its peer, and secret values under `private-key`, `preshared-key`, `psk`, `secret`,
-    /// `token` and `obfs-key` of both, appear nowhere in the reply of `list` and `get`, with
-    /// `redact_clients_in_mcp` on and off.
+    /// of its peer are in the reply of `list` and `get`, and secret values under
+    /// `private-key`, `preshared-key`, `psk`, `secret`, `token` and `obfs-key` of both
+    /// appear nowhere in it, with `redact_clients_in_mcp` on and off.
     #[tokio::test]
-    async fn the_interfaces_read_returns_no_key_and_no_secret_named_member() -> TestResult {
+    async fn the_interfaces_read_returns_the_public_keys_and_no_secret_named_member() -> TestResult
+    {
         let (peer_key, router_key) = (keylike("+/v7"), keylike("+vr6"));
         let names = [
             "private-key",
@@ -241,9 +244,15 @@ mod tests {
                 let reply = lab.call("kcc_interfaces_read", call.clone(), false).await?;
                 let printed = format!("{reply:?}{}", reply.value()?);
                 assert!(printed.contains("Wireguard0"), "{call}: {printed}");
-                for value in secrets.iter().chain([&peer_key, &router_key]) {
+                for value in &secrets {
                     assert!(
                         !printed.contains(value.as_str()),
+                        "redact {redact}, {call}: {printed}"
+                    );
+                }
+                for key in [&peer_key, &router_key] {
+                    assert!(
+                        printed.contains(key.as_str()),
                         "redact {redact}, {call}: {printed}"
                     );
                 }

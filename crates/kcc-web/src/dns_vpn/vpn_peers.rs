@@ -1,7 +1,7 @@
 //! A WireGuard connection's peers: the router's side, then each peer.
 //!
-//! A key is identified by its fingerprint and never shown; a secret key is shown as set or
-//! not set. A peer's edit link carries a row token, not its key.
+//! A public key is shown whole; a secret key is shown as set or not set. A peer's edit link
+//! carries its key and what the dialog shows of it.
 
 use fluent_bundle::FluentArgs;
 use kcc_domain::vpn_clients::{VpnClientStatus, WireGuardPeerStatus};
@@ -15,7 +15,6 @@ use super::{
     flow::Viewer,
     listing::{Line, Listing, table_view},
     region::{Panel, Region},
-    vpn_peer_token::PeerToken,
     vpn_read::{allowed, endpoint, said},
     vpn_tabs::state,
 };
@@ -44,7 +43,7 @@ impl Listing for Peers {
         "preshared",
     ];
     const LABELS: &'static [MessageKey] = &[
-        keys::WEB_VPN_FINGERPRINT,
+        keys::WEB_VPN_PUBLIC_KEY,
         keys::WEB_VPN_NAME,
         keys::WEB_VPN_STATE,
         keys::WEB_VPN_ENDPOINT,
@@ -113,18 +112,15 @@ fn named(peer: &WireGuardPeerStatus) -> Option<&str> {
         .find(|text| !text.is_empty())
 }
 
-/// The row of the peer `peer`.
-fn row(locale: Locale, peer: &WireGuardPeerStatus) -> Line<Peers> {
+/// The row of the peer `peer`, listed under its public key `key`.
+fn row(locale: Locale, key: &str, peer: &WireGuardPeerStatus) -> Line<Peers> {
     let seconds = peer
         .keepalive_interval
         .as_deref()
         .unwrap_or_default()
         .first();
     Line::new(vec![
-        peer.public_key.as_ref().map_or_else(
-            || none(locale),
-            |key| Cell::code(key.fingerprint().to_owned()),
-        ),
+        Cell::code(key.to_owned()),
         named(peer).map_or_else(|| none(locale), |name| Cell::text(name.to_owned())),
         state(locale, peer.enabled),
         endpoint(peer).map_or_else(|| none(locale), Cell::code),
@@ -148,19 +144,19 @@ pub(crate) fn peers(client: &VpnClientStatus, viewer: &Viewer) -> (Region, Vec<A
     let lines = wireguard
         .peers
         .iter()
-        .enumerate()
-        .map(|(index, peer)| {
-            let line = row(locale, peer);
-            let Some(token) = PeerToken::of(index, peer).filter(|_| edits) else {
+        .map(|(key, peer)| {
+            let line = row(locale, key, peer);
+            if !edits {
                 return line;
-            };
-            let row_token = token.to_string();
+            }
             let shown_endpoint = endpoint(peer).unwrap_or_default();
             let keepalive = peer.keepalive_interval.as_deref().unwrap_or_default();
+            let held = allowed(peer).join(", ");
             let pairs = [
                 ("tunnel", client.id.as_str()),
-                ("peer", row_token.as_str()),
+                ("peer", key.as_str()),
                 ("endpoint", shown_endpoint.as_str()),
+                ("allowed", held.as_str()),
                 ("keepalive", keepalive.first().map_or("", String::as_str)),
             ];
             line.with(Act::open(
@@ -182,7 +178,7 @@ pub(crate) fn peers(client: &VpnClientStatus, viewer: &Viewer) -> (Region, Vec<A
         .note(tr(locale, keys::WEB_VPN_PEERS_NOTE, None))
         .row(
             (locale, keys::WEB_VPN_ROUTER_KEY),
-            wireguard.public_key.map(|key| key.fingerprint().to_owned()),
+            wireguard.public_key,
             None,
         )
         .row((locale, keys::WEB_VPN_PORT), wireguard.listen_port, None)

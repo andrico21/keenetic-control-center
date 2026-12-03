@@ -14,10 +14,7 @@ mod tests {
 
     use base64::{Engine as _, engine::general_purpose::STANDARD};
     use kcc_app::audit::AUDIT_FILE_NAME;
-    use kcc_domain::{
-        DomainError,
-        vpn_clients::{self, wireguard_status::PublicKey},
-    };
+    use kcc_domain::{DomainError, vpn_clients};
     use kcc_testkit::model::Firmware;
     use secrecy::SecretString;
     use tokio::fs;
@@ -80,13 +77,7 @@ mod tests {
                     .private_key_present
                     .is_some_and(|presence| presence.present)
             );
-            let peer = status
-                .peers
-                .iter()
-                .find(|peer| {
-                    peer.public_key.as_ref().map(PublicKey::expose) == Some(public.as_str())
-                })
-                .ok_or("missing peer")?;
+            let peer = status.peers.get(&public).ok_or("missing peer")?;
             assert!(
                 peer.preshared_key_present
                     .is_some_and(|presence| presence.present)

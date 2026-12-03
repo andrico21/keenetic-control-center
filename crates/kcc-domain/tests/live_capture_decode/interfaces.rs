@@ -10,8 +10,9 @@ use kcc_rci::ObjectName;
 
 use crate::{capture::TestResult, decodes};
 
-/// Todo 32: every WireGuard connection lists its peers, each with its state and handshake
-/// from `show interface` and its allowed addresses from `show rc interface`.
+/// Todo 32 and todo 37: every WireGuard connection lists its peers by their whole public
+/// keys, each with its state and handshake from `show interface` and its allowed addresses
+/// from `show rc interface`.
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_vpn_clients() -> TestResult {
@@ -27,8 +28,10 @@ async fn live_vpn_clients() -> TestResult {
         let peers: Vec<_> = tunnels.iter().flat_map(|tunnel| tunnel.peers.iter()).collect();
         let complete = peers
             .iter()
-            .filter(|peer| {
-                peer.enabled.is_some()
+            .filter(|(key, peer)| {
+                !key.is_empty()
+                    && peer.public_key.as_deref() == Some(key.as_str())
+                    && peer.enabled.is_some()
                     && peer.last_handshake.is_some()
                     && peer.allowed_ips.as_ref().is_some_and(|ranges| !ranges.is_empty())
             })
@@ -42,6 +45,43 @@ async fn live_vpn_clients() -> TestResult {
             ));
         }
         Ok(clients)
+    })
+    .await
+}
+
+/// Todo 37: removing each allowed address the capture's peers hold is planned.
+///
+/// Each removal is validated against the catalog and never sent; the capture holds IPv4
+/// addresses with dotted masks only, so every one of them must plan.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_vpn_allowed_removal_plan() -> TestResult {
+    decodes(async |router: &RouterCtx| {
+        let clients = vpn_clients::read_clients(router).await?;
+        let mut planned = 0_usize;
+        for client in &clients {
+            let Some(wireguard) = &client.wireguard else {
+                continue;
+            };
+            for (key, peer) in &wireguard.peers {
+                let held = peer.allowed_ips.as_deref().unwrap_or_default();
+                let (pairs, _) = held.as_chunks::<2>();
+                for [address, mask] in pairs {
+                    let change = VpnClientChange::WireGuardAllowedIpRemove {
+                        name: client.id.clone(),
+                        public_key: key.clone(),
+                        address: address.clone(),
+                        mask: mask.clone(),
+                    };
+                    drop(vpn_clients::plan_change(router, &change).await?);
+                    planned = planned.saturating_add(1);
+                }
+            }
+        }
+        if planned == 0 {
+            return Err(DomainError::InvalidResponse);
+        }
+        Ok(planned)
     })
     .await
 }

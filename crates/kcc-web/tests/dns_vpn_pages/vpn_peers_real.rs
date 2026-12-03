@@ -14,7 +14,7 @@ use crate::{
         page::{body_rows, en, en_with, form, text},
         web::Fixture,
     },
-    vpn_peer_keys::{edit_links, hidden},
+    vpn_peer_keys::{edit_links, field},
 };
 
 /// The real-shape `show interface` fixture.
@@ -28,7 +28,7 @@ pub(crate) const RC_INTERFACES: &str =
 /// A fake answering both real-shape fixtures, `secret` planted as every WireGuard key
 /// member the router keeps secret and `carrying`, when given, as the address of the
 /// bridge kcc reaches the router through.
-fn router(secret: &str, carrying: Option<&str>) -> TestResult<FakeRouter> {
+pub(crate) fn router(secret: &str, carrying: Option<&str>) -> TestResult<FakeRouter> {
     let mut shown: Value = serde_json::from_str(INTERFACES)?;
     if let Some(address) = carrying
         && let Some(bridge) = shown.pointer_mut("/Bridge0").and_then(Value::as_object_mut)
@@ -70,10 +70,11 @@ fn squeezed(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Todo 32: each WireGuard connection's page lists its peer.
+/// Todo 32 and todo 37: each WireGuard connection's page lists its peer.
 ///
-/// The row shows its name, state, endpoint, allowed addresses, keepalive, last handshake
-/// and traffic, and a key value planted in both answers appears nowhere.
+/// The row shows its whole public key, name, state, endpoint, allowed addresses, keepalive,
+/// last handshake and traffic, the side panel shows the router's whole public key, and a
+/// secret key value planted in both answers appears nowhere.
 #[tokio::test]
 async fn the_peers_of_every_real_wireguard_connection_are_shown() -> TestResult {
     let secret = ["PLANTED", "WG", "PAGE"].join("-");
@@ -106,7 +107,7 @@ async fn the_peers_of_every_real_wireguard_connection_are_shown() -> TestResult 
     };
     let first = rows(pages.first().ok_or("a page")?);
     let expected: Vec<String> = [
-        "peer-key".to_owned(),
+        "peer-key-1".to_owned(),
         "peer-1".to_owned(),
         en(keys::COMMON_ENABLED),
         "198.51.100.11:51820".to_owned(),
@@ -125,6 +126,15 @@ async fn the_peers_of_every_real_wireguard_connection_are_shown() -> TestResult 
     assert_eq!(row.get(2), Some(&en(keys::COMMON_DISABLED)));
     assert_eq!(row.get(6), Some(&en(keys::WEB_VPN_HANDSHAKE_NEVER)));
     assert_eq!(rows(pages.get(1).ok_or("a page")?).len(), 1);
+    for (page, router_key) in pages
+        .iter()
+        .zip(["router-key-1", "router-key-2", "router-key-3"])
+    {
+        assert!(
+            page.contains(router_key),
+            "the side panel shows {router_key}"
+        );
+    }
     for page in pages.iter().chain([&connections]) {
         assert!(!page.contains(&secret), "a planted key value is shown");
     }
@@ -134,7 +144,7 @@ async fn the_peers_of_every_real_wireguard_connection_are_shown() -> TestResult 
 /// Todo 32: every change of the page to an existing connection of the real answers reads
 /// them and is planned.
 ///
-/// Switching it off and on, editing a peer through its row token, adding one, and deleting it after its name is
+/// Switching it off and on, editing a peer by its whole key, adding one, and deleting it after its name is
 /// typed each read the bridge membership of `show rc interface` first, whose first bridge
 /// gives its single `inherit` member as one object; no answer says that kcc could not read
 /// the answer, and each switch is audited as it was made.
@@ -159,12 +169,12 @@ async fn every_page_change_of_a_real_shape_connection_reads_the_answers() -> Tes
     .await?;
     let links = edit_links(&listing);
     let link = links.first().ok_or("an edit link")?;
-    let token = hidden(&text(fixture.get(link, &admin).await?).await?, "peer")?;
+    let peer_edited = field(&text(fixture.get(link, &admin).await?).await?, "peer")?;
     let edit = [
         ("tunnel", "Wireguard0"),
-        ("peer", token.as_str()),
+        ("peer", peer_edited.as_str()),
         ("endpoint", "198.51.100.8:51820"),
-        ("allowed", "192.0.2.0/24"),
+        ("allowed", "192.0.2.0/24, 198.51.100.0/25"),
         ("keepalive", "25"),
     ];
     let changes: [(&str, &[(&str, &str)]); 5] = [

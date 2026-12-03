@@ -141,19 +141,39 @@ pub(crate) fn endpoint(peer: &WireGuardPeerStatus) -> Option<String> {
     }
 }
 
-/// The allowed addresses of a peer, as `address/bits` where the mask allows it.
-pub(crate) fn allowed(peer: &WireGuardPeerStatus) -> Vec<String> {
+/// One allowed address of a peer: the text the table and the edit dialog show for it, and
+/// the address and mask as the router reports them.
+pub(crate) struct Held {
+    /// `address/bits` where the mask allows it, else `address mask`.
+    pub shown: String,
+    /// The address and its mask; `None` for an argument that has no mask beside it.
+    pub pair: Option<(String, String)>,
+}
+
+/// The allowed addresses of a peer, in the order the router lists them.
+pub(crate) fn held(peer: &WireGuardPeerStatus) -> Vec<Held> {
     let parts = peer.allowed_ips.as_deref().unwrap_or_default();
     parts
         .chunks(2)
         .map(|pair| match pair {
-            [address, mask] => prefix(mask).map_or_else(
-                || format!("{address} {mask}"),
-                |bits| format!("{address}/{bits}"),
-            ),
-            single => single.join(" "),
+            [address, mask] => Held {
+                shown: prefix(mask).map_or_else(
+                    || format!("{address} {mask}"),
+                    |bits| format!("{address}/{bits}"),
+                ),
+                pair: Some((address.clone(), mask.clone())),
+            },
+            single => Held {
+                shown: single.join(" "),
+                pair: None,
+            },
         })
         .collect()
+}
+
+/// The allowed addresses of a peer, as `address/bits` where the mask allows it.
+pub(crate) fn allowed(peer: &WireGuardPeerStatus) -> Vec<String> {
+    held(peer).into_iter().map(|row| row.shown).collect()
 }
 
 /// The prefix length of a dotted IPv4 `mask`, or of a mask that already is one.

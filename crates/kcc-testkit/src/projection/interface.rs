@@ -145,12 +145,15 @@ fn peer_field(fields: &mut Map<String, Value>, key: &str, tail: &[String]) {
         return;
     };
     match tail {
-        [field, values @ ..]
-            if matches!(
-                field.as_str(),
-                "endpoint" | "allow-ips" | "keepalive-interval"
-            ) =>
-        {
+        [field, values @ ..] if field == "allow-ips" => {
+            let held = peer
+                .entry(field.clone())
+                .or_insert_with(|| Value::Array(Vec::new()));
+            if let Some(list) = held.as_array_mut() {
+                list.extend(values.iter().cloned().map(Value::String));
+            }
+        }
+        [field, values @ ..] if matches!(field.as_str(), "endpoint" | "keepalive-interval") => {
             drop(peer.insert(
                 field.clone(),
                 Value::Array(values.iter().cloned().map(Value::String).collect()),

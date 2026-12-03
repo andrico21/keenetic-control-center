@@ -119,6 +119,18 @@ fn mutate(ast: &mut Ast, tokens: &[Token], shape: Shape, negated: bool) {
             |node| !matches!(node.tokens.as_slice(), [Token::Word(word)] if word == opposite),
         );
     }
+    if !negated && is_peer_entry(leaf_tokens) {
+        // Naming a WireGuard peer again enters it: the lines it already has stay.
+        if !context
+            .children
+            .iter()
+            .any(|node| node.tokens == leaf_tokens)
+            && let Some(node) = node_from_tokens(leaf_tokens)
+        {
+            context.children.push(node);
+        }
+        return;
+    }
     mutate_nodes(
         &mut context.children,
         leaf_tokens,
@@ -126,6 +138,12 @@ fn mutate(ast: &mut Ast, tokens: &[Token], shape: Shape, negated: bool) {
         false,
         negated,
     );
+}
+
+/// Whether `tokens` is exactly `wireguard peer <key>`.
+fn is_peer_entry(tokens: &[Token]) -> bool {
+    matches!(tokens, [Token::Word(first), Token::Word(second), Token::Word(_)]
+        if first == "wireguard" && second == "peer")
 }
 
 /// Mutates one sibling list by identity prefix.
