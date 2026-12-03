@@ -1,15 +1,18 @@
-{#- The completions of the CLI console's line: the list, the router's hint and where it came from. -#}
+{#- The completions of a console's line: the list, the router's hint and where it came from. -#}
 {%- if !options.is_empty() %}
-<ul class="complete__list" id="cli-complete-list" role="listbox" aria-label="{{ t(keys::WEB_COMPLETE_LABEL) }}" data-tab="{{ tab }}">
+<ul class="complete__list" id="complete-list" role="listbox" aria-label="{{ t(keys::WEB_COMPLETE_LABEL) }}" data-tab="{{ tab }}">
   {%- for option in options %}
-  <li class="complete__option" id="cli-complete-{{ loop.index }}" role="option" aria-selected="false" data-line="{{ option.line }}"><span class="complete__keyword mono">{{ option.keyword }}</span>{% if !option.description.is_empty() %} <span class="complete__description">{{ option.description }}</span>{% endif %}</li>
+  <li class="complete__option" id="complete-option-{{ loop.index }}" role="option" aria-selected="false" data-line="{{ option.line }}"><span class="complete__keyword mono">{{ option.keyword }}</span>{% if !option.description.is_empty() %} <span class="complete__description">{{ option.description }}</span>{% endif %}</li>
   {%- endfor %}
 </ul>
 {%- endif %}
 {%- if !hint.is_empty() %}
 <p class="complete__hint"><span class="complete__label">{{ t(keys::WEB_COMPLETE_HINT) }}</span> <code class="mono">{{ hint }}</code></p>
 {%- endif %}
+{%- if more %}
+<p class="complete__more" data-truncated="true">{{ t(keys::WEB_COMPLETE_MORE) }}</p>
+{%- endif %}
 {%- if from_catalog %}
 <p class="complete__source" data-source="catalog">{{ t(keys::WEB_COMPLETE_FROM_CATALOG) }}</p>
 {%- endif %}
-<p id="cli-complete-status" hx-swap-oob="innerHTML">{% if options.is_empty() %}{{ t(keys::WEB_COMPLETE_NONE) }}{% else %}{{ t_count(keys::WEB_COMPLETE_COUNT, self.count()) }}{% endif %}</p>
+<p id="complete-status" hx-swap-oob="innerHTML">{% if options.is_empty() %}{{ t(keys::WEB_COMPLETE_NONE) }}{% else %}{{ t_count(keys::WEB_COMPLETE_COUNT, self.count()) }}{% endif %}</p>

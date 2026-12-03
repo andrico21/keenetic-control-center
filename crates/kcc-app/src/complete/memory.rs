@@ -37,6 +37,13 @@ struct State {
 }
 
 impl State {
+    /// What the kept answers hold, about.
+    fn bytes(&self) -> usize {
+        self.levels.values().fold(0, |total, (level, _stored)| {
+            total.saturating_add(level.size)
+        })
+    }
+
     /// Counts a request to `router` at `now` and whether `limits` allow it: the requests of
     /// the window before it are `limits.rate_requests` at most.
     fn admit(&mut self, router: &str, now: u64, limits: Limits) -> bool {
@@ -110,17 +117,24 @@ impl Store {
         }
     }
 
-    /// Keeps `level` for `key` and returns it; at the bound the stale answers go first,
-    /// then the oldest.
+    /// Keeps `level` for `key` and returns it; at the bound, in entries or in bytes, the
+    /// stale answers go first, then the oldest. A level that alone is over the bytes is
+    /// returned and not kept.
     pub(super) fn keep(&self, key: Key, level: Level, now: u64) -> Arc<Level> {
+        let kept = Arc::new(level);
+        let size = kept.size;
+        if size > self.limits.bytes {
+            return kept;
+        }
         let mut state = self.state();
-        if !state.levels.contains_key(&key) && state.levels.len() >= self.limits.entries {
+        drop(state.levels.remove(&key));
+        if self.full(&state, size) {
             let ttl = self.limits.ttl_seconds;
             state
                 .levels
                 .retain(|_key, (_level, stored)| now.saturating_sub(*stored) < ttl);
         }
-        while !state.levels.contains_key(&key) && state.levels.len() >= self.limits.entries {
+        while self.full(&state, size) {
             let Some(oldest) = state
                 .levels
                 .iter()
@@ -131,9 +145,14 @@ impl Store {
             };
             drop(state.levels.remove(&oldest));
         }
-        let kept = Arc::new(level);
         drop(state.levels.insert(key, (Arc::clone(&kept), now)));
         kept
+    }
+
+    /// Whether a level of `size` bytes does not fit beside the answers of `state`.
+    fn full(&self, state: &State, size: usize) -> bool {
+        state.levels.len() >= self.limits.entries
+            || state.bytes().saturating_add(size) > self.limits.bytes
     }
 
     /// Stops asking `router` on `line` for the silence period from `now`.

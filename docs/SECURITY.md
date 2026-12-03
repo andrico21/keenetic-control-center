@@ -942,9 +942,12 @@ tool call draws its id (`mcp-...`) before its work: its change sets and entries 
 every line it logs runs in an `mcp_tool` span with `request_id` and `tool`, and a failed
 call returns it to the client.
 
-Keep the shipped production filter `info,rmcp=warn,rmcp_server_kit=info`. Raising the
-`rmcp` target above `warn` makes the MCP SDK log tool arguments at debug or trace,
-including secret fields.
+Keep the shipped production filter `info,rmcp=warn,rmcp_server_kit=info`. The MCP SDK logs
+tool arguments at debug or trace, including secret fields, so kcc holds every `rmcp` and
+`rmcp_server_kit` target at INFO: it drops a directive that asks for more from the filter
+of the short-lived commands (`RUST_LOG`, with one WARN) and from `[observability]
+log_level`, and `kcc serve` and `kcc mcp stdio` refuse to start when `RUST_LOG` asks for
+more than INFO from `rmcp`, because the server kit reads that variable itself.
 
 ## Privilege floor
 

@@ -354,7 +354,8 @@ Add `kcc_web::page_kit=debug` to also log the router's refusal message of a chan
 Web UI reported ("Router said ..."), with MAC addresses removed.
 
 Don't use a bare `debug`: it turns on `rmcp`'s own debug logging, which writes MCP tool
-arguments, secret fields included. And don't set `RUST_LOG=kcc_rci=debug` alone:
+arguments, secret fields included. kcc holds `rmcp` at INFO: the short-lived commands drop
+such a directive with a WARN, and `kcc serve` refuses to start with a `RUST_LOG` like that. And don't set `RUST_LOG=kcc_rci=debug` alone:
 `RUST_LOG` replaces the whole filter, so every other line, kcc's own INFO and WARN
 included, disappears. Keep `info,rmcp=warn,rmcp_server_kit=info` in front. Turn the
 extra lines off again once you have what you need.

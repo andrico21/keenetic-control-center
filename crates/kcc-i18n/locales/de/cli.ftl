@@ -336,3 +336,4 @@ cli-nat-remove-needs-target = Eine Portweiterleitung wird über die ganze Zeile 
 cli-complete-from-catalog = (Offline-Befehlskatalog: Der Router hat nicht geantwortet, daher gibt es keine Beschreibungen)
 cli-complete-hint = Syntax: { $hint }
 cli-complete-none = Keine Vervollständigung für diese Zeile.
+cli-complete-more = (es gibt mehr Vervollständigungen, als aufgelistet sind; tippen Sie weiter, um sie einzugrenzen)

@@ -11,10 +11,14 @@ use std::{
 };
 
 use tracing::{
-    Dispatch, Level,
+    Dispatch, Level, Subscriber,
     subscriber::{DefaultGuard, NoSubscriber, set_default},
 };
-use tracing_subscriber::fmt::MakeWriter;
+use tracing_subscriber::{
+    filter::{ParseError, Targets},
+    fmt::MakeWriter,
+    layer::SubscriberExt as _,
+};
 
 /// Two dispatchers that live as long as the process.
 ///
@@ -37,13 +41,38 @@ pub fn start() -> (Captured, DefaultGuard) {
         .with_max_level(Level::TRACE)
         .with_writer(captured.clone())
         .finish();
+    (captured, install(subscriber))
+}
+
+/// Starts capturing the events of this thread that `directives`, a filter of
+/// `target=level` pairs and an optional bare level, let through, until the guard drops.
+///
+/// # Errors
+///
+/// Returns [`ParseError`] when `directives` is not such a filter.
+#[inline]
+pub fn start_filtered(directives: &str) -> Result<(Captured, DefaultGuard), ParseError> {
+    let filter: Targets = directives.parse()?;
+    let captured = Captured::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_ansi(false)
+        .with_max_level(Level::TRACE)
+        .with_writer(captured.clone())
+        .finish()
+        .with(filter);
+    Ok((captured, install(subscriber)))
+}
+
+/// Makes `subscriber` the default of this thread, with the dispatchers that keep the
+/// callsites' interest right alive.
+fn install(subscriber: impl Subscriber + Send + Sync + 'static) -> DefaultGuard {
     let _permanent: &[Dispatch; 2] = PERMANENT.get_or_init(|| {
         [
             Dispatch::new(NoSubscriber::default()),
             Dispatch::new(NoSubscriber::default()),
         ]
     });
-    (captured, set_default(subscriber))
+    set_default(subscriber)
 }
 
 impl Captured {

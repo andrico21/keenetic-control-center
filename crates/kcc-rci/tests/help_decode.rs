@@ -16,9 +16,9 @@ use core::error::Error;
 
 use kcc_rci::{
     RciError,
-    help::{Answer, Prefix, decode},
+    help::{Answer, MAX_KEYWORD_BYTES, MAX_KEYWORDS, MAX_TEXT_BYTES, Prefix, decode},
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 type TestResult = Result<(), Box<dyn Error + Send + Sync>>;
 
@@ -113,5 +113,71 @@ fn the_prefix_debug_text_shows_no_word() -> TestResult {
     let marker = "plantedmarker";
     let text = format!("{:?}", prefix(&format!("user {marker} "))?);
     assert!(!text.contains(marker), "{text}");
+    Ok(())
+}
+
+/// `count` keywords, each with `description`, as the `command` member of an answer.
+fn keywords(count: usize, description: &str) -> Value {
+    let mut command = Map::new();
+    for index in 0..count {
+        drop(command.insert(format!("kw{index:05}"), json!({"description": description})));
+    }
+    json!({"help":[{"help":{"command": command}}]})
+}
+
+/// A router that lists thousands of keywords is read up to the bound, and the answer says
+/// the rest was left out; a list at the bound is whole.
+#[test]
+fn a_long_list_is_read_up_to_the_bound_and_the_answer_says_so() -> TestResult {
+    let hostile = decode(&keywords(5_000, "d"), 1)?;
+    let answer = hostile.first().ok_or("one answer")?;
+    assert_eq!(answer.command.len(), MAX_KEYWORDS, "the bound");
+    assert!(answer.truncated, "the answer says it was cut");
+    let whole = decode(&keywords(MAX_KEYWORDS, "d"), 1)?;
+    let at_the_bound = whole.first().ok_or("one answer")?;
+    assert_eq!(
+        at_the_bound.command.len(),
+        MAX_KEYWORDS,
+        "a list at the bound is whole"
+    );
+    assert!(!at_the_bound.truncated, "and not cut");
+    Ok(())
+}
+
+/// A description and a hint are cut at a character boundary, and a keyword too long to be
+/// a word is left out, with the answer saying so.
+#[test]
+fn long_text_is_cut_and_a_keyword_too_long_to_be_a_word_is_left_out() -> TestResult {
+    let long = "\u{e9}".repeat(MAX_TEXT_BYTES);
+    let item = json!({"help":[{"help":{
+        "hint": long,
+        "command": {
+            "ok": {"description": long},
+            "x".repeat(MAX_KEYWORD_BYTES + 1): {},
+        },
+    }}]});
+    let answers = decode(&item, 1)?;
+    let answer = answers.first().ok_or("one answer")?;
+    assert_eq!(
+        answer
+            .command
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["ok"],
+        "the long keyword is left out"
+    );
+    assert!(answer.truncated, "and the answer says so");
+    let description = answer.command.get("ok").ok_or("the description")?;
+    assert!(
+        !description.is_empty() && description.len() <= MAX_TEXT_BYTES,
+        "{} bytes",
+        description.len()
+    );
+    assert!(
+        !answer.hint.is_empty() && answer.hint.len() <= MAX_TEXT_BYTES,
+        "{} bytes",
+        answer.hint.len()
+    );
     Ok(())
 }

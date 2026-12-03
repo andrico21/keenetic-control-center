@@ -9,6 +9,7 @@ mod config_tools;
 mod domains;
 mod generic;
 mod handler;
+pub mod log_filter;
 mod migration_tools;
 mod preset_tools;
 pub mod principals;

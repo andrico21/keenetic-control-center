@@ -9,7 +9,10 @@
 use alloc::collections::BTreeMap;
 use core::fmt;
 
-use serde::Deserialize;
+use serde::{
+    Deserialize, Deserializer,
+    de::{IgnoredAny, MapAccess, Visitor},
+};
 use serde_json::{Value, json};
 
 use crate::{DecodeDetail, DecodeProblem, RciClient, RciError, ValidationError, decode_value};
@@ -19,6 +22,15 @@ pub const MAX_PREFIXES: usize = 8;
 
 /// Longest prefix, in bytes.
 pub const MAX_PREFIX_BYTES: usize = 256;
+
+/// Most keywords one answer is read for; a real router lists about fifty under `show `.
+pub const MAX_KEYWORDS: usize = 1000;
+
+/// Longest keyword, in bytes; a longer one is no word and is left out.
+pub const MAX_KEYWORD_BYTES: usize = 128;
+
+/// Longest description or hint, in bytes; a longer one is cut at a character boundary.
+pub const MAX_TEXT_BYTES: usize = 512;
 
 /// kcc's words for the answer in a failure.
 const RESOURCE: &str = "help";
@@ -71,8 +83,12 @@ pub struct Answer {
     pub completion: String,
     /// The router's syntax hint for the position, such as `{name}` where a value is typed.
     pub hint: String,
-    /// The sub-commands that may come next, each keyword with its one-line description.
+    /// The sub-commands that may come next, each keyword with its one-line description:
+    /// the first [`MAX_KEYWORDS`] of them.
     pub command: BTreeMap<String, String>,
+    /// Whether keywords were left out: the router listed more than [`MAX_KEYWORDS`], or a
+    /// keyword longer than [`MAX_KEYWORD_BYTES`].
+    pub truncated: bool,
 }
 
 /// One entry of the answer list, `{"help": {..}}`.
@@ -93,7 +109,70 @@ struct Members {
     hint: Option<String>,
     /// See [`Answer::command`].
     #[serde(default)]
-    command: Option<BTreeMap<String, Described>>,
+    command: Option<Commands>,
+}
+
+/// The sub-commands of one answer, read up to the bounds.
+#[derive(Default)]
+struct Commands {
+    /// The keywords read, each with its description.
+    listed: BTreeMap<String, String>,
+    /// Whether the router listed keywords that were left out.
+    truncated: bool,
+}
+
+impl<'de> Deserialize<'de> for Commands {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_map(CommandsVisitor)
+    }
+}
+
+/// Reads the keywords of one answer, and skips what is past the bounds without keeping it.
+struct CommandsVisitor;
+
+impl<'de> Visitor<'de> for CommandsVisitor {
+    type Value = Commands;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a map of keywords")
+    }
+
+    fn visit_map<A>(self, mut map: A) -> Result<Commands, A::Error>
+    where
+        A: MapAccess<'de>,
+    {
+        let mut commands = Commands::default();
+        while commands.listed.len() < MAX_KEYWORDS {
+            let Some(keyword) = map.next_key::<String>()? else {
+                return Ok(commands);
+            };
+            let described = map.next_value::<Described>()?;
+            if keyword.len() > MAX_KEYWORD_BYTES {
+                commands.truncated = true;
+            } else {
+                drop(
+                    commands
+                        .listed
+                        .insert(keyword, cut(described.description.unwrap_or_default())),
+                );
+            }
+        }
+        while map.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {
+            commands.truncated = true;
+        }
+        Ok(commands)
+    }
+}
+
+/// `text`, cut to [`MAX_TEXT_BYTES`] at a character boundary.
+fn cut(mut text: String) -> String {
+    if text.len() > MAX_TEXT_BYTES {
+        text.truncate(text.floor_char_boundary(MAX_TEXT_BYTES));
+    }
+    text
 }
 
 /// One sub-command as the router describes it.
@@ -133,16 +212,14 @@ pub fn decode(item: &Value, expected: usize) -> Result<Vec<Answer>, RciError> {
     Ok(decoded
         .help
         .into_iter()
-        .map(|entry| Answer {
-            completion: entry.help.completion.unwrap_or_default(),
-            hint: entry.help.hint.unwrap_or_default(),
-            command: entry
-                .help
-                .command
-                .unwrap_or_default()
-                .into_iter()
-                .map(|(keyword, described)| (keyword, described.description.unwrap_or_default()))
-                .collect(),
+        .map(|entry| {
+            let commands = entry.help.command.unwrap_or_default();
+            Answer {
+                completion: cut(entry.help.completion.unwrap_or_default()),
+                hint: cut(entry.help.hint.unwrap_or_default()),
+                command: commands.listed,
+                truncated: commands.truncated,
+            }
         })
         .collect())
 }

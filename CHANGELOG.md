@@ -149,9 +149,9 @@ All notable changes to this project are documented in this file. The format is b
   message, and the command line under an armed-timer headline, add one sentence naming the
   class.
 
-- **The command lines complete from the router.** The CLI console under the Web UI's
-  explorer lists, while you type and on Tab, the commands the router's own command line
-  would offer, each with its one-line description, and shows the router's syntax hint where
+- **The command lines complete from the router.** The CLI console and the RCI console's
+  Command path field (its words are the line) under the Web UI's explorer list, while you
+  type and on Tab, the commands the router's own command line would offer, each with its one-line description, and shows the router's syntax hint where
   a value is typed (arrow keys choose, Tab completes the shared start, Enter takes the
   choice without running it, Esc closes; without JavaScript the form still posts the
   line). `kcc rci complete "show i"` prints the same on the command line (`--json` too),
@@ -164,9 +164,27 @@ All notable changes to this project are documented in this file. The format is b
   in 10 seconds, and a router that does not answer `help` is answered from the offline
   command catalog, labelled as such (the catalog has keywords but no descriptions, and
   offers only the commands the router lists: not those it answers but keeps hidden, nor
-  those its model lacks).
+  those its model lacks). What a router answers is bounded: kcc reads the first 1,000
+  keywords of an answer (a real router lists about fifty under `show `), each keyword up to
+  128 bytes and each description or hint up to 512, and says when it left some out; a
+  console lists the first 200 completions with a note that more exist (`truncated` in the
+  JSON of `kcc rci complete --json` and of `kcc_rci_help`); and the kept answers hold at
+  most 4 MiB as well as 512 answers. The router's keywords, descriptions and hints are
+  redacted like every router answer unless the role holds RevealSecrets on the router, on
+  the Web, on the command line and over MCP.
 
 ### Changed
+
+- **`rmcp` logs at INFO at most, whatever filter is set.** `rmcp` writes the arguments of
+  every MCP call at DEBUG and every message at TRACE, so a password typed into the
+  completion tool's `prefix` (or any other tool input) reached a log line under a bare
+  `debug` or `trace`. kcc now holds every `rmcp` and `rmcp_server_kit` target at INFO and
+  leaves your other directives as they are: the short-lived commands drop an `rmcp`
+  directive above INFO from `RUST_LOG` and log one WARN saying so, and `kcc serve` and
+  `kcc mcp stdio` do the same to `[observability] log_level`. They cannot do it to
+  `RUST_LOG`, which the server kit reads itself, so they refuse to start when `RUST_LOG`
+  asks for more than INFO from `rmcp` (add `rmcp=info,rmcp_server_kit=info` to it, or unset
+  it). The shipped filter `info,rmcp=warn,rmcp_server_kit=info` is unchanged.
 
 - **Pages say what happened when they cannot read the router.** The one "The router did not
   answer" is now one of: did not answer (with the cause under Details), timed out, sign-in

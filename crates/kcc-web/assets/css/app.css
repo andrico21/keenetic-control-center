@@ -1985,6 +1985,7 @@ h3 {
 }
 
 .complete__hint,
+.complete__more,
 .complete__source {
   max-inline-size: var(--measure);
   margin: 0;

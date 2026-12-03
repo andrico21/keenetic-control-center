@@ -34,6 +34,8 @@ mod busy;
 mod cli_contract;
 #[path = "cli/cli_logging.rs"]
 mod cli_logging;
+#[path = "cli/cli_logging_rmcp.rs"]
+mod cli_logging_rmcp;
 #[path = "cli/dns.rs"]
 mod dns;
 #[path = "cli/failsafe.rs"]
@@ -83,6 +85,8 @@ mod preset_finish;
 mod private_output;
 #[path = "cli/rci_complete.rs"]
 mod rci_complete;
+#[path = "cli/rci_complete_secrets.rs"]
+mod rci_complete_secrets;
 #[path = "cli/rci_transport.rs"]
 mod rci_transport;
 #[path = "cli/reveal.rs"]

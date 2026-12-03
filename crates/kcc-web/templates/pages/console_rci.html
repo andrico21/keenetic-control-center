@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {%- import "partials/kit_macros.html" as kit -%}
 {%- block title %}{{ t(keys::WEB_CONSOLE_RCI_TITLE) }}{% endblock %}
+{%- block head %}
+{{ ui::script("js/complete.js") }}
+{%- endblock %}
 {%- block content %}
 <div class="page console-page">
   <div class="page-head">
@@ -26,8 +29,11 @@
       </div>
       <div class="field console-form__path">
         <label class="field__label" for="rci-path">{{ t(keys::WEB_CONSOLE_PATH) }}</label>
-        <input class="field__input mono" id="rci-path" name="path" type="text" value="" autocomplete="off" spellcheck="false" aria-describedby="rci-path-help" hx-post="/ui/r/{{ router }}/console/rci/check" hx-trigger="input changed delay:400ms" hx-include="#rci-form" hx-target="#rci-check">
+        <input class="field__input mono" id="rci-path" name="path" type="text" value="" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-controls="complete-list" aria-describedby="rci-path-help rci-complete-help" hx-post="/ui/r/{{ router }}/console/rci/check" hx-trigger="input changed delay:400ms" hx-include="#rci-form" hx-target="#rci-check">
+        <div class="complete" id="rci-complete" data-complete-input="rci-path" hx-post="/ui/r/{{ router }}/explorer/complete" hx-trigger="input from:#rci-path changed delay:250ms, kcc:complete" hx-include="#rci-path" hx-params="path" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace"></div>
+        <p class="visually-hidden" id="complete-status" role="status" aria-live="polite"></p>
         <p class="field__help" id="rci-path-help">{{ t(keys::WEB_CONSOLE_PATH_HELP) }}</p>
+        <p class="field__help" id="rci-complete-help">{{ t(keys::WEB_COMPLETE_HELP) }}</p>
       </div>
     </div>
     <div class="field console-form__body">

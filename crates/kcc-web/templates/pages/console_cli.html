@@ -20,9 +20,9 @@
   <form class="form console-form" id="cli-form" method="post" action="/ui/r/{{ router }}/console/cli/send" hx-post="/ui/r/{{ router }}/console/cli/send" hx-target="#cli-result">
     <div class="field console-form__line">
       <label class="field__label" for="cli-line">{{ t(keys::WEB_CONSOLE_LINE) }}</label>
-      <input class="field__input mono" id="cli-line" name="line" type="text" value="" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-controls="cli-complete-list" aria-describedby="cli-line-help cli-complete-help" hx-post="/ui/r/{{ router }}/console/cli/check" hx-trigger="input changed delay:400ms" hx-include="#cli-form" hx-target="#cli-check">
-      <div class="complete" id="cli-complete" hx-post="/ui/r/{{ router }}/explorer/complete" hx-trigger="input from:#cli-line changed delay:250ms, kcc:complete" hx-include="#cli-line" hx-params="line" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace"></div>
-      <p class="visually-hidden" id="cli-complete-status" role="status" aria-live="polite"></p>
+      <input class="field__input mono" id="cli-line" name="line" type="text" value="" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" aria-controls="complete-list" aria-describedby="cli-line-help cli-complete-help" hx-post="/ui/r/{{ router }}/console/cli/check" hx-trigger="input changed delay:400ms" hx-include="#cli-form" hx-target="#cli-check">
+      <div class="complete" id="cli-complete" data-complete-input="cli-line" hx-post="/ui/r/{{ router }}/explorer/complete" hx-trigger="input from:#cli-line changed delay:250ms, kcc:complete" hx-include="#cli-line" hx-params="line" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace"></div>
+      <p class="visually-hidden" id="complete-status" role="status" aria-live="polite"></p>
       <p class="field__help" id="cli-line-help">{{ t(keys::WEB_CONSOLE_LINE_HELP) }}</p>
       <p class="field__help" id="cli-complete-help">{{ t(keys::WEB_COMPLETE_HELP) }}</p>
     </div>

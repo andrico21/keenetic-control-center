@@ -66,7 +66,7 @@ async fn a_partial_word_lists_the_routers_keywords() -> TestResult {
         "{body}"
     );
     assert!(
-        body.contains("id=\"cli-complete-status\" hx-swap-oob=\"innerHTML\""),
+        body.contains("id=\"complete-status\" hx-swap-oob=\"innerHTML\""),
         "the count goes to the page's live region: {body}"
     );
     assert_eq!(helps(&fixture), ["", "show "], "the typed `i` is not sent");
@@ -96,9 +96,9 @@ async fn the_console_page_carries_the_combobox_and_still_submits_without_javascr
         "role=\"combobox\"",
         "aria-autocomplete=\"list\"",
         "aria-expanded=\"false\"",
-        "aria-controls=\"cli-complete-list\"",
+        "aria-controls=\"complete-list\"",
         "id=\"cli-complete\"",
-        "id=\"cli-complete-status\" role=\"status\" aria-live=\"polite\"",
+        "id=\"complete-status\" role=\"status\" aria-live=\"polite\"",
         "complete.js",
         "hx-post=\"/ui/r/home/explorer/complete\"",
         "method=\"post\" action=\"/ui/r/home/console/cli/send\"",

@@ -68,6 +68,11 @@ pub enum ServerError {
     /// A reload could not be installed into the running transport.
     #[error("{0}")]
     Reload(#[from] ReloadError),
+    /// `RUST_LOG` asks for `rmcp` logging above INFO, or cannot be read.
+    #[error(
+        "RUST_LOG asks for `rmcp` logging above INFO, which writes the arguments of every MCP call, secrets included; add `rmcp=info,rmcp_server_kit=info` to it, or unset it"
+    )]
+    LogFilterRaisesRmcp,
     /// Router log collection could not start.
     #[error("{0}")]
     Logs(#[from] StartError),

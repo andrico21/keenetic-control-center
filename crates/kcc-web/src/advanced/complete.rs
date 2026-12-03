@@ -1,10 +1,12 @@
-//! Command completion under the CLI console's line: `POST /ui/r/{router}/explorer/complete`
-//! (route table: `Read`).
+//! Command completion under the CLI console's line and the RCI console's path:
+//! `POST /ui/r/{router}/explorer/complete` (route table: `Read`).
 //!
-//! The browser posts the line as typed. The completer follows the command words the
-//! router lists and stops at the first argument value, so a password or key typed in the
-//! console is never sent on, logged, audited or kept; what comes back is escaped keyword,
-//! description and hint text. Nothing here is audited, and nothing is run.
+//! The browser posts the line as typed (the path's words, on the RCI console). The
+//! completer follows the command words the router lists and stops at the first argument
+//! value, so a password or key typed in the console is never sent on, logged, audited or
+//! kept; what comes back is escaped keyword, description and hint text, masked for a role
+//! that may not reveal secrets, and a bounded number of suggestions. Nothing here is
+//! audited, and nothing is run.
 
 use core::fmt;
 
@@ -15,7 +17,10 @@ use axum::{
     http::{HeaderValue, StatusCode, header},
     response::{IntoResponse as _, Response},
 };
-use kcc_app::complete::{Completer, Completion, Refusal, Source, Target};
+use kcc_app::{
+    complete::{Completer, Completion, Refusal, Source, Target},
+    permissions::Permission,
+};
 use kcc_i18n::keys;
 use secrecy::{ExposeSecret as _, SecretString};
 use serde::Deserialize;
@@ -26,7 +31,11 @@ use crate::{
     authz::CurrentUser,
     errors,
     page::{Localize as _, Shell},
-    page_kit::context::{self, fragment_shell},
+    page_kit::{
+        context::{self, fragment_shell},
+        gate::allowed,
+        secret::MASK,
+    },
 };
 
 /// Seconds a client waits before asking again after a refusal for asking too often.
@@ -35,8 +44,9 @@ const RETRY_AFTER_SECONDS: &str = "5";
 /// The posted line; it can carry a secret, so it has no `Debug` text of its own.
 #[derive(Default, Deserialize)]
 pub(crate) struct LineForm {
-    /// The command line as typed so far.
-    #[serde(default)]
+    /// The command line as typed so far; the RCI console posts its path, a line of
+    /// command words, as `path`.
+    #[serde(default, alias = "path")]
     line: SecretString,
 }
 
@@ -70,6 +80,8 @@ struct View {
     hint: String,
     /// Whether the catalog answered because the router could not.
     from_catalog: bool,
+    /// Whether the list is partial: there are more completions than are listed.
+    more: bool,
 }
 
 localized!(View);
@@ -82,8 +94,9 @@ impl View {
             tab: found.tab_line().unwrap_or_default(),
             hint: found.hint.clone(),
             from_catalog: found.source == Source::Catalog,
+            more: found.more(),
             options: found
-                .items
+                .shown()
                 .iter()
                 .map(|item| Choice {
                     keyword: item.keyword.clone(),
@@ -132,7 +145,14 @@ pub(crate) async fn complete(
         )
         .await;
     match asked {
-        Ok(found) => errors::render(&View::of(fragment_shell(user.locale()), &found)),
+        Ok(found) => {
+            let shown = if allowed(&user, &router, &[Permission::RevealSecrets]) {
+                found
+            } else {
+                found.redacted(MASK)
+            };
+            errors::render(&View::of(fragment_shell(user.locale()), &shown))
+        }
         Err(Refusal::Limited) => (
             StatusCode::TOO_MANY_REQUESTS,
             [(

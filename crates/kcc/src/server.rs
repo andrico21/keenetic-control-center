@@ -223,7 +223,14 @@ fn load_config(
         .ok_or(ServerError::NoConfigPath)?;
     let mut config = Config::load(&path)?;
     let overrides = config.apply_env_overrides()?;
+    let lowered = crate::server_log_filter::hold_rmcp(&mut config.observability)?;
     let tracing_guard = init_tracing_from_config_strict(&config.observability)?;
+    if lowered {
+        tracing::warn!(
+            log_level = %config.observability.log_level,
+            "the configured log filter asked for rmcp logging above INFO; it is held at INFO because rmcp logs the arguments of every MCP call"
+        );
+    }
     crate::privileges::log_startup_posture();
     for entry in &overrides {
         tracing::info!(env_var = %entry.env_var, target = %entry.target_field, "environment override applied");

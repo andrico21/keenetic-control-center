@@ -537,7 +537,7 @@ effect.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `log_level` | string | `"info,rmcp=warn,rmcp_server_kit=info"` | `tracing` filter; keep the default in production because `rmcp` debug/trace logs tool arguments, including secret fields |
+| `log_level` | string | `"info,rmcp=warn,rmcp_server_kit=info"` | `tracing` filter; keep the default in production because `rmcp` debug/trace logs tool arguments, including secret fields, so kcc holds every `rmcp` and `rmcp_server_kit` target at INFO whatever this says (and refuses to start when `RUST_LOG`, which wins over this key, asks for more) |
 | `log_format` | string | `"pretty"` | `pretty`, `json` or `text` |
 | `audit_log_path` | path | unset | the kit's own append-only request audit file (separate from kcc's audit log) |
 | `log_request_headers` | bool | `false` | log request headers at DEBUG (sensitive ones redacted) |

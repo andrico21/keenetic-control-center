@@ -18,19 +18,18 @@ pub(super) fn complete(catalog: &Catalog, typed: &[&str], partial: &str) -> Comp
     let mut confirmed: Vec<&str> = Vec::new();
     loop {
         let next = catalog.next_words(&confirmed);
-        let level = Level {
-            hint: next
-                .arguments
+        let level = Level::new(
+            next.arguments
                 .iter()
                 .map(|name| format!("{{{name}}}"))
                 .collect::<Vec<_>>()
                 .join(" | "),
-            command: next
-                .keywords
+            next.keywords
                 .into_iter()
                 .map(|keyword| (keyword, String::new()))
                 .collect::<BTreeMap<_, _>>(),
-        };
+            false,
+        );
         match typed.get(confirmed.len()) {
             Some(word) if level.command.contains_key(*word) => confirmed.push(word),
             Some(_) => {

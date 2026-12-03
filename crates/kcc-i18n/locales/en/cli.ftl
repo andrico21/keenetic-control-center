@@ -336,3 +336,4 @@ cli-nat-remove-needs-target = A port forward is removed by the whole row the rou
 cli-complete-from-catalog = (offline command catalog: the router did not answer, so there are no descriptions)
 cli-complete-hint = Syntax: { $hint }
 cli-complete-none = No completion for this line.
+cli-complete-more = (more completions exist than are listed; keep typing to narrow them)

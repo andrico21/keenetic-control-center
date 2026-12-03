@@ -118,7 +118,7 @@ fn serve_with_rust_log_reaches_a_healthy_server() -> TestResult {
     Ok(())
 }
 
-/// Regression (todo 10): `RUST_LOG=debug` leaves the stdout of `kcc mcp stdio` to JSON-RPC.
+/// Regression (todo 10): a verbose `RUST_LOG` leaves the stdout of `kcc mcp stdio` to JSON-RPC.
 #[test]
 fn mcp_stdio_with_rust_log_answers_initialize_on_a_clean_stdout() -> TestResult {
     let env = Env::new("[mcp]\nstdio_enabled = true\nstdio_role = \"admin\"\n")?;
@@ -129,7 +129,9 @@ fn mcp_stdio_with_rust_log_answers_initialize_on_a_clean_stdout() -> TestResult 
         "mcp",
         "stdio",
     ]);
-    let _: &mut _ = command.env("RUST_LOG", "debug").stdin(Stdio::piped());
+    let _: &mut _ = command
+        .env("RUST_LOG", "debug,rmcp=info,rmcp_server_kit=info")
+        .stdin(Stdio::piped());
     let mut child = spawning::spawn(&mut command)?;
     let mut stdin = child.stdin.take().ok_or("child stdin")?;
     let initialize = json!({"jsonrpc":"2.0","id":1_u32,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"logging","version":"1"}}});

@@ -164,3 +164,34 @@ async fn complete_refuses_an_unusable_line_before_asking_the_router() -> TestRes
     handle.shutdown().await?;
     Ok(())
 }
+
+/// A router that lists thousands of keywords gets a bounded list and a note that more
+/// exist; the JSON carries `truncated` and at most as many completions.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn complete_lists_a_bounded_number_and_says_more_exist() -> TestResult {
+    let mut command = serde_json::Map::new();
+    for index in 0..10_000_u32 {
+        drop(command.insert(format!("kw{index:05}"), json!({"description": "d"})));
+    }
+    let planted = FaultInjection::default().help_answer("show ", json!({ "command": command }));
+    let (env, handle) = lab(planted).await?;
+    let text = env.kcc(&["rci", "complete", "show "])?;
+    assert_eq!(text.code, 0_i32, "{}", text.code);
+    let note = tr(Locale::En, keys::CLI_COMPLETE_MORE, None);
+    assert_eq!(text.stdout.lines().last(), Some(note.as_str()));
+    assert!(
+        text.stdout.lines().count() <= 201,
+        "a line each and the note"
+    );
+    let json = env.kcc(&["--json", "rci", "complete", "show "])?;
+    let answer: Value = serde_json::from_str(&json.stdout)?;
+    assert_eq!(answer.get("truncated"), Some(&json!(true)), "{answer}");
+    let listed = answer
+        .get("completions")
+        .and_then(Value::as_array)
+        .map(Vec::len)
+        .ok_or("completions")?;
+    assert!((1..=200).contains(&listed), "{listed}");
+    handle.shutdown().await?;
+    Ok(())
+}

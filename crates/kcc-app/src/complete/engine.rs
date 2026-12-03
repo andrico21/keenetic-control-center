@@ -153,10 +153,7 @@ impl Completer {
             self.store.silence(target.router, version, now);
             return Ok(None);
         };
-        let level = Level {
-            hint: answer.hint,
-            command: answer.command,
-        };
+        let level = Level::new(answer.hint, answer.command, answer.truncated);
         Ok(Some(self.store.keep(key, level, now)))
     }
 }

@@ -2614,3 +2614,4 @@ web-complete-count =
 web-complete-none = No completion for this word
 web-complete-hint = Syntax
 web-complete-from-catalog = Offline command catalog: the router did not answer, so no descriptions are shown.
+web-complete-more = More completions exist than are listed. Keep typing to narrow the list.

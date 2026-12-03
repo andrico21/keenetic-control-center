@@ -1043,6 +1043,9 @@ pub const CLI_COMPLETE_HINT: MessageKey = MessageKey::new("cli-complete-hint");
 /// `cli-complete-none` in `cli.ftl`.
 pub const CLI_COMPLETE_NONE: MessageKey = MessageKey::new("cli-complete-none");
 
+/// `cli-complete-more` in `cli.ftl`.
+pub const CLI_COMPLETE_MORE: MessageKey = MessageKey::new("cli-complete-more");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -9797,8 +9800,11 @@ pub const WEB_COMPLETE_HINT: MessageKey = MessageKey::new("web-complete-hint");
 /// `web-complete-from-catalog` in `web.ftl`.
 pub const WEB_COMPLETE_FROM_CATALOG: MessageKey = MessageKey::new("web-complete-from-catalog");
 
+/// `web-complete-more` in `web.ftl`.
+pub const WEB_COMPLETE_MORE: MessageKey = MessageKey::new("web-complete-more");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3018] = [
+pub static ALL: [MessageKey; 3020] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10130,6 +10136,7 @@ pub static ALL: [MessageKey; 3018] = [
     CLI_COMPLETE_FROM_CATALOG,
     CLI_COMPLETE_HINT,
     CLI_COMPLETE_NONE,
+    CLI_COMPLETE_MORE,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,
@@ -12817,4 +12824,5 @@ pub static ALL: [MessageKey; 3018] = [
     WEB_COMPLETE_NONE,
     WEB_COMPLETE_HINT,
     WEB_COMPLETE_FROM_CATALOG,
+    WEB_COMPLETE_MORE,
 ];
