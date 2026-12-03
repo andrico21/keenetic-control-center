@@ -3,6 +3,8 @@
 //! and sends nothing, and a router that ignores a removal is reported not applied. A WireGuard
 //! peer is removed with a plain confirmation and its whole public key (`peers`).
 
+#[path = "item_removals/ambiguous.rs"]
+mod ambiguous;
 #[path = "item_removals/kinds.rs"]
 mod kinds;
 #[path = "item_removals/peers.rs"]

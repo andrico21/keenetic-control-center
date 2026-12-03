@@ -6,7 +6,8 @@ use kcc_i18n::{bundle::tr, keys, locale::Locale};
 
 use super::{lab::Lab, support::TestResult};
 
-/// One write of each new family, as a viewer would try it.
+/// One write of each new family, as a viewer would try it, and each removal of an item the
+/// router lists.
 const WRITES: &[&[&str]] = &[
     &["clients", "default-policy", "--deny"],
     &[
@@ -71,6 +72,36 @@ const WRITES: &[&[&str]] = &[
     ],
     &["mesh", "acquire", "Extender5"],
     &["config", "keep-alive"],
+    &["dhcp", "remove-static-lease", "--mac", "02:00:00:00:36:01"],
+    &["dhcp", "remove-pool", "Pool23"],
+    &["schedules", "remove", "night"],
+    &[
+        "schedules",
+        "remove-action",
+        "night",
+        "stop",
+        "--minute",
+        "0",
+        "--hour",
+        "7",
+        "--days",
+        "127",
+    ],
+    &[
+        "vpn",
+        "remove-wireguard-peer",
+        "Wireguard3",
+        "--public-key",
+        "peer-key",
+    ],
+    &[
+        "nat",
+        "remove-forward",
+        "--interface",
+        "Bridge0",
+        "--to-interface",
+        "ISP",
+    ],
 ];
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

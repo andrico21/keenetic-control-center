@@ -25,8 +25,17 @@ All notable changes to this project are documented in this file. The format is b
   names are refused with their reason. The Port forwarding table offers Remove on all of a
   router's rules, from an interface or from an address and mask, to an address, a host or an
   interface; `kcc nat remove-forward` and `kcc_nat_write` can name those rows (`--to-host`,
-  `--to-interface`, `--network`/`--mask`, no protocol or port). A test derived from the code
-  fails when a front end adds a kind of item and does not remove it.
+  `--to-interface`, `--network`/`--mask`, no protocol or port). `remove: true` on any other
+  operation of those tools is refused as `invalid_arguments` before anything is planned, so a
+  removal request is never carried out as the add; `kcc_logging_write` and `kcc_storage_write`
+  no longer take a `remove` member (nor the schedule members they ignored). Tests derived from the
+  code fail when something adds and nothing removes it: every write of the registry whose 5.1
+  catalog command keeps a list or is an action, every operation of every MCP tool that is not
+  read-only, and every leaf of the command tree named `add`, `create`, `capture`, `install`,
+  `bootstrap` or `init` must be a row of the item table (`item_ops.txt`), be backed by the
+  registry, or be a row with its reason in `item_exceptions.txt` (a value, an action, a read,
+  not an item of the router, removed by a named command, or `DEFERRED`). The Web routes are not
+  enumerated: a Web add is checked only through the item table's Web cells.
 - **The 5.1 command catalog also comes from the router.** `kcc-capture --complete` walks a
   test device's command tree through the router's own `help` completion (at most two
   requests per second, `help` queries only, stopping at the first status other than 200,

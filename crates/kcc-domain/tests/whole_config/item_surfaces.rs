@@ -1,21 +1,12 @@
-//! (B) The front ends of each kind of item: a removal wherever the kind is added, the removals
-//! that are deferred, and the list writes of the registry that are items or set values.
-
-use alloc::collections::{BTreeMap, BTreeSet};
-use std::{fs, path::Path};
-
-use kcc_domain::registry;
-use serde_json::Value;
+//! (B) The front ends of each kind of item: a removal wherever the kind is added, and the
+//! removals that are deferred.
 
 use crate::{
     capture::TestResult,
+    item_exceptions,
     item_ops::{ITEMS, WIDTH},
-    table, variants,
+    table,
 };
-
-/// The registry operations that are set on an item or a router rather than created, each with
-/// the reason: `<DomainId>/<op> | <reason>`.
-const SET_OPS: &str = include_str!("set_ops.txt");
 
 /// The front ends of a row: `(name, add, remove)`.
 fn surfaces<'row>(fields: &[&'row str]) -> Vec<(&'static str, &'row str, &'row str)> {
@@ -82,10 +73,13 @@ const DEFERRED: &[&str] = &[
     "Schedule action web",
     "WireGuard allowed address cli",
     "WireGuard allowed address mcp",
+    "kcc_backup_create mcp",
+    "Mesh/acquire registry",
+    "user add cli",
 ];
 
-/// Todo 36: the removals the table defers are the ones this list names, so a new deferral
-/// is a visible change.
+/// Todo 36: the removals the table and the exceptions defer are the ones this list names (the
+/// exceptions as `<name> <surface>`), so a new deferral is a visible change.
 #[test]
 fn deferred_removals_are_the_listed_ones() -> TestResult {
     let mut found = Vec::new();
@@ -103,6 +97,7 @@ fn deferred_removals_are_the_listed_ones() -> TestResult {
             found.push(format!("{kind} domain"));
         }
     }
+    found.extend(item_exceptions::deferred()?);
     found.sort();
     let mut listed: Vec<String> = DEFERRED.iter().map(|row| (*row).to_owned()).collect();
     listed.sort();
@@ -110,99 +105,6 @@ fn deferred_removals_are_the_listed_ones() -> TestResult {
         Ok(())
     } else {
         Err(format!("deferred removals: {found:?}, listed: {listed:?}").into())
-    }
-}
-
-/// The registry write operations whose catalog command is a list kept with `no` (a
-/// `multiple_input` command with a `no` form): `<DomainId>/<op>`.
-fn list_operations() -> TestResult<BTreeSet<String>> {
-    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/5.1");
-    let mut lists = BTreeMap::new();
-    for entry in fs::read_dir(directory)? {
-        let path = entry?.path();
-        if path.extension().is_none_or(|extension| extension != "json") {
-            continue;
-        }
-        let document: Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
-        for command in document
-            .get("commands")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            let flag = |name: &str| command.get(name).and_then(Value::as_bool) == Some(true);
-            if let Some(name) = command.get("path").and_then(Value::as_str) {
-                let _previous: Option<bool> =
-                    lists.insert(name.to_owned(), flag("multiple_input") && flag("prefix_no"));
-            }
-        }
-    }
-    Ok(registry()
-        .iter()
-        .flat_map(|domain| {
-            domain.write_ops.iter().map(move |op| {
-                (
-                    format!("{:?}/{}", domain.id, op.name),
-                    op.catalog_path.to_owned(),
-                )
-            })
-        })
-        .filter(|(_, path)| lists.get(path).copied().unwrap_or(false))
-        .map(|(name, _)| name)
-        .collect())
-}
-
-/// The registry operations the item table names, directly or through a change variant.
-fn named_operations() -> TestResult<BTreeSet<String>> {
-    let variant_ops = variants::rows()?;
-    let mut named = BTreeSet::new();
-    for fields in table::rows(ITEMS, WIDTH)? {
-        for cell in fields.iter().skip(1).take(2) {
-            if let Some(op) = cell.strip_prefix("op:") {
-                let _fresh = named.insert(op.to_owned());
-            } else if let Some(row) = variant_ops.get(&cell.replace("::", "/")) {
-                named.extend(row.ops.iter().map(|op| (*op).to_owned()));
-            } else {
-                tracing::trace!(cell, "an operation that names no registry write");
-            }
-        }
-    }
-    Ok(named)
-}
-
-/// Todo 36: every registry write that keeps a list on the router is an item kind or a set value.
-///
-/// An item kind is in the item table, so its removal is checked; a set value is in `set_ops.txt`
-/// with its reason. A list write that appears in neither fails here.
-#[test]
-fn every_list_write_is_an_item_kind_or_a_set_value() -> TestResult {
-    let lists = list_operations()?;
-    let named = named_operations()?;
-    let set: BTreeMap<&str, &str> = table::rows(SET_OPS, 2)?
-        .into_iter()
-        .filter_map(|fields| Some((*fields.first()?, *fields.get(1)?)))
-        .collect();
-    let mut problems = Vec::new();
-    for operation in &lists {
-        if !named.contains(operation) && !set.contains_key(operation.as_str()) {
-            problems.push(format!(
-                "{operation}: a list kept on the router, in neither item_ops.txt nor set_ops.txt"
-            ));
-        }
-    }
-    for operation in set.keys() {
-        if !lists.contains(*operation) {
-            problems.push(format!("{operation}: set_ops.txt names no list write"));
-        } else if named.contains(*operation) {
-            problems.push(format!("{operation}: both an item kind and a set value"));
-        } else {
-            tracing::trace!(operation, "a set value");
-        }
-    }
-    if problems.is_empty() {
-        Ok(())
-    } else {
-        Err(format!("list writes:\n{}", problems.join("\n")).into())
     }
 }
 

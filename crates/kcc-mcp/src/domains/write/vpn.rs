@@ -9,7 +9,9 @@ use secrecy::SecretString;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::common::{applied, apply, apply_cli, check_op, needed, object, open, secret, text};
+use super::common::{
+    applied, apply, apply_cli, check_op, check_remove, needed, object, open, secret, text,
+};
 use crate::{
     KccMcp, McpFailure,
     domains::table::Area,
@@ -49,6 +51,9 @@ pub(super) const CLIENT_OPS: &[&str] = &[
     "profile_xauth",
 ];
 
+/// The VPN client operations that remove what they otherwise add.
+const PEER_REMOVE_OPS: &[&str] = &["wireguard_peer"];
+
 /// Arguments of `kcc_vpn_clients_write`.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -79,7 +84,7 @@ pub(super) struct VpnInput {
     #[serde(default)]
     mask: Option<String>,
     /// `wireguard_peer`: removes the peer of `public_key` instead of adding it; the router
-    /// must list it.
+    /// must list it. Every other operation refuses it.
     #[serde(default)]
     remove: bool,
     /// Pre-shared key or password; never returned or logged.
@@ -177,6 +182,7 @@ fn client_change(input: &VpnInput) -> Result<VpnClientChange, McpFailure> {
 pub(super) async fn clients(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
     let input: VpnInput = parse(arguments)?;
     check_op(CLIENT_OPS, &input.op)?;
+    check_remove(PEER_REMOVE_OPS, &input.op, input.remove)?;
     let opened = open(
         server,
         Area::VpnClients,

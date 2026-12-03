@@ -1,0 +1,78 @@
+# The adds the item table does not name (value-free). One row per leaf of a surface:
+#   <surface> | <name> | <reason>
+# surface: `registry` (`<DomainId>/<op>`, a registry write that adds: its catalog command keeps a list with
+#   `no` or is an action), `cli` (the words after `kcc`), `mcp` (`<tool>:<op>`, or `<tool>` for a tool with no
+#   `op` enum).
+# A reason starts with a label: VALUE (sets a value on an item or the router, creates nothing), ACTION (does
+#   something, creates nothing a user later wants gone), READ (reads although the surface counts it a write),
+#   REMOVED-BY <name>: (an add the item table does not model, removed by <name> of the same surface),
+#   NOT-A-ROW (not an item of the router: kcc's own state, a file or a raw line, with the reason), or DEFERRED
+#   (an add with no removal yet: a defect that is carried).
+# The whole_config item suite fails on a registry add in neither this file nor `item_ops.txt`; the MCP suite fails
+# on an operation of a tool that is not read-only in neither, nor backed by a registry write; the CLI suite fails on
+# a leaf of the command tree that is in neither the table, the registry coverage, nor this file when its name adds.
+# A row that names nothing, a name the table also names and a removal that does not exist fail the same suites.
+registry | Clients/access | VALUE: permits or denies one client or one interface: a value set on the hotspot row
+registry | Clients/default_policy | VALUE: the hotspot policy of unregistered clients: one value of the router
+registry | Clients/interface_policy | VALUE: the hotspot policy of one interface: a value set on the interface
+registry | Clients/policy | VALUE: the connection policy of one registered client: a value set on the client's row
+registry | Clients/schedule | VALUE: the schedule of one registered client: a value set on the client's row
+registry | Dns/nextdns_assign | VALUE: assigns a NextDNS profile to a host or an interface: a value set on it, cleared by the same command
+registry | System/ntp_server | VALUE: the router's time server is one value in kcc (the System page field and `kcc system set-ntp-server`); the router can keep several, which kcc does not offer
+registry | VpnClients/ike_psk | VALUE: the pre-shared key of an IKE peer: a secret set on the peer, never read back
+registry | VpnServers/ike_psk | VALUE: the pre-shared key of the IPsec server: a secret set on it, never read back
+registry | Clients/wake | ACTION: sends a wake-on-LAN packet to a registered client
+registry | Components/check_update | ACTION: asks the router to look for component updates
+registry | Configuration/fail_safe_commit | ACTION: ends the router's safety timer and keeps the change
+registry | Configuration/fail_safe_keep_alive | ACTION: renews the router's safety timer
+registry | Configuration/fail_safe_rollback | ACTION: ends the router's safety timer and restores the saved configuration
+registry | Diagnostics/arping | ACTION: a diagnostic run that leaves nothing on the router
+registry | Diagnostics/iperf3 | ACTION: a diagnostic run that leaves nothing on the router
+registry | Diagnostics/ping | ACTION: a diagnostic run that leaves nothing on the router
+registry | Diagnostics/ping6 | ACTION: a diagnostic run that leaves nothing on the router
+registry | Diagnostics/traceroute | ACTION: a diagnostic run that leaves nothing on the router
+registry | Logging/clear | ACTION: empties the system log
+registry | Mesh/acquire | DEFERRED: kcc starts the join of a mesh member and has no way to remove a member again (the router's own page does)
+registry | Mesh/member_reboot | ACTION: restarts one mesh member
+registry | Mesh/update_check | ACTION: asks one mesh member to look for an update
+registry | Mesh/update_start | ACTION: starts the update of one mesh member
+registry | Schedules/description | VALUE: the description of one schedule: a value set on it
+registry | Storage/eject | ACTION: ejects a medium before it is unplugged
+registry | Storage/initialize | ACTION: prepares a medium by its own flow (the item table's storage volume is not removed by kcc)
+registry | System/reboot | ACTION: restarts the router
+registry | VpnClients/wireguard_generate_key | VALUE: the private key of one connection: a secret set on it, never read back
+registry | VpnClients/wireguard_import | REMOVED-BY VpnClients/delete: an imported WireGuard connection is a VPN connection of the item table
+cli | admin init | NOT-A-ROW: creates the first administrator once; the account is then a kcc account like any other
+cli | apikey create | REMOVED-BY apikey revoke: a key of kcc's own state
+cli | backup create | REMOVED-BY backup delete: a stored backup of kcc's own state
+cli | entware packages install | REMOVED-BY entware packages remove: a package of the Entware host, reached over SSH
+cli | entware ssh bootstrap | REMOVED-BY entware ssh revoke: kcc's own key on the Entware host
+cli | notify chat add | REMOVED-BY notify chat remove: a chat of kcc's own state
+cli | preset capture | REMOVED-BY preset delete: a stored preset of kcc's own state
+cli | router add | REMOVED-BY router remove: a router profile of kcc's own state
+cli | scheduled add | REMOVED-BY scheduled delete: a weekly action of kcc's own state
+cli | user add | DEFERRED: no command deletes a kcc account (the Web user page has Delete; `kcc user disable` stops its use)
+mcp | kcc_backup_create | DEFERRED: no MCP tool deletes a stored backup (the CLI `backup delete` and the Web do)
+mcp | kcc_cli_parse | NOT-A-ROW: sends the raw line the caller writes; the line's `no` form removes what it adds
+mcp | kcc_config_save | ACTION: saves the running configuration to the startup configuration
+mcp | kcc_entware_packages:install | REMOVED-BY kcc_entware_packages:remove: a package of the Entware host, reached over SSH
+mcp | kcc_entware_packages:list | READ: lists installed packages; the tool counts every operation destructive
+mcp | kcc_entware_packages:remove | ACTION: removes one installed package
+mcp | kcc_entware_packages:update | ACTION: refreshes the package lists
+mcp | kcc_entware_packages:upgrade | ACTION: upgrades installed packages
+mcp | kcc_entware_packages:upgradable | READ: lists upgradable packages; the tool counts every operation destructive
+mcp | kcc_entware_services:list | READ: lists services; the tool counts every operation destructive
+mcp | kcc_entware_services:log | READ: reads one service's log; the tool counts every operation destructive
+mcp | kcc_entware_services:restart | ACTION: restarts one service of the Entware host
+mcp | kcc_entware_services:start | ACTION: starts one service of the Entware host
+mcp | kcc_entware_services:status | READ: reads one service's state; the tool counts every operation destructive
+mcp | kcc_entware_services:stop | ACTION: stops one service of the Entware host
+mcp | kcc_job_cancel | ACTION: cancels a running background job
+mcp | kcc_migration_apply | REMOVED-BY kcc_migration_finish: a rollback finish takes the applied plan back
+mcp | kcc_migration_finish | ACTION: commits or rolls back an applied plan
+mcp | kcc_preset_apply | REMOVED-BY kcc_migration_finish: an applied preset is finished under its plan id, a rollback takes it back
+mcp | kcc_preset_capture | REMOVED-BY kcc_preset_delete: a stored preset of kcc's own state
+mcp | kcc_preset_delete | ACTION: deletes a stored preset or forgets a transient one
+mcp | kcc_rci_batch | NOT-A-ROW: sends the raw requests the caller writes; their `no` form removes what they add
+mcp | kcc_rci_delete | ACTION: a raw deletion the caller writes
+mcp | kcc_rci_execute | NOT-A-ROW: sends the raw request the caller writes; its `no` form removes what it adds

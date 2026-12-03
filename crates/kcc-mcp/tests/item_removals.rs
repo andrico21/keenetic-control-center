@@ -18,6 +18,34 @@ mod lab;
     clippy::panic_in_result_fn,
     reason = "acceptance assertions establish the MCP tool contract"
 )]
+#[path = "item_removals/ambiguous.rs"]
+mod ambiguous;
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "acceptance assertions establish the MCP tool contract"
+)]
+#[path = "item_removals/remove_flag.rs"]
+mod remove_flag;
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "acceptance assertions establish the MCP tool contract"
+)]
+#[path = "item_removals/surface_adds.rs"]
+mod surface_adds;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "acceptance assertions establish the MCP tool contract"
+)]
 mod tests {
     use kcc_testkit::{FakeRouter, model::Profile};
     use serde_json::{Value, json};

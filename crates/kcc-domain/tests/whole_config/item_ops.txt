@@ -15,8 +15,9 @@
 #   mcp: `<tool>:<op>`, `+<member>` after it when a member of the call removes (`remove`, `enabled`); the
 #        MCP suite finds the tool, the op and the member in the tool's input schema.
 # A surface that adds a kind must remove it: the cell is a route, command or tool, an `UNMODELED:` or a
-# `DEFERRED:`. The kinds a Web table page names (the third column of the web suite's `pages.txt`) must each
-# have a row here, and a page's remove column must agree with the row.
+# `DEFERRED:`. The adds this table does not name are the rows of `item_exceptions.txt`. The kinds a Web table
+# page names (the third column of the web suite's `pages.txt`) must each have a row here, and a page's remove
+# column must agree with the row.
 DNS static record | DnsChange::StaticHost | DnsChange::RemoveStaticHost | r/dns/form/record | r/dns/remove/record | dns static-host | dns remove-static-host | kcc_dns_write:static_host | kcc_dns_write:static_host+remove
 DNS domain list | DnsChange::FqdnGroup | DnsChange::RemoveFqdnGroup | r/dns/form/list | r/dns/remove/list | dns fqdn-group | dns remove-fqdn-group | kcc_dns_write:fqdn_group | kcc_dns_write:fqdn_group+remove
 DNS domain list inclusion | DnsChange::FqdnInclude | DnsChange::RemoveFqdnInclude | r/dns/form/entry | r/dns/remove/entry | dns fqdn-group --include | dns remove-fqdn-group --include | kcc_dns_write:fqdn_group | kcc_dns_write:fqdn_group+remove
@@ -57,6 +58,7 @@ IKE proposal | op:VpnClients/ike_proposal | DEFERRED: no removal planner for cry
 IPsec profile | op:VpnClients/ipsec_profile | DEFERRED: no removal planner for crypto objects | - | - | vpn crypto | DEFERRED: no domain removal | kcc_vpn_clients_write:ipsec_profile | DEFERRED: no domain removal
 IPsec transform set | op:VpnClients/ipsec_transform | DEFERRED: no removal planner for crypto objects | - | - | vpn crypto | DEFERRED: no domain removal | kcc_vpn_clients_write:ipsec_transform | DEFERRED: no domain removal
 Crypto map | op:VpnClients/crypto_map | DEFERRED: no removal planner for crypto objects | - | - | vpn crypto | DEFERRED: no domain removal | kcc_vpn_clients_write:crypto_map | DEFERRED: no domain removal
+Entware installation | op:Entware/setup | op:Entware/remove | r/system/entware/setup | r/system/entware/remove | entware setup | entware remove | kcc_entware_write:setup | kcc_entware_write:remove
 Network interface | UNMODELED: an interface is not added by kcc outside a segment or an Internet connection | UNMODELED: an interface is changed, not removed | - | - | - | - | - | -
 Wi-Fi radio or access point | UNMODELED: radios and access points are hardware | UNMODELED: radios and access points are hardware | - | - | - | - | - | -
 VPN server | UNMODELED: a server is switched on or off | UNMODELED: a server is switched on or off, not removed | - | - | - | - | - | -

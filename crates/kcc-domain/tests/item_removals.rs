@@ -9,8 +9,12 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "item_removals/ambiguous.rs"]
+mod ambiguous;
 #[path = "item_removals/dhcp.rs"]
 mod dhcp;
+#[path = "item_removals/keyed_readback.rs"]
+mod keyed_readback;
 #[path = "item_removals/nat.rs"]
 mod nat;
 #[path = "item_removals/peers.rs"]

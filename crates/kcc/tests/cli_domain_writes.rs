@@ -13,6 +13,8 @@
 
 #[path = "cli_domain_writes/admin.rs"]
 mod admin;
+#[path = "cli_domain_writes/ambiguous.rs"]
+mod ambiguous;
 #[path = "cli_domain_writes/coverage.rs"]
 mod coverage;
 #[path = "cli_domain_writes/dns.rs"]
@@ -45,5 +47,7 @@ mod secrets;
 mod spawning;
 #[path = "cli/support.rs"]
 mod support;
+#[path = "cli_domain_writes/surface_adds.rs"]
+mod surface_adds;
 #[path = "cli_domain_writes/system.rs"]
 mod system;

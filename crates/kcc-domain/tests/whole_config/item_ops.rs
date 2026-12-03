@@ -15,7 +15,7 @@ pub(crate) const ITEMS: &str = include_str!("item_ops.txt");
 pub(crate) const WIDTH: usize = 9;
 
 /// Every registry write operation, as `DomainId/op`.
-fn writes() -> BTreeSet<String> {
+pub(crate) fn writes() -> BTreeSet<String> {
     registry()
         .iter()
         .flat_map(|domain| {

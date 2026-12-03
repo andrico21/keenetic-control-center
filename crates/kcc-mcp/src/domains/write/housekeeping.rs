@@ -9,7 +9,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::common::{Opened, apply_cli, check_op, needed, open, text};
+use super::common::{Opened, apply_cli, check_op, check_remove, needed, open, text};
 use crate::{
     KccMcp, McpFailure,
     domains::table::Area,
@@ -25,21 +25,13 @@ pub(super) const SCHEDULE_OPS: &[&str] = &["create", "description", "action"];
 /// Storage write operations.
 pub(super) const STORAGE_OPS: &[&str] = &["eject", "initialize"];
 
-/// The area a housekeeping write belongs to.
-#[derive(Clone, Copy, Debug)]
-pub(super) enum Chore {
-    /// Log configuration.
-    Logging,
-    /// Schedules.
-    Schedules,
-    /// Storage maintenance.
-    Storage,
-}
+/// The schedule operations that remove what they otherwise add.
+const SCHEDULE_REMOVE_OPS: &[&str] = &["create", "action"];
 
-/// Arguments of the logging, schedule, and storage write tools.
+/// Arguments of `kcc_logging_write`.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(super) struct HousekeepingInput {
+pub(super) struct LoggingInput {
     /// Router profile id.
     host: String,
     /// Write operation.
@@ -47,27 +39,60 @@ pub(super) struct HousekeepingInput {
     /// Confirms a destructive operation.
     #[serde(default)]
     confirm: bool,
-    /// Log server address, suppressed ident, schedule name, or media.
+    /// Log server address or suppressed ident.
     #[serde(default)]
     name: Option<String>,
-    /// Schedule description or schedule action (`start` or `stop`).
-    #[serde(default)]
-    value: Option<String>,
     /// Log server port.
     #[serde(default)]
     port: Option<u16>,
     /// Flag for enable operations.
     #[serde(default)]
     enabled: Option<bool>,
+}
+
+/// Arguments of `kcc_schedules_write`.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ScheduleInput {
+    /// Router profile id.
+    host: String,
+    /// Write operation.
+    op: String,
+    /// Confirms a destructive operation.
+    #[serde(default)]
+    confirm: bool,
+    /// Schedule name.
+    #[serde(default)]
+    name: Option<String>,
+    /// Schedule description or schedule action (`start` or `stop`).
+    #[serde(default)]
+    value: Option<String>,
     /// Schedule action minute, hour, and day of week.
     #[serde(default)]
     at: Option<[u8; 3]>,
     /// Schedule `create` and `action`: removes the schedule `name`, or the action `value`
-    /// at `at` of it, instead of adding it; the router must list it.
+    /// at `at` of it, instead of adding it; the router must list it. Every other operation
+    /// refuses it.
     #[serde(default)]
     remove: bool,
-    /// Storage `eject` and `initialize`: acknowledges that the medium is the drive Entware
-    /// runs from; without it that drive is refused.
+}
+
+/// Arguments of `kcc_storage_write`.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct StorageInput {
+    /// Router profile id.
+    host: String,
+    /// Write operation.
+    op: String,
+    /// Confirms a destructive operation.
+    #[serde(default)]
+    confirm: bool,
+    /// Media to eject or initialize.
+    #[serde(default)]
+    name: Option<String>,
+    /// Acknowledges that the medium is the drive Entware runs from; without it that drive
+    /// is refused.
     #[serde(default)]
     acknowledge_entware_drive: bool,
 }
@@ -79,7 +104,7 @@ pub(super) struct HousekeepingInput {
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
 fn plan_logging(
     opened: &Opened,
-    input: &HousekeepingInput,
+    input: &LoggingInput,
 ) -> Result<Result<ChangeOp, DomainError>, McpFailure> {
     let (identity, router, ctx) = opened;
     Ok(match input.op.as_str() {
@@ -106,7 +131,7 @@ fn plan_logging(
 // session. Apart from that, reads only.
 async fn plan_schedule(
     ctx: &RouterCtx,
-    input: &HousekeepingInput,
+    input: &ScheduleInput,
 ) -> Result<Result<ChangeOp, DomainError>, McpFailure> {
     let name = text(input.name.as_deref())?;
     Ok(match (input.op.as_str(), input.remove) {
@@ -140,7 +165,7 @@ async fn plan_schedule(
 // session. Apart from that, reads only.
 async fn plan_storage(
     opened: &Opened,
-    input: &HousekeepingInput,
+    input: &StorageInput,
 ) -> Result<Result<ChangeOp, DomainError>, McpFailure> {
     let (identity, router, ctx) = opened;
     let name = text(input.name.as_deref())?;
@@ -161,53 +186,82 @@ async fn plan_storage(
     ))
 }
 
-/// Runs one logging, schedule, or storage write.
+/// Runs one logging write.
 ///
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
 // NOT cancel-safe: it sends the planned change through `apply_cli`; dropped mid-way, the change may
 // be applied before its read-back or timer cleanup.
-pub(super) async fn housekeeping(
+pub(super) async fn write_logging(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
+    let input: LoggingInput = parse(arguments)?;
+    check_op(LOGGING_OPS, &input.op)?;
+    let opened = open(
+        server,
+        Area::Logging,
+        (input.host.clone(), &input.op, input.confirm),
+    )
+    .await?;
+    let planned = plan_logging(&opened, &input)?;
+    apply_cli(
+        server,
+        &opened,
+        (planned, input.confirm, logging::change_request),
+    )
+    .await
+}
+
+/// Runs one schedule write; `remove` is refused before anything is planned on an operation
+/// that has no removal.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it sends the planned change through `apply_cli`; dropped mid-way, the change may
+// be applied before its read-back or timer cleanup.
+pub(super) async fn write_schedules(
     server: &KccMcp,
-    chore: Chore,
     arguments: Value,
 ) -> Result<Value, McpFailure> {
-    let input: HousekeepingInput = parse(arguments)?;
-    let (ops, area) = match chore {
-        Chore::Logging => (LOGGING_OPS, Area::Logging),
-        Chore::Schedules => (SCHEDULE_OPS, Area::Schedules),
-        Chore::Storage => (STORAGE_OPS, Area::Storage),
-    };
-    check_op(ops, &input.op)?;
-    let opened = open(server, area, (input.host.clone(), &input.op, input.confirm)).await?;
-    match chore {
-        Chore::Logging => {
-            let planned = plan_logging(&opened, &input)?;
-            apply_cli(
-                server,
-                &opened,
-                (planned, input.confirm, logging::change_request),
-            )
-            .await
-        }
-        Chore::Schedules => {
-            let planned = plan_schedule(&opened.2, &input).await?;
-            apply_cli(
-                server,
-                &opened,
-                (planned, input.confirm, schedules::change_request),
-            )
-            .await
-        }
-        Chore::Storage => {
-            let planned = plan_storage(&opened, &input).await?;
-            apply_cli(
-                server,
-                &opened,
-                (planned, input.confirm, storage::change_request),
-            )
-            .await
-        }
-    }
+    let input: ScheduleInput = parse(arguments)?;
+    check_op(SCHEDULE_OPS, &input.op)?;
+    check_remove(SCHEDULE_REMOVE_OPS, &input.op, input.remove)?;
+    let opened = open(
+        server,
+        Area::Schedules,
+        (input.host.clone(), &input.op, input.confirm),
+    )
+    .await?;
+    let planned = plan_schedule(&opened.2, &input).await?;
+    apply_cli(
+        server,
+        &opened,
+        (planned, input.confirm, schedules::change_request),
+    )
+    .await
+}
+
+/// Runs one storage write.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it sends the planned change through `apply_cli`; dropped mid-way, the change may
+// be applied before its read-back or timer cleanup.
+pub(super) async fn write_storage(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
+    let input: StorageInput = parse(arguments)?;
+    check_op(STORAGE_OPS, &input.op)?;
+    let opened = open(
+        server,
+        Area::Storage,
+        (input.host.clone(), &input.op, input.confirm),
+    )
+    .await?;
+    let planned = plan_storage(&opened, &input).await?;
+    apply_cli(
+        server,
+        &opened,
+        (planned, input.confirm, storage::change_request),
+    )
+    .await
 }

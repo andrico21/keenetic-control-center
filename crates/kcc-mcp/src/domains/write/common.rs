@@ -50,6 +50,20 @@ pub(super) fn check_op(ops: &[&str], op: &str) -> Result<(), McpFailure> {
     }
 }
 
+/// Refuses `remove: true` on an operation outside `removing`, before anything is planned: a
+/// removal request is never carried out as the add.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+pub(super) fn check_remove(removing: &[&str], op: &str, remove: bool) -> Result<(), McpFailure> {
+    if remove && !removing.contains(&op) {
+        Err(McpFailure::InvalidArguments)
+    } else {
+        Ok(())
+    }
+}
+
 /// Authorizes the operation's permission and risk on `host` and opens its domain context.
 ///
 /// # Errors

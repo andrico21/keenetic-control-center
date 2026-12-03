@@ -28,6 +28,8 @@ mod counts;
 mod families;
 #[path = "whole_config/inventory.rs"]
 mod inventory;
+#[path = "whole_config/item_exceptions.rs"]
+mod item_exceptions;
 #[path = "whole_config/item_ops.rs"]
 mod item_ops;
 #[path = "whole_config/item_surfaces.rs"]

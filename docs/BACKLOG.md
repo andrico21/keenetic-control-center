@@ -41,11 +41,16 @@ the manuals and the fake router only.
   questions: removing a pool that serves static leases, and a schedule a client still names,
   are refused; whether the router would accept either is not known.
 - Removals still missing (the guard lists each as `DEFERRED` in
-  `crates/kcc-domain/tests/whole_config/item_ops.txt`): one allowed address of a WireGuard
-  peer on the command line and over MCP (the peer's edit dialog on the Web UI removes it), the
-  IKE policy, IKE proposal, IPsec profile, IPsec transform set and crypto map objects, the DNS
-  filter profiles, the KeenDNS proxy entries and the actions of a schedule on the Web UI, and
-  a firewall rule kcc cannot place.
+  `crates/kcc-domain/tests/whole_config/item_ops.txt` and `item_exceptions.txt`): one allowed
+  address of a WireGuard peer on the command line and over MCP (the peer's edit dialog on the
+  Web UI removes it; over MCP `remove: true` on it is refused), the IKE policy, IKE proposal,
+  IPsec profile, IPsec transform set and crypto map objects, the DNS filter profiles, the
+  KeenDNS proxy entries and the actions of a schedule on the Web UI, a firewall rule kcc
+  cannot place, a mesh member (`kcc mesh acquire` starts a join and nothing removes the
+  member), a kcc account on the command line (`kcc user add` has no delete; the Web has one)
+  and a stored backup over MCP (`kcc_backup_create`; the command line and the Web delete it).
+  The guard does not enumerate the Web routes, so a Web add that is not in the item table is
+  not caught.
 - DNS server rows: kcc reads and verifies DNS servers as rows of `show rc dns-proxy` and
   `show rc ip name-server`. A DNS-over-HTTPS row's member names `url` and `format` were seen
   once, not in a retained capture, and its `hash` and `domain` members are assumed. A
@@ -187,7 +192,7 @@ Found while building and reviewing the Entware and MCP work. None is a security 
 - The Entware page region is not read again when the setup job ends: the done line offers Save, and a reload shows the new settings. The second acknowledgement for the drive Entware runs from is a query flag (`entware_ok=yes`) that a crafted same-session POST can carry; the household DNS sentence stands beside the control, not inside the typed-name dialog. The default-password warning shows only in the enrolment answer (the record keeps no flag), and an unreadable SSH record shows neither Revoke nor Forget here (a direct POST to `/disable` works). A direct `probe` POST with SSH management off still reads the host key.
 - The shared typed-name dialog stays open over a started job on the Components page (`crates/kcc-web/src/system_pages/component_commit.rs`, `commit`; the Entware setup closes it with `respond::close_dialog`). Its initial focus is on Close, not the password field, and its input edge is faint in dark mode.
 - CLI: an empty or newline-only password file sends one empty-password attempt (shared with `router add`), a BOM and surrounding spaces count as part of the password, `--json` does not print the Active re-bootstrap and `router remove` notices (`--yes` is still required), after `ssh disable` the key line stays on the router and `router remove` no longer warns, and a stalled RCI makes the SSH commands exit 6 with the generic RCI text after 10 s. The exit-4 headline "rejected before anything was sent" also prints for an unknown package or service, although one listing was read. The chroot warning prints before a busy refusal. The `kcc` CLI and `kcc serve` need a main-thread stack of about 768 to 784 KiB (measured with `ulimit -s`; 776 KiB passes and 768 KiB overflows for `kcc serve` with OAuth), against Windows' 1 MiB: every new command family and `block_on` arm raises it, so box big futures and re-measure.
-- MCP: `acknowledge_entware_drive` sits on the shared housekeeping input, so it appears in `kcc_logging_write` and `kcc_schedules_write` and is accepted there without effect. JSON schemas carry no `maxLength`. The tool-count cap (`tools().len() <= 73` in `crates/kcc-mcp/src/tests/gates.rs`, `domain_tools.rs` and `preset_tools.rs`) is exactly met by today's 73 tools (`kcc_rci_help` took the 73rd); the next tool needs a new cap.
+- MCP: JSON schemas carry no `maxLength`. The tool-count cap (`tools().len() <= 73` in `crates/kcc-mcp/src/tests/gates.rs`, `domain_tools.rs` and `preset_tools.rs`) is exactly met by today's 73 tools (`kcc_rci_help` took the 73rd); the next tool needs a new cap.
 - `kcc_job_cancel` for an Entware job now needs `Destructive` on the router; other job kinds keep `Write`.
 
 ### MCP settings and listeners

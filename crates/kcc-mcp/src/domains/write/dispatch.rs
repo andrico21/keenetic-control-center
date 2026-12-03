@@ -6,8 +6,8 @@ use rmcp::model::JsonObject;
 use serde_json::Value;
 
 use super::{
-    clients, dns, filtering, housekeeping, housekeeping::Chore, interfaces, jobs, routing,
-    services, system, vpn, vpn_servers, wifi,
+    clients, dns, filtering, housekeeping, interfaces, jobs, routing, services, system, vpn,
+    vpn_servers, wifi,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -60,9 +60,9 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         Area::Policies => schema_with_ops::<routing::PolicyInput>(ops),
         Area::Nat => schema_with_ops::<filtering::NatInput>(ops),
         Area::Firewall => schema_with_ops::<filtering::FirewallInput>(ops),
-        Area::Storage | Area::Schedules | Area::Logging => {
-            schema_with_ops::<housekeeping::HousekeepingInput>(ops)
-        }
+        Area::Storage => schema_with_ops::<housekeeping::StorageInput>(ops),
+        Area::Schedules => schema_with_ops::<housekeeping::ScheduleInput>(ops),
+        Area::Logging => schema_with_ops::<housekeeping::LoggingInput>(ops),
         Area::Dns => schema_with_ops::<dns::DnsInput>(ops),
         Area::VpnClients => schema_with_ops::<vpn::VpnInput>(ops),
         Area::VpnServers => schema_with_ops::<vpn_servers::VpnServerInput>(ops),
@@ -101,9 +101,9 @@ pub(crate) async fn write(
         Area::Policies => routing::policies(server, arguments).await,
         Area::Nat => filtering::nat(server, arguments).await,
         Area::Firewall => filtering::firewall(server, arguments).await,
-        Area::Storage => housekeeping::housekeeping(server, Chore::Storage, arguments).await,
-        Area::Schedules => housekeeping::housekeeping(server, Chore::Schedules, arguments).await,
-        Area::Logging => housekeeping::housekeeping(server, Chore::Logging, arguments).await,
+        Area::Storage => housekeeping::write_storage(server, arguments).await,
+        Area::Schedules => housekeeping::write_schedules(server, arguments).await,
+        Area::Logging => housekeeping::write_logging(server, arguments).await,
         Area::Dns => dns::dns(server, arguments).await,
         Area::VpnClients => vpn::clients(server, arguments).await,
         Area::VpnServers => vpn_servers::servers(server, arguments).await,
