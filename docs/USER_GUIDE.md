@@ -323,7 +323,10 @@ router itself are listed by their whole public key, which you can copy to config
 other end. A peer is edited from its row: the dialog shows the peer's current allowed
 addresses as a comma-separated list, and applying it makes the peer's allowed addresses
 equal that list (an address you add is added, an address you delete is removed, an
-unchanged list sends nothing). Deleting an address is a change like removing a route: it
+unchanged list sends nothing, and an empty list is refused: remove the peer to take every
+address away). The endpoint field shows the endpoint the router has, a host name included;
+left as it is, it sends nothing, and a new endpoint has to be an IP address and a port.
+Deleting an address is a change like removing a route: it
 needs the Write permission and no router ID, and the dialog's Apply is its confirmation. An
 address the router reports in a form kcc can't remove (IPv6, a mask with gaps) has to stay in
 the list. kcc finds the peer again on the router before it sends anything: if the router no

@@ -438,7 +438,12 @@ All notable changes to this project are documented in this file. The format is b
   address is a plain change like removing a route: it needs the Write permission, asks for no
   router ID, and the dialog's Apply is its confirmation. kcc can remove an IPv4 allowed
   address; an address the router reports in another form (IPv6, or a mask with gaps) has to
-  stay in the list, and dropping it is refused before anything is sent.
+  stay in the list, and dropping it is refused before anything is sent. A list with no
+  address is refused under the field too, instead of removing every address: the peer's
+  Remove action removes the peer. An endpoint left as the dialog shows it is not sent, so a
+  peer whose endpoint the router keeps as a host name is edited like any other; a changed
+  endpoint has to be an IP address and a port, as the catalog's grammar takes it, and a host
+  name is refused under the field before anything is sent.
 
   A WireGuard peer change is reported done only when the router's own rows show it. A peer
   creation, an endpoint, an allowed address (added or removed) and a keepalive are read back
@@ -451,7 +456,10 @@ All notable changes to this project are documented in this file. The format is b
   preshared key typed in the peer dialog is written with the edit; where the change would
   first ask for a confirmation (a router kcc cannot tell its own connection on, or a tunnel
   that carries it), which would send the other values again and never the key, the dialog
-  refuses the key under its field instead of dropping it behind a success. A peer key that
+  refuses the key under its field instead of dropping it behind a success. A peer's preshared
+  key, typed in the dialog or imported from a `.conf` file, is read back from the same row,
+  which has to report a key as set (its value is never read or compared); a real router has
+  no flat `peers` answer in `show interface` to read it from. A peer key that
   `show rc interface` lists twice is refused as ambiguous before anything is sent. The
   secret-name rule keeps one exception, the member named exactly `public-key`; `public_key`
   and other spellings are secret-named like any `*_key` name.
@@ -492,8 +500,9 @@ All notable changes to this project are documented in this file. The format is b
   any member whose name is a secret (`private-key`, `preshared-key`, `psk`, `secret`,
   `token`, `obfs-key` and the other names kcc masks), however deep, which a real 5.1.10
   router reports under `wireguard`. A secret-named member now holds `<redacted>`. A
-  WireGuard public key (the `public-key` member) is not a secret and stays whole. Only
-  values change: no member is added or removed.
+  WireGuard public key (the `public-key` member) is not a secret and stays whole when it
+  is a string; a `public-key` member of any other kind (an object, a list, a number) holds
+  `<redacted>`. Only values change: no member is added or removed.
 - **A static route is removed by one whole row, in both families.** `kcc routes remove` and
   the MCP route removal accepted a key that named only some of a route's members, sent a
   line that named no row (`no ip route <network> <mask> <interface>`) or the broad line of

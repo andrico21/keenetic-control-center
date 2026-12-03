@@ -12,7 +12,7 @@ use super::{
     PresencePredicate, VerificationSpec, WorkflowError,
     credential::{self, Baseline},
     fail_safe,
-    rows::{contains, contains_any, holds, keyed_apart},
+    rows::{contains, contains_any, holds, holds_secret, keyed_apart},
 };
 
 /// Executes one read-back expectation; a replaced credential is compared with `baseline`.
@@ -47,6 +47,13 @@ pub(super) async fn verify(
             .await?
             .rows()
             .is_some_and(|rows| rows.iter().any(|row| holds(row, &spec.expected))),
+        Some(PresencePredicate::HoldsSecret { member }) => Readback::fetch(client, spec)
+            .await?
+            .rows()
+            .is_some_and(|rows| {
+                rows.iter()
+                    .any(|row| holds_secret(row, &spec.expected, member))
+            }),
         Some(PresencePredicate::Lacks) => Readback::fetch(client, spec)
             .await?
             .collection()

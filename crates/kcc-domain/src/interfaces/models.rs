@@ -2,7 +2,7 @@
 
 use alloc::collections::BTreeMap;
 
-use kcc_config::mask::is_secret_name;
+use kcc_config::mask::{PUBLIC_KEY, is_secret_name};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
@@ -38,7 +38,7 @@ pub struct Interface {
     /// members are dropped, and a member whose name is a secret
     /// (`kcc_config::mask::is_secret_name`) reads `<redacted>`, whatever the depth. A
     /// WireGuard `public-key`, the router's own and each peer's, is not a secret and reads
-    /// whole.
+    /// whole when it is a string; a member of that name of any other kind reads `<redacted>`.
     #[serde(flatten, deserialize_with = "without_credentials")]
     pub extra: BTreeMap<String, Value>,
 }
@@ -91,9 +91,10 @@ fn drop_ns3(value: &mut Value) {
 }
 
 /// Makes the member `name` of an interface answer safe to show: a secret-named member
-/// becomes the marker, and any other member is searched below.
+/// becomes the marker, so does a `public-key` that is not a string, and any other member is
+/// searched below.
 fn shield(name: &str, member: &mut Value) {
-    if is_secret_name(name) {
+    if is_secret_name(name) || (name == PUBLIC_KEY && !member.is_string()) {
         *member = Value::String(MASKED.to_owned());
     } else {
         shield_below(member);

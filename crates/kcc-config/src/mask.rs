@@ -38,7 +38,7 @@ const SECRET_NAMES: [&str; 3] = ["key", "pin", "community"];
 
 /// The one `*_key` member name that is not a secret, exactly as the router spells it: a
 /// WireGuard public key, which the other end of the tunnel needs.
-const PUBLIC_KEY: &str = "public-key";
+pub const PUBLIC_KEY: &str = "public-key";
 
 /// Whether a member or argument named `name` holds a secret.
 ///

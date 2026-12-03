@@ -159,6 +159,13 @@ pub enum PresencePredicate {
     /// field expected as `null` is one the row must not have (or holds as `null`): the
     /// row of a setting whose unnamed optional arguments are unset.
     Holds,
+    /// The selected collection has a row holding the expected non-secret fields whose secret
+    /// `member` the router reports as set, a non-empty string or a true marker: the
+    /// read-back of a credential that a configuration row shows, never compared or kept.
+    HoldsSecret {
+        /// The secret member of the row.
+        member: &'static str,
+    },
     /// The selected collection has no row holding the expected non-secret fields by the
     /// [`PresencePredicate::Holds`] rule, or the collection is missing from the
     /// configuration object the router returned: the read-back of one removed row. It
@@ -247,6 +254,26 @@ impl VerificationSpec {
             field,
             expected,
             predicate: Some(PresencePredicate::Holds),
+        }
+    }
+
+    /// Matches a row holding the non-secret fields of `expected` whose secret `member` the
+    /// router reports as set, independently of row order; the member's value is never read.
+    #[inline]
+    #[must_use]
+    pub const fn holding_secret(
+        path: Vec<String>,
+        field: String,
+        expected: Value,
+        member: &'static str,
+    ) -> Self {
+        Self {
+            row: None,
+            key: Vec::new(),
+            path,
+            field,
+            expected,
+            predicate: Some(PresencePredicate::HoldsSecret { member }),
         }
     }
 

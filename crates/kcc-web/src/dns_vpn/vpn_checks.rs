@@ -15,6 +15,7 @@ use super::{
     vpn_forms::{Server, VpnForm},
     vpn_peer_allowed::{self, Difference},
     vpn_peer_edit::{CHANGED, Edited},
+    vpn_read,
 };
 use crate::page_kit::{form::Errors, request::Params};
 
@@ -209,7 +210,9 @@ fn peer_edited(values: &Params, errors: &mut Errors, edited: Option<&Edited>) ->
 /// A WireGuard peer `public_key`: its creation, its endpoint, allowed addresses and keepalive.
 ///
 /// The allowed ranges to add come before those to remove. `held` is an edited peer, whose
-/// allowed addresses the typed list replaces.
+/// allowed addresses the typed list replaces and whose endpoint, when the field still shows it,
+/// is not sent again: the router can keep it as a host name, which only a field left as it was
+/// can carry.
 fn peer(
     values: &Params,
     errors: &mut Errors,
@@ -221,8 +224,13 @@ fn peer(
         ("tunnel", keys::WEB_VPN_ERROR_NAME),
         check::tunnel(values.text("tunnel")),
     );
-    let parsed = check::optional(values.text("endpoint"), check::endpoint);
-    let endpoint = optional(errors, ("endpoint", keys::WEB_VPN_ERROR_ENDPOINT), parsed);
+    let typed = values.text("endpoint").trim();
+    let endpoint = if held.and_then(vpn_read::configured_endpoint).as_deref() == Some(typed) {
+        None
+    } else {
+        let parsed = check::optional(typed, check::endpoint);
+        optional(errors, ("endpoint", keys::WEB_VPN_ERROR_ENDPOINT), parsed)
+    };
     let Difference { add, remove } = vpn_peer_allowed::changes(values, errors, held);
     let keepalive = optional(
         errors,

@@ -93,6 +93,17 @@ pub(super) fn checks(change: &VpnClientChange) -> Vec<VerificationSpec> {
     Vec::new()
 }
 
+/// The read-back of the preshared key of the peer `public_key` of the interface `name`: the
+/// peer's row is listed and reports a key as set. The key itself is never read or compared.
+pub(super) fn preshared(name: &str, public_key: &str) -> VerificationSpec {
+    VerificationSpec::holding_secret(
+        resource(),
+        rows(name),
+        json!({"key": public_key}),
+        "preshared-key",
+    )
+}
+
 /// The row of the peer `public_key` holding the allowed range `address` and `mask`.
 fn allowed(public_key: &str, address: &str, mask: &str) -> Value {
     json!({"key": public_key, "allow-ips": [{"address": address, "mask": mask}]})

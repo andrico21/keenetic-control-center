@@ -28,17 +28,23 @@ pub(crate) struct Difference {
 /// # Errors
 ///
 /// Returns the finding for the field when an item is neither a held address nor an IPv4
-/// range, or when the list drops an address the catalog has no removal for (not an IPv4
-/// address with a contiguous mask).
+/// range, when the list drops an address the catalog has no removal for (not an IPv4
+/// address with a contiguous mask), or when the list is empty and the peer holds addresses:
+/// emptying it would remove every one without a question, which the peer's Remove action does
+/// for the whole peer.
 pub(crate) fn difference(peer: &WireGuardPeerStatus, list: &str) -> Result<Difference, MessageKey> {
     let held = vpn_read::held(peer);
-    let mut kept = vec![false; held.len()];
-    let mut add = Vec::new();
-    for item in list
+    let items: Vec<&str> = list
         .split(',')
         .map(str::trim)
         .filter(|item| !item.is_empty())
-    {
+        .collect();
+    if items.is_empty() && !held.is_empty() {
+        return Err(keys::WEB_VPN_ERROR_ALLOWED);
+    }
+    let mut kept = vec![false; held.len()];
+    let mut add = Vec::new();
+    for item in items {
         let range = check::ipv4_range(item);
         let position = held
             .iter()
@@ -153,14 +159,14 @@ mod tests {
             Ok(Difference::default())
         );
         assert_eq!(
-            difference(&held, ""),
-            Ok(Difference {
-                add: Vec::new(),
-                remove: pairs(&[
-                    ("192.0.2.0", "255.255.255.0"),
-                    ("198.51.100.0", "255.255.255.128")
-                ]),
-            })
+            difference(&held, " , ,"),
+            Err(keys::WEB_VPN_ERROR_ALLOWED),
+            "an emptied list would remove every address"
+        );
+        assert_eq!(
+            difference(&WireGuardPeerStatus::default(), ""),
+            Ok(Difference::default()),
+            "a peer with no address has nothing to remove"
         );
         assert_eq!(
             difference(&WireGuardPeerStatus::default(), "192.0.2.0/24"),

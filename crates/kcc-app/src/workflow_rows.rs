@@ -34,6 +34,19 @@ pub(super) fn holds(actual: &Value, expected: &Value) -> bool {
     })
 }
 
+/// Whether the row `actual` holds the fields of `expected` as [`holds`] does and reports its
+/// secret `member` as set: a non-empty string or a true marker. The secret is never compared.
+pub(super) fn holds_secret(actual: &Value, expected: &Value, member: &str) -> bool {
+    holds(actual, expected)
+        && match actual.get(member) {
+            Some(Value::String(text)) => !text.is_empty(),
+            Some(Value::Bool(set)) => *set,
+            Some(Value::Null | Value::Number(_) | Value::Array(_) | Value::Object(_)) | None => {
+                false
+            }
+        }
+}
+
 /// Whether the row `actual` is decoded as another row than `expected`.
 ///
 /// Decoded means an object that carries each `key` member (every member `expected` names
@@ -78,7 +91,7 @@ pub(super) fn contains_any(actual: &Value, alternatives: &Value) -> bool {
 mod tests {
     use serde_json::json;
 
-    use super::{contains, contains_any, holds, keyed_apart};
+    use super::{contains, contains_any, holds, holds_secret, keyed_apart};
 
     /// Matching must compare each intended field rather than merely find a row.
     #[test]
@@ -115,6 +128,39 @@ mod tests {
             &json!({"url":"u","format":"dnsm"})
         ));
         assert!(!holds(&json!({"address":"192.0.2.53"}), &json!([])));
+    }
+
+    /// A row holds a secret when it holds the expected fields and reports the member as set: a
+    /// non-empty string or a true marker, whatever the value.
+    #[test]
+    fn a_row_holds_a_secret_only_when_it_reports_it_set() {
+        let expected = json!({"key":"peer-1"});
+        for set in [json!("value-1"), json!(true)] {
+            assert!(holds_secret(
+                &json!({"key":"peer-1","secret":set}),
+                &expected,
+                "secret"
+            ));
+        }
+        for unset in [
+            json!(""),
+            json!(false),
+            json!(null),
+            json!(1_u8),
+            json!([]),
+            json!({"set":true}),
+        ] {
+            assert!(
+                !holds_secret(&json!({"key":"peer-1","secret":unset}), &expected, "secret"),
+                "{unset}"
+            );
+        }
+        assert!(!holds_secret(&json!({"key":"peer-1"}), &expected, "secret"));
+        assert!(!holds_secret(
+            &json!({"key":"peer-2","secret":"value-1"}),
+            &expected,
+            "secret"
+        ));
     }
 
     /// Todo 25: an empty text is a value the row holds, not a missing field, on its own.

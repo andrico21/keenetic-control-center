@@ -134,6 +134,17 @@ pub(crate) fn endpoint(peer: &WireGuardPeerStatus) -> Option<String> {
             None => address.to_owned(),
         });
     };
+    spelled(configured)
+}
+
+/// The endpoint the router has configured for a peer, spelled as [`endpoint`] shows it:
+/// `address:port`, a host name included, and nothing when none is configured.
+pub(crate) fn configured_endpoint(peer: &WireGuardPeerStatus) -> Option<String> {
+    spelled(peer.endpoint.as_deref()?)
+}
+
+/// The parts of a configured endpoint as one `address:port` text.
+fn spelled(configured: &[String]) -> Option<String> {
     match configured {
         [address, port] if address.contains(':') => Some(format!("[{address}]:{port}")),
         [address, port] => Some(format!("{address}:{port}")),

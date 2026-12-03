@@ -6,7 +6,7 @@ use kcc_app::{
 };
 use kcc_catalog::Risk;
 
-use super::{VpnClientChange, WireGuardConfig, change, import_fields};
+use super::{VpnClientChange, WireGuardConfig, change, import_fields, peer_readback};
 use crate::{ChangeOp, DomainError, Result, RouterCtx, cli_token, pointer};
 
 /// Builds the complete import before any mutation can be dispatched.
@@ -49,7 +49,7 @@ pub(super) async fn plan(
                 argument: "private-key",
                 template: format!("interface {name} wireguard private-key {{/private-key}}"),
                 key: key.clone(),
-                pointer: format!("/{}/private-key", pointer::escape(name)),
+                readback: shown(format!("/{}/private-key", pointer::escape(name))),
             },
         )?,
         None => change::append(
@@ -70,7 +70,7 @@ pub(super) async fn plan(
                 argument: "obfs-key",
                 template: format!("interface {name} wireguard obfs-key {{/obfs-key}}"),
                 key: key.clone(),
-                pointer: format!("/{}/obfs-key", pointer::escape(name)),
+                readback: shown(format!("/{}/obfs-key", pointer::escape(name))),
             },
         )?;
     }
@@ -87,11 +87,11 @@ pub(super) async fn plan(
                         peer.public_key
                     ),
                     key: key.clone(),
-                    pointer: format!(
+                    readback: shown(format!(
                         "/{}/peers/{}/obfs-key",
                         pointer::escape(name),
                         pointer::escape(&peer.public_key)
-                    ),
+                    )),
                 },
             )?;
         }
@@ -107,11 +107,7 @@ pub(super) async fn plan(
                         peer.public_key
                     ),
                     key: key.clone(),
-                    pointer: format!(
-                        "/{}/peers/{}/preshared-key",
-                        pointer::escape(name),
-                        pointer::escape(&peer.public_key)
-                    ),
+                    readback: peer_readback::preshared(name, &peer.public_key),
                 },
             )?;
         }
@@ -119,7 +115,7 @@ pub(super) async fn plan(
     change::classify(router, operation).await
 }
 
-/// Plans one existing peer's preshared key alone, verified by its presence marker.
+/// Plans one existing peer's preshared key alone, verified by the peer's row reporting a key.
 ///
 /// # Errors
 ///
@@ -152,11 +148,7 @@ pub(super) fn peer_preshared(
                 "interface {name} wireguard peer {public_key} preshared-key {{/preshared-key}}"
             ),
             key,
-            pointer: format!(
-                "/{}/peers/{}/preshared-key",
-                pointer::escape(name),
-                pointer::escape(public_key)
-            ),
+            readback: peer_readback::preshared(name, public_key),
         },
     )?;
     Ok(operation)
@@ -172,8 +164,17 @@ struct SecretImport {
     template: String,
     /// Owned key.
     key: secrecy::SecretString,
-    /// Read-back pointer.
-    pointer: String,
+    /// Presence-only read-back of the stored key.
+    readback: VerificationSpec,
+}
+
+/// The presence-only read-back of the key at `pointer` of `show interface`.
+fn shown(pointer: String) -> VerificationSpec {
+    VerificationSpec::presence(
+        vec!["show".to_owned(), "interface".to_owned()],
+        pointer,
+        PresencePredicate::Present,
+    )
 }
 
 /// Appends a validated secret and its read-back expectation.
@@ -192,10 +193,6 @@ fn append_secret(router: &RouterCtx, operation: &mut ChangeOp, input: SecretImpo
         ValidatedCli::from_template(request, &input.template)
             .map_err(|_error| DomainError::InvalidResponse)?,
     );
-    operation.verify.push(VerificationSpec::presence(
-        vec!["show".to_owned(), "interface".to_owned()],
-        input.pointer,
-        PresencePredicate::Present,
-    ));
+    operation.verify.push(input.readback);
     Ok(())
 }

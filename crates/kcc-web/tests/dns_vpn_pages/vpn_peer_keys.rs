@@ -303,8 +303,7 @@ pub(crate) async fn with_peer(
 /// keepalive. Adding an address sends one `allow-ips` line. Dropping one is a change like
 /// removing a route: an operator may make it, the router is not asked for its ID, and the one
 /// request sends one `no` line for each address dropped and one line for each added, nothing
-/// for an address that stays. The peers page reads the resulting list back, and an emptied
-/// list removes the rest.
+/// for an address that stays. The peers page reads the resulting list back.
 #[tokio::test]
 async fn an_edited_list_adds_and_removes_exactly_the_differences() -> TestResult {
     for firmware in [Firmware::V4_3, Firmware::V5_1] {
@@ -384,20 +383,6 @@ async fn an_edited_list_adds_and_removes_exactly_the_differences() -> TestResult
             ["198.51.100.0/25", "203.0.113.0/24", "198.51.100.128/25"],
             "{firmware:?}: read back by the peer's key and the resulting list"
         );
-
-        let before_clear = fixture.handle().request_log().len();
-        removing(&fixture, &operator, &edit("")).await?;
-        assert_eq!(
-            allowed_commands(&fixture, before_clear),
-            [
-                line("no ", ("198.51.100.0", "255.255.255.128")),
-                line("no ", ("203.0.113.0", "255.255.255.0")),
-                line("no ", ("198.51.100.128", "255.255.255.128")),
-            ],
-            "{firmware:?}: an emptied list removes the rest"
-        );
-        let config = fixture.handle().running_config_text();
-        assert!(!config.contains("allow-ips"), "{firmware:?}: {config}");
     }
     Ok(())
 }
