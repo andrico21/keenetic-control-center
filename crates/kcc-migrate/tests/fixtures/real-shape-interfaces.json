@@ -1,0 +1,96 @@
+{
+  "0": {
+    "id": "GigabitEthernet1/0",
+    "index": 0,
+    "interface-name": "0",
+    "type": "Port",
+    "link": "up",
+    "label": "0"
+  },
+  "1": {
+    "id": "GigabitEthernet0/0",
+    "index": 0,
+    "interface-name": "1",
+    "type": "Port",
+    "link": "up",
+    "label": "1"
+  },
+  "2": {
+    "id": "GigabitEthernet0/1",
+    "index": 1,
+    "interface-name": "2",
+    "type": "Port",
+    "link": "up",
+    "label": "2"
+  },
+  "Bridge0": {
+    "id": "Bridge0",
+    "index": 0,
+    "interface-name": "Bridge0",
+    "type": "Bridge",
+    "link": "up"
+  },
+  "GigabitEthernet0": {
+    "id": "GigabitEthernet0",
+    "index": 1,
+    "interface-name": "GigabitEthernet0",
+    "type": "GigabitEthernet",
+    "link": "up"
+  },
+  "GigabitEthernet1": {
+    "id": "GigabitEthernet1",
+    "index": 2,
+    "interface-name": "GigabitEthernet1",
+    "type": "GigabitEthernet",
+    "link": "up"
+  },
+  "GigabitEthernet0/Vlan1": {
+    "id": "GigabitEthernet0/Vlan1",
+    "index": 3,
+    "interface-name": "GigabitEthernet0/Vlan1",
+    "type": "Vlan",
+    "link": "up"
+  },
+  "PPPoE0": {
+    "id": "PPPoE0",
+    "index": 0,
+    "interface-name": "PPPoE0",
+    "type": "PPPoE",
+    "link": "up"
+  },
+  "WifiMaster0": {
+    "id": "WifiMaster0",
+    "index": 0,
+    "interface-name": "WifiMaster0",
+    "type": "WifiMaster",
+    "link": "up"
+  },
+  "WifiMaster1": {
+    "id": "WifiMaster1",
+    "index": 1,
+    "interface-name": "WifiMaster1",
+    "type": "WifiMaster",
+    "link": "up"
+  },
+  "WifiMaster0/AccessPoint0": {
+    "id": "WifiMaster0/AccessPoint0",
+    "index": 0,
+    "interface-name": "AccessPoint",
+    "type": "AccessPoint",
+    "link": "up"
+  },
+  "WifiMaster0/WifiStation0": {
+    "id": "WifiMaster0/WifiStation0",
+    "index": 0,
+    "interface-name": "WifiMaster0/WifiStation0",
+    "type": "WifiStation",
+    "link": "up"
+  },
+  "Wireguard0": {
+    "id": "Wireguard0",
+    "index": 0,
+    "interface-name": "Wireguard0",
+    "type": "Wireguard",
+    "link": "up"
+  }
+}

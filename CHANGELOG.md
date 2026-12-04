@@ -198,9 +198,10 @@ All notable changes to this project are documented in this file. The format is b
 - **A migration matches hardware-bound lines against the target's own interfaces
   instead of copying them blindly.** The lines of a switch port, a VLAN, a base port or a
   radio were sent by name whether or not the target had that hardware; kcc now looks each
-  one up (under the name your maps give it) in the target's interface list and keeps the
-  answer as the line's evidence: copied when the target has it, left out when it lacks
-  it, has a radio of other bands, or could not be asked. The plan, the report (an
+  one up (under the name your maps give it) in the target's `show interface` list, each
+  entry named by its `id` (a router keys a switch port by the number on its case), and
+  keeps the answer as the line's evidence: copied when the target has it, left out when
+  it lacks it, has a radio of other bands, or could not be asked. The plan, the report (an
   `evidence` key on each item and a `hardware_bound` count) and the engine's reasons show
   it, and a left-out line can be included. No router model or firmware name decides any
   of it. The `nvox dect` and `nvox fxs` lines are skipped unless included, and still

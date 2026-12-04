@@ -225,7 +225,8 @@ catalog and known router inventories, not a hardware-verified fact.
 ### Hardware-bound lines
 
 kcc decides a hardware-bound line from what the target reports, never from a router model
-or firmware name. It looks the hardware up in the target's own interface list, keeps the
+or firmware name. It looks the hardware up in the target's own `show interface` list (each
+entry named by its `id`: a router keys a switch port by the number on its case), keeps the
 answer as the line's evidence, and the evidence picks the disposition. The plan, the
 report (an `evidence` key on each item and a `hardware_bound` count) and the review show it.
 

@@ -215,12 +215,11 @@ impl TargetInventory {
         let ports = collect_ports(&info);
         let radios = collect_radios(&info);
         let (usb_modems, interfaces) = collect_interfaces(&running_config);
-        let interface_inventory = optional_show(&client.rci, ["interface"])
-            .await?
-            .and_then(|value| interface_names(&value));
-        let management_interface = optional_show(&client.rci, ["show", "interface"])
-            .await?
-            .and_then(|value| management::carrying_interface(&client.rci, &value));
+        let shown_interfaces = optional_show(&client.rci, ["show", "interface"]).await?;
+        let interface_inventory = shown_interfaces.as_ref().and_then(interface_names);
+        let management_interface = shown_interfaces
+            .as_ref()
+            .and_then(|value| management::carrying_interface(&client.rci, value));
         let available_components = optional_show(&client.rci, ["components", "list"])
             .await?
             .map_or_else(BTreeSet::new, |value| component_names(&value));
@@ -269,9 +268,28 @@ impl TargetInventory {
     }
 }
 
-/// Extracts every interface id from the authoritative interface-list response.
+/// Extracts every interface name from the authoritative interface-list response.
+///
+/// An entry is known by its `id`, the spelling of its own configuration block, and by its
+/// `interface-name`, the alias other interfaces' lines use once it is renamed. A router keys
+/// a switch port by the number printed on the case and names it `GigabitEthernet<group>/<port>`
+/// in `id`; an entry without an `id` is known by its key.
 fn interface_names(value: &Value) -> Option<BTreeSet<String>> {
-    Some(value.as_object()?.keys().cloned().collect())
+    let text =
+        |entry: &Value, member: &str| entry.get(member).and_then(Value::as_str).map(str::to_owned);
+    Some(
+        value
+            .as_object()?
+            .iter()
+            .flat_map(|(key, entry)| {
+                [
+                    Some(text(entry, "id").unwrap_or_else(|| key.clone())),
+                    text(entry, "interface-name"),
+                ]
+            })
+            .flatten()
+            .collect(),
+    )
 }
 
 /// Reads the live running checksum rather than relying on optional export header metadata.

@@ -331,6 +331,9 @@ pub(crate) fn classify_settled(
     let redacted_lines = flatten(&redact(source));
     let target_lines = flatten(target.running_config);
     let mappings = mappings(choices);
+    // A saved configuration names its router only by the `Model` of its header, and that is
+    // the realm its password hashes are bound to; a file without one has an unknown realm.
+    let source_realm = source.header.model.as_deref();
     let mut classified_non_memberships = lines
         .iter()
         .zip(redacted_lines.iter())
@@ -343,7 +346,7 @@ pub(crate) fn classify_settled(
                 source_index,
                 line,
                 redacted_line,
-                source.header.model.as_deref(),
+                source_realm,
                 &target,
                 choices,
                 &target_lines,
@@ -369,7 +372,7 @@ pub(crate) fn classify_settled(
                     source_index,
                     line,
                     redacted_line,
-                    source.header.model.as_deref(),
+                    source_realm,
                     &target,
                     choices,
                     &target_lines,

@@ -17,8 +17,13 @@ extern crate alloc;
 mod accounting;
 #[path = "real_config/classes.rs"]
 mod classes;
+#[cfg(test)]
+#[path = "real_config/own_hardware.rs"]
+mod own_hardware;
 #[path = "real_config/report.rs"]
 mod report;
+#[path = "real_config/twin.rs"]
+mod twin;
 
 #[cfg(test)]
 mod tests {
@@ -41,7 +46,7 @@ mod tests {
 
     /// The saved configuration to migrate, in the shape a router sends it, and the name of
     /// its source.
-    fn source_text() -> TestResult<(String, &'static str)> {
+    pub(crate) fn source_text() -> TestResult<(String, &'static str)> {
         let (replay, name) = match env::var_os("KCC_LIVE_CAPTURE_DIR") {
             Some(directory) => (Replay::load(&PathBuf::from(directory))?, "capture"),
             None => (Replay::committed()?, "committed real-shape configuration"),
