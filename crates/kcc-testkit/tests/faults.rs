@@ -164,6 +164,43 @@ mod tests {
         Ok(())
     }
 
+    /// The one-shot forward-wipe incident clears every port forward when one is removed, and
+    /// the next removal names only its own row.
+    #[tokio::test]
+    async fn forward_wipe_fault_clears_all_port_forwards_once() -> TestResult {
+        let faults = FaultInjection::default().forward_wipe_on_remove(true);
+        let (handle, client) = spawned(faults).await?;
+        for line in [
+            "ip static tcp ISP 8080 192.0.2.5",
+            "ip static udp ISP 5000 192.0.2.6",
+        ] {
+            drop(client.parse(line).await?);
+        }
+
+        let response = client
+            .post_root(&json!({"parse":"no ip static tcp ISP 8080 192.0.2.5"}))
+            .await?;
+
+        let answer = json_body(response)?;
+        assert_eq!(
+            answer.pointer("/status/0/message"),
+            Some(&json!("cleared all rules."))
+        );
+        assert!(!handle.running_config_text().contains("ip static "));
+        for line in [
+            "ip static tcp ISP 8080 192.0.2.5",
+            "ip static udp ISP 5000 192.0.2.6",
+        ] {
+            drop(client.parse(line).await?);
+        }
+        drop(client.parse("no ip static tcp ISP 8080 192.0.2.5").await?);
+        let running = handle.running_config_text();
+        assert!(!running.contains("tcp ISP 8080"));
+        assert!(running.contains("udp ISP 5000"));
+        handle.shutdown().await?;
+        Ok(())
+    }
+
     /// Request records retain only method, path, and sorted query pairs.
     #[tokio::test]
     async fn request_log_excludes_headers_bodies_and_secrets() -> TestResult {

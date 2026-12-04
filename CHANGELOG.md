@@ -540,6 +540,16 @@ All notable changes to this project are documented in this file. The format is b
   every catalog command with a credential argument, typed as a password or named like one
   (a sort key, a dial key, a WireGuard public key and a NextDNS profile number excepted),
   keeps the registry equal to the catalog.
+- **Removing a port forward never removes another one.** The removal sends the forward's
+  words as one `no ip static` line, and a router may take every forward that line begins:
+  the simulator does, whether NDMS does is not known. Removing `tcp ISP 8080 192.0.2.5`
+  therefore also removed the same forward with the translated port 80, and kcc reported it
+  done. The Web UI, `kcc nat remove-forward` and `kcc_nat_write` now refuse a removal when
+  another listed forward's words extend the target's, or two rows carry them, before anything
+  is sent (command line exit 4, MCP `validation_failed`); remove the longer forward first.
+  After a removal kcc reads the forwards again and reports it failed when a forward it did
+  not name is gone. Such a forward is not put back (a route removal restores its routes);
+  the follow-up is in `docs/BACKLOG.md`.
 
 ### Upgrade notes
 

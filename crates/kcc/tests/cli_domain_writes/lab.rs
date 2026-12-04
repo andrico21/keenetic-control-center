@@ -33,25 +33,32 @@ impl Lab {
         cli: &str,
         faults: FaultInjection,
     ) -> Result<Self, Box<dyn Error>> {
-        Self::serve(cli, FakeRouter::builder(Profile::default()).faults(faults)).await
+        let builder = FakeRouter::builder(Profile::default()).faults(faults);
+        Self::serve(cli, builder.reached_directly()).await
+    }
+
+    /// Starts a CLI fixture whose router is not reached through any interface kcc can name.
+    ///
+    /// kcc cannot tell its own connection's interface, so every interface change is a
+    /// management change.
+    pub(crate) async fn unreached() -> Result<Self, Box<dyn Error>> {
+        Self::serve("", FakeRouter::builder(Profile::default())).await
     }
 
     /// Starts a CLI fixture whose router answers the show `path` with `value`.
     pub(crate) async fn with_show(path: &str, value: Value) -> Result<Self, Box<dyn Error>> {
         Self::serve(
             "",
-            FakeRouter::builder(Profile::default()).show_fixture(path, value),
+            FakeRouter::builder(Profile::default())
+                .show_fixture(path, value)
+                .reached_directly(),
         )
         .await
     }
 
     /// Serves the router `builder` describes and writes `kcc.toml` with `cli`.
     async fn serve(cli: &str, builder: FakeRouterBuilder) -> Result<Self, Box<dyn Error>> {
-        let (address, fake) = builder
-            .reached_directly()
-            .build()?
-            .serve(([127, 0, 0, 1], 0).into())
-            .await?;
+        let (address, fake) = builder.build()?.serve(([127, 0, 0, 1], 0).into()).await?;
         let env = Env::new("")?;
         let password = env.write("router.password", DEFAULT_PASSWORD)?;
         let section = if cli.is_empty() {

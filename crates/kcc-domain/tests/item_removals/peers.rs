@@ -260,3 +260,34 @@ async fn the_last_peer_of_a_connection_is_removed_and_verified() -> TestResult {
     }
     Ok(())
 }
+
+/// Todo 36 (MD8): the removal of a peer on a router whose management path kcc cannot tell is
+/// a management change, not a plain write.
+///
+/// The router that is reached directly (`a_peer_is_removed_by_its_key_and_verified`) classifies
+/// the same removal as `Write`.
+#[tokio::test]
+async fn a_peer_removal_that_may_cut_the_management_path_is_management() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn_unreached(firmware).await?;
+        connection(&fixture);
+
+        let plan = vpn_clients::plan_change(
+            fixture.context(),
+            &VpnClientChange::RemoveWireGuardPeer {
+                name: "Wireguard7".to_owned(),
+                public_key: key(1),
+            },
+        )
+        .await?;
+
+        assert_eq!(plan.risk, Risk::Management, "{firmware:?}");
+        assert_eq!(
+            removals(&fixture),
+            Vec::<String>::new(),
+            "planning sends nothing"
+        );
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}

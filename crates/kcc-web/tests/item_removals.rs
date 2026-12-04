@@ -5,8 +5,12 @@
 
 #[path = "item_removals/ambiguous.rs"]
 mod ambiguous;
+#[path = "item_removals/entware.rs"]
+mod entware;
 #[path = "item_removals/kinds.rs"]
 mod kinds;
+#[path = "item_removals/nat_collateral.rs"]
+mod nat_collateral;
 #[path = "item_removals/peers.rs"]
 mod peers;
 #[expect(

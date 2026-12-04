@@ -14,8 +14,13 @@ use kcc_domain::{
     schedules,
     vpn_clients::{self, VpnClientChange},
 };
+use kcc_testkit::{capture::replay::Replay, model::Firmware};
 
-use crate::{capture::TestResult, decodes};
+use crate::{
+    capture::{self, TestResult},
+    decodes,
+    support::Fixture,
+};
 
 /// The port forward the configured row `row` names, in whatever form the router keeps it.
 fn forward(row: &ConfiguredRule) -> Option<PortForward> {
@@ -180,4 +185,52 @@ async fn live_forward_removals() -> TestResult {
         }
     })
     .await
+}
+
+/// Todo 36 (NAT-1): every captured port forward, configured on a router that holds exactly those
+/// rows, is removed alone: the removal takes its own row and no other.
+///
+/// The router is the library fake, which removes a forward by the words of the `no` line.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_forward_removals_apply_alone() -> TestResult {
+    let Some(directory) = capture::directory()? else {
+        return Ok(());
+    };
+    let (router, handle) = capture::spawn(&Replay::load(&directory)?).await?;
+    let read = read::running_forwards(&router).await;
+    handle.shutdown().await?;
+    let rows = read.map_err(|error| format!("the captured answer did not decode: {error}"))?;
+    let fixture = Fixture::spawn(Firmware::V5_1).await?;
+    for row in &rows {
+        let line = format!("ip static {}", row.words().join(" "));
+        if !fixture.handle().configure(&line) {
+            return Err("a captured forward did not configure".into());
+        }
+    }
+    let mut changes = fixture.changes().await?;
+    let mut removed = 0_usize;
+    for row in &rows {
+        let rule = forward(row).ok_or("a forward no rule names")?;
+        let before = read::running_forwards(fixture.context()).await?.len();
+        let plan = change::plan_remove_forward(fixture.context(), &rule)?;
+        drop(change::apply(&mut changes, fixture.context(), &plan).await?);
+        let after = read::running_forwards(fixture.context()).await?.len();
+        if after.saturating_add(1) != before {
+            return Err(format!("forwards before and after a removal: {before}, {after}").into());
+        }
+        removed = removed.saturating_add(1);
+    }
+    drop(changes);
+    fixture.shutdown().await?;
+    tracing::info!(
+        forwards = rows.len(),
+        removed,
+        "captured forwards removed alone"
+    );
+    if removed == rows.len() && removed > 0 {
+        Ok(())
+    } else {
+        Err(format!("forwards, removed alone: {}, {removed}", rows.len()).into())
+    }
 }

@@ -267,6 +267,8 @@ pub(crate) struct Shared {
     read_fault: Mutex<Vec<ParseFault>>,
     /// Whether the route-wipe incident is still armed.
     route_wipe_armed: Mutex<bool>,
+    /// Whether the port-forward wipe incident is still armed.
+    forward_wipe_armed: Mutex<bool>,
     /// Sanitized request metadata in arrival order.
     request_log: Mutex<Vec<RequestRecord>>,
     /// Number of requests logged so far; wakes `wait_for_requests`.
@@ -373,6 +375,7 @@ impl Shared {
         let parse_fault = bounded(&faults.fail_parse_matching);
         let read_fault = bounded(&faults.fail_read_matching);
         let route_wipe_armed = faults.route_wipe_on_remove;
+        let forward_wipe_armed = faults.forward_wipe_on_remove;
         let install_fault = faults.entware_install;
         let components = Components::new(show.get("version"));
         Self {
@@ -399,6 +402,7 @@ impl Shared {
             parse_fault: Mutex::new(parse_fault),
             read_fault: Mutex::new(read_fault),
             route_wipe_armed: Mutex::new(route_wipe_armed),
+            forward_wipe_armed: Mutex::new(forward_wipe_armed),
             request_log: Mutex::new(Vec::new()),
             logged: watch::Sender::new(0),
             request_count: AtomicU64::new(0),
@@ -839,6 +843,21 @@ impl Shared {
         };
         lock(&self.config).clear_static_routes(family);
         Some(tree::status("message", "cleared all routes."))
+    }
+
+    /// Applies the simulated broad clear of every port forward when one is removed.
+    fn wipe_forwards(&self, line: &str) -> Option<Value> {
+        if !line.starts_with("no ip static ") {
+            return None;
+        }
+        let mut armed = lock(&self.forward_wipe_armed);
+        if !*armed {
+            return None;
+        }
+        *armed = false;
+        drop(armed);
+        lock(&self.config).clear_static_routes(&["ip", "static"]);
+        Some(tree::status("message", "cleared all rules."))
     }
 
     /// Returns generated configuration text for one store.

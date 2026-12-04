@@ -182,6 +182,15 @@ impl Fixture {
         Self::spawn_with(firmware, None, faults).await
     }
 
+    /// Starts KN-1811 on `firmware` as a router that is not reached directly.
+    ///
+    /// No interface holds the address kcc reached it on, so kcc cannot tell its own
+    /// connection's interface and every interface change is a management change.
+    pub(crate) async fn spawn_unreached(firmware: Firmware) -> TestResult<Self> {
+        let builder = FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?);
+        Self::spawn_router(builder.build()?, None).await
+    }
+
     /// Starts `model` on its 5.1 seed firmware.
     pub(crate) async fn spawn_model(model: Model) -> TestResult<Self> {
         Self::spawn_builder(FakeRouter::builder(Profile::latest(model)), None).await

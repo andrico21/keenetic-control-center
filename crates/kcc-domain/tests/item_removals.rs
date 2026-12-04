@@ -17,6 +17,10 @@ mod dhcp;
 mod keyed_readback;
 #[path = "item_removals/nat.rs"]
 mod nat;
+#[path = "item_removals/nat_collateral.rs"]
+mod nat_collateral;
+#[path = "item_removals/nat_sweep.rs"]
+mod nat_sweep;
 #[path = "item_removals/peers.rs"]
 mod peers;
 #[path = "item_removals/schedules.rs"]

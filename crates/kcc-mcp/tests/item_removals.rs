@@ -27,6 +27,24 @@ mod ambiguous;
     clippy::panic_in_result_fn,
     reason = "acceptance assertions establish the MCP tool contract"
 )]
+#[path = "item_removals/nat_collateral.rs"]
+mod nat_collateral;
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "acceptance assertions establish the MCP tool contract"
+)]
+#[path = "item_removals/peer_management.rs"]
+mod peer_management;
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "acceptance assertions establish the MCP tool contract"
+)]
 #[path = "item_removals/remove_flag.rs"]
 mod remove_flag;
 #[cfg(test)]

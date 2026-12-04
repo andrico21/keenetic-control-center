@@ -40,5 +40,7 @@ pub(super) fn intercept(shared: &Shared, line: &str) -> Option<Value> {
     if let ["opkg", "disk", _disk, url] = words.as_slice() {
         lock(&shared.entware_install).start(url);
     }
-    shared.wipe_routes(line)
+    shared
+        .wipe_routes(line)
+        .or_else(|| shared.wipe_forwards(line))
 }

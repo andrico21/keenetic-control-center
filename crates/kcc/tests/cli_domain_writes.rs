@@ -37,10 +37,14 @@ mod lan;
 mod link;
 #[path = "support/master_key.rs"]
 mod master_key;
+#[path = "cli_domain_writes/nat_collateral.rs"]
+mod nat_collateral;
 #[path = "cli_domain_writes/own_accounts.rs"]
 mod own_accounts;
 #[path = "cli_domain_writes/peer_ambiguity.rs"]
 mod peer_ambiguity;
+#[path = "cli_domain_writes/peer_management.rs"]
+mod peer_management;
 #[path = "cli_domain_writes/routes_nat.rs"]
 mod routes_nat;
 #[path = "cli_domain_writes/secrets.rs"]

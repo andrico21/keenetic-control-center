@@ -51,6 +51,15 @@ the manuals and the fake router only.
   and a stored backup over MCP (`kcc_backup_create`; the command line and the Web delete it).
   The guard does not enumerate the Web routes, so a Web add that is not in the item table is
   not caught.
+- Port-forward removal: kcc sends `no ip static <the row's words>`, and whether NDMS removes only
+  that row or every row it begins is not known (no `no ip static` has run on hardware; the
+  simulator removes by prefix). A removal is refused before it is sent when another listed
+  forward's words extend the target's, and read back afterwards; when the router nevertheless
+  removed a forward it did not name, the removal is reported failed (`VerificationFailed`) and
+  that forward stays gone. Follow-up: restore it the way the static-route removal restores
+  the routes a broad clear took (`crates/kcc-domain/src/routing/change/restore.rs` rebuilds
+  typed routes from the configuration text; the forwards have no such rebuild from a
+  `ConfiguredRule` yet).
 - DNS server rows: kcc reads and verifies DNS servers as rows of `show rc dns-proxy` and
   `show rc ip name-server`. A DNS-over-HTTPS row's member names `url` and `format` were seen
   once, not in a retained capture, and its `hash` and `domain` members are assumed. A

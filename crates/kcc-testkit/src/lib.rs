@@ -149,6 +149,8 @@ pub struct FaultInjection {
     fail_read_matching: Vec<(String, usize)>,
     /// Whether one single-route removal wipes every static route in that address family.
     route_wipe_on_remove: bool,
+    /// Whether one port-forward removal clears every port forward.
+    forward_wipe_on_remove: bool,
     /// The timer commands acknowledged without being carried out.
     fail_safe_ignored: failsafe::Ignored,
     /// How `show last-change` reports the fail-safe timer.
@@ -463,6 +465,15 @@ impl FaultInjection {
     #[must_use]
     pub const fn route_wipe_on_remove(mut self, enabled: bool) -> Self {
         self.route_wipe_on_remove = enabled;
+        self
+    }
+
+    /// Arms the simulated incident where one `no ip static` removal clears every port forward
+    /// of the router, not only the one it names.
+    #[inline]
+    #[must_use]
+    pub const fn forward_wipe_on_remove(mut self, enabled: bool) -> Self {
+        self.forward_wipe_on_remove = enabled;
         self
     }
 
