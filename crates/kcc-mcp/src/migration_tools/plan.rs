@@ -9,6 +9,7 @@ use kcc_migrate::{
     planner::{Choices, MigrationMaps, PlanError, Planner},
     refusal::PathKind,
     report::MigrationReport,
+    rules::evidence::Evidence,
     source::SourceConfig,
 };
 use kcc_rci::{ConfigKind, capabilities::SupportTier, version::FirmwareVersion};
@@ -18,7 +19,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{
-    select::{MAX_CHOICES, overwrite_keys, without},
+    select::{MAX_CHOICES, include_keys, overwrite_keys, without},
     state::Migration,
 };
 use crate::{
@@ -56,6 +57,10 @@ pub(crate) struct PlanInput {
     /// Source setting indices left out of the migration.
     #[serde(default)]
     exclude: Vec<usize>,
+    /// Source setting indices of left-out hardware-bound lines to include: lines the plan
+    /// reports with an `evidence` and the disposition `skip-hardware`.
+    #[serde(default)]
+    include: Vec<usize>,
     /// Decimal offset into the plan items.
     #[serde(default)]
     cursor: Option<String>,
@@ -181,7 +186,13 @@ async fn source_config(server: &KccMcp, source: &RouterId) -> Result<SourceConfi
 // it may sign in first, and a sign-in dropped mid-way can leave an orphaned router session.
 pub(crate) async fn plan(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
     let input: PlanInput = parse(arguments)?;
-    if input.overwrite.len() > MAX_CHOICES || input.exclude.len() > MAX_CHOICES {
+    let include = input.include.iter().copied().collect::<BTreeSet<_>>();
+    let exclude = input.exclude.iter().copied().collect::<BTreeSet<_>>();
+    if [&input.overwrite, &input.exclude, &input.include]
+        .iter()
+        .any(|list| list.len() > MAX_CHOICES)
+        || !include.is_disjoint(&exclude)
+    {
         return Err(McpFailure::InvalidArguments);
     }
     let source = RouterId::new(input.source)?;
@@ -205,15 +216,13 @@ pub(crate) async fn plan(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
         SupportTier::DocumentationBased => return Err(McpFailure::UnverifiedFirmwareTier),
         SupportTier::Unsupported | _ => return Err(McpFailure::ValidationFailed),
     }
-    let (trimmed, kept) = without(
-        &whole,
-        &input.exclude.iter().copied().collect::<BTreeSet<_>>(),
-    );
+    let (trimmed, kept) = without(&whole, &exclude);
     let mut choices = Choices::default();
     choices.overwrite_scalars = overwrite_keys(
         &whole,
         &input.overwrite.iter().copied().collect::<BTreeSet<_>>(),
     );
+    choices.include = include_keys(&whole, (&trimmed, &kept), &found, &choices, &include)?;
     let planned = match Planner::plan(&trimmed, &found, &MigrationMaps::default(), &choices) {
         Ok(planned) => planned,
         Err(PlanError::PlanBlocked { items }) => {
@@ -224,7 +233,8 @@ pub(crate) async fn plan(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
                         "source_index": kept.get(item.source_index).copied(),
                         "disposition": item.disposition,
                         "reason": item.reason.key(),
-                        "needed_input": item.needed_input
+                        "needed_input": item.needed_input,
+                        "evidence": item.evidence.map(Evidence::key)
                     })
                 })
                 .collect::<Vec<_>>();

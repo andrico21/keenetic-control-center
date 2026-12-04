@@ -254,6 +254,36 @@ choice survives leaving other lines out. An included line must still be one the 
 catalog can build; otherwise it stays `unsupported`. A secret is masked in the plan, the
 report and the logs whether the line is left out or included.
 
+Include a left-out line, or leave any line out, by its item number: the `source_index` of
+each item of `kcc migrate report --format json` (the Markdown and HTML reports show each
+item's evidence, not its number). On the command line:
+
+```bash
+kcc migrate report --from router:home --router home --format json --out report.json
+kcc migrate plan --from router:home --router home --include 17 --exclude 4,9 --out plan.json
+```
+
+`--include N,..` and `--exclude N,..` belong to `kcc migrate plan`, `report` and `apply`.
+`apply` takes the lists of the plan it applies: a plan made with other lists is refused
+(exit 5, "The plan no longer matches the routers"), as it is for any other choice. An item
+the source does not have, an item in both lists, and an `--include` of a line that is not
+a left-out hardware-bound line (a copied line, or the diagnostic capture) are exit 4; the
+message names the number, never the line, and nothing is sent. Items keep the numbers of
+the source whatever is left out, and the JSON report gives each item's evidence key.
+
+`kcc_migration_plan` takes the same lists as `include` and `exclude`:
+
+```json
+{"host": "home", "source": "office", "include": [17], "exclude": [4, 9]}
+```
+
+Each item and each blocked entry of its answer has an `evidence` member (the key above,
+`null` for a line that is not bound to hardware). An `include` that names no item or a
+line that cannot be included is `validation_failed`; a number in both lists, or a list of
+more than 4096 numbers, is `invalid_arguments`. Nothing is written either way, and
+`kcc_migration_apply` applies the plan the tool recorded under its plan id, so it applies
+exactly the lists that plan was made with.
+
 Capture requirement: whether a router has a DECT base or phone ports can only be
 answered by `show nvox fxs-ports` and `show nvox handsets`. The catalog lists them but no
 capture shows their answers, so kcc does not send them and does not guess their shape.
@@ -297,16 +327,14 @@ rule for `authentication` (login methods), `ip dhcp relay` and `ip nat to-source
 source's packet capture (`monitor`) is not among them, it is skipped (see above).
 
 A password or a component can be supplied, but a held line has nothing to type: it
-either goes or stays out. The Web review lets you leave a setting out, and
-`kcc_migration_plan` takes the source setting indices to leave out (`exclude`).
-`kcc migrate` has no such option (its options are `--from`, `--ack-documentation-tier`,
-`--reconnect-url` and `--user-password`; `--exclude` belongs to `kcc preset` and
-`kcc copy`), so `plan`, `report` and `apply` stop with exit 4 ("The plan needs more
-input") until you take the line out of a copy of the source saved as a file and migrate
-from it (`--from file:<path>`). The message names each held line by its line number in the
-source text and the rule that holds it, never by the line's text, which may hold a secret.
-Delete the `! $$$ Md5 checksum:` header line of that copy too: the checksum covers the
-original text, so an edited file that still carries it is refused.
+either goes or stays out. The Web review lets you leave a setting out,
+`kcc_migration_plan` takes the source setting indices to leave out (`exclude`), and
+`kcc migrate plan|report|apply` take `--exclude N,..` (see Hardware-bound lines for the
+numbers). Until you leave a held line out, `plan`, `report` and `apply` stop with exit 4
+("The plan needs more input"). The message names each held line by its line number in the
+source text and the rule that holds it, never by the line's text, which may hold a secret;
+the `--exclude` number of that line is the `source_index` of the report item whose
+`before` shows it.
 
 ### Realm-bound passwords
 

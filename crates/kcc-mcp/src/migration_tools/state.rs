@@ -169,7 +169,8 @@ impl Migration {
                     "disposition": item.disposition,
                     "before": item.before,
                     "after": item.after,
-                    "reason": item.reason
+                    "reason": item.reason,
+                    "evidence": item.evidence
                 })
             })
             .collect::<Vec<_>>();

@@ -338,3 +338,6 @@ cli-complete-hint = Syntax: { $hint }
 cli-complete-none = No completion for this line.
 cli-complete-more = (more completions exist than are listed; keep typing to narrow them)
 cli-plan-held = source line { $line } is held by rule { $rule }
+cli-plan-index-both = item { $index } is in both --include and --exclude
+cli-plan-index-unknown = the source has no item { $index }
+cli-plan-include-refused = item { $index } is not a hardware-bound line the target left out, so it cannot be included

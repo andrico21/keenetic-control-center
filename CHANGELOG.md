@@ -207,6 +207,26 @@ All notable changes to this project are documented in this file. The format is b
   of it. The `nvox dect` and `nvox fxs` lines are skipped unless included, and still
   masked either way. A saved configuration's `Model` header no longer has to be one of
   four known names; a raw restore compares it with the model the target reports.
+- **`kcc migrate` and `kcc_migration_plan` can include and exclude lines and print each
+  line's hardware evidence.** `kcc migrate plan|report|apply` take `--include N,..` (a
+  left-out hardware-bound line, by its `source_index` in `report --format json`) and
+  `--exclude N,..`; `apply` refuses a plan made with other lists, and a number the source
+  does not have, a number in both lists or an `--include` of a line that is not a left-out
+  hardware-bound line is exit 4 naming the number. `kcc_migration_plan` takes `include`
+  beside `exclude` (`validation_failed` or `invalid_arguments`, nothing written), and each
+  item and blocked entry carries an `evidence` member (additive JSON; every existing member
+  is kept).
+- **`rmcp` logs at INFO at most, whatever filter is set.** `rmcp` writes the arguments of
+  every MCP call at DEBUG and every message at TRACE, so a password typed into the
+  completion tool's `prefix` (or any other tool input) reached a log line under a bare
+  `debug` or `trace`. kcc now holds every `rmcp` and `rmcp_server_kit` target at INFO and
+  leaves your other directives as they are: the short-lived commands drop an `rmcp`
+  directive above INFO from `RUST_LOG` and log one WARN saying so, and `kcc serve` and
+  `kcc mcp stdio` do the same to `[observability] log_level`. They cannot do it to
+  `RUST_LOG`, which the server kit reads itself, so they refuse to start when `RUST_LOG`
+  asks for more than INFO from `rmcp` (add `rmcp=info,rmcp_server_kit=info` to it, or unset
+  it). The shipped filter `info,rmcp=warn,rmcp_server_kit=info` is unchanged.
+
 - **Pages say what happened when they cannot read the router.** The one "The router did not
   answer" is now one of: did not answer (with the cause under Details), timed out, sign-in
   rejected, refused by kcc's outbound policy, HTTP error N, the router reported an error

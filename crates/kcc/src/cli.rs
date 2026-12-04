@@ -63,6 +63,7 @@ mod mcp_clients;
 mod mcp_connections;
 mod migrate;
 mod migrate_apply;
+mod migrate_choices;
 mod migrate_plan;
 mod notify;
 mod outbound;

@@ -338,3 +338,6 @@ cli-complete-hint = Синтаксис: { $hint }
 cli-complete-none = Для этой строки подсказок нет.
 cli-complete-more = (подсказок больше, чем показано; продолжайте печатать, чтобы сузить список)
 cli-plan-held = строка источника { $line } удержана правилом { $rule }
+cli-plan-index-both = элемент { $index } указан и в --include, и в --exclude
+cli-plan-index-unknown = в источнике нет элемента { $index }
+cli-plan-include-refused = элемент { $index } не является пропущенной строкой, привязанной к оборудованию, поэтому его нельзя включить

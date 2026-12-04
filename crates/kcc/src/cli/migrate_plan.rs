@@ -19,6 +19,7 @@ use super::{
     args_migrate::PlanInput,
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome},
+    migrate_choices::{Selection, renumber},
     secret::read_secret,
     source_arg::{self, SourceArg},
 };
@@ -56,18 +57,22 @@ impl Planned {
         let role = ctx
             .principal()
             .authorize(&[Permission::Read, Permission::Migrate], &routers)?;
+        let selection = Selection::new(input)?;
         let (bytes, source) = read_source(services, from).await?;
         let config = SourceConfig::read(bytes.expose_secret(), from.path(), from.router())
             .map_err(|error| Failure::text(Exit::Validation, &error))?;
+        let (trimmed, kept) = selection.trim(&config)?;
         let client = services.registry().bootstrap_client(&role, &target).await?;
         let inventory =
             TargetInventory::collect(&InventoryClient::from_client(&client), config.firmware)
                 .await
                 .map_err(|error| Failure::text(Exit::Router, &error))?;
         let login = services.registry().get(&target)?.profile.login;
-        let (choices, management_password) = choices(ctx, input, &login)?;
-        let plan = Planner::plan(&config, &inventory, &MigrationMaps::default(), &choices)
+        let (mut choices, management_password) = choices(ctx, input, &login)?;
+        choices.include = selection.keys(&config, (&trimmed, &kept), &inventory, &choices)?;
+        let mut plan = Planner::plan(&trimmed, &inventory, &MigrationMaps::default(), &choices)
             .map_err(|error| blocked(ctx, error))?;
+        renumber(&mut plan, &kept);
         Ok(Self {
             target,
             role,

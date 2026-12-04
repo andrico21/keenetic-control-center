@@ -4,7 +4,14 @@
 use alloc::collections::BTreeSet;
 
 use kcc_config::config_text::{CliLine, Node, Token, flatten};
-use kcc_migrate::source::SourceConfig;
+use kcc_migrate::{
+    inventory::TargetInventory,
+    planner::{Choices, MigrationMaps, Planner},
+    rules::{Disposition, include},
+    source::SourceConfig,
+};
+
+use crate::McpFailure;
 
 /// Most indices in one choice list.
 pub(crate) const MAX_CHOICES: usize = 4096;
@@ -19,6 +26,54 @@ pub(crate) fn overwrite_keys(
         .enumerate()
         .filter(|(index, _line)| overwrite.contains(index))
         .filter_map(|(_index, line)| scalar_key(line))
+        .collect()
+}
+
+/// The planner's include keys of the source settings at `included`.
+///
+/// A setting is includable when the target left it out with an answer about its hardware
+/// (classified over `trimmed` under `choices`); the key comes from the setting of `whole`,
+/// never from a redacted plan item.
+///
+/// # Errors
+///
+/// Returns `ValidationFailed` for an index that names no planned setting or a setting that
+/// cannot be included, and `Internal` when the rules cannot run.
+pub(crate) fn include_keys(
+    whole: &SourceConfig,
+    (trimmed, kept): (&SourceConfig, &[usize]),
+    target: &TargetInventory,
+    choices: &Choices,
+    included: &BTreeSet<usize>,
+) -> Result<BTreeSet<String>, McpFailure> {
+    if included.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let classified = Planner::classify(trimmed, target, &MigrationMaps::default(), choices)
+        .map_err(|error| {
+            tracing::error!(error = ?error, "MCP migration classification failed");
+            McpFailure::Internal
+        })?;
+    let lines = flatten(&whole.ast);
+    included
+        .iter()
+        .map(|&index| {
+            let includable =
+                kept.iter()
+                    .position(|&number| number == index)
+                    .is_some_and(|position| {
+                        classified.iter().any(|item| {
+                            item.source_index == position
+                                && item.disposition == Disposition::SkipHardware
+                                && item.evidence.is_some()
+                        })
+                    });
+            lines
+                .get(index)
+                .and_then(include::key)
+                .filter(|_key| includable)
+                .ok_or(McpFailure::ValidationFailed)
+        })
         .collect()
 }
 

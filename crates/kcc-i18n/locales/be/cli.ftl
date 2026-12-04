@@ -338,3 +338,6 @@ cli-complete-hint = Сінтаксіс: { $hint }
 cli-complete-none = Для гэтага радка падказак няма.
 cli-complete-more = (падказак больш, чым паказана; працягвайце друкаваць, каб звузіць спіс)
 cli-plan-held = радок крыніцы { $line } утрымана правілам { $rule }
+cli-plan-index-both = элемент { $index } указаны і ў --include, і ў --exclude
+cli-plan-index-unknown = у крыніцы няма элемента { $index }
+cli-plan-include-refused = элемент { $index } не з'яўляецца прапушчаным радком, звязаным з абсталяваннем, таму яго нельга ўключыць

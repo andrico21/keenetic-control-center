@@ -72,6 +72,13 @@ pub struct PlanInput {
     /// New password of a router user as `<user>=<file>`; repeat for several.
     #[arg(long = "user-password", value_name = "USER=FILE")]
     pub user_passwords: Vec<String>,
+    /// Item numbers of left-out hardware-bound lines to include, comma-separated
+    /// (`source_index` in `report --format json`).
+    #[arg(long, value_delimiter = ',', value_name = "N,..")]
+    pub include: Vec<usize>,
+    /// Item numbers to leave out, comma-separated (`source_index` in `report --format json`).
+    #[arg(long, value_delimiter = ',', value_name = "N,..")]
+    pub exclude: Vec<usize>,
 }
 
 /// How `migrate apply` ends.

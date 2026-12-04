@@ -60,6 +60,8 @@ mod localized_failures;
 mod master_key;
 #[path = "cli/migrate.rs"]
 mod migrate;
+#[path = "cli/migrate_choices.rs"]
+mod migrate_choices;
 #[path = "cli/migrate_finish.rs"]
 mod migrate_finish;
 #[path = "cli/migrate_held.rs"]

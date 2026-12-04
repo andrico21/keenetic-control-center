@@ -1049,6 +1049,15 @@ pub const CLI_COMPLETE_MORE: MessageKey = MessageKey::new("cli-complete-more");
 /// `cli-plan-held` in `cli.ftl`.
 pub const CLI_PLAN_HELD: MessageKey = MessageKey::new("cli-plan-held");
 
+/// `cli-plan-index-both` in `cli.ftl`.
+pub const CLI_PLAN_INDEX_BOTH: MessageKey = MessageKey::new("cli-plan-index-both");
+
+/// `cli-plan-index-unknown` in `cli.ftl`.
+pub const CLI_PLAN_INDEX_UNKNOWN: MessageKey = MessageKey::new("cli-plan-index-unknown");
+
+/// `cli-plan-include-refused` in `cli.ftl`.
+pub const CLI_PLAN_INCLUDE_REFUSED: MessageKey = MessageKey::new("cli-plan-include-refused");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -9838,7 +9847,7 @@ pub const WEB_COMPLETE_FROM_CATALOG: MessageKey = MessageKey::new("web-complete-
 pub const WEB_COMPLETE_MORE: MessageKey = MessageKey::new("web-complete-more");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3030] = [
+pub static ALL: [MessageKey; 3033] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10172,6 +10181,9 @@ pub static ALL: [MessageKey; 3030] = [
     CLI_COMPLETE_NONE,
     CLI_COMPLETE_MORE,
     CLI_PLAN_HELD,
+    CLI_PLAN_INDEX_BOTH,
+    CLI_PLAN_INDEX_UNKNOWN,
+    CLI_PLAN_INCLUDE_REFUSED,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,

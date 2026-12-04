@@ -338,3 +338,6 @@ cli-complete-hint = Синтаксис: { $hint }
 cli-complete-none = Для цього рядка підказок немає.
 cli-complete-more = (підказок більше, ніж показано; продовжуйте друкувати, щоб звузити список)
 cli-plan-held = рядок джерела { $line } утримано правилом { $rule }
+cli-plan-index-both = елемент { $index } указано і в --include, і в --exclude
+cli-plan-index-unknown = у джерелі немає елемента { $index }
+cli-plan-include-refused = елемент { $index } не є пропущеним рядком, прив'язаним до обладнання, тому його не можна включити
