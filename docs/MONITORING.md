@@ -130,7 +130,8 @@ Router log times are the router's local wall-clock time, and the router does not
 offset from UTC. kcc therefore writes `@timestamp` as naive local time without an offset
 (`2026-11-06T12:00:01`); Elasticsearch and OpenSearch read such a value as UTC. Loki
 entries carry the same wall-clock digits as Unix nanoseconds. For a router whose time zone
-is not UTC, the stored times are off by its offset.
+is not UTC, the stored times are off by its offset. The log lines `kcc serve` and `kcc mcp
+stdio` write themselves are stamped in UTC (`...Z`), whatever the host's time zone.
 
 OpenSearch defaults to daily indices named `keenetic-logs-YYYY.MM.DD`. Install an index
 template matching `keenetic-logs-*`, including the same timestamp and ECS mappings, and

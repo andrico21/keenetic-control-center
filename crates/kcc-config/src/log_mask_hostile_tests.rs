@@ -5,6 +5,7 @@
     reason = "test code is not rendered API documentation"
 )]
 use proptest::prelude::proptest;
+use serde_json::json;
 
 use super::{mask_record, tests::planted};
 
@@ -77,5 +78,67 @@ proptest! {
         proptest::prop_assert!(!mask_record(&record).contains(&secret), "{}", record);
         let quoted = format!("{before} \"password\": \"{secret}\" {after}");
         proptest::prop_assert!(!mask_record(&quoted).contains(&secret), "{}", quoted);
+    }
+}
+
+/// A closing bracket inside a typed value does not end the `arguments` scope: the member
+/// after it is hidden too, in `Debug` text and in its JSON form.
+#[test]
+fn a_closing_bracket_inside_a_typed_value_does_not_end_its_scope() {
+    let (first, second, query) = (planted(30), planted(31), planted(32));
+    let debug = format!(
+        "DEBUG rmcp::service: params: CallToolRequestParams {{ arguments: Some({{\"prefix\": String(\"{first})}}]{second}\"), \"query\": String(\"{query}\")}}) }}"
+    );
+    let json = json!({"arguments": {"prefix": format!("{first}]}}){second}"), "query": query}})
+        .to_string();
+    for record in [debug, json] {
+        let masked = mask_record(&record);
+        for value in [&first, &second, &query] {
+            assert!(
+                !masked.contains(value.as_str()),
+                "{value} survived: {masked}"
+            );
+        }
+    }
+}
+
+/// A tool answer that holds JSON inside JSON inside a `Debug` string is hidden down to the
+/// fourth level of escaping, which is the documented depth; a fifth level is not read.
+#[test]
+fn escaped_text_is_read_four_levels_deep_and_no_deeper() {
+    let secret = planted(33);
+    let nested = |levels: usize| {
+        let text = (0..levels).fold(json!({"password": secret}).to_string(), |text, _| {
+            format!("{text:?}")
+        });
+        format!("DEBUG rmcp::service: response result=Text({text})")
+    };
+    for levels in 1..=4_usize {
+        let record = nested(levels);
+        let masked = mask_record(&record);
+        assert!(!masked.contains(&secret), "{levels} levels: {masked}");
+    }
+    let record = nested(5);
+    let beyond = mask_record(&record);
+    assert!(
+        beyond.contains(&secret),
+        "the limit moved: the fifth level was read: {beyond}"
+    );
+}
+
+/// The JSON log line of a `Debug` tool answer whose text holds a JSON string with a secret
+/// member: three and four levels of escaping, the depth a real answer has.
+#[test]
+fn a_json_log_line_of_a_tool_answer_is_hidden_at_levels_three_and_four() {
+    let secret = planted(34);
+    let embedded = json!({"password": secret}).to_string();
+    let tool_text = json!({"op": "read", "value": embedded}).to_string();
+    for text in [tool_text.clone(), json!({"value": tool_text}).to_string()] {
+        let result = format!("CallToolResult {{ content: [Text({text:?})] }}");
+        let line = json!({"level": "DEBUG", "fields": {"message": "response", "result": result}})
+            .to_string();
+        let masked = mask_record(&line);
+        assert!(!masked.contains(&secret), "{masked}");
+        assert!(masked.contains("response"), "{masked}");
     }
 }

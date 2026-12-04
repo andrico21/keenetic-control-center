@@ -74,5 +74,8 @@ impl<W: io::Write> io::Write for LogWriter<W> {
 #[path = "log_mask_hostile_tests.rs"]
 mod hostile_tests;
 #[cfg(test)]
+#[path = "log_mask_members_tests.rs"]
+mod members_tests;
+#[cfg(test)]
 #[path = "log_mask_tests.rs"]
 mod tests;

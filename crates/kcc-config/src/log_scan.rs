@@ -5,11 +5,13 @@
 //!
 //! The scan is by member name and never guesses a value. It finds every `name` followed by
 //! `:` or `=` and hides the value after it when the name is a secret
-//! ([`is_secret_name`]), when it is the word `ns3` before its payload, or when it sits
+//! ([`is_secret`]), when it is the word `ns3` before its payload, or when it sits
 //! inside the `arguments` of an MCP request and is not one of
-//! [`SHOWN_ARGUMENTS`](crate::log_mask::SHOWN_ARGUMENTS) or a number or a flag. A quoted
-//! string that is configuration text with a secret the registry knows is hidden line by
-//! line, and so is the string a `serde` error quotes after `string`.
+//! [`SHOWN_ARGUMENTS`](crate::log_mask::SHOWN_ARGUMENTS) or a number or a flag. A scope that
+//! is not an object is hidden whole. A quoted string that is configuration text with a
+//! secret the registry knows is hidden line by line, and so is the string a `serde` error
+//! quotes after `string`. A record above [`MAX_RECORD`] bytes is scanned up to it and hidden
+//! after it.
 //!
 //! Text inside an escaped string (`\"password\": \"x\"`, as `Debug` prints a JSON answer)
 //! is scanned in a decoded view of the record that remembers where each byte came from, so
@@ -20,30 +22,24 @@ use core::ops::Range;
 
 use crate::{
     log_mask::SHOWN_ARGUMENTS,
-    log_values::{
-        byte_at, is_name_byte, run_end, skip_blank, string_end, string_inner, unescaped, value_end,
-    },
-    mask::{is_secret_name, redact_text_with},
+    log_names::{is_echoed, is_header, is_scope, is_secret, is_typed},
+    log_values::{byte_at, is_name_byte, run_end, skip_blank, string_end, string_inner, value_end},
+    log_view::View,
+    mask::redact_text_with,
     secrets::REDACTED,
 };
-
-/// Members whose value is typed by the client of an MCP request.
-///
-/// They are a tool call's `arguments` and `input_responses`, a completion request's
-/// `argument`, and the free-form `meta` of any request.
-const ARGUMENT_SCOPES: [&str; 5] = ["arguments", "argument", "input_responses", "meta", "_meta"];
-
-/// Members that carry or repeat text the client typed, outside the scopes above.
-///
-/// They are the word of a line being completed, which kcc's answer repeats (`partial`), and
-/// the opaque state a client sends back (`request_state`). Hidden wherever they appear.
-const ECHOED_MEMBERS: [&str; 2] = ["partial", "request_state"];
 
 /// Value starts that are numbers or flags: JSON text and `serde_json::Value`'s `Debug`.
 const SCALARS: [&[u8]; 6] = [b"true", b"false", b"null", b"Null", b"Bool(", b"Number("];
 
 /// How many levels of escaped quotes are looked into.
 const MAX_DECODES: usize = 4;
+
+/// The longest record, in bytes, that is scanned; what follows is hidden whole.
+pub(crate) const MAX_RECORD: usize = 256 * 1024;
+
+/// What the lines of the MCP library's own targets (`rmcp::service`, ...) contain.
+const LIBRARY_TARGET: &str = "rmcp::";
 
 /// A value to hide: its bytes, and whether the marker is written as a JSON string, so a
 /// JSON record stays JSON when the value was a number or an object.
@@ -55,17 +51,37 @@ struct Hidden {
 }
 
 /// The record `record` with every secret value in it replaced by `<redacted>`.
+///
+/// A record above [`MAX_RECORD`] bytes is masked up to that size and what follows is hidden,
+/// so the cost of one line is bounded and nothing past the cap can leak.
 pub(crate) fn mask(record: &str) -> Cow<'_, str> {
-    let mut spans = value_spans(record, true);
+    if record.len() <= MAX_RECORD {
+        return scan(record);
+    }
+    let head = record
+        .get(..record.floor_char_boundary(MAX_RECORD))
+        .unwrap_or_default();
+    let mut masked = scan(head).into_owned();
+    masked.push_str(REDACTED);
+    if record.ends_with('\n') {
+        masked.push('\n');
+    }
+    Cow::Owned(masked)
+}
+
+/// The record `record`, not above the cap, with every secret value in it replaced.
+fn scan(record: &str) -> Cow<'_, str> {
+    let strict = record.contains(LIBRARY_TARGET);
+    let mut spans = value_spans(record, true, strict);
     let mut view: Option<View> = None;
     for _ in 0..MAX_DECODES {
         let decoded = view.as_ref().map_or_else(
             || View::decode(record, None),
-            |held| View::decode(&held.text, Some(&held.origin)),
+            |held| View::decode(held.text(), Some(held.origin())),
         );
         let Some(deeper) = decoded else { break };
         spans.extend(
-            value_spans(&deeper.text, false)
+            value_spans(deeper.text(), false, strict)
                 .into_iter()
                 .map(|found| Hidden {
                     range: deeper.original(found.range),
@@ -104,69 +120,17 @@ fn replace(record: &str, mut spans: Vec<Hidden>) -> String {
     masked
 }
 
-/// One decoding of a record: its text, and for each byte of it (and one past the end) the
-/// offset in the original record that byte was read from.
-struct View {
-    /// The decoded text.
-    text: String,
-    /// The offset in the original record of each byte of `text`, and of its end.
-    origin: Vec<usize>,
-}
-
-impl View {
-    /// `text` with its escaped quotes, backslashes and line breaks read, or `None` when it
-    /// holds none. `origin` maps `text` to the original record when `text` is a view
-    /// already.
-    fn decode(text: &str, origin: Option<&[usize]>) -> Option<Self> {
-        if !text.contains('\\') {
-            return None;
-        }
-        let bytes = text.as_bytes();
-        let source =
-            |index: usize| origin.map_or(index, |held| held.get(index).copied().unwrap_or(index));
-        let mut decoded = Vec::with_capacity(bytes.len());
-        let mut offsets = Vec::with_capacity(bytes.len().saturating_add(1));
-        let mut index = 0_usize;
-        while index < bytes.len() {
-            offsets.push(source(index));
-            let byte = byte_at(bytes, index);
-            let plain = if byte == b'\\' {
-                unescaped(byte_at(bytes, index.saturating_add(1)))
-            } else {
-                None
-            };
-            if let Some(read) = plain {
-                decoded.push(read);
-                index = index.saturating_add(2);
-            } else {
-                decoded.push(byte);
-                index = index.saturating_add(1);
-            }
-        }
-        offsets.push(source(bytes.len()));
-        if decoded.len() == bytes.len() {
-            return None;
-        }
-        String::from_utf8(decoded).ok().map(|plain| Self {
-            text: plain,
-            origin: offsets,
-        })
-    }
-
-    /// The range of the original record that `span` of this view was read from.
-    fn original(&self, span: Range<usize>) -> Range<usize> {
-        let at = |index: usize| self.origin.get(index).copied().unwrap_or(usize::MAX);
-        at(span.start)..at(span.end)
-    }
-}
-
-/// The values of `text` to hide. `top` says `text` is the record itself, not a decoded view
-/// of it: only there can a quoted member name belong to a JSON structure.
-fn value_spans(text: &str, top: bool) -> Vec<Hidden> {
+/// The values of `text` to hide.
+///
+/// `top` says `text` is the record itself, not a decoded view of it: only there can a quoted
+/// member name belong to a JSON structure. `strict` says the record is a line of the MCP
+/// library's own targets.
+fn value_spans(text: &str, top: bool, strict: bool) -> Vec<Hidden> {
     let bytes = text.as_bytes();
     let mut scan = Scan {
         bytes,
         top,
+        strict,
         spans: Vec::new(),
         scope_end: 0,
     };
@@ -189,6 +153,8 @@ struct Scan<'text> {
     bytes: &'text [u8],
     /// Whether the scanned text is the record itself.
     top: bool,
+    /// Whether the record is a line of the MCP library's own targets.
+    strict: bool,
     /// The values found so far.
     spans: Vec<Hidden>,
     /// The end of the `arguments` value the scan is inside, or zero.
@@ -209,31 +175,73 @@ impl Scan<'_> {
             return end;
         };
         let inside = start < self.scope_end;
-        let hidden = is_secret_name(name)
-            || ECHOED_MEMBERS
-                .iter()
-                .any(|echoed| name.eq_ignore_ascii_case(echoed))
+        let scope = !inside && is_scope(name);
+        let hidden = is_secret(name)
+            || is_echoed(name)
+            || (is_typed(name) && (self.strict || (separator == b':' && !self.json_member(end))))
+            || (scope && !self.holds_members_or_nothing(value))
             || (inside
                 && !SHOWN_ARGUMENTS
                     .iter()
                     .any(|shown| name.eq_ignore_ascii_case(shown))
                 && !self.scalar_at(value));
         if hidden {
-            let stop = value_end(self.bytes, value, separator);
+            let stop = self.hidden_end(name, value, separator);
             if stop > value {
                 self.hide(end, value, stop);
                 return stop;
             }
             return end;
         }
-        if !inside
-            && ARGUMENT_SCOPES
-                .iter()
-                .any(|scope| name.eq_ignore_ascii_case(scope))
-        {
+        if scope {
             self.scope_end = value_end(self.bytes, value, separator);
         }
         end
+    }
+
+    /// Whether the member name that ends at `end` is a JSON member of the record itself.
+    fn json_member(&self, end: usize) -> bool {
+        self.top && byte_at(self.bytes, end) == b'"'
+    }
+
+    /// Where the hidden value of `name`, which starts at `value`, ends: with the member, or
+    /// for an HTTP header written as bare text, with its line.
+    fn hidden_end(&self, name: &str, value: usize, separator: u8) -> usize {
+        let stop = value_end(self.bytes, value, separator);
+        let bare = self.bytes.get(value..stop).is_some_and(|text| {
+            !text
+                .iter()
+                .any(|byte| matches!(byte, b'"' | b'(' | b'{' | b'['))
+        });
+        if bare && is_header(name) {
+            run_end(self.bytes, stop, |byte| !matches!(byte, b'\n' | b'\r'))
+        } else {
+            stop
+        }
+    }
+
+    /// Whether the value of a scope that starts at `start` is an object (JSON, or as `Debug`
+    /// writes it: `Some({..})`, `Object {..}`) or holds nothing to hide: `None`, a number or
+    /// a flag. Any other value has no member names to read, so it is hidden whole.
+    fn holds_members_or_nothing(&self, start: usize) -> bool {
+        let mut at = start;
+        while self
+            .bytes
+            .get(at..)
+            .is_some_and(|rest| rest.starts_with(b"Some("))
+        {
+            at = skip_blank(self.bytes, at.saturating_add(5));
+        }
+        let word = run_end(self.bytes, at, |byte| {
+            byte.is_ascii_alphanumeric() || byte == b'_'
+        });
+        byte_at(self.bytes, at) == b'{'
+            || (word > at && byte_at(self.bytes, skip_blank(self.bytes, word)) == b'{')
+            || self.scalar_at(at)
+            || self
+                .bytes
+                .get(at..)
+                .is_some_and(|rest| rest.starts_with(b"None"))
     }
 
     /// Hides the value from `value` to `stop` of the member whose name ends at `key_end`:

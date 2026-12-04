@@ -947,21 +947,28 @@ Keep the shipped production filter `info,rmcp=warn,rmcp_server_kit=info`. The MC
 (`rmcp`) logs the arguments of every call at debug and every message at trace. kcc installs
 its own log subscriber, and every line it writes passes through one writer that hides:
 
-- the value of every member whose name is a secret (a password, passphrase, token, secret,
-  API key, private or pre-shared key, `psk`, `pin`, `community`, `ns3`), in `name=value`
-  fields, in `Debug` text and in JSON, also inside an escaped string such as a tool result;
+- the value of every member whose name is a secret (a password or `pwd`, passphrase, token,
+  secret, API key, private or pre-shared key, `psk`, `pin`, `community`, `ns3`, `jwt`,
+  `cookie`, `authorization`, `bearer`, `credential`), in `name=value` fields, in `Debug` text
+  and in JSON, also inside an escaped string such as a tool result (up to four levels of
+  escaping deep); an `Authorization` or `Cookie` header written as bare text is hidden to
+  the end of its line;
 - an `ns3` payload, and the line of any configuration text that holds a secret the
   configuration registry knows;
 - every member of an MCP call's `arguments` except `host` (the router) and `op` (the
-  operation), numbers and flags: so a command line, a search query, a raw request body or a
-  completion prefix typed by a client, and any argument a future tool takes, never reach a
-  log.
+  operation), numbers and flags, and the whole of an `arguments` that is not an object: so a
+  command line, a search query, a raw request body or a completion prefix typed by a
+  client, and any argument a future tool takes, never reach a log; the `uri`, `ref` and
+  `reason` a client types are hidden as well.
 
-The place of each hidden value shows `<redacted>`. A filter that asks `rmcp` for more than
-INFO (a bare `debug` or `trace`, `rmcp=debug`) is served, with one WARN at start saying the
-values are masked. `[observability] reveal_secrets_in_logs = true` writes them as they are,
-with one WARN at start; it is the only way (no environment variable, no flag), meant for
-debugging on a log you control. The short-lived commands always mask. The masking goes by
+The place of each hidden value shows `<redacted>`. A record above 256 KiB is masked up to
+that size and what follows is hidden, so one huge line cannot stall the server. A filter
+that asks `rmcp` for more than INFO (a bare `debug` or `trace`, `rmcp=debug`, a span or
+field directive such as `[serve_inner]=trace`) is served, with one WARN at start saying the
+values are masked; kcc writes that WARN straight to the log, so no filter can drop it.
+`[observability] reveal_secrets_in_logs = true` writes them as they are, with one WARN at
+start; it is the only way (no environment variable, no flag), is read at start, and is meant
+for debugging on a log you control. The short-lived commands always mask. The masking goes by
 name and by the registry and never guesses a value: a secret in free text under a name kcc
 does not know, or one a router returned inside a value, can still be logged at debug or
 trace, so keep the production filter. The kit's own request audit file

@@ -355,8 +355,8 @@ Web UI reported ("Router said ..."), with MAC addresses removed.
 
 A bare `debug` also turns on `rmcp`'s own logging of every MCP call. kcc serves it and
 masks the values typed into the calls, secrets and command lines included, in every line;
-one WARN at start says so. `[observability] reveal_secrets_in_logs = true` shows them; keep
-it off. And don't set `RUST_LOG=kcc_rci=debug` alone:
+one WARN at start (written straight to the log, so no filter drops it) says so.
+`[observability] reveal_secrets_in_logs = true` shows them; keep it off. And don't set `RUST_LOG=kcc_rci=debug` alone:
 `RUST_LOG` replaces the whole filter, so every other line, kcc's own INFO and WARN
 included, disappears. Keep `info,rmcp=warn,rmcp_server_kit=info` in front. Turn the
 extra lines off again once you have what you need.

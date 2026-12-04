@@ -92,6 +92,10 @@ fn a_filter_that_raises_rmcp_runs_the_server_and_masks_what_was_typed() -> TestR
         "debug",
         "info,rmcp=debug",
         "info,rmcp::service=trace,rmcp_server_kit=info",
+        "rmcp=debug",
+        "r=debug",
+        "info,[serve_inner]=trace",
+        "[{request}]=trace",
     ] {
         let typed = Typed::planted();
         let run = stdio(&env, filter, &typed)?;
@@ -138,16 +142,28 @@ fn a_configured_trace_filter_is_masked_too() -> TestResult {
     Ok(())
 }
 
-/// The default filter writes no warning about `rmcp`, and masks nothing it did not log.
+/// A filter that does not raise `rmcp` writes no warning about it, and masks nothing it did
+/// not log.
 #[test]
-fn the_default_filter_says_nothing_about_rmcp() -> TestResult {
+fn a_filter_that_does_not_raise_rmcp_says_nothing_about_it() -> TestResult {
     let env = lab("")?;
-    let typed = Typed::planted();
-    let run = stdio(&env, "", &typed)?;
-    assert_eq!(run.code, 0_i32, "{run:?}");
-    assert!(run.stdout.contains("\"id\":3"), "{run:?}");
-    assert_eq!(warnings(&run, REVEALED), 0_usize, "{}", run.stderr);
-    assert_eq!(warnings(&run, RAISED), 0_usize, "{}", run.stderr);
+    for filter in [
+        "",
+        "info",
+        "info,rmcp=warn,rmcp_server_kit=info,kcc_rci=debug,kcc_domain=debug",
+    ] {
+        let typed = Typed::planted();
+        let run = stdio(&env, filter, &typed)?;
+        assert_eq!(run.code, 0_i32, "{filter}: {run:?}");
+        assert!(run.stdout.contains("\"id\":3"), "{filter}: {run:?}");
+        assert_eq!(
+            warnings(&run, REVEALED),
+            0_usize,
+            "{filter}: {}",
+            run.stderr
+        );
+        assert_eq!(warnings(&run, RAISED), 0_usize, "{filter}: {}", run.stderr);
+    }
     Ok(())
 }
 
@@ -157,14 +173,24 @@ fn the_default_filter_says_nothing_about_rmcp() -> TestResult {
 fn the_opt_in_shows_the_typed_values_and_says_so_once() -> TestResult {
     let env = lab("\n[observability]\nreveal_secrets_in_logs = true\n")?;
     let typed = Typed::planted();
-    let run = stdio(&env, "trace", &typed)?;
-    assert_eq!(run.code, 0_i32, "{run:?}");
-    assert!(run.stdout.contains("\"id\":3"), "{run:?}");
-    for value in [&typed.prefix, &typed.secret] {
-        assert!(run.stderr.contains(value), "the opt-in shows a typed value");
+    for filter in ["trace", "rmcp=debug"] {
+        let run = stdio(&env, filter, &typed)?;
+        assert_eq!(run.code, 0_i32, "{filter}: {run:?}");
+        assert!(run.stdout.contains("\"id\":3"), "{filter}: {run:?}");
+        for value in [&typed.prefix, &typed.secret] {
+            assert!(
+                run.stderr.contains(value),
+                "{filter}: the opt-in shows a typed value"
+            );
+        }
+        assert_eq!(
+            warnings(&run, REVEALED),
+            1_usize,
+            "{filter}: {}",
+            run.stderr
+        );
+        assert_eq!(warnings(&run, RAISED), 0_usize, "{filter}: {}", run.stderr);
     }
-    assert_eq!(warnings(&run, REVEALED), 1_usize, "{}", run.stderr);
-    assert_eq!(warnings(&run, RAISED), 0_usize, "{}", run.stderr);
     let default = stdio(&lab("")?, "trace", &typed)?;
     assert!(
         !default.stderr.contains(&typed.secret),

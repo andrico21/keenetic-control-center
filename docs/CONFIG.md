@@ -541,10 +541,10 @@ through one writer that hides secrets and the values typed into MCP calls (see
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `log_level` | string | `"info,rmcp=warn,rmcp_server_kit=info"` | `tracing` filter; `RUST_LOG`, when it is a filter, wins over this key. Keep the default in production: `rmcp` logs the arguments of every MCP call at debug and every message at trace. A filter that asks `rmcp` for more than INFO is served, with one WARN at start, and the lines stay masked |
+| `log_level` | string | `"info,rmcp=warn,rmcp_server_kit=info"` | `tracing` filter; `RUST_LOG`, when it is a filter, wins over this key. Keep the default in production: `rmcp` logs the arguments of every MCP call at debug and every message at trace. A filter that asks `rmcp` for more than INFO (including a span or field directive such as `[serve_inner]=trace`) is served, with one WARN at start that no filter can drop, and the lines stay masked |
 | `log_format` | string | `"pretty"` | `pretty`, `json` or `text`; times are UTC |
 | `audit_log_path` | path | unset | not supported: kcc refuses to start with it, because the kit's request audit file would not pass kcc's log writer; kcc's own audit log is `[audit]` |
-| `reveal_secrets_in_logs` | bool | `false` | write the values typed into MCP calls, passwords included, to the log as they are, with one WARN at start; without it every log line shows `<redacted>` in their place. Only this key turns it on (no environment variable, no command-line flag); `kcc serve` and `kcc mcp stdio` read it, the short-lived commands always mask |
+| `reveal_secrets_in_logs` | bool | `false` | write the values typed into MCP calls, passwords included, to the log as they are, with one WARN at start; without it every log line shows `<redacted>` in their place. Only this key turns it on (no environment variable, no command-line flag); `kcc serve` and `kcc mcp stdio` read it once, at start (a change needs a restart; a reload does not re-read it), the short-lived commands always mask |
 | `log_request_headers` | bool | `false` | log request headers at DEBUG (sensitive ones redacted) |
 | `metrics_enabled` | bool | `false` | must stay `false`: use `[metrics]` |
 | `metrics_bind` | string | `"127.0.0.1:9090"` | unused by kcc; use `[metrics] bind` |
