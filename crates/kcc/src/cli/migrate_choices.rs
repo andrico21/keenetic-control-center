@@ -5,11 +5,10 @@ extern crate alloc;
 
 use alloc::collections::BTreeSet;
 
-use kcc_config::config_text::flatten;
 use kcc_i18n::{bundle::MessageKey, keys};
 use kcc_migrate::{
     inventory::TargetInventory,
-    planner::{Choices, IncludeError, MigrationPlan, Planner},
+    planner::{Choices, IncludeError, Planner},
     source::SourceConfig,
 };
 
@@ -42,13 +41,14 @@ impl Selection {
         )
     }
 
-    /// `source` without the excluded lines, and the whole-source number of each line kept.
+    /// `source` without the excluded lines; it keeps the numbers its lines have in the whole
+    /// source.
     ///
     /// # Errors
     ///
     /// Returns a validation failure naming a listed line the source does not have.
-    pub(super) fn trim(&self, source: &SourceConfig) -> Outcome<(SourceConfig, Vec<usize>)> {
-        let count = flatten(&source.ast).len();
+    pub(super) fn trim(&self, source: &SourceConfig) -> Outcome<SourceConfig> {
+        let count = source.whole_len();
         if let Some(&index) = self
             .include
             .union(&self.exclude)
@@ -59,43 +59,31 @@ impl Selection {
         Ok(source.without(&self.exclude))
     }
 
-    /// The planner's include keys of the included lines.
+    /// The included lines, by their number in the whole source.
+    pub(super) const fn include(&self) -> &BTreeSet<usize> {
+        &self.include
+    }
+
+    /// Checks the included lines against what the target answered.
     ///
     /// `choices` carry every other answer. A line is includable when the target left it out
-    /// with an answer about its hardware. The keys come from the lines of `whole`, never from
-    /// the redacted text of a plan item.
+    /// with an answer about its hardware.
     ///
     /// # Errors
     ///
     /// Returns a validation failure naming a line that cannot be included, or a rules failure.
-    pub(super) fn keys(
+    pub(super) fn check(
         &self,
-        whole: &SourceConfig,
-        trimmed: (&SourceConfig, &[usize]),
+        trimmed: &SourceConfig,
         target: &TargetInventory,
         choices: &Choices,
-    ) -> Outcome<BTreeSet<String>> {
-        Planner::include_keys(whole, trimmed, target, choices, &self.include).map_err(|error| {
-            match error {
-                IncludeError::UnknownLine { index } => refusal(keys::CLI_PLAN_INDEX_UNKNOWN, index),
-                IncludeError::NotIncludable { index } => {
-                    refusal(keys::CLI_PLAN_INCLUDE_REFUSED, index)
-                }
-                IncludeError::Rules(_) | _ => Failure::text(Exit::Generic, &error),
-            }
+    ) -> Outcome<()> {
+        Planner::check_include(trimmed, target, choices, &self.include).map_err(|error| match error
+        {
+            IncludeError::UnknownLine { index } => refusal(keys::CLI_PLAN_INDEX_UNKNOWN, index),
+            IncludeError::NotIncludable { index } => refusal(keys::CLI_PLAN_INCLUDE_REFUSED, index),
+            IncludeError::Rules(_) | _ => Failure::text(Exit::Generic, &error),
         })
-    }
-}
-
-/// The number in the whole source of the line `index` of the trimmed source.
-pub(super) fn whole_number(kept: &[usize], index: usize) -> usize {
-    kept.get(index).copied().unwrap_or(index)
-}
-
-/// Gives the items of `plan` the numbers their lines have in the whole source.
-pub(super) fn renumber(plan: &mut MigrationPlan, kept: &[usize]) {
-    for item in &mut plan.items {
-        item.source_index = whole_number(kept, item.source_index);
     }
 }
 

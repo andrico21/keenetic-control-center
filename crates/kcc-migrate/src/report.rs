@@ -309,6 +309,9 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         | "preset-needs-input" => keys::MIGRATE_REASON_NEEDS_INPUT,
         "migration-reason-operator-prune" | "preset-mirror-remove" => keys::MIGRATE_REASON_PRUNE,
         "migration-reason-hardware-on-target" => keys::MIGRATE_REASON_HARDWARE_ON_TARGET,
+        "migration-reason-hardware-on-target-by-name" => {
+            keys::MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME
+        }
         "migration-reason-hardware-missing-on-target" => keys::MIGRATE_REASON_HARDWARE_MISSING,
         "migration-reason-operator-included" => keys::MIGRATE_REASON_INCLUDED,
         _ => keys::MIGRATE_REASON_UNSUPPORTED,

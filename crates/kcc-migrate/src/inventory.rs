@@ -15,7 +15,7 @@ use reqwest::header;
 use serde_json::Value;
 use thiserror::Error;
 
-use crate::management;
+use crate::{interface_names, management};
 
 /// Authenticated read-only client used while preparing a migration target.
 #[expect(
@@ -167,8 +167,13 @@ pub struct TargetInventory {
     pub initial_setup: InitialSetupState,
     /// Logical interfaces in the running configuration.
     pub interfaces: Vec<LogicalInterface>,
-    /// Interface ids reported by `show interface`, or `None` when unavailable.
+    /// The router hardware `show interface` lists, by `id`: switch ports, base ports, VLANs
+    /// and radios. `None` when the list is unavailable.
     pub interface_inventory: Option<BTreeSet<String>>,
+    /// The other names `show interface` gives interfaces: the ids of those that are not
+    /// hardware and every alias. Only a bridge's member is looked up here: an alias is a
+    /// name an operator chose, so it never says the target has hardware.
+    pub interface_aliases: BTreeSet<String>,
 }
 
 impl TargetInventory {
@@ -216,7 +221,12 @@ impl TargetInventory {
         let radios = collect_radios(&info);
         let (usb_modems, interfaces) = collect_interfaces(&running_config);
         let shown_interfaces = optional_show(&client.rci, ["show", "interface"]).await?;
-        let interface_inventory = shown_interfaces.as_ref().and_then(interface_names);
+        let (interface_inventory, interface_aliases) = shown_interfaces
+            .as_ref()
+            .and_then(interface_names::listed)
+            .map_or((None, BTreeSet::new()), |(hardware, other)| {
+                (Some(hardware), other)
+            });
         let management_interface = shown_interfaces
             .as_ref()
             .and_then(|value| management::carrying_interface(&client.rci, value));
@@ -255,6 +265,7 @@ impl TargetInventory {
             initial_setup,
             interfaces,
             interface_inventory,
+            interface_aliases,
         })
     }
 
@@ -266,30 +277,6 @@ impl TargetInventory {
     pub fn may_carry_management(&self, name: &str) -> bool {
         management::may_carry(self.management_interface.as_deref(), name)
     }
-}
-
-/// Extracts every interface name from the authoritative interface-list response.
-///
-/// An entry is known by its `id`, the spelling of its own configuration block, and by its
-/// `interface-name`, the alias other interfaces' lines use once it is renamed. A router keys
-/// a switch port by the number printed on the case and names it `GigabitEthernet<group>/<port>`
-/// in `id`; an entry without an `id` is known by its key.
-fn interface_names(value: &Value) -> Option<BTreeSet<String>> {
-    let text =
-        |entry: &Value, member: &str| entry.get(member).and_then(Value::as_str).map(str::to_owned);
-    Some(
-        value
-            .as_object()?
-            .iter()
-            .flat_map(|(key, entry)| {
-                [
-                    Some(text(entry, "id").unwrap_or_else(|| key.clone())),
-                    text(entry, "interface-name"),
-                ]
-            })
-            .flatten()
-            .collect(),
-    )
 }
 
 /// Reads the live running checksum rather than relying on optional export header metadata.

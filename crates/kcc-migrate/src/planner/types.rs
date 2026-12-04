@@ -34,10 +34,12 @@ pub struct Choices {
     /// Scalar identities approved for overwrite.
     pub overwrite_scalars: BTreeSet<String>,
     /// Hardware-bound lines the operator includes although the target did not confirm
-    /// them, keyed by [`include_key`](crate::rules::include::key): the line's words without
-    /// its last one, so a key survives re-classifying a source with lines left out and
-    /// never holds a secret value.
-    pub include: BTreeSet<String>,
+    /// them, by their number in the whole source: the number `--exclude`, the reports and
+    /// the review show. A source with lines left out ([`SourceConfig::without`]) keeps those
+    /// numbers, so a number names one line whatever else is left out, and holds no secret.
+    ///
+    /// [`SourceConfig::without`]: crate::source::SourceConfig::without
+    pub include: BTreeSet<usize>,
     /// Exact normalized target lines selected for pruning.
     pub prune_lines: BTreeSet<String>,
     /// Operator-confirmed URL expected after management changes.

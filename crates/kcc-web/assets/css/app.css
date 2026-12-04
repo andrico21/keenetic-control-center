@@ -3014,6 +3014,10 @@ h3 {
   overflow-wrap: break-word;
 }
 
+.wizard-table th[scope="row"] {
+  white-space: nowrap;
+}
+
 .wizard-filters__list {
   display: flex;
   flex-wrap: wrap;

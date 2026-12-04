@@ -66,6 +66,8 @@ mod migrate_choices;
 mod migrate_finish;
 #[path = "cli/migrate_held.rs"]
 mod migrate_held;
+#[path = "cli/migrate_numbers.rs"]
+mod migrate_numbers;
 #[path = "cli/migrate_stopped.rs"]
 mod migrate_stopped;
 #[path = "cli/nat.rs"]

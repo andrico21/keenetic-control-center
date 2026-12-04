@@ -41,3 +41,4 @@ migrate-evidence-matches = The target has the hardware this setting belongs to.
 migrate-evidence-differs = The target has it, but it is not the same (other frequency bands).
 migrate-evidence-target-lacks = The target does not have the hardware this setting belongs to.
 migrate-evidence-not-asked = The target was not asked: no read tells whether it has this hardware.
+migrate-reason-hardware-on-target-by-name = Copied because the target has a radio of this name; its frequency bands were not compared.

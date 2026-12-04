@@ -120,17 +120,27 @@ mod tests {
         let giga = SourceConfig::from_bytes(
             b"! $$$ Model: Keenetic Giga\n! $$$ Version: 5.1.3\ninterface Bridge0\n!\n",
         )?;
-        assert!(giga.is_saved_from(Some("keenetic giga "), None));
-        assert!(!giga.is_saved_from(Some("Keenetic Ultra"), None));
+        assert!(giga.is_saved_from(Some("Keenetic Giga")));
+        assert!(!giga.is_saved_from(Some("Keenetic Ultra")));
         assert!(
-            !giga.is_saved_from(None, Some("KN-1010")),
+            !giga.is_saved_from(Some("keenetic giga")),
+            "the models are compared exactly"
+        );
+        assert!(
+            !giga.is_saved_from(Some("Keenetic Giga ")),
+            "the models are compared exactly"
+        );
+        assert!(
+            !giga.is_saved_from(Some("KN-1010")),
             "no table maps a name to an id"
         );
+        assert!(!giga.is_saved_from(None), "a router that names no model");
         assert_eq!(giga.needs_input, Vec::new());
 
         let headerless = SourceConfig::from_bytes(b"interface Bridge0\n!\n")?;
         assert!(headerless.info.is_none());
-        assert!(!headerless.is_saved_from(Some("Keenetic Giga"), Some("KN-1010")));
+        assert!(!headerless.is_saved_from(Some("Keenetic Giga")));
+        assert!(!headerless.is_saved_from(None));
         assert!(
             headerless
                 .needs_input

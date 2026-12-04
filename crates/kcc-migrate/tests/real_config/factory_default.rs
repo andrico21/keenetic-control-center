@@ -17,7 +17,7 @@ use alloc::collections::{BTreeMap, BTreeSet};
 
 use kcc_migrate::{
     planner::Choices,
-    rules::{Disposition, evidence::Evidence, include, reason::Reason},
+    rules::{Disposition, evidence::Evidence, reason::Reason},
 };
 use kcc_testkit::capture::replay::Replay;
 use serde_json::Value;
@@ -218,11 +218,7 @@ async fn a_twin_without_the_switch_leaves_its_vlan_lines_out_and_they_can_be_inc
     }
 
     let mut choices = Choices::default();
-    for index in &vlans {
-        choices
-            .include
-            .extend(lost.lines.get(*index).and_then(include::key));
-    }
+    choices.include.extend(vlans.iter().copied());
     let included = twin::classify(&text, &twin::twin(&reduced).await?, &choices)?;
     let mut copied = 0_usize;
     for index in &vlans {

@@ -19,7 +19,7 @@ use super::{
     args_migrate::PlanInput,
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome},
-    migrate_choices::{Selection, renumber, whole_number},
+    migrate_choices::Selection,
     secret::read_secret,
     source_arg::{self, SourceArg},
 };
@@ -61,7 +61,7 @@ impl Planned {
         let (bytes, source) = read_source(services, from).await?;
         let config = SourceConfig::read(bytes.expose_secret(), from.path(), from.router())
             .map_err(|error| Failure::text(Exit::Validation, &error))?;
-        let (trimmed, kept) = selection.trim(&config)?;
+        let trimmed = selection.trim(&config)?;
         let client = services.registry().bootstrap_client(&role, &target).await?;
         let inventory =
             TargetInventory::collect(&InventoryClient::from_client(&client), config.firmware)
@@ -69,10 +69,10 @@ impl Planned {
                 .map_err(|error| Failure::text(Exit::Router, &error))?;
         let login = services.registry().get(&target)?.profile.login;
         let (mut choices, management_password) = choices(ctx, input, &login)?;
-        choices.include = selection.keys(&config, (&trimmed, &kept), &inventory, &choices)?;
-        let mut plan = Planner::plan(&trimmed, &inventory, &MigrationMaps::default(), &choices)
-            .map_err(|error| blocked(ctx, error, &kept))?;
-        renumber(&mut plan, &kept);
+        selection.check(&trimmed, &inventory, &choices)?;
+        choices.include.clone_from(selection.include());
+        let plan = Planner::plan(&trimmed, &inventory, &MigrationMaps::default(), &choices)
+            .map_err(|error| blocked(ctx, error))?;
         Ok(Self {
             target,
             role,
@@ -173,9 +173,8 @@ fn choices(ctx: &Ctx, input: &PlanInput, login: &str) -> Outcome<(Choices, Optio
     Ok((choices, management))
 }
 
-/// The blocked plan's needed inputs as a validation failure; `kept` gives each line of the
-/// planned source its item number in the whole source.
-fn blocked(ctx: &Ctx, error: PlanError, kept: &[usize]) -> Failure {
+/// The blocked plan's needed inputs as a validation failure.
+fn blocked(ctx: &Ctx, error: PlanError) -> Failure {
     match error {
         PlanError::PlanBlocked { items } => {
             let mut needed = items
@@ -194,7 +193,7 @@ fn blocked(ctx: &Ctx, error: PlanError, kept: &[usize]) -> Failure {
                     .filter(|item| item.needed_input.is_none() && item.conflict.is_none())
                     .map(|item| {
                         let line = item.line_no.to_string();
-                        let number = whole_number(kept, item.source_index).to_string();
+                        let number = item.source_index.to_string();
                         ctx.out().tr(
                             keys::CLI_PLAN_HELD,
                             &[

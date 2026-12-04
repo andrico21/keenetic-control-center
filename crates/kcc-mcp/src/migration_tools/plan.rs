@@ -19,7 +19,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{
-    select::{MAX_CHOICES, include_failure, overwrite_keys},
+    select::{MAX_CHOICES, include_failure},
     state::Migration,
 };
 use crate::{
@@ -216,14 +216,13 @@ pub(crate) async fn plan(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
         SupportTier::DocumentationBased => return Err(McpFailure::UnverifiedFirmwareTier),
         SupportTier::Unsupported | _ => return Err(McpFailure::ValidationFailed),
     }
-    let (trimmed, kept) = whole.without(&exclude);
+    let trimmed = whole.without(&exclude);
     let mut choices = Choices::default();
-    choices.overwrite_scalars = overwrite_keys(
-        &whole,
-        &input.overwrite.iter().copied().collect::<BTreeSet<_>>(),
-    );
-    choices.include = Planner::include_keys(&whole, (&trimmed, &kept), &found, &choices, &include)
+    choices.overwrite_scalars =
+        whole.overwrite_keys(&input.overwrite.iter().copied().collect::<BTreeSet<_>>());
+    Planner::check_include(&trimmed, &found, &choices, &include)
         .map_err(|error| include_failure(&error))?;
+    choices.include = include;
     let planned = match Planner::plan(&trimmed, &found, &MigrationMaps::default(), &choices) {
         Ok(planned) => planned,
         Err(PlanError::PlanBlocked { items }) => {
@@ -231,7 +230,7 @@ pub(crate) async fn plan(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
                 .iter()
                 .map(|item| {
                     json!({
-                        "source_index": kept.get(item.source_index).copied(),
+                        "source_index": item.source_index,
                         "disposition": item.disposition,
                         "reason": item.reason.key(),
                         "needed_input": item.needed_input,
@@ -249,7 +248,7 @@ pub(crate) async fn plan(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
     let report = MigrationReport::from_plan(&planned, Locale::En);
     let id = planned.plan_id.clone();
     valid_job_id(&id).map_err(|_error| McpFailure::Internal)?;
-    let migration = Migration::new(identity.name, (source, target), (planned, report, kept));
+    let migration = Migration::new(identity.name, (source, target), (planned, report));
     let mut value = migration.summary();
     let page = migration.items(offset, limit);
     if let (Value::Object(summary), Value::Object(items)) = (&mut value, page) {

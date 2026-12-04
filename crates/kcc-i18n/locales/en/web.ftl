@@ -1427,7 +1427,15 @@ web-migrate-review-unresolved =
         [one] { $count } setting differs from the router's value. Choose which value stays.
        *[other] { $count } settings differ from the router's values. Choose which values stay.
     }
-web-migrate-review-hardware = Settings bound to hardware: { $total }; the router lacks the hardware of { $count } of them.
+web-migrate-review-hardware =
+    { $total ->
+        [one] { $total } setting is bound to hardware;
+       *[other] { $total } settings are bound to hardware;
+    } { $left ->
+        [0] none is left out.
+        [one] { $left } is left out ({ $parts }).
+       *[other] { $left } are left out ({ $parts }).
+    }
 web-migrate-inputs-title = Inputs
 web-migrate-inputs-none = The plan needs no input. Continue to its preview.
 web-migrate-inputs-blocked = These settings still block the plan:
@@ -2617,3 +2625,16 @@ web-complete-hint = Syntax
 web-complete-from-catalog = Offline command catalog: the router did not answer, so no descriptions are shown.
 web-complete-more = More completions exist than are listed. Keep typing to narrow the list.
 web-nat-remove-longer-first = Another port forwarding rule on the router begins with the same values, so removing this one could remove that rule too. Nothing was sent. Remove the longer rule first.
+web-migrate-review-hardware-lacks = { $count } the target lacks
+web-migrate-review-hardware-not-checked =
+    { $count ->
+        [one] { $count } was not checked
+       *[other] { $count } were not checked
+    }
+web-migrate-review-hardware-other-bands =
+    { $count ->
+        [one] { $count } is on other bands
+       *[other] { $count } are on other bands
+    }
+web-migrate-review-include-anyway = Migrate anyway
+web-migrate-review-include-name = { $action } #{ $index }: { $setting }

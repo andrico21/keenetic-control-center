@@ -1445,7 +1445,11 @@ web-migrate-review-unresolved =
         [many] { $count } налаштувань відрізняються від значень роутера. Виберіть, які значення залишаться.
        *[other] { $count } налаштування відрізняються від значень роутера. Виберіть, які значення залишаться.
     }
-web-migrate-review-hardware = Налаштувань, прив'язаних до обладнання: { $total }; роутер не має обладнання для { $count } з них.
+web-migrate-review-hardware =
+    { $left ->
+        [0] Налаштувань, прив'язаних до обладнання: { $total }; без перенесення не залишено нічого.
+       *[other] Налаштувань, прив'язаних до обладнання: { $total }; залишено без перенесення: { $left } ({ $parts }).
+    }
 web-migrate-inputs-title = Введення даних
 web-migrate-inputs-none = Плану не потрібні дані. Перейдіть до перегляду.
 web-migrate-inputs-blocked = Ці налаштування ще не дають побудувати план:
@@ -2645,3 +2649,8 @@ web-complete-hint = Синтаксис
 web-complete-from-catalog = Каталог команд без зв'язку з роутером: роутер не відповів, тому описів немає.
 web-complete-more = Підказок більше, ніж показано. Продовжуйте друкувати, щоб звузити список.
 web-nat-remove-longer-first = Інше правило переадресації портів на роутері починається з тих самих значень, тому видалення цього правила могло б видалити і те. Нічого не надіслано. Спершу видаліть довше правило.
+web-migrate-review-hardware-lacks = на цільовому роутері немає такого обладнання: { $count }
+web-migrate-review-hardware-not-checked = не перевірено: { $count }
+web-migrate-review-hardware-other-bands = на інших діапазонах: { $count }
+web-migrate-review-include-anyway = Усе одно перенести
+web-migrate-review-include-name = { $action } #{ $index }: { $setting }

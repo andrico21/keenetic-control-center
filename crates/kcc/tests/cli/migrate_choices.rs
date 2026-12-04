@@ -33,7 +33,7 @@ const CAPTURE: &str = "2";
 const MATCHED: &str = "3";
 
 /// A fake target with a source file `hardware.txt` holding `body`.
-struct Lab {
+pub(super) struct Lab {
     /// The CLI environment.
     env: Env,
     /// The fake target.
@@ -44,7 +44,7 @@ struct Lab {
 
 impl Lab {
     /// A target on firmware 5.1 and a source file holding `body`.
-    async fn new(body: &str) -> TestResult<Self> {
+    pub(super) async fn new(body: &str) -> TestResult<Self> {
         let (env, handle) = target(Firmware::V5_1).await?;
         let saved = real_shape(&saved_config::header("Keenetic Giga", "4.3.0"), body);
         drop(env.write("hardware.txt", &saved)?);
@@ -56,15 +56,26 @@ impl Lab {
         })
     }
 
+    /// The CLI environment.
+    pub(super) const fn env(&self) -> &Env {
+        &self.env
+    }
+
+    /// Stops the fake target.
+    pub(super) async fn shutdown(self) -> TestResult {
+        self.handle.shutdown().await?;
+        Ok(())
+    }
+
     /// Runs `kcc migrate <verb> --from <source> <extra>`.
-    fn migrate(&self, verb: &str, extra: &[&str]) -> TestResult<Run> {
+    pub(super) fn migrate(&self, verb: &str, extra: &[&str]) -> TestResult<Run> {
         let mut args = vec!["migrate", verb, "--from", self.source.as_str()];
         args.extend_from_slice(extra);
         self.env.kcc(&args)
     }
 
     /// Plans into `name` with `extra` and returns the run and the plan file's document.
-    fn plan(&self, name: &str, extra: &[&str]) -> TestResult<(Run, Value)> {
+    pub(super) fn plan(&self, name: &str, extra: &[&str]) -> TestResult<(Run, Value)> {
         let path = self.env.path(name);
         let shown = path.to_str().ok_or("non-UTF-8 path")?;
         let mut args = vec!["--out", shown];
@@ -87,7 +98,7 @@ impl Lab {
     }
 
     /// Applies the plan file `name` with `extra`; every option confirms.
-    fn apply(&self, name: &str, extra: &[&str]) -> TestResult<Run> {
+    pub(super) fn apply(&self, name: &str, extra: &[&str]) -> TestResult<Run> {
         let path = self.env.path(name);
         let shown = path.to_str().ok_or("non-UTF-8 path")?;
         let mut args = vec!["--plan", shown, "--yes", "--finish", "commit"];
@@ -107,19 +118,19 @@ impl Lab {
 }
 
 /// The item of `document` whose `source_index` is `index`.
-fn item<'document>(document: &'document Value, index: &str) -> Option<&'document Value> {
+pub(super) fn item<'document>(document: &'document Value, index: &str) -> Option<&'document Value> {
     document.get("items")?.as_array()?.iter().find(|entry| {
         entry.get("source_index").and_then(Value::as_u64) == index.parse::<u64>().ok()
     })
 }
 
 /// The plan id of a plan or report document.
-fn plan_id(document: &Value) -> Option<&str> {
+pub(super) fn plan_id(document: &Value) -> Option<&str> {
     document.get("plan_id").and_then(Value::as_str)
 }
 
 /// The plan's `source_index` values in order.
-fn indices(document: &Value) -> Vec<u64> {
+pub(super) fn indices(document: &Value) -> Vec<u64> {
     document
         .get("items")
         .and_then(Value::as_array)
@@ -132,7 +143,7 @@ fn indices(document: &Value) -> Vec<u64> {
 }
 
 /// How many lines the plan sends.
-fn sent(document: &Value) -> usize {
+pub(super) fn sent(document: &Value) -> usize {
     ["additive", "prune", "management"]
         .iter()
         .filter_map(|phase| {

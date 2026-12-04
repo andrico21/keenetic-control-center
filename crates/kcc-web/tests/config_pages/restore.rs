@@ -43,7 +43,12 @@ async fn a_raw_restore_refuses_another_model_before_anything_is_sent() -> TestRe
     let mut args = FluentArgs::new();
     args.set("model", "Keenetic Giga");
     args.set("router", "home");
-    args.set("value", "Keenetic Ultra");
+    let running = fixture.handle().running_config_text();
+    let own = running
+        .lines()
+        .find_map(|line| line.trim_end().strip_prefix("! $$$ Model: "))
+        .ok_or("the router's configuration names no model")?;
+    args.set("value", own.to_owned());
     let message = html(&tr(Locale::En, keys::WEB_CONFIG_RAW_MODEL, Some(&args)));
     assert!(refused.contains(&message), "names both models: {refused}");
     assert!(!refused.contains("confirm_name"), "asks nothing");

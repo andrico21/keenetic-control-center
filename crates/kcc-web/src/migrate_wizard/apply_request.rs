@@ -87,7 +87,7 @@ impl Prepared {
             .chain(&phases.prune)
             .chain(&phases.management)
         {
-            drop(texts.insert(line.source_index, text(&built, &classified, line)));
+            drop(texts.insert(line.source_index, text(&classified, line)));
         }
         let report = MigrationReport::from_plan(built.plan(), user.locale())
             .to_json()
@@ -164,17 +164,14 @@ impl Prepared {
 }
 
 /// The source line and redacted text of planned `line`.
-pub(super) fn text(built: &Built, classified: &Classified, line: &PlannedLine) -> (usize, String) {
-    built
-        .original(line.source_index)
-        .and_then(|index| classified.items().get(index))
-        .map_or_else(
-            || (0, line.display.clone()),
-            |item| {
-                (
-                    item.line_no,
-                    item.after.clone().unwrap_or_else(|| item.before.clone()),
-                )
-            },
-        )
+pub(super) fn text(classified: &Classified, line: &PlannedLine) -> (usize, String) {
+    classified.items().get(line.source_index).map_or_else(
+        || (0, line.display.clone()),
+        |item| {
+            (
+                item.line_no,
+                item.after.clone().unwrap_or_else(|| item.before.clone()),
+            )
+        },
+    )
 }

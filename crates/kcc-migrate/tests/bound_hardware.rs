@@ -27,7 +27,7 @@ mod tests {
         report::MigrationReport,
         rules::{
             ClassificationChoices, ClassificationTarget, ClassifiedItem, Disposition,
-            InterfaceInventory, classify, evidence::Evidence, include, reason::Reason,
+            InterfaceInventory, classify, evidence::Evidence, reason::Reason,
         },
         source::SourceConfig,
     };
@@ -42,12 +42,12 @@ mod tests {
     const HEADER: &str = "! $$$ Model: Keenetic Giga\n! $$$ Version: 4.3.0\n";
 
     /// Classifies `source_text` against the interface list `present` (`None`: unreadable),
-    /// the port renames `ports` and the included keys, without a catalog.
+    /// the port renames `ports` and the numbers of the included lines, without a catalog.
     fn run(
         source_text: &str,
         present: Option<&[&str]>,
         ports: &[(&str, &str)],
-        included: &BTreeSet<String>,
+        included: &BTreeSet<usize>,
     ) -> Result<Vec<ClassifiedItem>, Box<dyn Error>> {
         let source = parse(source_text)?;
         let target = parse("")?;
@@ -93,13 +93,12 @@ mod tests {
             .ok_or_else(|| format!("no item for {needle}").into())
     }
 
-    /// The include key of the source line that contains `needle`.
-    fn key_of(source_text: &str, needle: &str) -> Result<String, Box<dyn Error>> {
+    /// The number of the source line that contains `needle`.
+    fn number_of(source_text: &str, needle: &str) -> Result<usize, Box<dyn Error>> {
         flatten(&parse(source_text)?)
             .iter()
-            .find(|candidate| candidate.to_string().contains(needle))
-            .and_then(include::key)
-            .ok_or_else(|| format!("no key for {needle}").into())
+            .position(|candidate| candidate.to_string().contains(needle))
+            .ok_or_else(|| format!("no line for {needle}").into())
     }
 
     /// A real read-only inventory of the default fake KN-1811, whose interface list names
@@ -217,23 +216,17 @@ mod tests {
         Ok(())
     }
 
-    /// Todo 47: including a skipped line copies it, and the key survives a source with
-    /// other lines left out.
+    /// Todo 47: including a skipped line copies it, and only that line.
     #[test]
-    fn including_a_skipped_line_copies_it_and_survives_a_trimmed_source()
-    -> Result<(), Box<dyn Error>> {
+    fn including_a_skipped_line_copies_it() -> Result<(), Box<dyn Error>> {
         let whole = "interface GigabitEthernet0/3\n description spare\n up\n!\n";
-        let trimmed = "interface GigabitEthernet0/3\n description spare\n!\n";
-        let included = BTreeSet::from([key_of(whole, "description")?]);
-        for (case, text) in [("whole", whole), ("trimmed", trimmed)] {
-            let items = run(text, Some(&[]), &[], &included)?;
-            let copied = line(&items, "description")?;
-            assert_eq!(copied.disposition, Disposition::Copy, "{case}");
-            assert_eq!(copied.reason, Reason::OperatorIncluded, "{case}");
-            assert_eq!(copied.evidence, Some(Evidence::TargetLacks), "{case}");
-            assert!(copied.output.is_some(), "{case}");
-        }
+        let included = BTreeSet::from([number_of(whole, "description")?]);
         let items = run(whole, Some(&[]), &[], &included)?;
+        let copied = line(&items, "description")?;
+        assert_eq!(copied.disposition, Disposition::Copy);
+        assert_eq!(copied.reason, Reason::OperatorIncluded);
+        assert_eq!(copied.evidence, Some(Evidence::TargetLacks));
+        assert!(copied.output.is_some());
         assert_eq!(
             line(&items, " up")?.disposition,
             Disposition::SkipHardware,
@@ -270,7 +263,7 @@ mod tests {
                 (Disposition::SkipHardware, Some(Evidence::NotAsked), rule),
                 "{text}"
             );
-            let included = BTreeSet::from([key_of(&source, text)?]);
+            let included = BTreeSet::from([number_of(&source, text)?]);
             let taken = run(&source, Some(&[]), &[], &included)?;
             let copied = taken.first().ok_or("no item")?;
             assert_eq!(
@@ -280,7 +273,7 @@ mod tests {
             );
         }
         let capture = "monitor capture interface Bridge0 enable\n";
-        let included = BTreeSet::from([key_of(capture, "monitor")?]);
+        let included = BTreeSet::from([number_of(capture, "monitor")?]);
         let items = run(capture, Some(&[]), &[], &included)?;
         let held = items.first().ok_or("no item")?;
         assert_eq!(
@@ -310,9 +303,8 @@ mod tests {
         );
 
         let mut choices = Choices::default();
-        let key = key_of(&text, "nvox dect base pin")?;
-        assert!(!key.contains(&pin), "the key holds the PIN");
-        let _new = choices.include.insert(key);
+        let number = number_of(&text, "nvox dect base pin")?;
+        let _new = choices.include.insert(number);
         let classified = Planner::classify(&source, &target, &maps, &choices)?;
         let copied = classified.first().ok_or("no item")?;
         assert_eq!(
@@ -370,7 +362,7 @@ mod tests {
         let maps = MigrationMaps::default();
         let mut choices = Choices::default();
         for needle in ["vlan-id", "description"] {
-            let _new = choices.include.insert(key_of(&text, needle)?);
+            let _new = choices.include.insert(number_of(&text, needle)?);
         }
 
         let items = Planner::classify(&source, &target, &maps, &choices)?;

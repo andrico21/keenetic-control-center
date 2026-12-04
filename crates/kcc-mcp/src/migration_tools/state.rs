@@ -31,8 +31,6 @@ pub(crate) struct Migration {
     id: String,
     /// Redacted report of the plan.
     report: MigrationReport,
-    /// Whole-source index of each planned source setting.
-    kept: Vec<usize>,
     /// Apply job id.
     job: Option<String>,
     /// Lease retained for commit or rollback.
@@ -42,14 +40,14 @@ pub(crate) struct Migration {
 }
 
 impl Migration {
-    /// Records a new plan, its report, and the whole-source index of each planned setting.
+    /// Records a new plan and its report.
     pub(crate) fn new(
         owner: String,
         routers: (RouterId, RouterId),
-        planned: (MigrationPlan, MigrationReport, Vec<usize>),
+        planned: (MigrationPlan, MigrationReport),
     ) -> Self {
         let (source, target) = routers;
-        let (plan, report, kept) = planned;
+        let (plan, report) = planned;
         let id = format!("{}{plan_id}", target.as_str(), plan_id = plan.plan_id);
         Self {
             owner,
@@ -58,7 +56,6 @@ impl Migration {
             plan,
             id,
             report,
-            kept,
             job: None,
             applier: None,
             applied: None,
@@ -165,7 +162,7 @@ impl Migration {
             .take(limit)
             .map(|item| {
                 json!({
-                    "source_index": self.kept.get(item.source_index).copied(),
+                    "source_index": item.source_index,
                     "disposition": item.disposition,
                     "before": item.before,
                     "after": item.after,

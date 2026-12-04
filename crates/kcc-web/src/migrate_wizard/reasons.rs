@@ -158,6 +158,7 @@ pub(super) fn reason(
         }
         (None, Reason::UnsupportedCommand) => keys::MIGRATE_REASON_UNSUPPORTED,
         (None, Reason::HardwareOnTarget) => keys::MIGRATE_REASON_HARDWARE_ON_TARGET,
+        (None, Reason::HardwareOnTargetByName) => keys::MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME,
         (None, Reason::HardwareMissingOnTarget) => keys::MIGRATE_REASON_HARDWARE_MISSING,
         (None, Reason::OperatorIncluded) => keys::MIGRATE_REASON_INCLUDED,
     };

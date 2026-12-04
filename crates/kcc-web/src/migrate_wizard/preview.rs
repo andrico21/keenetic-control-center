@@ -130,7 +130,7 @@ impl Panel {
             return Ok(panel);
         };
         let plan = built.plan();
-        let text = |line: &PlannedLine| text(&built, &classified, line);
+        let text = |line: &PlannedLine| text(&classified, line);
         for (title, lines) in [
             (keys::WEB_MIGRATE_PHASE_ADDITIVE, &plan.phases.additive),
             (keys::WEB_MIGRATE_PHASE_PRUNE, &plan.phases.prune),

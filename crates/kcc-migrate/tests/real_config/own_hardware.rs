@@ -15,7 +15,7 @@ use alloc::collections::BTreeSet;
 use kcc_migrate::{
     inventory::TargetInventory,
     planner::Choices,
-    rules::{ClassifiedItem, Disposition, evidence::Evidence, include, reason::Reason},
+    rules::{ClassifiedItem, Disposition, evidence::Evidence, reason::Reason},
 };
 
 use crate::{
@@ -172,9 +172,7 @@ async fn an_unreadable_interface_list_skips_every_bound_line_and_can_include_the
             return Err("a bound line was answered or sent without an interface list".into());
         }
         if now.evidence.is_some() {
-            choices
-                .include
-                .extend(asked.lines.get(now.source_index).and_then(include::key));
+            let _new = choices.include.insert(now.source_index);
         }
     }
     let included = twin::classify(&text, &blind, &choices)?;
@@ -214,7 +212,10 @@ async fn a_bridge_member_named_by_its_alias_is_found_in_the_list() -> TestResult
     if answer(&found) != Some((None, Disposition::Copy)) {
         return Err("a member the list names by its alias was not found".into());
     }
-    let trimmed = without(&twin, |name| name == "AccessPoint")?;
+    let mut trimmed = twin;
+    if !trimmed.interface_aliases.remove("AccessPoint") {
+        return Err("the list does not name AccessPoint as an alias".into());
+    }
     let missing = twin::classify(text, &trimmed, &Choices::default())?;
     if answer(&missing) != Some((Some(Evidence::TargetLacks), Disposition::SkipHardware)) {
         return Err("a member the list does not name was not left out".into());

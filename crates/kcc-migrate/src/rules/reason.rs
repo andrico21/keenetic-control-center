@@ -102,6 +102,10 @@ pub enum Reason {
     /// A setting bound to hardware the target has: copied.
     #[serde(rename = "migration-reason-hardware-on-target")]
     HardwareOnTarget,
+    /// A setting bound to a radio the target has by that name only: its frequency bands, or
+    /// the source's, were not known, so they were not compared. Copied.
+    #[serde(rename = "migration-reason-hardware-on-target-by-name")]
+    HardwareOnTargetByName,
     /// A setting bound to hardware the target lacks or did not answer for: left out until
     /// the operator includes it.
     #[serde(rename = "migration-reason-hardware-missing-on-target")]
@@ -145,6 +149,7 @@ impl Reason {
             Self::UnsupportedCommand => "migration-reason-unsupported-command",
             Self::ManagementReconnect => "migration-reason-management-reconnect",
             Self::HardwareOnTarget => "migration-reason-hardware-on-target",
+            Self::HardwareOnTargetByName => "migration-reason-hardware-on-target-by-name",
             Self::HardwareMissingOnTarget => "migration-reason-hardware-missing-on-target",
             Self::OperatorIncluded => "migration-reason-operator-included",
         }

@@ -24,7 +24,7 @@ use kcc_migrate::{
     refusal::PathKind,
     source::SourceConfig,
 };
-use kcc_rci::{ConfigKind, SecretBytes};
+use kcc_rci::{ConfigKind, RciClient, SecretBytes};
 use secrecy::ExposeSecret as _;
 
 use super::store::Opened;
@@ -133,6 +133,52 @@ fn inventory_problem(error: &InventoryError) -> ReadProblem {
     }
 }
 
+/// A router's own running configuration, read.
+pub(crate) struct Running {
+    /// The router's client.
+    client: Arc<RciClient>,
+    /// The configuration as the router sent it.
+    bytes: SecretBytes,
+    /// The same, parsed.
+    source: SourceConfig,
+}
+
+impl Running {
+    /// The `Model` the router's own configuration names, which a backup of that router
+    /// names too.
+    pub(crate) fn model(&self) -> Option<&str> {
+        self.source.header.model.as_deref()
+    }
+}
+
+/// Reads the running configuration of `router`.
+///
+/// # Errors
+///
+/// Returns why the router could not be read.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
+// router session. Apart from that, reads only.
+pub(crate) async fn running(
+    registry: &RouterRegistry,
+    router: &str,
+) -> Result<Running, RawFailure> {
+    let client = registry.client(router).await.map_err(|error| {
+        tracing::warn!(%error, router, "raw restore: no router client");
+        RawFailure::Router(registry_problem(Family::Changes, &error))
+    })?;
+    let bytes = client
+        .download_config(ConfigKind::Running)
+        .await
+        .map_err(|error| RawFailure::Router(rci_problem(Family::Changes, &error)))?;
+    let source = SourceConfig::read(bytes.expose_secret(), PathKind::Router, Some(router))
+        .map_err(|_error| RawFailure::Router(ReadProblem::from(keys::WEB_KIT_UNREADABLE)))?;
+    Ok(Running {
+        client,
+        bytes,
+        source,
+    })
+}
+
 /// Prepares the applier on the router and runs the raw restore of `job`.
 ///
 /// # Errors
@@ -141,16 +187,11 @@ fn inventory_problem(error: &InventoryError) -> ReadProblem {
 // NOT cancel-safe: the upload replaces the router's saved configuration before the
 // restart; callers run it as its own task.
 pub(crate) async fn run(job: RawJob) -> Result<(), RawFailure> {
-    let client = job.registry.client(&job.router).await.map_err(|error| {
-        tracing::warn!(%error, router = job.router, "raw restore: no router client");
-        RawFailure::Router(registry_problem(Family::Changes, &error))
-    })?;
-    let running = client
-        .download_config(ConfigKind::Running)
-        .await
-        .map_err(|error| RawFailure::Router(rci_problem(Family::Changes, &error)))?;
-    let current = SourceConfig::read(running.expose_secret(), PathKind::Router, Some(&job.router))
-        .map_err(|_error| RawFailure::Router(ReadProblem::from(keys::WEB_KIT_UNREADABLE)))?;
+    let Running {
+        client,
+        bytes: running,
+        source: current,
+    } = running(&job.registry, &job.router).await?;
     let inventory =
         TargetInventory::collect(&InventoryClient::from_client(&client), current.firmware)
             .await

@@ -4,8 +4,8 @@
 {%- if !problem.is_empty() %}
 <p class="notice" data-tone="error">{{ problem }}</p>
 {%- else %}
-{%- if !hardware.is_empty() %}
-<p class="page__text">{{ hardware }}</p>
+{%- if let Some(counts) = hardware %}
+<p class="page__text" data-bound="{{ counts.total }}" data-left-out="{{ counts.left }}" data-lacks="{{ counts.lacks }}" data-not-checked="{{ counts.not_checked }}" data-other-bands="{{ counts.other_bands }}">{{ counts.text }}</p>
 {%- endif %}
 <nav class="wizard-filters" aria-label="{{ t(keys::WEB_MIGRATE_REVIEW_FILTERS) }}">
   <ul class="wizard-filters__list">
@@ -34,7 +34,7 @@
       <tbody>
         {%- for row in rows %}
         <tr>
-          <th scope="row" class="mono" id="item-{{ row.index }}">{{ row.line }}</th>
+          <th scope="row" class="mono" id="item-{{ row.index }}">{{ row.line }} <span class="muted" data-item="{{ row.index }}">#{{ row.index }}</span></th>
           <td>
             <code class="wizard-line">{{ row.before }}</code>
             {%- if !row.after.is_empty() %}
@@ -45,7 +45,7 @@
           <td>
             <input type="hidden" name="shown" value="{{ row.index }}">
             {%- if row.includes() %}
-            <label class="choice__option"><input type="checkbox" name="include" value="{{ row.index }}"{% if row.included() %} checked{% endif %} aria-describedby="item-{{ row.index }}"><span>{{ t(keys::WEB_MIGRATE_REVIEW_INCLUDE) }}</span></label>
+            <label class="choice__option"><input type="checkbox" name="include" value="{{ row.index }}"{% if row.included() %} checked{% endif %} aria-label="{{ row.include_name }}" aria-describedby="item-{{ row.index }}"><span>{{ row.include_label }}</span></label>
             {%- endif %}
             {%- if row.resolves() %}
             <fieldset class="choice wizard-resolve" aria-describedby="item-{{ row.index }}">

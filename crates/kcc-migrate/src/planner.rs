@@ -61,6 +61,7 @@ impl Planner {
         maps: &MigrationMaps,
         choices: &Choices,
     ) -> Result<Vec<ClassifiedItem>, RuleError> {
+        let include = source.positions_of(&choices.include);
         let classification_choices = ClassificationChoices::new(
             &maps.ports,
             &maps.radios,
@@ -68,7 +69,7 @@ impl Planner {
             &choices.new_passwords,
             &choices.overwrite_scalars,
         )
-        .with_include(&choices.include);
+        .with_include(&include);
         let source_radios = source
             .info
             .as_ref()
@@ -82,32 +83,35 @@ impl Planner {
             |item| buildability::retain_supported_item(item, &target.catalog),
         )?;
         buildability::retain_supported(&mut classified, &target.catalog);
+        for item in &mut classified {
+            item.source_index = source.number_of(item.source_index);
+        }
         Ok(classified)
     }
 
-    /// The include keys of the source lines numbered in `numbers`, or the first refusal.
+    /// Checks the include list `numbers`: each number must name a line of the source that
+    /// the target left out with an answer about its hardware.
     ///
-    /// `trimmed` is the source the plan is made of, the whole source without the lines the
-    /// operator left out, and the number each of its lines has in `whole`. It is classified
-    /// under `choices` and no maps, as [`Planner::classify`] does. A line is includable when
-    /// the target left it out with an answer about its hardware; its key comes from the line
-    /// of `whole`, never from the redacted text of a plan item, so a PIN never enters it.
+    /// `source` is the source the plan is made of (the whole source, or one with the lines
+    /// the operator left out) and `numbers` are whole-source numbers, the ones the plan
+    /// reports. It is classified under `choices`, whose include list must be empty, and no
+    /// maps, as [`Planner::classify`] does. A secret never enters the answer: it names
+    /// numbers only.
     ///
     /// # Errors
     ///
-    /// Returns [`IncludeError::UnknownLine`] for a number the source has no line for,
+    /// Returns [`IncludeError::UnknownLine`] for a number the whole source has no line for,
     /// [`IncludeError::NotIncludable`] for a line that is not includable (the numbers are
     /// checked in ascending order and the first refusal is reported), and
     /// [`IncludeError::Rules`] when the embedded policy cannot be loaded or applied.
     #[inline]
-    pub fn include_keys(
-        whole: &SourceConfig,
-        trimmed: (&SourceConfig, &[usize]),
+    pub fn check_include(
+        source: &SourceConfig,
         target: &TargetInventory,
         choices: &Choices,
         numbers: &BTreeSet<usize>,
-    ) -> Result<BTreeSet<String>, IncludeError> {
-        included::keys(whole, trimmed, target, choices, numbers)
+    ) -> Result<(), IncludeError> {
+        included::check(source, target, choices, numbers)
     }
 
     /// Produces an ordered, idempotent plan without contacting either router.
@@ -140,13 +144,14 @@ impl Planner {
         let target_normalized = normalized_lines(&target.running_config);
         let source_normalized = normalized_lines(&source.ast);
         let mut phases = execution_phases(&classified, &target_normalized, target);
+        let after_source = source.whole_len();
         for (offset, line) in choices.prune_lines.iter().enumerate() {
             if target_normalized.contains(line)
                 && !source_normalized.contains(line)
                 && command::build(&target.catalog, &format!("no {line}")).is_ok()
             {
                 let planned = PlannedLine {
-                    source_index: classified.len().saturating_add(offset),
+                    source_index: after_source.saturating_add(offset),
                     command: SecretString::from(format!("no {line}")),
                     display: "<redacted>".to_owned(),
                     disposition: Disposition::Remap,

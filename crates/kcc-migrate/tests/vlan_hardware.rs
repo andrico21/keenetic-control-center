@@ -19,12 +19,12 @@ mod tests {
     use alloc::collections::{BTreeMap, BTreeSet};
     use core::error::Error;
 
-    use kcc_config::config_text::{flatten, parse};
+    use kcc_config::config_text::parse;
     use kcc_migrate::{
         maps::{InterfaceMap, MapEntry, PortMap, RadioMap},
         rules::{
             ClassificationChoices, ClassificationTarget, ClassifiedItem, Disposition,
-            InterfaceInventory, classify, evidence::Evidence, include, reason::Reason,
+            InterfaceInventory, classify, evidence::Evidence, reason::Reason,
         },
     };
 
@@ -32,12 +32,12 @@ mod tests {
     const SWITCHES: [&str; 3] = ["GigabitEthernet", "FastEthernet", "Ethernet"];
 
     /// Classifies `source_text` against the interface list `present` (`None`: unreadable),
-    /// the port renames `ports` and the included keys, without a catalog.
+    /// the port renames `ports` and the numbers of the included lines, without a catalog.
     fn run(
         source_text: &str,
         present: Option<&[&str]>,
         ports: &[(&str, &str)],
-        included: &BTreeSet<String>,
+        included: &BTreeSet<usize>,
     ) -> Result<Vec<ClassifiedItem>, Box<dyn Error>> {
         let source = parse(source_text)?;
         let target = parse("")?;
@@ -230,11 +230,7 @@ mod tests {
     #[test]
     fn a_vlan_line_the_target_lacks_the_switch_for_can_be_included() -> Result<(), Box<dyn Error>> {
         let source = "interface GigabitEthernet0/Vlan10\n description lab\n!\n";
-        let key = flatten(&parse(source)?)
-            .iter()
-            .find_map(include::key)
-            .ok_or("no key")?;
-        let items = run(source, Some(&[]), &[], &BTreeSet::from([key]))?;
+        let items = run(source, Some(&[]), &[], &BTreeSet::from([0]))?;
         let copied = line(&items, "description")?;
         assert_eq!(
             (
@@ -269,7 +265,17 @@ mod tests {
         for name in ["GigabitEthernet0", "GigabitEthernet0/3", "WifiMaster1"] {
             let source = format!("interface {name}\n description x\n!\n");
             let items = run(&source, Some(&[name]), &[], &BTreeSet::new())?;
-            assert_eq!(decided(line(&items, "description")?), CONFIRMED, "{name}");
+            let (disposition, evidence, _reason, sent) = CONFIRMED;
+            let reason = if name.starts_with("WifiMaster") {
+                Reason::HardwareOnTargetByName
+            } else {
+                Reason::HardwareOnTarget
+            };
+            assert_eq!(
+                decided(line(&items, "description")?),
+                (disposition, evidence, reason, sent),
+                "{name}: a radio's bands are not compared without a source router"
+            );
         }
         Ok(())
     }

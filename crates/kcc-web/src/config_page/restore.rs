@@ -100,26 +100,18 @@ pub(crate) async fn raw_restore(
         }
         Err(error) => return Ok(stop(opened, name, stored(locale, error)).await),
     };
-    let model = match context::target(&state, &user, &router).await {
-        Ok(target) => target.facts(&state).await.map(|facts| {
-            (
-                facts.model().map(str::to_owned),
-                facts.hw_id().map(str::to_owned),
-            )
-        }),
+    let target = match context::target(&state, &user, &router).await {
+        Ok(target) => target,
         Err(refusal) => return Err(refusal.status().into()),
     };
-    let checked = model
-        .map_err(|error| {
-            error
-                .problem(Family::Changes)
-                .failure(locale, "unreachable")
-        })
-        .and_then(|found| {
+    let checked = match raw::running(target.fleet().registry(), &router).await {
+        Ok(own) => {
             let shown = state.router_name(&router);
             let facts = (router.as_str(), shown.as_str(), locale);
-            same_model(text.expose_secret(), &found, facts)
-        });
+            same_model(text.expose_secret(), own.model(), facts)
+        }
+        Err(failure) => Err(failure.failure(locale)),
+    };
     if let Err(failure) = checked {
         return Ok(stop(opened, name, failure).await);
     }
@@ -157,24 +149,23 @@ pub(crate) async fn raw_restore(
 
 /// Whether the backup `text` of `router` can be restored raw onto the router `named`.
 ///
-/// The backup must name the model and hardware id the router reports, `(reported,
-/// hardware)`, and the firmware it was saved on.
+/// The backup must name the model the router's own configuration names, `own`, and the
+/// firmware it was saved on.
 ///
 /// # Errors
 ///
 /// Returns why not, naming both models.
 fn same_model(
     text: &str,
-    (reported, hardware): &(Option<String>, Option<String>),
+    own: Option<&str>,
     (router, named, locale): (&str, &str, Locale),
 ) -> Result<(), Failure> {
     let Ok(source) = SourceConfig::read(text.as_bytes(), PathKind::Backup, Some(router)) else {
         return Err(RawFailure::Unreadable.failure(locale));
     };
-    let (model, hw_id) = (reported.as_deref(), hardware.as_deref());
     let mut args = FluentArgs::new();
     args.set("router", named.to_owned());
-    args.set("value", model.or(hw_id).unwrap_or_default().to_owned());
+    args.set("value", own.unwrap_or_default().to_owned());
     let header = source
         .header
         .model
@@ -182,7 +173,7 @@ fn same_model(
         .map(str::trim)
         .filter(|saved| !saved.is_empty());
     let key = match header {
-        Some(_) if source.is_saved_from(model, hw_id) => {
+        Some(_) if source.is_saved_from(own) => {
             if source.firmware.is_some() {
                 return Ok(());
             }

@@ -88,7 +88,7 @@ pub(crate) async fn apply(
     let mut migration = Migration::new(
         identity.name,
         (source.unwrap_or_else(|| target.clone()), target),
-        (migration_plan, report, Vec::new()),
+        (migration_plan, report),
     );
     migration.record_apply(job.clone(), applier);
     let mut value = migration.summary();

@@ -308,6 +308,8 @@ mod tests {
             "key",
             "hint",
             "rule",
+            "setting",
+            "parts",
         ] {
             args.set(name, "x");
         }
@@ -315,6 +317,7 @@ mod tests {
             "count",
             "current",
             "total",
+            "left",
             "minutes",
             "succeeded",
             "failed",

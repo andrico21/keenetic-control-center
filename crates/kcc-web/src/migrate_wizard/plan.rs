@@ -7,11 +7,9 @@
 
 use alloc::collections::{BTreeMap, BTreeSet};
 
-use kcc_config::config_text::{CliLine, Token, flatten};
 use kcc_migrate::{
     planner::{Choices, MigrationMaps, MigrationPlan, PlanError, Planner},
-    rules::{ClassifiedItem, Disposition, RuleError, include},
-    source::SourceConfig,
+    rules::{ClassifiedItem, Disposition, RuleError},
 };
 use secrecy::SecretString;
 
@@ -40,22 +38,19 @@ impl Classified {
     ) -> Result<Self, RuleError> {
         let maps = record.maps().cloned().unwrap_or_default();
         let whole = analysis.source();
-        let included = include_keys(whole, record.included());
-        let open = analysis.classify(whole, &maps, passwords, (&BTreeSet::new(), &included))?;
+        let included = record.included();
+        let open = analysis.classify(whole, &maps, passwords, (&BTreeSet::new(), included))?;
         let conflicts = open
             .iter()
             .filter(|item| item.disposition == Disposition::Conflict)
             .map(|item| item.source_index)
             .collect::<BTreeSet<_>>();
-        let keys = overwrite_keys(whole, record.overwrite());
-        let items = analysis.classify(whole, &maps, passwords, (&keys, &included))?;
+        let keys = whole.overwrite_keys(record.overwrite());
+        let items = analysis.classify(whole, &maps, passwords, (&keys, included))?;
         let mut classified = Self { items, conflicts };
-        let (planned, kept) = whole.without(&classified.left_out(record));
-        for mut item in analysis.classify(&planned, &maps, passwords, (&keys, &included))? {
-            if let Some(&index) = kept.get(item.source_index)
-                && let Some(slot) = classified.items.get_mut(index)
-            {
-                item.source_index = index;
+        let planned = whole.without(&classified.left_out(record));
+        for item in analysis.classify(&planned, &maps, passwords, (&keys, included))? {
+            if let Some(slot) = classified.items.get_mut(item.source_index) {
                 *slot = item;
             }
         }
@@ -123,13 +118,11 @@ impl Classified {
     }
 }
 
-/// The engine's plan of the source with the left-out settings removed, and the source
-/// index of each kept setting.
+/// The engine's plan of the source with the left-out settings removed; its numbers are
+/// those of the whole source.
 pub(super) struct Built {
     /// The plan.
     plan: MigrationPlan,
-    /// For each setting of the planned source, its index in the whole source.
-    kept: Vec<usize>,
 }
 
 impl Built {
@@ -145,15 +138,15 @@ impl Built {
         passwords: &BTreeMap<String, SecretString>,
     ) -> Result<Self, PlanError> {
         let classified = Classified::new(analysis, record, passwords)?;
-        let (source, kept) = analysis.source().without(&classified.left_out(record));
+        let source = analysis.source().without(&classified.left_out(record));
         let maps = record.maps().cloned().unwrap_or_default();
         let mut choices = Choices::default();
         choices.new_passwords = passwords.clone();
-        choices.overwrite_scalars = overwrite_keys(analysis.source(), record.overwrite());
-        choices.include = include_keys(analysis.source(), record.included());
+        choices.overwrite_scalars = analysis.source().overwrite_keys(record.overwrite());
+        choices.include.clone_from(record.included());
         choices.reconnect_url = record.reconnect_url().map(str::to_owned);
         let plan = Planner::plan(&source, analysis.target(), &engine_maps(&maps), &choices)?;
-        Ok(Self { plan, kept })
+        Ok(Self { plan })
     }
 
     /// The plan.
@@ -165,11 +158,6 @@ impl Built {
     pub(super) fn into_plan(self) -> MigrationPlan {
         self.plan
     }
-
-    /// The index in the whole source of the planned source's setting `index`.
-    pub(super) fn original(&self, index: usize) -> Option<usize> {
-        self.kept.get(index).copied()
-    }
 }
 
 /// The maps as the planner takes them.
@@ -179,42 +167,4 @@ pub(super) fn engine_maps(maps: &Maps) -> MigrationMaps {
     engine.radios = maps.radios().clone();
     engine.interfaces = maps.interfaces().clone();
     engine
-}
-
-/// The scalar keys of the conflicting settings `overwrite` takes the source's value of:
-/// the setting's words without its value, as the engine compares them.
-fn overwrite_keys(source: &SourceConfig, overwrite: &BTreeSet<usize>) -> BTreeSet<String> {
-    flatten(&source.ast)
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| overwrite.contains(index))
-        .filter_map(|(_, line)| scalar_key(line))
-        .collect()
-}
-
-/// The engine's keys of the hardware-bound settings `included` migrates anyway.
-///
-/// A key is read from the source's own line, never from its redacted text, and holds
-/// when other settings are left out of the source.
-fn include_keys(source: &SourceConfig, included: &BTreeSet<usize>) -> BTreeSet<String> {
-    flatten(&source.ast)
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| included.contains(index))
-        .filter_map(|(_, line)| include::key(line))
-        .collect()
-}
-
-/// A setting's words without its last one, the value.
-fn scalar_key(line: &CliLine) -> Option<String> {
-    let words = line
-        .tokens
-        .iter()
-        .flat_map(|token| match token {
-            Token::Word(word) => vec![word.as_str()],
-            Token::Ns3(payload) => vec!["ns3", payload.as_str()],
-            _ => Vec::new(),
-        })
-        .collect::<Vec<_>>();
-    words.split_last().map(|(_, key)| key.join(" "))
 }

@@ -3,7 +3,9 @@
 use alloc::collections::BTreeSet;
 use core::{fmt, fmt::Write as _, str, str::FromStr as _};
 
-use kcc_config::config_text::{Ast, ConfigHeader, Node, ParseError, parse};
+use kcc_config::config_text::{
+    Ast, CliLine, ConfigHeader, Node, ParseError, Token, flatten, parse,
+};
 use kcc_rci::{RciError, capabilities::RouterInfo, version::FirmwareVersion};
 use md5::{Digest as _, Md5};
 use thiserror::Error;
@@ -32,7 +34,8 @@ impl fmt::Display for NeededInput {
 #[non_exhaustive]
 #[expect(
     clippy::module_name_repetitions,
-    reason = "the plan names the parsed aggregate SourceConfig"
+    clippy::partial_pub_fields,
+    reason = "the plan names the parsed aggregate SourceConfig; its line numbering is set only by `without`"
 )]
 pub struct SourceConfig {
     /// Parsed configuration header.
@@ -45,6 +48,18 @@ pub struct SourceConfig {
     pub firmware: Option<FirmwareVersion>,
     /// Operator inputs still required.
     pub needs_input: Vec<NeededInput>,
+    /// The whole-source numbers of the lines kept, when lines were left out
+    /// ([`without`](Self::without)).
+    numbering: Option<Numbering>,
+}
+
+/// How the lines of a source with lines left out are numbered in the whole source.
+#[derive(Clone, Debug)]
+struct Numbering {
+    /// The number in the whole source of each line kept.
+    kept: Vec<usize>,
+    /// How many lines the whole source has.
+    whole: usize,
 }
 
 impl SourceConfig {
@@ -80,6 +95,7 @@ impl SourceConfig {
             info: None,
             firmware,
             needs_input,
+            numbering: None,
         })
     }
 
@@ -100,40 +116,93 @@ impl SourceConfig {
         })
     }
 
-    /// Whether the header's `Model` names the router that reports `model` in `show version`
-    /// or `hw_id` as its hardware id: a saved configuration spells either.
+    /// Whether this configuration was saved by the router whose own configuration names
+    /// `target_model` in the `Model` of its header.
     ///
-    /// The names are compared as the routers print them, ignoring case and surrounding
-    /// space; no table of models stands between them.
+    /// Both must name a model and spell it exactly alike: a saved configuration spells its
+    /// router's model as that router's own configuration does (`show version` spells it
+    /// another way, so it is never compared), and a model one letter apart is another model.
+    /// No table of models stands between them.
     #[inline]
     #[must_use]
-    pub fn is_saved_from(&self, model: Option<&str>, hw_id: Option<&str>) -> bool {
+    pub fn is_saved_from(&self, target_model: Option<&str>) -> bool {
         self.header
             .model
             .as_deref()
-            .map(str::trim)
-            .filter(|saved| !saved.is_empty())
-            .is_some_and(|saved| {
-                [model, hw_id]
-                    .into_iter()
-                    .flatten()
-                    .any(|actual| actual.trim().eq_ignore_ascii_case(saved))
-            })
+            .zip(target_model)
+            .is_some_and(|(saved, own)| !saved.trim().is_empty() && saved == own)
     }
 
-    /// The source without the lines numbered in `left_out` and the contexts they empty, and
-    /// the number in `self` of each line kept.
+    /// The source without the lines numbered in `left_out` and the contexts they empty.
     ///
-    /// Lines are numbered in configuration order, as [`flatten`](kcc_config::config_text::flatten)
-    /// numbers them. The second value holds, for each line of the first, its number in
-    /// `self`. A number the source has no line for names nothing.
+    /// Lines are numbered in configuration order, as [`flatten`] numbers them. The result
+    /// keeps the numbers its lines had: [`number_of`](Self::number_of) gives a line's
+    /// number in the whole source, and everything the planner reports about the source
+    /// (items, phases, blocked lines) is numbered that way. A number the source has no line
+    /// for names nothing.
     #[inline]
     #[must_use]
-    pub fn without(&self, left_out: &BTreeSet<usize>) -> (Self, Vec<usize>) {
+    pub fn without(&self, left_out: &BTreeSet<usize>) -> Self {
         let mut kept = Vec::new();
         let mut trimmed = self.clone();
         retain_lines(&mut trimmed.ast.nodes, left_out, &mut 0_usize, &mut kept);
-        (trimmed, kept)
+        trimmed.numbering = Some(Numbering {
+            kept: kept.iter().map(|&index| self.number_of(index)).collect(),
+            whole: self.whole_len(),
+        });
+        trimmed
+    }
+
+    /// How many lines the whole source has: this source's lines and those left out of it.
+    #[inline]
+    #[must_use]
+    pub fn whole_len(&self) -> usize {
+        self.numbering
+            .as_ref()
+            .map_or_else(|| flatten(&self.ast).len(), |numbering| numbering.whole)
+    }
+
+    /// The number in the whole source of this source's line `index`.
+    #[inline]
+    #[must_use]
+    pub fn number_of(&self, index: usize) -> usize {
+        self.numbering.as_ref().map_or(index, |numbering| {
+            numbering.kept.get(index).copied().unwrap_or(index)
+        })
+    }
+
+    /// The lines of this source whose number in the whole source is in `numbers`, as
+    /// indices of this source's own lines.
+    #[inline]
+    #[must_use]
+    pub fn positions_of(&self, numbers: &BTreeSet<usize>) -> BTreeSet<usize> {
+        self.numbering.as_ref().map_or_else(
+            || numbers.clone(),
+            |numbering| {
+                numbering
+                    .kept
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, number)| numbers.contains(number))
+                    .map(|(index, _)| index)
+                    .collect()
+            },
+        )
+    }
+
+    /// The scalar keys of the lines numbered in `overwrite`: each line's words without the
+    /// last one, its value, as the engine compares a setting with the target's.
+    ///
+    /// The numbers are this source's own lines, in configuration order.
+    #[inline]
+    #[must_use]
+    pub fn overwrite_keys(&self, overwrite: &BTreeSet<usize>) -> BTreeSet<String> {
+        flatten(&self.ast)
+            .iter()
+            .enumerate()
+            .filter(|(index, _line)| overwrite.contains(index))
+            .filter_map(|(_index, line)| scalar_key(line))
+            .collect()
     }
 
     /// Returns the source firmware after applying an explicit operator override.
@@ -196,6 +265,20 @@ impl SourceError {
             Self::UseUploadedFile | Self::Rci(_) | Self::BackupNotResolved => None,
         }
     }
+}
+
+/// A setting's words without its last one, the value.
+fn scalar_key(line: &CliLine) -> Option<String> {
+    let words = line
+        .tokens
+        .iter()
+        .flat_map(|token| match token {
+            Token::Word(word) => vec![word.as_str()],
+            Token::Ns3(payload) => vec!["ns3", payload.as_str()],
+            _ => Vec::new(),
+        })
+        .collect::<Vec<_>>();
+    words.split_last().map(|(_value, key)| key.join(" "))
 }
 
 /// Removes the lines numbered in `left_out` below `nodes`, counting lines in configuration

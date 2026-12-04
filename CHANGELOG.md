@@ -198,9 +198,10 @@ All notable changes to this project are documented in this file. The format is b
 - **A migration matches hardware-bound lines against the target's own interfaces
   instead of copying them blindly.** The lines of a switch port, a VLAN, a base port or a
   radio were sent by name whether or not the target had that hardware; kcc now looks each
-  one up (under the name your maps give it) in the target's `show interface` list, each
-  entry named by its `id` (a router keys a switch port by the number on its case), and
-  keeps the answer as the line's evidence: copied when the target has it, left out when
+  one up (under the name your maps give it) in the target's `show interface` list, among
+  the entries of a hardware kind (switch port, base port, VLAN, radio) named by their own
+  `id` (a router keys a switch port by the number on its case; an alias an operator gave an
+  interface never counts), and keeps the answer as the line's evidence: copied when the target has it, left out when
   it lacks it, has a radio of other bands, or could not be asked. A VLAN is created by
   the configuration, so a target that does not list it yet still gets it: it is matched
   against the switch it hangs on (its base port), not against its own name. The plan, the
@@ -208,13 +209,22 @@ All notable changes to this project are documented in this file. The format is b
   reasons show it, and a left-out line can be included. No router model or firmware name
   decides any of it. The `nvox dect` and `nvox fxs` lines are skipped unless included,
   and still masked either way. A saved configuration's `Model` header no longer has to be
-  one of four known names; a raw restore compares it with the model the target reports.
+  one of four known names; a raw restore compares it, letter for letter, with the `Model`
+  header of the target's own configuration (a saved configuration spells the model
+  `<brand> <name>`, which `show version` does not print, so that is never compared).
+  A radio found on the target by its name only, because its frequency bands or the
+  source's were not known, is copied with a reason that says so instead of claiming the
+  same hardware.
 - **`kcc migrate` and `kcc_migration_plan` can include and exclude lines and print each
   line's hardware evidence.** `kcc migrate plan|report|apply` take `--include N,..` (a
   left-out hardware-bound line, by its `source_index` in `report --format json`) and
   `--exclude N,..`; `apply` refuses a plan made with other lists, and a number the source
   does not have, a number in both lists or an `--include` of a line that is not a left-out
-  hardware-bound line is exit 4 naming the number. `kcc_migration_plan` takes `include`
+  hardware-bound line is exit 4 naming the number. A line is included by its own number,
+  so including one line never includes another that differs only in its last word (phone
+  ports, a radio's flag lines, a port's two `switchport mode` lines); the numbers of a
+  plan file's phases and of the apply report are the whole source's, whatever `--exclude`
+  leaves out. `kcc_migration_plan` takes `include`
   beside `exclude` (`validation_failed` or `invalid_arguments`, nothing written), and each
   item and blocked entry carries an `evidence` member (additive JSON; every existing member
   is kept).
@@ -233,10 +243,12 @@ All notable changes to this project are documented in this file. The format is b
   hardware-bound line, and lets you include one it left out.** A line bound to hardware
   says, under its reason, whether the target has that hardware, lacks it, has it on other
   frequency bands, or was not asked; above the table one sentence counts the
-  hardware-bound lines and those whose hardware the target lacks. A line left out for its
-  hardware has an unchecked Migrate box: checking it includes the line (reason
-  `migration-reason-operator-included`), unchecking it leaves it out again, and the choice
-  survives leaving other lines out. The diagnostic capture (`monitor`) has no box, and a box
+  hardware-bound lines, those left out and why (the target lacks the hardware, it was not
+  checked, or a radio is on other bands). Every row shows its item number (`#N`, the one
+  the command line takes) and every Migrate box is named by it and its setting. A line left
+  out for its hardware has an unchecked Migrate anyway box: checking it includes the line
+  (reason `migration-reason-operator-included`), unchecking it leaves it out again, and the
+  choice survives leaving other lines out. The diagnostic capture (`monitor`) has no box, and a box
   posted for it is ignored. The form posts setting numbers only; a secret line stays masked.
   A source router's own radio bands now reach the planner, so a radio the maps leave on a
   radio of other bands reads "differs".

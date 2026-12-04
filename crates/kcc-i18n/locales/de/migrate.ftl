@@ -41,3 +41,4 @@ migrate-evidence-matches = Der Zielrouter hat die Hardware, zu der die Einstellu
 migrate-evidence-differs = Die Hardware ist vorhanden, aber nicht dieselbe (andere Frequenzbänder).
 migrate-evidence-target-lacks = Der Zielrouter hat die Hardware nicht, zu der die Einstellung gehört.
 migrate-evidence-not-asked = Der Zielrouter wurde nicht gefragt: Keine Abfrage zeigt, ob er diese Hardware hat.
+migrate-reason-hardware-on-target-by-name = Kopiert: Der Zielrouter hat ein Funkmodul mit diesem Namen; die Frequenzbänder wurden nicht verglichen.

@@ -1445,7 +1445,11 @@ web-migrate-review-unresolved =
         [many] { $count } налад адрозніваюцца ад значэнняў роўтара. Выберыце, якія значэнні застануцца.
        *[other] { $count } налады адрозніваюцца ад значэнняў роўтара. Выберыце, якія значэнні застануцца.
     }
-web-migrate-review-hardware = Налад, прывязаных да абсталявання: { $total }; у роўтара няма абсталявання для { $count } з іх.
+web-migrate-review-hardware =
+    { $left ->
+        [0] Налад, прывязаных да абсталявання: { $total }; без пераносу не пакінута нічога.
+       *[other] Налад, прывязаных да абсталявання: { $total }; пакінута без пераносу: { $left } ({ $parts }).
+    }
 web-migrate-inputs-title = Увод даных
 web-migrate-inputs-none = Плану не патрэбныя даныя. Перайдзіце да прагляду.
 web-migrate-inputs-blocked = Гэтыя налады яшчэ не даюць пабудаваць план:
@@ -2645,3 +2649,8 @@ web-complete-hint = Сінтаксіс
 web-complete-from-catalog = Каталог каманд без сувязі з роўтарам: роўтар не адказаў, таму апісанняў няма.
 web-complete-more = Падказак больш, чым паказана. Працягвайце друкаваць, каб звузіць спіс.
 web-nat-remove-longer-first = Іншае правіла пераадрасацыі партоў на роўтары пачынаецца з тых самых значэнняў, таму выдаленне гэтага правіла магло б выдаліць і тое. Нічога не адпраўлена. Спачатку выдаліце даўжэйшае правіла.
+web-migrate-review-hardware-lacks = на мэтавым роўтары няма такога абсталявання: { $count }
+web-migrate-review-hardware-not-checked = не правярана: { $count }
+web-migrate-review-hardware-other-bands = на іншых дыяпазонах: { $count }
+web-migrate-review-include-anyway = Усё роўна перанесці
+web-migrate-review-include-name = { $action } #{ $index }: { $setting }

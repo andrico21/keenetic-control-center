@@ -1427,7 +1427,11 @@ web-migrate-review-unresolved =
         [one] { $count } Einstellung weicht vom Wert des Routers ab. Wählen Sie, welcher Wert bleibt.
        *[other] { $count } Einstellungen weichen von den Werten des Routers ab. Wählen Sie, welche Werte bleiben.
     }
-web-migrate-review-hardware = An Hardware gebundene Einstellungen: { $total }; dem Router fehlt die Hardware für { $count } davon.
+web-migrate-review-hardware =
+    { $left ->
+        [0] An Hardware gebundene Einstellungen: { $total }; keine wird ausgelassen.
+       *[other] An Hardware gebundene Einstellungen: { $total }; ausgelassen: { $left } ({ $parts }).
+    }
 web-migrate-inputs-title = Eingaben
 web-migrate-inputs-none = Der Plan braucht keine Eingaben. Fahren Sie mit der Vorschau fort.
 web-migrate-inputs-blocked = Diese Einstellungen verhindern den Plan noch:
@@ -2617,3 +2621,8 @@ web-complete-hint = Syntax
 web-complete-from-catalog = Offline-Befehlskatalog: Der Router hat nicht geantwortet, daher gibt es keine Beschreibungen.
 web-complete-more = Es gibt mehr Vervollständigungen, als aufgelistet sind. Tippen Sie weiter, um die Liste einzugrenzen.
 web-nat-remove-longer-first = Eine andere Portweiterleitungsregel auf dem Router beginnt mit denselben Werten, daher könnte das Entfernen dieser Regel auch jene entfernen. Es wurde nichts gesendet. Entfernen Sie zuerst die längere Regel.
+web-migrate-review-hardware-lacks = dem Zielrouter fehlt die Hardware: { $count }
+web-migrate-review-hardware-not-checked = nicht geprüft: { $count }
+web-migrate-review-hardware-other-bands = auf anderen Frequenzbändern: { $count }
+web-migrate-review-include-anyway = Trotzdem migrieren
+web-migrate-review-include-name = { $action } #{ $index }: { $setting }

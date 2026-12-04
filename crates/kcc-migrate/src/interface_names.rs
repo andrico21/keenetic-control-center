@@ -1,7 +1,60 @@
 //! Keenetic interface-name classification used by migration safety checks.
 
+use alloc::collections::BTreeSet;
+
+use serde_json::Value;
+
 /// The switch families whose VLAN interfaces a configuration creates.
 const SWITCHES: [&str; 3] = ["GigabitEthernet", "FastEthernet", "Ethernet"];
+
+/// Reads the names of the answer of `show interface`, as `(hardware, other)`; `None` when it
+/// is not a list of entries.
+///
+/// A name is hardware only when it is the `id` of an entry that is of a hardware kind and
+/// whose `id` has the shape of that kind. The other names are the `id` of every other entry
+/// and each entry's `interface-name`: an operator can give an interface any alias, so these
+/// never say the target has hardware; they only tell which interface a bridge member is.
+/// The key an entry is listed under is never a name: a switch port is listed under the
+/// number printed on its case.
+pub(crate) fn listed(answer: &Value) -> Option<(BTreeSet<String>, BTreeSet<String>)> {
+    let (mut hardware, mut other) = (BTreeSet::new(), BTreeSet::new());
+    for entry in answer.as_object()?.values() {
+        let text = |member: &str| entry.get(member).and_then(Value::as_str);
+        if let Some(id) = text("id") {
+            let set = if text("type").is_some_and(|kind| is_hardware_entry(kind, id)) {
+                &mut hardware
+            } else {
+                &mut other
+            };
+            let _inserted: bool = set.insert(id.to_owned());
+        }
+        if let Some(alias) = text("interface-name") {
+            let _inserted: bool = other.insert(alias.to_owned());
+        }
+    }
+    Some((hardware, other))
+}
+
+/// Whether an interface of kind `kind` called `id` is router hardware: a switch port
+/// (`Port`), a base port (the kind is its family), a switch VLAN or a radio, with an `id` of
+/// that kind's shape.
+fn is_hardware_entry(kind: &str, id: &str) -> bool {
+    match kind {
+        "Port" => switch_port(id),
+        "Vlan" => vlan_switch(id).is_some(),
+        "WifiMaster" => is_radio(id),
+        family => SWITCHES.contains(&family) && id.strip_prefix(family).is_some_and(digits),
+    }
+}
+
+/// Recognizes `<switch><group>/<port>`, such as `GigabitEthernet0/4`.
+fn switch_port(name: &str) -> bool {
+    SWITCHES
+        .iter()
+        .find_map(|family| name.strip_prefix(family))
+        .and_then(|rest| rest.split_once('/'))
+        .is_some_and(|(group, port)| digits(group) && digits(port))
+}
 
 /// Whether `part` is a non-empty run of decimal digits.
 fn digits(part: &str) -> bool {

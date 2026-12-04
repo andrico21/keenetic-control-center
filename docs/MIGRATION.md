@@ -227,14 +227,22 @@ fact.
 ### Hardware-bound lines
 
 kcc decides a hardware-bound line from what the target reports, never from a router model
-or firmware name. It looks the hardware up in the target's own `show interface` list (each
-entry named by its `id`: a router keys a switch port by the number on its case), keeps the
-answer as the line's evidence, and the evidence picks the disposition. The plan, the
+or firmware name. It looks the hardware up in the target's own `show interface` list, keeps
+the answer as the line's evidence, and the evidence picks the disposition. The plan, the
 report (an `evidence` key on each item and a `hardware_bound` count) and the review show it.
+
+An entry counts as hardware only when its own kind and its `id` both say so: a switch port
+(`Port`, `id` `GigabitEthernet<n>/<n>`; a router keys it by the number on its case, never by
+its name), a base port (`GigabitEthernet<n>`), a switch VLAN (`Vlan`) or a radio
+(`WifiMaster`), each with an `id` of that kind's shape. An alias is a name the router's
+operator chose (`interface-name`), so it never says the target has hardware: a bridge
+renamed `GigabitEthernet0/4` does not give the target that port. An alias answers one
+lookup only, the member of a bridge (`interface <bridge> include <member>`), which a router
+lists by the name the member has.
 
 | Evidence | The target | Default |
 |---|---|---|
-| `migration-evidence-matches` | has the hardware the line names, under the name your maps give it (for a VLAN: the switch it hangs on, or the VLAN itself) | copied (`remap` when a map renamed it) |
+| `migration-evidence-matches` | has the hardware the line names, under the name your maps give it (for a VLAN: the switch it hangs on, or the VLAN itself) | copied (`remap` when a map renamed it); a radio whose bands were not compared is copied "by name" |
 | `migration-evidence-differs` | has a radio that shares no frequency band with the source's | left out |
 | `migration-evidence-target-lacks` | has no such interface (for a VLAN: no such switch and no such VLAN) | left out |
 | `migration-evidence-not-asked` | was not asked: no read answers for this kind of line, or its interface list could not be read | left out |
@@ -254,17 +262,22 @@ VLAN follow the VLAN's lines: kept when they are copied, left out with them. A W
 network on a radio (`WifiMaster<n>/AccessPoint<m>`) follows its radio's map and is not
 asked. A radio differs only when both routers' bands are known, which needs a source
 router that kcc read: the Web wizard reads a source router's bands, a file or a backup has
-none. LEDs, buttons, USB power, Entware, printers, a radio's calibration,
+none. A radio whose bands, or whose target's, are not known is still copied when the target
+has a radio of that name, and its reason says it was found by name only
+(`migration-reason-hardware-on-target-by-name`: its bands were not compared); only a radio
+whose bands were compared reads as the same hardware. LEDs, buttons, USB power, Entware, printers, a radio's calibration,
 the DECT base and the phone ports (`nvox dect`, `nvox fxs`) have no read that answers for
 them: they carry `not-asked` and are left out. The source's diagnostic capture
 (`monitor`) is not hardware: it has no evidence and cannot be included.
 
 A left-out line that has evidence can be included, and the plan then sends it (reason
-`migration-reason-operator-included`). Its key is the line's words without its last one,
-the way an overwrite is keyed, so a value, a PIN included, is never part of a key and the
-choice survives leaving other lines out. An included line must still be one the target's
-catalog can build; otherwise it stays `unsupported`. A secret is masked in the plan, the
-report and the logs whether the line is left out or included.
+`migration-reason-operator-included`). A line is included by its number in the source, so
+including one line never includes another, even when they differ only in their last word
+(two phone ports, the flag lines of a radio, a port's two `switchport mode` lines): the
+number names the line whatever else is left out, and holds no value, a PIN included
+least of all. An included line must still be one the target's catalog can build;
+otherwise it stays `unsupported`. A secret is masked in the plan, the report and the logs
+whether the line is left out or included.
 
 Include a left-out line, or leave any line out, by its item number: the `source_index` of
 each item of `kcc migrate report --format json`, which the Markdown and HTML reports
@@ -282,7 +295,10 @@ kcc migrate plan --from router:home --router home --include 17 --exclude 4,9 --o
 the source does not have, an item in both lists, and an `--include` of a line that is not
 a left-out hardware-bound line (a copied line, or the diagnostic capture) are exit 4; the
 message names the number, never the line, and nothing is sent. Items keep the numbers of
-the source whatever is left out, and the JSON report gives each item's evidence key.
+the source whatever is left out, and so does every other number a plan carries: the lines
+of its phases (the plan file's `phases`) and the `applied` and `failed` lists of the apply
+report are the same numbers, so a failure names the line you can find in the report. The
+JSON report gives each item's evidence key.
 
 `kcc_migration_plan` takes the same lists as `include` and `exclude`:
 
@@ -297,11 +313,15 @@ more than 4096 numbers, is `invalid_arguments`. Nothing is written either way, a
 `kcc_migration_apply` applies the plan the tool recorded under its plan id, so it applies
 exactly the lists that plan was made with.
 
-The Web wizard's review shows each hardware-bound line's evidence under its reason, and
-one sentence above the table counts the hardware-bound lines and those whose hardware the
-target lacks. A left-out line that has evidence has an unchecked Migrate box: check it to
-include the line, uncheck it to leave the line out again. The choice is kept by the line's
-number in the source and planned by its key, so it holds when you leave other lines out.
+The Web wizard's review shows each hardware-bound line's evidence under its reason and
+each row's item number (`#N`, the number the command line and the reports use; the
+column next to it is the line in the source text). One sentence above the table counts
+the hardware-bound lines, those the plan leaves out, and why: the target lacks the
+hardware, it was not checked, or a radio is on other bands. A left-out line that has
+evidence has an unchecked Migrate anyway box: check it to include the line, uncheck it to
+leave the line out again. Every Migrate box is named by its item number and the setting
+(without its last word). The choice is kept by the line's number in the source, so it
+holds when you leave other lines out, and choosing another target starts it over.
 
 Capture requirement: whether a router has a DECT base or phone ports can only be
 answered by `show nvox fxs-ports` and `show nvox handsets`. The catalog lists them but no
@@ -421,8 +441,10 @@ covers the exact bytes of its file (CRLF line endings included, the header lines
 so a backup is kept and uploaded byte for byte.
 
 - The backup must name the same hardware and a firmware version; otherwise use the
-  wizard. Its `Model` header is compared as printed with the model the router reports (or
-  its hardware id); no list of known models is involved.
+  wizard. Its `Model` header must be, letter for letter, the `Model` header of the router's
+  own configuration (a saved configuration spells the model `<brand> <name>`, which is not
+  what `show version` prints, so that is never compared); no list of known models is
+  involved. A router whose configuration names no model cannot be confirmed and is refused.
 - Firmware that rewrites the configuration text fails the checksum check.
 - There's no live progress, and a backup that changes the management address ends
   with "the router did not answer".

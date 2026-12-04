@@ -120,8 +120,9 @@ impl Analysis {
 
     /// Every line of `source` (this analysis's source or a part of it) classified with
     /// `maps`, the typed `passwords`, the conflicts whose source values `overwrite` takes
-    /// and the hardware-bound settings `include` migrates anyway (both by their keys), as
-    /// the plan classifies it: lines the target cannot build are unsupported.
+    /// (by their keys) and the hardware-bound settings `include` migrates anyway (by their
+    /// numbers in the whole source), as the plan classifies it: lines the target cannot
+    /// build are unsupported. The items carry the numbers of the whole source.
     ///
     /// # Errors
     ///
@@ -131,7 +132,7 @@ impl Analysis {
         source: &SourceConfig,
         maps: &Maps,
         passwords: &BTreeMap<String, SecretString>,
-        (overwrite, include): (&BTreeSet<String>, &BTreeSet<String>),
+        (overwrite, include): (&BTreeSet<String>, &BTreeSet<usize>),
     ) -> Result<Vec<ClassifiedItem>, RuleError> {
         let mut choices = Choices::default();
         passwords.clone_into(&mut choices.new_passwords);

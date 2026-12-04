@@ -23,16 +23,18 @@ use self::{
 };
 use crate::{
     interface_names,
-    inventory::{Radio, TargetInventory},
+    inventory::{Radio, RadioBand, TargetInventory},
     maps::{InterfaceMap, MapEntry, PortMap, RadioMap, WordMapping},
 };
 
 /// Embedded migration rules parsed once per process.
 const RULES_TOML: &str = include_str!("../rules/rules.toml");
 
+/// No other interface names: what a classification view knows until it is given some.
+const NO_NAMES: &BTreeSet<String> = &BTreeSet::new();
+
 mod bound;
 pub mod evidence;
-pub mod include;
 pub mod reason;
 
 /// Resulting treatment of one flattened source command.
@@ -141,8 +143,11 @@ pub struct ClassificationTarget<'target> {
     installed_components: &'target BTreeSet<String>,
     /// Authentication realm advertised by the target.
     realm: Option<&'target str>,
-    /// Authoritative interface inventory state.
+    /// Authoritative interface inventory state: the hardware the target lists.
     interfaces: InterfaceInventory<'target>,
+    /// The other names the target's interfaces have: the ids of those that are not hardware
+    /// and every alias. Only the member of a bridge is looked up here, never hardware.
+    other_names: &'target BTreeSet<String>,
     /// The source router's radios, when it was read: the bands a radio line is compared by.
     source_radios: &'target [Radio],
     /// The target's radios with their bands.
@@ -166,8 +171,28 @@ impl<'target> ClassificationTarget<'target> {
             installed_components,
             realm,
             interfaces,
+            other_names: NO_NAMES,
             source_radios: &[],
             target_radios: &[],
+        }
+    }
+
+    /// Adds the other names the target's interfaces have (aliases, and the ids of interfaces
+    /// that are not hardware), which a bridge member may be named by.
+    #[inline]
+    #[must_use]
+    pub const fn with_other_names(mut self, other_names: &'target BTreeSet<String>) -> Self {
+        self.other_names = other_names;
+        self
+    }
+
+    /// Whether the target has an interface called `name`: listed hardware or another name.
+    fn has_member(&self, name: &str) -> bool {
+        match self.interfaces {
+            InterfaceInventory::Available(listed) => {
+                listed.contains(name) || self.other_names.contains(name)
+            }
+            InterfaceInventory::Unavailable => false,
         }
     }
 
@@ -183,6 +208,27 @@ impl<'target> ClassificationTarget<'target> {
     /// Whether the source radio `name`, mapped onto the target radio `mapped_name`, shares
     /// no frequency band with it; both bands must be known.
     fn bands_differ(&self, name: &str, mapped_name: &str) -> bool {
+        matches!(
+            self.radio_bands(name, mapped_name),
+            (Some(source), Some(target)) if source.is_disjoint(target)
+        )
+    }
+
+    /// Whether the frequency bands of the source radio `name` and of the target radio
+    /// `mapped_name` are both known, so they were compared.
+    fn bands_known(&self, name: &str, mapped_name: &str) -> bool {
+        matches!(self.radio_bands(name, mapped_name), (Some(_), Some(_)))
+    }
+
+    /// The known bands of the source radio `name` and of the target radio `mapped_name`.
+    fn radio_bands(
+        &self,
+        name: &str,
+        mapped_name: &str,
+    ) -> (
+        Option<&'target BTreeSet<RadioBand>>,
+        Option<&'target BTreeSet<RadioBand>>,
+    ) {
         let bands = |radios: &'target [Radio], id: &str| {
             radios
                 .iter()
@@ -190,9 +236,9 @@ impl<'target> ClassificationTarget<'target> {
                 .map(|radio| &radio.bands)
                 .filter(|found| !found.is_empty())
         };
-        matches!(
-            (bands(self.source_radios, name), bands(self.target_radios, mapped_name)),
-            (Some(source), Some(target)) if source.is_disjoint(target)
+        (
+            bands(self.source_radios, name),
+            bands(self.target_radios, mapped_name),
         )
     }
 
@@ -207,6 +253,7 @@ impl<'target> ClassificationTarget<'target> {
             inventory.realm.as_deref(),
             InterfaceInventory::from(inventory.interface_inventory.as_ref()),
         );
+        view.other_names = &inventory.interface_aliases;
         view.target_radios = &inventory.radios;
         view
     }
@@ -242,8 +289,8 @@ pub struct ClassificationChoices<'choices> {
     new_passwords: &'choices BTreeMap<String, SecretString>,
     /// Scalar command keys the operator chose to overwrite.
     overwrite_scalars: &'choices BTreeSet<String>,
-    /// Hardware-bound line keys the operator chose to include.
-    include: Option<&'choices BTreeSet<String>>,
+    /// The lines, by their number in the classified source, the operator chose to include.
+    include: Option<&'choices BTreeSet<usize>>,
 }
 
 impl<'choices> ClassificationChoices<'choices> {
@@ -267,20 +314,20 @@ impl<'choices> ClassificationChoices<'choices> {
         }
     }
 
-    /// Includes the hardware-bound lines keyed by `include` (see
-    /// [`include::key`]) although the target did not confirm their hardware.
+    /// Includes the hardware-bound lines numbered in `include` (their numbers in the
+    /// classified source, in configuration order) although the target did not confirm their
+    /// hardware.
     #[inline]
     #[must_use]
-    pub const fn with_include(mut self, include: &'choices BTreeSet<String>) -> Self {
+    pub const fn with_include(mut self, include: &'choices BTreeSet<usize>) -> Self {
         self.include = Some(include);
         self
     }
 
-    /// Whether the operator included the hardware-bound `line`.
-    fn includes(&self, line: &CliLine) -> bool {
+    /// Whether the operator included the line numbered `source_index`.
+    fn includes(&self, source_index: usize) -> bool {
         self.include
-            .zip(include::key(line))
-            .is_some_and(|(keys, key)| keys.contains(&key))
+            .is_some_and(|numbers| numbers.contains(&source_index))
     }
 }
 
@@ -473,12 +520,7 @@ fn classify_line(
     if let Some(member) = bridge_member(line)
         && let mapped_member = mapped(mappings, member)
         && !planned_interfaces.contains(mapped_member.as_ref())
-        && match target.interfaces {
-            InterfaceInventory::Available(interfaces) => {
-                !interfaces.contains(mapped_member.as_ref())
-            }
-            InterfaceInventory::Unavailable => true,
-        }
+        && !target.has_member(mapped_member.as_ref())
     {
         return bound::missing_member(source_index, line, redacted_line, target, choices, mappings);
     }

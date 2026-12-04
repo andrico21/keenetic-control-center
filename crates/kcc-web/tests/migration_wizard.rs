@@ -17,6 +17,10 @@ mod flow;
 mod guards;
 #[path = "migration_wizard/hardware_include.rs"]
 mod hardware_include;
+#[path = "migration_wizard/hardware_labels.rs"]
+mod hardware_labels;
+#[path = "migration_wizard/hardware_numbers.rs"]
+mod hardware_numbers;
 #[path = "migration_wizard/hardware_review.rs"]
 mod hardware_review;
 #[path = "migration_wizard/hardware_steps.rs"]

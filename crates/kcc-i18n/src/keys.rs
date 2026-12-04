@@ -1562,6 +1562,10 @@ pub const MIGRATE_EVIDENCE_TARGET_LACKS: MessageKey =
 /// `migrate-evidence-not-asked` in `migrate.ftl`.
 pub const MIGRATE_EVIDENCE_NOT_ASKED: MessageKey = MessageKey::new("migrate-evidence-not-asked");
 
+/// `migrate-reason-hardware-on-target-by-name` in `migrate.ftl`.
+pub const MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME: MessageKey =
+    MessageKey::new("migrate-reason-hardware-on-target-by-name");
+
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
 
@@ -9852,8 +9856,28 @@ pub const WEB_COMPLETE_MORE: MessageKey = MessageKey::new("web-complete-more");
 /// `web-nat-remove-longer-first` in `web.ftl`.
 pub const WEB_NAT_REMOVE_LONGER_FIRST: MessageKey = MessageKey::new("web-nat-remove-longer-first");
 
+/// `web-migrate-review-hardware-lacks` in `web.ftl`.
+pub const WEB_MIGRATE_REVIEW_HARDWARE_LACKS: MessageKey =
+    MessageKey::new("web-migrate-review-hardware-lacks");
+
+/// `web-migrate-review-hardware-not-checked` in `web.ftl`.
+pub const WEB_MIGRATE_REVIEW_HARDWARE_NOT_CHECKED: MessageKey =
+    MessageKey::new("web-migrate-review-hardware-not-checked");
+
+/// `web-migrate-review-hardware-other-bands` in `web.ftl`.
+pub const WEB_MIGRATE_REVIEW_HARDWARE_OTHER_BANDS: MessageKey =
+    MessageKey::new("web-migrate-review-hardware-other-bands");
+
+/// `web-migrate-review-include-anyway` in `web.ftl`.
+pub const WEB_MIGRATE_REVIEW_INCLUDE_ANYWAY: MessageKey =
+    MessageKey::new("web-migrate-review-include-anyway");
+
+/// `web-migrate-review-include-name` in `web.ftl`.
+pub const WEB_MIGRATE_REVIEW_INCLUDE_NAME: MessageKey =
+    MessageKey::new("web-migrate-review-include-name");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3035] = [
+pub static ALL: [MessageKey; 3041] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10345,6 +10369,7 @@ pub static ALL: [MessageKey; 3035] = [
     MIGRATE_EVIDENCE_DIFFERS,
     MIGRATE_EVIDENCE_TARGET_LACKS,
     MIGRATE_EVIDENCE_NOT_ASKED,
+    MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,
@@ -12889,4 +12914,9 @@ pub static ALL: [MessageKey; 3035] = [
     WEB_COMPLETE_FROM_CATALOG,
     WEB_COMPLETE_MORE,
     WEB_NAT_REMOVE_LONGER_FIRST,
+    WEB_MIGRATE_REVIEW_HARDWARE_LACKS,
+    WEB_MIGRATE_REVIEW_HARDWARE_NOT_CHECKED,
+    WEB_MIGRATE_REVIEW_HARDWARE_OTHER_BANDS,
+    WEB_MIGRATE_REVIEW_INCLUDE_ANYWAY,
+    WEB_MIGRATE_REVIEW_INCLUDE_NAME,
 ];

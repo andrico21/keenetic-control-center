@@ -14,7 +14,6 @@ mod tests {
     use std::fs;
 
     use axum::http::StatusCode;
-    use kcc_i18n::keys;
     use serde_json::json;
 
     use crate::{
@@ -23,10 +22,7 @@ mod tests {
             stored, to_review,
         },
         setup,
-        support::{
-            outcome::TestResult,
-            page::{en_with, text},
-        },
+        support::{outcome::TestResult, page::text},
     };
 
     /// Todo 47: a port the target lacks shows the answer and an unchecked Migrate box.
@@ -58,11 +54,10 @@ mod tests {
         assert!(!capture_row.contains("data-evidence"), "{capture_row}");
         assert_eq!(include_box(bridge_row, bridge), Some(true), "{bridge_row}");
         assert!(!bridge_row.contains("data-evidence"), "{bridge_row}");
-        let counts = en_with(
-            keys::WEB_MIGRATE_REVIEW_HARDWARE,
-            &[("total", "2"), ("count", "1")],
+        assert!(
+            review.contains("data-bound=\"2\" data-left-out=\"2\" data-lacks=\"1\""),
+            "the counts: {review}"
         );
-        assert!(review.contains(&counts), "the counts: {review}");
         let form = review
             .split_once("<form class=\"wizard-review\"")
             .and_then(|(_, rest)| rest.split_once("</form>"))

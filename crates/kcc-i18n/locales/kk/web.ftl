@@ -1427,7 +1427,11 @@ web-migrate-review-unresolved =
         [one] { $count } параметр роутер мәнінен өзгеше. Қай мән қалатынын таңдаңыз.
        *[other] { $count } параметр роутер мәндерінен өзгеше. Қай мәндер қалатынын таңдаңыз.
     }
-web-migrate-review-hardware = Жабдыққа байланысты параметрлер: { $total }; олардың { $count } үшін роутерде жабдық жоқ.
+web-migrate-review-hardware =
+    { $left ->
+        [0] Жабдыққа байланысты параметрлер: { $total }; ешқайсысы тыс қалдырылмаған.
+       *[other] Жабдыққа байланысты параметрлер: { $total }; көшірусіз қалдырылғаны: { $left } ({ $parts }).
+    }
 web-migrate-inputs-title = Деректерді енгізу
 web-migrate-inputs-none = Жоспарға деректер қажет емес. Қарауға өтіңіз.
 web-migrate-inputs-blocked = Бұл параметрлер әлі жоспар құруға кедергі келтіреді:
@@ -2617,3 +2621,8 @@ web-complete-hint = Синтаксис
 web-complete-from-catalog = Офлайн командалар каталогы: роутер жауап бермеді, сондықтан сипаттамалар жоқ.
 web-complete-more = Көрсетілгеннен көбірек нұсқа бар. Тізімді тарылту үшін теруді жалғастырыңыз.
 web-nat-remove-longer-first = Роутердегі порт бағыттаудың басқа ережесі дәл осындай мәндермен басталады, сондықтан бұл ережені жою ол ережені де жоюы мүмкін. Ештеңе жіберілмеді. Алдымен ұзынырақ ережені жойыңыз.
+web-migrate-review-hardware-lacks = мақсатты роутерде мұндай жабдық жоқ: { $count }
+web-migrate-review-hardware-not-checked = тексерілмеген: { $count }
+web-migrate-review-hardware-other-bands = басқа диапазондарда: { $count }
+web-migrate-review-include-anyway = Бәрібір көшіру
+web-migrate-review-include-name = { $action } #{ $index }: { $setting }

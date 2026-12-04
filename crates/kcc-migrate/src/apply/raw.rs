@@ -69,7 +69,15 @@ impl RawRestore {
             .detect()
             .await
             .map_err(|_error| ApplyError::Unreachable)?;
-        if !source.is_saved_from(info.version.model.as_deref(), info.hw_id()) {
+        // The target's own configuration spells its model like a backup of it does; a router
+        // that cannot name its model cannot be confirmed.
+        let own = SourceConfig::read(
+            self.applier.baseline.expose_secret(),
+            PathKind::Router,
+            None,
+        )
+        .ok();
+        if !source.is_saved_from(own.as_ref().and_then(|read| read.header.model.as_deref())) {
             return Err(ApplyError::HardwareMismatch);
         }
         let version = source

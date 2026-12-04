@@ -5,7 +5,7 @@
 
 use alloc::collections::BTreeMap;
 
-use kcc_config::config_text::CliLine;
+use kcc_config::{config_text::CliLine, secrets::expanded_words};
 use serde::Deserialize;
 
 use super::{
@@ -91,8 +91,11 @@ pub(super) fn bound_item(
     target_lines: &[CliLine],
     mappings: &BTreeMap<&str, &str>,
 ) -> ClassifiedItem {
-    let included = evidence != Evidence::Matches && choices.includes(line);
+    let included = evidence != Evidence::Matches && choices.includes(source_index);
     let (disposition, reason) = match (evidence, included) {
+        (Evidence::Matches, _) if found_by_name(line, target, mappings) => {
+            (Disposition::Copy, Reason::HardwareOnTargetByName)
+        }
         (Evidence::Matches, _) => (Disposition::Copy, Reason::HardwareOnTarget),
         (_, true) => (Disposition::Copy, Reason::OperatorIncluded),
         (Evidence::NotAsked, false) => (Disposition::SkipHardware, rule.reason),
@@ -121,6 +124,20 @@ pub(super) fn bound_item(
     classified
 }
 
+/// Whether `line` names a radio the target has by that name only: the frequency bands of
+/// the source's radio or of the target's were not known, so they were not compared.
+fn found_by_name(
+    line: &CliLine,
+    target: &ClassificationTarget<'_>,
+    mappings: &BTreeMap<&str, &str>,
+) -> bool {
+    let words = expanded_words(&line.tokens);
+    let ["interface", name, ..] = words.as_slice() else {
+        return false;
+    };
+    interface_names::is_radio(name) && !target.bands_known(name, mapped(mappings, name).as_ref())
+}
+
 /// Classifies a bridge membership the target lacks: left out, or copied when the operator
 /// included it.
 pub(super) fn missing_member(
@@ -135,7 +152,7 @@ pub(super) fn missing_member(
         InterfaceInventory::Available(_) => Evidence::TargetLacks,
         InterfaceInventory::Unavailable => Evidence::NotAsked,
     };
-    let mut classified = if choices.includes(line) {
+    let mut classified = if choices.includes(source_index) {
         let included = Rule {
             id: MEMBER_RULE.to_owned(),
             pattern: "interface * include *".to_owned(),
