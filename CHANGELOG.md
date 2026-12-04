@@ -201,12 +201,14 @@ All notable changes to this project are documented in this file. The format is b
   one up (under the name your maps give it) in the target's `show interface` list, each
   entry named by its `id` (a router keys a switch port by the number on its case), and
   keeps the answer as the line's evidence: copied when the target has it, left out when
-  it lacks it, has a radio of other bands, or could not be asked. The plan, the report (an
-  `evidence` key on each item and a `hardware_bound` count) and the engine's reasons show
-  it, and a left-out line can be included. No router model or firmware name decides any
-  of it. The `nvox dect` and `nvox fxs` lines are skipped unless included, and still
-  masked either way. A saved configuration's `Model` header no longer has to be one of
-  four known names; a raw restore compares it with the model the target reports.
+  it lacks it, has a radio of other bands, or could not be asked. A VLAN is created by
+  the configuration, so a target that does not list it yet still gets it: it is matched
+  against the switch it hangs on (its base port), not against its own name. The plan, the
+  report (an `evidence` key on each item and a `hardware_bound` count) and the engine's
+  reasons show it, and a left-out line can be included. No router model or firmware name
+  decides any of it. The `nvox dect` and `nvox fxs` lines are skipped unless included,
+  and still masked either way. A saved configuration's `Model` header no longer has to be
+  one of four known names; a raw restore compares it with the model the target reports.
 - **`kcc migrate` and `kcc_migration_plan` can include and exclude lines and print each
   line's hardware evidence.** `kcc migrate plan|report|apply` take `--include N,..` (a
   left-out hardware-bound line, by its `source_index` in `report --format json`) and

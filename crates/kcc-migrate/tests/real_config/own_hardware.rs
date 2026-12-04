@@ -86,7 +86,7 @@ fn decided(item: &ClassifiedItem) -> (Disposition, Option<Evidence>, String, Rea
 
 /// The lines whose decision differs between two classifications of one source: their
 /// indexes, with the index of every line that changed to something other than `lacking`.
-fn changed(before: &Run, after: &Run) -> TestResult<(BTreeSet<usize>, usize)> {
+pub(crate) fn changed(before: &Run, after: &Run) -> TestResult<(BTreeSet<usize>, usize)> {
     if before.items.len() != after.items.len() {
         return Err("the two classifications hold different numbers of lines".into());
     }
@@ -144,40 +144,6 @@ async fn a_twin_without_one_port_loses_exactly_that_ports_lines() -> TestResult 
         return Err(format!(
             "the port is named by {} lines, {} lines changed, {wrong} of them not to 'target lacks, skipped'",
             named.len(),
-            moved.len()
-        )
-        .into());
-    }
-    Ok(())
-}
-
-/// Todo 47: a list that holds the ports but no VLAN leaves only the VLAN lines in question.
-///
-/// The twin's interface list loses its VLAN interfaces. The lines that change are the VLAN
-/// interfaces' own lines and the bridge memberships that list them, and each is skipped as
-/// lacking; ports, base ports, radios and every other line keep their answer.
-#[tokio::test]
-async fn a_list_without_vlans_questions_only_the_vlan_lines() -> TestResult {
-    let (text, _name) = source_text()?;
-    let twin = twin::twin(&twin::replay()?).await?;
-    let kept = twin::classify(&text, &twin, &Choices::default())?;
-    let trimmed = without(&twin, |name| twin::kind_of(name) == Some(Kind::Vlan))?;
-    let lost = twin::classify(&text, &trimmed, &Choices::default())?;
-    let vlans: BTreeSet<usize> = kept
-        .lines
-        .iter()
-        .enumerate()
-        .filter(|(_index, line)| {
-            twin::hardware(line)
-                .is_some_and(|(name, _kind)| twin::kind_of(&name) == Some(Kind::Vlan))
-        })
-        .map(|(index, _line)| index)
-        .collect();
-    let (moved, wrong) = changed(&kept, &lost)?;
-    if vlans.is_empty() || moved != vlans || wrong > 0 {
-        return Err(format!(
-            "{} lines name a VLAN, {} lines changed, {wrong} of them not to 'target lacks, skipped'",
-            vlans.len(),
             moved.len()
         )
         .into());

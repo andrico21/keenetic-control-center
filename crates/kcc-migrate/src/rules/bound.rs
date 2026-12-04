@@ -25,7 +25,8 @@ const SECRET_RULE: &str = "copy-registered-secret";
 #[serde(rename_all = "kebab-case")]
 pub(super) enum Bound {
     /// The switch port, VLAN, base port or radio the line names, looked up under its mapped
-    /// name in the target's interface list.
+    /// name in the target's interface list. A VLAN, which the configuration creates, is also
+    /// confirmed by the switch it hangs on being listed.
     Interface,
     /// No target answer exists for this kind of line, so none is asked.
     Unasked,
@@ -53,7 +54,10 @@ impl Bound {
                     return Some(Evidence::NotAsked);
                 };
                 let found = mapped(mappings, name);
-                Some(if !listed.contains(found.as_ref()) {
+                let on_target = listed.contains(found.as_ref())
+                    || interface_names::vlan_switch(found.as_ref())
+                        .is_some_and(|switch| listed.contains(mapped(mappings, switch).as_ref()));
+                Some(if !on_target {
                     Evidence::TargetLacks
                 } else if target.bands_differ(name, found.as_ref()) {
                     Evidence::Differs

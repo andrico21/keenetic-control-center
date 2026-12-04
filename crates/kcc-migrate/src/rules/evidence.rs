@@ -17,7 +17,7 @@ use serde::Serialize;
     reason = "callers must match every answer; a new one has to break their build"
 )]
 pub enum Evidence {
-    /// The target has the hardware the line names.
+    /// The target has the hardware the line names: for a VLAN, the switch it hangs on.
     Matches,
     /// The target has it, but it is not the same: a radio on other frequency bands.
     Differs,

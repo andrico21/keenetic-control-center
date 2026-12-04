@@ -217,11 +217,12 @@ any bridge counts as one.
 
 Bridge membership is retained when the target already reports the member or when the
 same plan has an executable setting that creates the mapped logical interface. To keep
-missing source hardware fail-closed, kcc treats `GigabitEthernet<n>/<n>` (but not its
-`/Vlan<n>` logical suffix), `WifiMaster<n>`, `WifiMaster<n>/AccessPoint<n>`,
-`FastEthernet*`, `Usb*`, `Ethernet*`, and the `ISP` port alias as physical; every other
-interface name is treated as logical. This split is a name heuristic derived from the
-catalog and known router inventories, not a hardware-verified fact.
+missing source hardware fail-closed, kcc treats `GigabitEthernet<n>/<n>`, `WifiMaster<n>`,
+`WifiMaster<n>/AccessPoint<n>`, `FastEthernet*`, `Usb*`, `Ethernet*`, and the `ISP` port
+alias as physical, except a `/Vlan<n>` suffix on a switch name (the configuration creates
+the VLAN); every other interface name is treated as logical. This split is a name
+heuristic derived from the catalog and known router inventories, not a hardware-verified
+fact.
 
 ### Hardware-bound lines
 
@@ -233,14 +234,23 @@ report (an `evidence` key on each item and a `hardware_bound` count) and the rev
 
 | Evidence | The target | Default |
 |---|---|---|
-| `migration-evidence-matches` | has the hardware the line names, under the name your maps give it | copied (`remap` when a map renamed it) |
+| `migration-evidence-matches` | has the hardware the line names, under the name your maps give it (for a VLAN: the switch it hangs on, or the VLAN itself) | copied (`remap` when a map renamed it) |
 | `migration-evidence-differs` | has a radio that shares no frequency band with the source's | left out |
-| `migration-evidence-target-lacks` | has no such interface | left out |
+| `migration-evidence-target-lacks` | has no such interface (for a VLAN: no such switch and no such VLAN) | left out |
 | `migration-evidence-not-asked` | was not asked: no read answers for this kind of line, or its interface list could not be read | left out |
 
 The lines asked of the target are those whose interface is a switch port, a switch VLAN,
 a base port or a radio (`GigabitEthernet<n>`, `GigabitEthernet<n>/<n>`,
-`GigabitEthernet<n>/Vlan<n>`, `FastEthernet*`, `Ethernet*`, `WifiMaster<n>`). A Wi-Fi
+`GigabitEthernet<n>/Vlan<n>`, `FastEthernet*`, `Ethernet*`, `WifiMaster<n>`). A port, a base
+port or a radio is matched against the target's interface list by its own name: it exists
+on the target or it does not. A VLAN (`<switch>/Vlan<n>`, on a `GigabitEthernet`,
+`FastEthernet` or `Ethernet` switch) is different: the configuration creates it, and a
+target of the same model lists only the VLANs its own configuration already has, so
+matching it by name would leave out exactly the VLANs a migration exists to create. A VLAN
+line is matched against the switch it hangs on instead: it is `matches` when the target
+lists that switch's base port (`<switch>`, under the name your maps give it) or lists the
+VLAN itself, and `target-lacks` when it lists neither. The bridge memberships that name a
+VLAN follow the VLAN's lines: kept when they are copied, left out with them. A Wi-Fi
 network on a radio (`WifiMaster<n>/AccessPoint<m>`) follows its radio's map and is not
 asked. A radio differs only when both routers' bands are known, which needs a source
 router that kcc read: the Web wizard reads a source router's bands, a file or a backup has

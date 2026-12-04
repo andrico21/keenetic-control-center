@@ -133,6 +133,14 @@ pub(crate) fn kind_of(name: &str) -> Option<Kind> {
         .then_some(Kind::Radio)
 }
 
+/// The switch a VLAN interface hangs on and its number, `("GigabitEthernet0", 10)` for
+/// `GigabitEthernet0/Vlan10`.
+pub(crate) fn vlan_of(name: &str) -> Option<(&str, u32)> {
+    let (switch, vlan) = name.split_once('/')?;
+    let number = vlan.strip_prefix("Vlan")?.parse().ok()?;
+    (kind_of(switch) == Some(Kind::BasePort)).then_some((switch, number))
+}
+
 /// The hardware a line is bound to: the interface it configures, or the member of a bridge
 /// it lists (by any name the router knows it by), and the kind of that hardware.
 pub(crate) fn hardware(line: &CliLine) -> Option<(String, Kind)> {

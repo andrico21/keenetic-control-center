@@ -18,6 +18,9 @@ mod accounting;
 #[path = "real_config/classes.rs"]
 mod classes;
 #[cfg(test)]
+#[path = "real_config/factory_default.rs"]
+mod factory_default;
+#[cfg(test)]
 #[path = "real_config/own_hardware.rs"]
 mod own_hardware;
 #[path = "real_config/report.rs"]
