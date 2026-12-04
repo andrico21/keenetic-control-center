@@ -29,7 +29,7 @@ use crate::{
     ValidatedRequest, cli, next_words,
     search::SearchResult,
     validate::{
-        HttpMethod, RawAuthorization, RequestOptions, ValidationIssue, method_allowed,
+        HttpMethod, RawAuthorization, RequestOptions, ValidationIssue, config_read, method_allowed,
         validate_node, validate_root,
     },
 };
@@ -325,6 +325,9 @@ impl Catalog {
     ) -> Result<ValidatedRequest, Vec<ValidationIssue>> {
         if path.is_empty() {
             return validate_root(self, method, value);
+        }
+        if let Some(words) = config_read::tail(path) {
+            return config_read::validate_path(self, path, &words, method, value);
         }
         let Some(command) = self.lookup(path) else {
             if options.unvalidated {

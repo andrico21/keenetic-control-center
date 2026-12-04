@@ -8,6 +8,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **`show rc` and `show sc` read a configuration subtree as a raw read.** Reading a setting
+  with a raw GET is refused because a setting's class is the class of changing it, so an
+  administrator had no raw way to read a node such as `ip http` as a tree. `kcc rci get show rc
+  ip http`, `kcc rci post --data '{"show":{"sc":{"system":{}}}}'`, MCP `kcc_rci_read` and the RCI
+  console now accept `show rc <path>` (running configuration) and `show sc <path>` (startup
+  configuration) when the path is a configuration path of the router's catalog. The request is a
+  read (the Read permission), never an action, a `no` form or a value, is sent as one root `show`
+  item, and its answer is masked like every other raw read.
 - **Static leases, DHCP pools, schedules, WireGuard peers and every port forward can be removed.**
   A real KN-1811 on 5.1.10 showed that kcc added items it could not take off again. Each of
   these now has a removal on the Web UI, the command line (`kcc dhcp remove-static-lease|

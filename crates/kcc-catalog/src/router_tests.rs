@@ -260,5 +260,17 @@ fn search_finds_router_only_commands_and_the_rci_layer_is_not_in_the_catalog()
         );
     }
     assert!(!Catalog::is_rci_layer("show version"));
+    assert!(
+        catalog
+            .search("show rc", 50)
+            .iter()
+            .all(|found| !found.command.path.starts_with("show rc"))
+    );
+    assert!(
+        catalog
+            .validate("show rc interface", HttpMethod::Get, &json!({}))
+            .is_ok(),
+        "a configuration read validates without being a listed command"
+    );
     Ok(())
 }

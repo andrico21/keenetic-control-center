@@ -12,6 +12,7 @@ use crate::{
     secret_value::secret_path,
 };
 
+pub(crate) mod config_read;
 mod suggest;
 
 use suggest::nearest;
@@ -211,6 +212,8 @@ pub(crate) fn validate_node(
             if !command.is_some_and(|entry| entry.prefix_no) || child_value != &Value::Bool(true) {
                 issues.push(ValidationIssue::NoPrefixUnsupported);
             }
+        } else if command_path == "show" && config_read::is_verb(field) {
+            config_read::validate_member(catalog, child_value, &nested_field, issues);
         } else if children.contains(field) {
             let nested_path = format!("{command_path} {field}");
             validate_node(catalog, &nested_path, child_value, &nested_field, issues);

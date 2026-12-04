@@ -578,6 +578,29 @@ under the recovery timer. Answers, the configuration lines of `show running-conf
 show secrets as `********` unless you hold RevealSecrets on that router. On the CLI,
 `kcc show` and `kcc rci` print them as `<redacted>` under the same rule.
 
+### Read the router's settings
+
+A raw read never changes anything, so `kcc rci get`, the MCP tool `kcc_rci_read` and a GET in the
+RCI console refuse every command the catalog classes above a read, a setting included: a setting
+is read in one of these ways.
+
+- `kcc show running-config` prints the whole running configuration as text, and any Read-class
+  `show ...` command answers (`kcc rci get show version`).
+- The typed reads and pages of each area (interfaces, Wi-Fi, DHCP, routing, VPN, ...).
+- `kcc rci get show rc <path>` (running) and `kcc rci get show sc <path>` (startup) read one
+  subtree of the configuration as a tree, for example `show rc ip http` or `show sc system`.
+  The words after `show rc` must be a configuration path of the catalog for the router's
+  firmware and model, never an action (`tools ping`, `erase`, `system reboot`) or a `no` form,
+  and a bare `show rc` is refused: name the part you want, or use `show running-config` for the
+  whole. An instance goes in the data: `--data '{"name": "Wireguard0"}'` for an interface. The
+  same words work in `kcc rci post --data '{"show":{"rc":{"ip":{"http":{}}}}}'`, in MCP
+  (`path: ["show","rc","ip","http"]`) and in the RCI console. The request is a read and needs only
+  Read on the router (and RawRci on the command line and in the console); mixed in one body with a
+  change, the change's class applies. A router-only configuration node the manuals do not
+  document (for example `ipv6 access-list`) is accepted as long as the router lists it. The answer is masked like
+  every other, and a result over the MCP size cap is cut and says so: ask for a narrower path.
+- `kcc backup get` reads the saved configuration, redacted.
+
 The CLI console completes the line you type, and the RCI console its Command path field (the
 words of the path are the line), with the router's own command completion: the commands that
 may come next with a one-line description, and the syntax hint where a value is typed. Tab completes the shared start (or the only match), the arrow keys choose, Enter takes

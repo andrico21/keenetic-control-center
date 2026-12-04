@@ -4,6 +4,7 @@ mod admit;
 pub mod background;
 pub mod batch;
 pub(crate) mod body;
+mod config_read;
 mod show;
 
 use alloc::{collections::BTreeSet, sync::Arc};
@@ -349,6 +350,9 @@ impl RciClient {
 
     /// Sends an RCI GET with serialized query parameters.
     ///
+    /// A path below `show rc` or `show sc` is a configuration read, not a REST resource: it
+    /// is sent as the root item `{"show":{"rc":{..}}}` with the query as the selector.
+    ///
     /// # Errors
     ///
     /// Returns validation, authentication, transport, HTTP, size, decode, or RCI errors.
@@ -359,6 +363,9 @@ impl RciClient {
     where
         T: Serialize + Sync + ?Sized,
     {
+        if let Some(item) = config_read::root_item(path, query)? {
+            return self.post_root(&item).await;
+        }
         let resource = resource_path(path, query)?;
         self.send(Method::GET, &resource, None, RequestKind::Idempotent)
             .await

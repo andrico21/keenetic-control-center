@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::{
     ArgumentKind, Catalog, HttpMethod, Risk, SecretValue, WireValue,
     cli::Origin,
-    validate::{boolean_keyword_forms, child_names, valid_argument},
+    validate::{boolean_keyword_forms, child_names, config_read, valid_argument},
 };
 
 /// A catalog-validated request with a redacted public projection.
@@ -198,8 +198,17 @@ impl RequestClassification {
         }
     }
 
+    /// A configuration read (`show rc`, `show sc`) is a read and has no leaf to persist.
+    fn read(&mut self) {
+        self.risk = Some(self.risk.map_or(Risk::Read, |risk| risk.max(Risk::Read)));
+    }
+
     /// Visits nested request objects until catalog command leaves are reached.
     fn visit(&mut self, catalog: &Catalog, path: &str, value: &Value) {
+        if config_read::tail(path).is_some() {
+            self.read();
+            return;
+        }
         self.node(catalog, path);
         let Some(object) = value.as_object() else {
             self.ordinary.push(path.to_owned());
@@ -220,7 +229,9 @@ impl RequestClassification {
         // argument/child overlap branches give the same result as validation did.
         let mut proven = true;
         for (key, child) in object {
-            if let Some(argument) = command.and_then(|entry| entry.arguments.get(key)) {
+            if path == "show" && config_read::is_verb(key) {
+                self.read();
+            } else if let Some(argument) = command.and_then(|entry| entry.arguments.get(key)) {
                 own_leaf = true;
                 proven &= valid_argument(argument, child);
                 // Invalid object arguments may also spell a catalog child. Retain
