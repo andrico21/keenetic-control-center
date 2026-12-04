@@ -17,6 +17,8 @@ mod lab;
 )]
 mod tests {
     use kcc_app::permissions::{Permission, Role};
+    use kcc_catalog::{Catalog, HttpMethod, Risk};
+    use kcc_rci::version::{FirmwareVersion, Stage};
     use kcc_testkit::{FakeRouter, model::Profile};
     use serde_json::{Value, json};
 
@@ -86,10 +88,26 @@ mod tests {
         lab.stop().await
     }
 
-    /// The classification does not take the reads away: a show and a setting still read.
+    /// The command catalog the lab router's model sees.
+    fn catalog() -> TestResult<Catalog> {
+        Ok(Catalog::for_firmware_and_model(
+            FirmwareVersion::new(5, 1, Stage::Release, 0, 0),
+            Some("KN-1811"),
+        )?)
+    }
+
+    /// The class a GET of `path` with `value` validates to, if it validates at all.
+    fn class_of(catalog: &Catalog, path: &str, value: &Value) -> Option<Risk> {
+        catalog
+            .validate(path, HttpMethod::Get, value)
+            .ok()
+            .map(|request| request.risk)
+    }
+
+    /// The classification does not take the reads away: a show still reads.
     // NOT cancel-safe: the fixture owns router and MCP tasks until explicit shutdown.
     #[tokio::test]
-    async fn shows_and_settings_still_read() -> TestResult {
+    async fn a_show_still_reads() -> TestResult {
         let lab = read_only().await?;
         let show = lab
             .call(
@@ -99,18 +117,115 @@ mod tests {
             )
             .await?;
         assert_eq!(show.error(), None, "{show:?}");
-        let setting = lab
-            .call(
-                "kcc_rci_read",
-                json!({"host": "lab-1", "catalog_path": "system country", "path": ["system", "country"]}),
-                false,
-            )
-            .await?;
-        assert_ne!(
-            setting.error(),
-            Some("validation_failed"),
-            "a setting GET is a read: {setting:?}"
+        lab.stop().await
+    }
+
+    /// A command classed above a read is refused whatever its kind, and the router never sees it.
+    ///
+    /// A setting is classed by what changing it does, and a GET of it may run the command; the
+    /// refusal does not depend on what the validated body is.
+    // NOT cancel-safe: the fixture owns router and MCP tasks until explicit shutdown.
+    #[tokio::test]
+    async fn a_read_only_role_cannot_read_a_setting_classed_above_read() -> TestResult {
+        let catalog = catalog()?;
+        let lab = read_only().await?;
+        for (catalog_path, value) in [
+            ("opkg disk", json!({"disk": "x"})),
+            ("user password plain", json!({})),
+            ("erase", json!({})),
+            ("system configuration factory-reset", json!({})),
+            ("components commit", json!({})),
+            ("ip http port", json!({})),
+            ("interface", json!({"power-cycle": {}})),
+        ] {
+            let class = class_of(&catalog, catalog_path, &value);
+            assert!(
+                class.is_some_and(|risk| risk > Risk::Read),
+                "{catalog_path}: a GET validates above a read, so only the guard can refuse it"
+            );
+            assert_refused(&lab, catalog_path, value).await?;
+        }
+        lab.stop().await
+    }
+
+    /// Every command of the catalog whose GET validates above a read is refused and never
+    /// reaches the router.
+    // NOT cancel-safe: the fixture owns router and MCP tasks until explicit shutdown.
+    #[tokio::test]
+    async fn a_read_only_role_is_refused_every_command_classed_above_read() -> TestResult {
+        let catalog = catalog()?;
+        let lab = read_only().await?;
+        let mut refused = 0_usize;
+        let mut leaked = Vec::new();
+        let mut endpoints = Vec::new();
+        for command in catalog.commands() {
+            if class_of(&catalog, &command.path, &json!({})).is_none_or(|risk| risk == Risk::Read) {
+                continue;
+            }
+            let words = command.path.split(' ').collect::<Vec<_>>();
+            let reply = lab
+                .call(
+                    "kcc_rci_read",
+                    json!({"host": "lab-1", "catalog_path": command.path, "path": words}),
+                    false,
+                )
+                .await?;
+            if reply.error() == Some("validation_failed") {
+                refused += 1;
+            } else {
+                leaked.push(command.path.clone());
+            }
+            endpoints.push(format!("/rci/{}", words.join("/")));
+        }
+        assert!(refused > 0, "the sweep refused nothing");
+        assert!(
+            leaked.is_empty(),
+            "{} of {} commands above a read were not refused: {:?}",
+            leaked.len(),
+            leaked.len() + refused,
+            leaked.iter().take(5).collect::<Vec<_>>()
         );
+        let sent = lab.router("lab-1")?.request_log();
+        let reached = sent
+            .iter()
+            .filter(|request| endpoints.iter().any(|path| path == request.path()))
+            .count();
+        assert_eq!(
+            reached, 0,
+            "{reached} of {refused} refused commands were sent"
+        );
+        lab.stop().await
+    }
+
+    /// The guard takes nothing a class below it allows: every command whose GET validates as a
+    /// read is still sent to the router.
+    // NOT cancel-safe: the fixture owns router and MCP tasks until explicit shutdown.
+    #[tokio::test]
+    async fn every_command_classed_as_a_read_is_still_sent() -> TestResult {
+        let catalog = catalog()?;
+        let lab = read_only().await?;
+        let mut sent = 0_usize;
+        let mut refused = Vec::new();
+        for command in catalog.commands() {
+            if class_of(&catalog, &command.path, &json!({})) != Some(Risk::Read) {
+                continue;
+            }
+            let words = command.path.split(' ').collect::<Vec<_>>();
+            let reply = lab
+                .call(
+                    "kcc_rci_read",
+                    json!({"host": "lab-1", "catalog_path": command.path, "path": words}),
+                    false,
+                )
+                .await?;
+            if reply.error() == Some("validation_failed") {
+                refused.push(command.path.clone());
+            } else {
+                sent += 1;
+            }
+        }
+        assert!(sent > 0, "the sweep read nothing");
+        assert!(refused.is_empty(), "reads refused: {refused:?}");
         lab.stop().await
     }
 }

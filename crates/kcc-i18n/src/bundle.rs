@@ -307,6 +307,7 @@ mod tests {
             "preset",
             "key",
             "hint",
+            "rule",
         ] {
             args.set(name, "x");
         }

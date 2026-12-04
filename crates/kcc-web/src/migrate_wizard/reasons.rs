@@ -149,9 +149,9 @@ pub(super) fn reason(
             | Reason::IdentityMws
             | Reason::PreflightAgreement
             | Reason::KernelTunable
-            | Reason::SourceAction
             | Reason::IdentityMac,
         ) => keys::MIGRATE_REASON_SKIP_IDENTITY,
+        (None, Reason::SourceAction) => keys::MIGRATE_REASON_SKIP_ACTION,
         (None, Reason::ManagementReconnect | Reason::ReviewRequired) => {
             keys::MIGRATE_REASON_NEEDS_INPUT
         }
@@ -183,18 +183,17 @@ mod tests {
     use kcc_i18n::{bundle::tr, keys, locale::Locale};
     use kcc_migrate::{
         maps::{InterfaceMap, PortMap, RadioMap},
-        rules::{ClassificationChoices, ClassificationTarget, InterfaceInventory, classify},
+        rules::{
+            ClassificationChoices, ClassificationTarget, ClassifiedItem, InterfaceInventory,
+            classify,
+        },
     };
 
     use super::reason;
 
-    /// W5-08: a bridge member the target lacks reads as skipped hardware.
-    ///
-    /// The wizard did not list this engine reason, so it read as "unsupported" through a
-    /// wildcard arm.
-    #[test]
-    fn a_missing_bridge_member_reads_as_skipped_hardware() -> Result<(), Box<dyn Error>> {
-        let source = parse("interface Bridge0 include GigabitEthernet0/4\n")?;
+    /// The last classified line of `text` against a target with one port and no components.
+    fn last_item(text: &str) -> Result<ClassifiedItem, Box<dyn Error>> {
+        let source = parse(text)?;
         let target = parse("")?;
         let (installed, overwrites) = (BTreeSet::new(), BTreeSet::new());
         let interfaces = BTreeSet::from(["GigabitEthernet0/3".to_owned()]);
@@ -213,11 +212,32 @@ mod tests {
             InterfaceInventory::Available(&interfaces),
         );
         let items = classify(&source, view, &choices)?;
-        let member = items.last().ok_or("no item")?;
+        Ok(items.last().ok_or("no item")?.clone())
+    }
+
+    /// W5-08: a bridge member the target lacks reads as skipped hardware.
+    ///
+    /// The wizard did not list this engine reason, so it read as "unsupported" through a
+    /// wildcard arm.
+    #[test]
+    fn a_missing_bridge_member_reads_as_skipped_hardware() -> Result<(), Box<dyn Error>> {
+        let member = last_item("interface Bridge0 include GigabitEthernet0/4\n")?;
 
         assert_eq!(
-            reason(member, None, Locale::En),
+            reason(&member, None, Locale::En),
             tr(Locale::En, keys::MIGRATE_REASON_SKIP_HARDWARE, None)
+        );
+        Ok(())
+    }
+
+    /// A one-off action of the source reads as an action, not as part of its identity.
+    #[test]
+    fn a_source_action_reads_as_an_action() -> Result<(), Box<dyn Error>> {
+        let action = last_item("easyconfig pppoe start\n")?;
+
+        assert_eq!(
+            reason(&action, None, Locale::En),
+            tr(Locale::En, keys::MIGRATE_REASON_SKIP_ACTION, None)
         );
         Ok(())
     }

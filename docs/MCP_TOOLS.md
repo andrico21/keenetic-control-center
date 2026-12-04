@@ -81,7 +81,7 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_router_info` | read | yes | no | - | Read router identity, firmware, capabilities, and support tier |
 | `kcc_catalog_search` | read | yes | no | - | Search commands available on a router |
 | `kcc_catalog_describe` | read | yes | no | - | Return the JSON Schema for one router command |
-| `kcc_rci_read` | read | yes | no | - | Run a catalog-validated read-only RCI request |
+| `kcc_rci_read` | read | yes | no | - | Run a catalog-validated read-only RCI request: a show command, or any command the catalog classes as a read; a setting or an action is refused, read it with the typed read tools |
 | `kcc_rci_help` | read | yes | no | - | Complete a command line the way the router's own command line does: the keywords that may follow it, each with a one-line description, and the syntax hint of the position; only command words are sent to the router, never an argument value, and nothing is run |
 | `kcc_job_status` | read | yes | no | - | Read a background job status |
 | `kcc_job_cancel` | write | no | no | - | Cancel a running background job; Entware jobs need the destructive permission on the router |

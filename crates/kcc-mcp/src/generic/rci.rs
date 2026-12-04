@@ -9,7 +9,7 @@ use kcc_app::{
         BatchChangeRequest, BatchItem, ChangeRequest, CliChangeRequest, CliCommand as ValidatedCli,
     },
 };
-use kcc_catalog::{Catalog, CommandKind, HttpMethod, RawAuthorization, Risk};
+use kcc_catalog::{Catalog, CommandKind, HttpMethod, RawAuthorization, Risk, ValidatedRequest};
 use kcc_rci::{RciClient, RciError, RciPath, RciResponse};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -35,7 +35,7 @@ use crate::{
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum ReadKind {
-    /// GET of a setting or show resource.
+    /// GET of a show resource; a command classed above a read is refused.
     #[default]
     Get,
 }
@@ -165,7 +165,7 @@ fn checked(
     catalog_path: &str,
     method: HttpMethod,
     value: &Value,
-) -> Result<kcc_catalog::ValidatedRequest, McpFailure> {
+) -> Result<ValidatedRequest, McpFailure> {
     catalog
         .validate(catalog_path, method, value)
         .map_err(|issues| {
@@ -181,7 +181,7 @@ fn checked(
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
 fn preliminary_risk<F>(validate: F) -> Result<Risk, McpFailure>
 where
-    F: Fn(&Catalog) -> Result<kcc_catalog::ValidatedRequest, Vec<kcc_catalog::ValidationIssue>>,
+    F: Fn(&Catalog) -> Result<ValidatedRequest, Vec<kcc_catalog::ValidationIssue>>,
 {
     let mut risk: Option<Risk> = None;
     for version in ["4.3", "5.0", "5.1"] {
@@ -209,6 +209,23 @@ async fn client(server: &KccMcp, host: &RouterId) -> Result<Arc<RciClient>, McpF
         })
 }
 
+/// Refuses a read of a request the catalog classes above a read.
+///
+/// A setting's class is the class of changing it, and a GET of a path that is not a `show` can
+/// run the command, so no kind is exempt: a setting is read through a typed read tool or a
+/// `show`.
+///
+/// # Errors
+///
+/// Returns `McpFailure::ValidationFailed` for a request classed above a read.
+pub(crate) fn read_class(validated: &ValidatedRequest) -> Result<(), McpFailure> {
+    if validated.risk > Risk::Read {
+        tracing::warn!(path = %validated.path, "MCP RCI read refused: class above a read");
+        return Err(McpFailure::ValidationFailed);
+    }
+    Ok(())
+}
+
 /// Runs a catalog-validated read.
 ///
 /// # Errors
@@ -224,15 +241,10 @@ pub(crate) async fn rci_read(server: &KccMcp, input: RciReadInput) -> Result<Val
     let (identity, host) = server.authorize_host(Permission::Read, input.host)?;
     let catalog = server.catalog(host.as_str()).await?;
     let validated = checked(&catalog, &input.catalog_path, HttpMethod::Get, &input.value)?;
+    read_class(&validated)?;
     let kind = catalog
         .lookup(&input.catalog_path)
         .map(|command| command.kind);
-    // A read sends only what the catalog classes as a read. A setting's class is the class
-    // of changing it; reading one is an ordinary GET.
-    if validated.risk > Risk::Read && kind != Some(CommandKind::Setting) {
-        tracing::warn!(path = %input.catalog_path, "MCP RCI read refused: class above a read");
-        return Err(McpFailure::ValidationFailed);
-    }
     let client = client(server, &host).await?;
     let path =
         RciPath::from_segments(&input.path).map_err(|_error| McpFailure::InvalidArguments)?;

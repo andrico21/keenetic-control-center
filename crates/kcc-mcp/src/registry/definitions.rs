@@ -206,7 +206,7 @@ pub(crate) fn generic() -> Vec<ToolDescription> {
         ),
         ToolDescription::single(
             "kcc_rci_read",
-            "Run a catalog-validated read-only RCI request",
+            "Run a catalog-validated read-only RCI request: a show command, or any command the catalog classes as a read; a setting or an action is refused, read it with the typed read tools",
             "core",
             Permission::Read,
             READ,

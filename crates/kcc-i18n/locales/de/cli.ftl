@@ -337,3 +337,4 @@ cli-complete-from-catalog = (Offline-Befehlskatalog: Der Router hat nicht geantw
 cli-complete-hint = Syntax: { $hint }
 cli-complete-none = Keine Vervollständigung für diese Zeile.
 cli-complete-more = (es gibt mehr Vervollständigungen, als aufgelistet sind; tippen Sie weiter, um sie einzugrenzen)
+cli-plan-held = Quellzeile { $line } wird von der Regel { $rule } zurückgehalten

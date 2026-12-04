@@ -337,3 +337,4 @@ cli-complete-from-catalog = (offline command catalog: the router did not answer,
 cli-complete-hint = Syntax: { $hint }
 cli-complete-none = No completion for this line.
 cli-complete-more = (more completions exist than are listed; keep typing to narrow them)
+cli-plan-held = source line { $line } is held by rule { $rule }

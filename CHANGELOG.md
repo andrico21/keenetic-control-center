@@ -240,13 +240,15 @@ All notable changes to this project are documented in this file. The format is b
   or command-line value (`keep-unsaved` stays). The new strings in ru, uk, de, be and
   kk are machine-drafted and await a native speaker's review, like the other open
   items.
-- **`kcc_rci_read` refuses a command classed above a read.** A GET of `tools ping`,
-  `components list`, `ussd send` and the like is refused as `validation_failed` before a
-  request is built: those are background actions, and they go through their own tools
-  (`kcc_job_status` polls a job). A setting is still read with its own GET, whatever its
-  class for changing it. `show nvox try-dial` and `show nvox try-dial-ext` are actions
-  that need Write (a GET of them is refused), not reads, and `mws update start` and `mws
-  member update start` are destructive like `mws reboot`.
+- **`kcc_rci_read` refuses any command classed above a read.** A GET of `tools ping`,
+  `components list`, `ussd send`, of a setting such as `erase`, `opkg disk` or `ip http port`, and
+  the like is refused as `validation_failed` before a request is built: a GET of a path that
+  is not a `show` can run the command on the router, so a setting's class (the class of
+  changing it) is the class of reading it through this tool. A setting is read with the typed
+  read tools or a `show`, and a background action goes through its own tool (`kcc_job_status`
+  polls a job). `show nvox try-dial` and `show nvox try-dial-ext` are actions that need Write
+  (a GET of them is refused), not reads, and `mws update start` and `mws member update start`
+  are destructive like `mws reboot`.
 - **A migration skips more of what belongs to the source, and holds the rest for you.** With
   the router's own commands in the 5.1 catalog, a migration of a real KN-1811 on 5.1.10
   would have replayed lines no manual documents. It now skips by rule the DECT and FXS
@@ -258,7 +260,9 @@ All notable changes to this project are documented in this file. The format is b
   command tree has that is classed above a write, as `needs-input` until you leave them out:
   in the Web review, or with `exclude` of `kcc_migration_plan`. `kcc migrate` has no option
   to leave a line out, so it stops until the line is taken out of a `file:` copy of the
-  source ([docs/MIGRATION.md](docs/MIGRATION.md)).
+  source ([docs/MIGRATION.md](docs/MIGRATION.md)); its message names each held line by its
+  source line number and the rule that holds it, never by the line's text. The report
+  words a skipped update or PPPoE action as a one-off action, no longer as source identity.
 
 ### Fixed
 
@@ -525,13 +529,17 @@ All notable changes to this project are documented in this file. The format is b
   returned as the router reports it with the setting on; it is now a client pseudonym like
   the client's own name, and the other members of `ssdp` are unchanged. The Clients page
   does not show the member (it has no detail view; listed in `docs/BACKLOG.md`).
-- **Configuration redaction hides six more credentials.** The redaction registry did not
+- **Configuration redaction hides more credentials.** The redaction registry did not
   know the DECT base PIN (`nvox dect base pin`) or the passwords of a SIP profile
   (`nvox sip`), a dynamic DNS profile, NextDNS (`nextdns authenticate`), a hotspot login
   (`interface chilli login`) and the cabinet (`kabinet password`), so each stayed readable in
   every redacted copy of a configuration and migration plan. Each is now
-  `<redacted>`, and a test over every catalog command with a password argument keeps the
-  registry equal to the catalog.
+  `<redacted>`, and so are the PIN that follows the password of `nextdns authenticate`,
+  `nextdns authtoken`, the SIM and WPS peer PINs of an interface and the mesh Wi-Fi keys
+  (`mws wlan ... wpa psk`, `wpa eap radius secret`, `wep key`, `ft iapp key`). A test over
+  every catalog command with a credential argument, typed as a password or named like one
+  (a sort key, a dial key, a WireGuard public key and a NextDNS profile number excepted),
+  keeps the registry equal to the catalog.
 
 ### Upgrade notes
 

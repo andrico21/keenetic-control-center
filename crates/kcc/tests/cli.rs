@@ -62,6 +62,8 @@ mod master_key;
 mod migrate;
 #[path = "cli/migrate_finish.rs"]
 mod migrate_finish;
+#[path = "cli/migrate_held.rs"]
+mod migrate_held;
 #[path = "cli/migrate_stopped.rs"]
 mod migrate_stopped;
 #[path = "cli/nat.rs"]

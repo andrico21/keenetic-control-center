@@ -1046,6 +1046,9 @@ pub const CLI_COMPLETE_NONE: MessageKey = MessageKey::new("cli-complete-none");
 /// `cli-complete-more` in `cli.ftl`.
 pub const CLI_COMPLETE_MORE: MessageKey = MessageKey::new("cli-complete-more");
 
+/// `cli-plan-held` in `cli.ftl`.
+pub const CLI_PLAN_HELD: MessageKey = MessageKey::new("cli-plan-held");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -1522,6 +1525,9 @@ pub const MIGRATE_APPLY_STOPPED_AFTER: MessageKey = MessageKey::new("migrate-app
 /// `migrate-reason-skip-diagnostics` in `migrate.ftl`.
 pub const MIGRATE_REASON_SKIP_DIAGNOSTICS: MessageKey =
     MessageKey::new("migrate-reason-skip-diagnostics");
+
+/// `migrate-reason-skip-action` in `migrate.ftl`.
+pub const MIGRATE_REASON_SKIP_ACTION: MessageKey = MessageKey::new("migrate-reason-skip-action");
 
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
@@ -9808,7 +9814,7 @@ pub const WEB_COMPLETE_FROM_CATALOG: MessageKey = MessageKey::new("web-complete-
 pub const WEB_COMPLETE_MORE: MessageKey = MessageKey::new("web-complete-more");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3021] = [
+pub static ALL: [MessageKey; 3023] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10141,6 +10147,7 @@ pub static ALL: [MessageKey; 3021] = [
     CLI_COMPLETE_HINT,
     CLI_COMPLETE_NONE,
     CLI_COMPLETE_MORE,
+    CLI_PLAN_HELD,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,
@@ -10288,6 +10295,7 @@ pub static ALL: [MessageKey; 3021] = [
     MIGRATE_REPORT_RESIDUAL,
     MIGRATE_APPLY_STOPPED_AFTER,
     MIGRATE_REASON_SKIP_DIAGNOSTICS,
+    MIGRATE_REASON_SKIP_ACTION,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,

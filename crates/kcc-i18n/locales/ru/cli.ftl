@@ -337,3 +337,4 @@ cli-complete-from-catalog = (каталог команд без связи с р
 cli-complete-hint = Синтаксис: { $hint }
 cli-complete-none = Для этой строки подсказок нет.
 cli-complete-more = (подсказок больше, чем показано; продолжайте печатать, чтобы сузить список)
+cli-plan-held = строка источника { $line } удержана правилом { $rule }

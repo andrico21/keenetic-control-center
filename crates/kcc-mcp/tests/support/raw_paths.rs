@@ -225,10 +225,11 @@ mod tests {
         lab.stop().await
     }
 
-    /// An honest setting GET never becomes a mutation when the router returns 404.
+    /// A setting is classed by changing it, so a plain read refuses it before it can run as a
+    /// command: no GET and no `show` POST fallback reaches the router.
     // NOT cancel-safe: the fixture owns router and MCP tasks until explicit shutdown.
     #[tokio::test]
-    async fn setting_read_never_uses_show_post_fallback() -> TestResult {
+    async fn setting_read_is_refused_before_router_access() -> TestResult {
         let lab = Lab::start(
             vec![("lab-1", FakeRouter::builder(Profile::default()).build()?)],
             admin(),
@@ -243,15 +244,14 @@ mod tests {
                 false,
             )
             .await?;
-        assert_eq!(reply.error(), Some("router_rejected"));
-        let methods = lab
+        assert_eq!(reply.error(), Some("validation_failed"));
+        let reached = lab
             .router("lab-1")?
             .request_log()
             .iter()
             .filter(|request| request.path() == "/rci/system/country")
-            .map(|request| request.method().to_string())
-            .collect::<Vec<_>>();
-        assert_eq!(methods, ["GET"]);
+            .count();
+        assert_eq!(reached, 0);
         lab.stop().await
     }
 

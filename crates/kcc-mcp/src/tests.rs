@@ -17,6 +17,7 @@ mod metadata;
 mod persists;
 mod privacy;
 mod random;
+mod read_guard;
 mod shaping;
 mod shaping_pages;
 mod strategies;

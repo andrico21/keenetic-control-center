@@ -41,7 +41,7 @@ fn redact_nodes(nodes: &mut [Node], ancestors: &mut Vec<Token>) {
 /// Applies the registry to one flattened token path and replaces every `ns3` payload.
 pub(crate) fn redact_path(tokens: &mut [Token]) {
     let words = expanded_words(tokens);
-    if let Some(secret_index) = secret_word_index(&words) {
+    for secret_index in secret_word_indexes(&words) {
         replace_expanded_word(tokens, secret_index);
     }
     mask_ns3(tokens);
@@ -74,8 +74,8 @@ pub fn expanded_words(tokens: &[Token]) -> Vec<&str> {
     words
 }
 
-/// Finds the secret argument's index in the expanded command path.
-fn secret_word_index(words: &[&str]) -> Option<usize> {
+/// Finds the secret arguments' indexes in the expanded command path.
+fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
     let (offset, command) = match words {
         ["interface", _, command @ ..] => (2, command),
         _ => (0, words),
@@ -123,10 +123,36 @@ fn secret_word_index(words: &[&str]) -> Option<usize> {
         | ["nvox", "dect", "base", "pin", rest @ ..]
         | ["nvox", "sip", _, "password", rest @ ..]
         | ["dyndns", "profile", _, "password", rest @ ..]
-        | ["nextdns", "authenticate", _, rest @ ..] => {
+        | ["nextdns", "authtoken", rest @ ..]
+        | ["sim", "pin", rest @ ..]
+        | ["wps", "peer", _, rest @ ..]
+        | ["mws", "wlan", _, "wpa", "psk", rest @ ..]
+        | [
+            "mws",
+            "wlan",
+            _,
+            "wpa",
+            "eap",
+            "radius",
+            "secret",
+            rest @ ..,
+        ]
+        | ["mws", "wlan", _, "wep", "key", _, "default", rest @ ..]
+        | ["mws", "wlan", _, "wep", "key", _, rest @ ..]
+        | ["mws", "wlan", _, "ft", "iapp", "key", rest @ ..] => {
             secret_after_kind(argument_index(offset, command, rest), rest)
+                .into_iter()
+                .collect()
         }
-        _ => None,
+        ["nextdns", "authenticate", _, rest @ ..] => {
+            let password = secret_after_kind(argument_index(offset, command, rest), rest);
+            password
+                .into_iter()
+                .flat_map(|index| [index, index.saturating_add(1)])
+                .filter(|index| *index < words.len())
+                .collect()
+        }
+        _ => Vec::new(),
     }
 }
 
@@ -168,141 +194,5 @@ fn replace_expanded_word(tokens: &mut [Token], target: usize) {
 }
 
 #[cfg(test)]
-mod tests {
-    //! Coverage for every registered secret-bearing command path.
-
-    use super::{REDACTED, redact};
-    use crate::config_text::{flatten, parse};
-
-    /// Confirms every registry entry is redacted without changing benign arguments.
-    ///
-    /// # Panics
-    ///
-    /// Panics when a registry path leaks its fixture secret or benign content changes.
-    #[test]
-    fn redacts_complete_registry() {
-        let input = concat!(
-            "interface WifiMaster0/AccessPoint0\n authentication wpa-psk ns3 alpha\n!\n",
-            "interface PPPoE0\n authentication password ns3 beta\n!\n",
-            "interface Bridge0\n iapp key ns3 gamma\n web-api password delta\n!\n",
-            "ipsec preshared-key epsilon\n",
-            "wireguard private-key zeta\n",
-            "wireguard peer peer0 preshared-key eta\n",
-            "interface Wireguard0\n wireguard obfs-key obfuscated-interface\n wireguard peer peer0 obfs-key obfuscated-peer\n!\n",
-            "crypto ike key office theta any\n",
-            "user admin password md5 iota\n",
-            "user admin password nt kappa\n",
-            "user admin password plain lambda\n",
-            "chilli radiussecret mu\n",
-            "chilli uamsecret nu\n",
-            "chilli macpasswd xi\n",
-            "wpa-eap radius secret omicron\n",
-            "snmp community pi\n",
-            "ip http proxy upstream password rho\n",
-            "kabinet password psi\n",
-            "nvox dect base pin sigma\n",
-            "nvox sip office password tau\n",
-            "dyndns profile office password upsilon\n",
-            "nextdns authenticate login-1 phi\n",
-            "interface Bridge0\n chilli login 02:00:00:00:00:01 username user-1 password chi\n!\n",
-            "system description visible\n",
-        );
-        let parsed = parse(input);
-        assert!(parsed.is_ok(), "registry fixture must parse");
-        let lines: Vec<String> = parsed
-            .as_ref()
-            .map(redact)
-            .map_or_default(|ast| flatten(&ast))
-            .into_iter()
-            .map(|line| line.to_string())
-            .collect();
-        assert_eq!(lines.len(), 26, "all commands remain present");
-        assert_eq!(
-            lines.iter().filter(|line| line.contains(REDACTED)).count(),
-            25,
-            "every registered secret is replaced: {lines:?}"
-        );
-        assert_eq!(
-            lines.last().map(String::as_str),
-            Some("system description visible")
-        );
-        for secret in [
-            "alpha",
-            "beta",
-            "gamma",
-            "delta",
-            "epsilon",
-            "zeta",
-            "eta",
-            "theta",
-            "iota",
-            "kappa",
-            "lambda",
-            "mu",
-            "nu",
-            "xi",
-            "omicron",
-            "pi",
-            "rho",
-            "obfuscated-interface",
-            "obfuscated-peer",
-            "sigma",
-            "tau",
-            "upsilon",
-            "phi",
-            "chi",
-            "psi",
-        ] {
-            assert!(
-                lines
-                    .iter()
-                    .all(|line| !line.split_whitespace().any(|word| word == secret)),
-                "secret {secret} must be absent"
-            );
-        }
-    }
-
-    /// Todo 31: a WireGuard peer the router writes with its name (`wireguard peer <key>
-    /// <name>`) has its preshared and obfuscation keys redacted like one written without.
-    ///
-    /// A real KN-1811 on 5.1.10 names its peers, so the flattened path has one word more
-    /// between `peer` and the key than the registry's first form: the secret stayed in every
-    /// redacted copy, plan and preview.
-    ///
-    /// # Panics
-    ///
-    /// Panics when a peer's key stays readable or a benign word is replaced.
-    #[test]
-    fn a_named_wireguard_peer_has_its_keys_redacted() {
-        let input = concat!(
-            "interface Wireguard0\n wireguard peer peerkey0 peername0\n  preshared-key alpha\n  obfs-key beta\n  comment visible\n !\n!\n",
-            "interface Wireguard1\n wireguard peer peerkey1\n  preshared-key gamma\n !\n!\n",
-        );
-        let parsed = parse(input);
-        assert!(parsed.is_ok(), "peer fixture must parse");
-        let lines: Vec<String> = parsed
-            .as_ref()
-            .map(redact)
-            .map_or_default(|ast| flatten(&ast))
-            .into_iter()
-            .map(|line| line.to_string())
-            .collect();
-        for secret in ["alpha", "beta", "gamma"] {
-            assert!(
-                lines
-                    .iter()
-                    .all(|line| !line.split_whitespace().any(|word| word == secret)),
-                "secret {secret} must be absent: {lines:?}"
-            );
-        }
-        assert_eq!(
-            lines.iter().filter(|line| line.contains(REDACTED)).count(),
-            3,
-            "exactly the three keys are replaced: {lines:?}"
-        );
-        assert!(
-            lines.iter().any(|line| line.ends_with("comment visible")),
-            "benign words stay: {lines:?}"
-        );
-    }
-}
+#[path = "secrets_tests.rs"]
+mod tests;

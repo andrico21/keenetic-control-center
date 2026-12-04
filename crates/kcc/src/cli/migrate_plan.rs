@@ -182,6 +182,18 @@ fn blocked(ctx: &Ctx, error: PlanError) -> Failure {
                         .tr(keys::CLI_PLAN_CONFLICT, &[("item", name.as_str())])
                 })
             }));
+            needed.extend(
+                items
+                    .iter()
+                    .filter(|item| item.needed_input.is_none() && item.conflict.is_none())
+                    .map(|item| {
+                        let line = item.line_no.to_string();
+                        ctx.out().tr(
+                            keys::CLI_PLAN_HELD,
+                            &[("line", line.as_str()), ("rule", item.rule_id.as_str())],
+                        )
+                    }),
+            );
             Failure::message(
                 Exit::Validation,
                 keys::CLI_PLAN_BLOCKED,

@@ -13,6 +13,9 @@ use crate::{
     rules::Disposition,
 };
 
+#[cfg(test)]
+mod tests;
+
 /// Current machine-readable report schema.
 pub const REPORT_SCHEMA_VERSION: u32 = 1;
 
@@ -271,8 +274,8 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         | "migration-reason-identity-mws"
         | "migration-reason-preflight-agreement"
         | "migration-reason-kernel-tunable"
-        | "migration-reason-source-action"
         | "migration-reason-identity-mac" => keys::MIGRATE_REASON_SKIP_IDENTITY,
+        "migration-reason-source-action" => keys::MIGRATE_REASON_SKIP_ACTION,
         "migration-reason-install-component"
         | "migration-reason-scalar-conflict"
         | "migration-reason-management-reconnect"

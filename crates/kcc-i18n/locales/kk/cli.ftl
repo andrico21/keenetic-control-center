@@ -337,3 +337,4 @@ cli-complete-from-catalog = (офлайн командалар каталогы:
 cli-complete-hint = Синтаксис: { $hint }
 cli-complete-none = Бұл жол үшін нұсқа жоқ.
 cli-complete-more = (көрсетілгеннен көбірек нұсқа бар; тізімді тарылту үшін теруді жалғастырыңыз)
+cli-plan-held = бастапқы { $line }-жол { $rule } ережесімен ұсталды

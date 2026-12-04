@@ -259,9 +259,10 @@ either goes or stays out. The Web review lets you leave a setting out, and
 `--reconnect-url` and `--user-password`; `--exclude` belongs to `kcc preset` and
 `kcc copy`), so `plan`, `report` and `apply` stop with exit 4 ("The plan needs more
 input") until you take the line out of a copy of the source saved as a file and migrate
-from it (`--from file:<path>`). Delete the `! $$$ Md5 checksum:` header line of that copy
-too: the checksum covers the original text, so an edited file that still carries it is
-refused.
+from it (`--from file:<path>`). The message names each held line by its line number in the
+source text and the rule that holds it, never by the line's text, which may hold a secret.
+Delete the `! $$$ Md5 checksum:` header line of that copy too: the checksum covers the
+original text, so an edited file that still carries it is refused.
 
 ### Realm-bound passwords
 
