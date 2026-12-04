@@ -121,6 +121,9 @@ mod refusal;
 #[path = "explorer_pages/bracket.rs"]
 mod bracket;
 #[cfg(test)]
+#[path = "explorer_pages/console_get_class.rs"]
+mod console_get_class;
+#[cfg(test)]
 #[path = "explorer_pages/destructive_management.rs"]
 mod destructive_management;
 #[cfg(test)]

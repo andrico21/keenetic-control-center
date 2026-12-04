@@ -4,7 +4,7 @@
 use core::fmt;
 
 use kcc_app::workflow::BatchItem;
-use kcc_catalog::{Catalog, CommandKind, HttpMethod, Risk, ValidatedRequest};
+use kcc_catalog::{Catalog, CommandKind, HttpMethod, Risk, ValidatedRequest, ValidationIssue};
 use kcc_rci::{RciPath, catalog_path};
 use secrecy::{ExposeSecret as _, SecretString};
 use serde::Deserialize;
@@ -76,6 +76,10 @@ pub(crate) enum Checked {
 
 /// Validates the console form against `catalog`.
 ///
+/// A GET of a command the catalog classes above a read is refused as a method the command
+/// does not accept: a GET skips the change workflow, so only POST and DELETE carry such a
+/// command.
+///
 /// # Errors
 ///
 /// Returns every problem found; nothing may be sent then.
@@ -106,6 +110,11 @@ pub(crate) fn check(catalog: &Catalog, form: &RciForm) -> Result<Checked, Vec<Pr
     let validated = catalog
         .validate(&path, method, &value)
         .map_err(from_issues)?;
+    if method == HttpMethod::Get && validated.risk > Risk::Read {
+        return Err(vec![Problem::Issue(ValidationIssue::MethodNotAllowed {
+            method,
+        })]);
+    }
     let show = catalog
         .lookup(&path)
         .is_some_and(|command| command.kind == CommandKind::Show);
@@ -204,15 +213,10 @@ impl RciForm {
 }
 
 impl Checked {
-    /// The request's risk: a read for `GET`, otherwise the catalog's risk (destructive for
-    /// `DELETE`).
+    /// The request's risk: the catalog's (destructive for `DELETE`), always a read for a
+    /// `GET`, which `check` lets through only for a read.
     pub(crate) const fn risk(&self) -> Risk {
         match self {
-            Self::Path {
-                method: HttpMethod::Get,
-                validated: _,
-                show: _,
-            } => Risk::Read,
             Self::Path {
                 method: _,
                 validated,

@@ -346,6 +346,9 @@ command and skips the change workflow (the confirmation, the backup, the recover
 read-back). `kcc rci get` and the MCP `kcc_rci_read` therefore refuse every command the catalog
 classes above a read, whatever the role (exit code 10 and a `cli.refused` entry on the CLI,
 `validation_failed` over MCP); such a command is sent with `kcc rci post` or `kcc_rci_execute`.
+The Web RCI console's GET follows the same rule: its check and its send refuse such a command
+as one that does not accept GET (the send is audited as `validation_failed`) before the router
+is asked, and a change is sent with POST through the change workflow.
 
 All mutating raw MCP tools, including `kcc_cli_parse`, require `RawRci` and the router
 scope, plus the `Destructive` permission when the request's risk is destructive. A

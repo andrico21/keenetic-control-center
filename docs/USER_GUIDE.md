@@ -567,7 +567,11 @@ model, shows each command's arguments and runs it with validated input. Backgrou
 commands that only read run as jobs; one that changes the router is refused, and its
 detail page offers no Execute button. The RCI and CLI consoles send raw requests that are still
 validated against the catalog; they need the RawRci permission. Writes go through the
-change workflow. In the CLI console an administrator can tick "Send without catalog
+change workflow. The RCI console's GET sends only a command the catalog classes as a read, a
+`show`: for any other command (`components list`, `tools ping`, a setting such as
+`system country`) the check and the send both answer that the command does not accept GET
+requests and nothing is sent; change it with POST, which asks for the confirmation and takes
+the backup. In the CLI console an administrator can tick "Send without catalog
 validation" for a command the catalog does not know; such a line counts as destructive:
 it needs the Destructive permission and the router ID typed in the dialog, and runs
 under the recovery timer. Answers, the configuration lines of `show running-config` included,

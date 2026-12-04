@@ -318,6 +318,12 @@ All notable changes to this project are documented in this file. The format is b
   not a `show` can run the command and skips the change workflow, and the command used to be
   refused only to a role without the raw RCI permission, never for its class. A change goes
   through `kcc rci post`; a setting is read with a `show` or a typed command.
+- **The Web RCI console's GET refuses a command classed above a read.** A GET of `tools ping`,
+  `components list` or a setting such as `system country` is refused by the check and by the
+  send with the message that the command does not accept GET requests, before the router is
+  asked and audited as a failed validation, as `kcc rci get` and `kcc_rci_read` do: it used to
+  run the command without the change workflow. A change goes through POST; a GET of a `show`
+  works as before.
 - **A migration skips more of what belongs to the source, and holds the rest for you.** With
   the router's own commands in the 5.1 catalog, a migration of a real KN-1811 on 5.1.10
   would have replayed lines no manual documents. It now skips by rule the DECT and FXS
