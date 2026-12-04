@@ -31,7 +31,8 @@ pub enum RouterCommand {
 #[derive(Debug, Subcommand)]
 #[non_exhaustive]
 pub enum RciCommand {
-    /// GET a catalog path, e.g. `kcc rci get show version`.
+    /// GET a catalog path the catalog classes as a read, e.g. `kcc rci get show version`. A
+    /// command classed above a read is refused; send it with `kcc rci post`.
     Get {
         /// Words of the catalog path.
         #[arg(required = true, num_args = 1..)]

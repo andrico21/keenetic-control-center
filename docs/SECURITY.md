@@ -341,6 +341,12 @@ Nonempty namespaces defer to their descendants. `{"show":{}}` remains Read becau
 unclassified body also fails closed as a write. These are conservative authorization
 and accounting rules, not claims about a real router's effect for an empty namespace.
 
+A raw read never carries a class above Read: a GET of a path that is not a `show` can run the
+command and skips the change workflow (the confirmation, the backup, the recovery timer and the
+read-back). `kcc rci get` and the MCP `kcc_rci_read` therefore refuse every command the catalog
+classes above a read, whatever the role (exit code 10 and a `cli.refused` entry on the CLI,
+`validation_failed` over MCP); such a command is sent with `kcc rci post` or `kcc_rci_execute`.
+
 All mutating raw MCP tools, including `kcc_cli_parse`, require `RawRci` and the router
 scope, plus the `Destructive` permission when the request's risk is destructive. A
 management or destructive request also needs explicit confirmation and the server

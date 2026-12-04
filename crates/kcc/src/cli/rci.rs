@@ -21,6 +21,7 @@ use super::{
     context::{Ctx, Services, Target},
     exit::{Detail, Exit, Failure, Outcome},
     fleet::{body_value, mask_unless_revealed, print_body},
+    rci_read::require_read,
 };
 
 /// Largest request body read from `--data`.
@@ -44,12 +45,8 @@ pub(crate) async fn run(ctx: &Ctx, command: RciCommand) -> Outcome {
                 .await?;
             let value = data.as_deref().map_or_else(|| Ok(json!({})), read_data)?;
             let joined = path.join(" ");
-            drop(validate(
-                &target.router().catalog,
-                &joined,
-                HttpMethod::Get,
-                &value,
-            )?);
+            let validated = validate(&target.router().catalog, &joined, HttpMethod::Get, &value)?;
+            require_read(ctx, &services, &target, &validated).await?;
             let resource = RciPath::from_segments(&path).map_err(|_error| RciError::Validation)?;
             let body = if path.first().is_some_and(|word| word == "show") {
                 target.router().client.show(&resource, &value).await?

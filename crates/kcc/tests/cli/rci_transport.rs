@@ -27,9 +27,10 @@ fn rci_get_uses_show_transport_only_for_catalog_show_commands() -> TestResult {
         "show command the router serves only by POST: {}",
         post_only.stderr
     );
-    assert_ne!(
-        setting.code, 0_i32,
-        "missing setting unexpectedly succeeded"
+    assert_eq!(
+        setting.code, 10_i32,
+        "a setting is classed above a read, so a GET of it is refused: {}",
+        setting.stderr
     );
     let requests = fake
         .request_log()
@@ -53,10 +54,9 @@ fn rci_get_uses_show_transport_only_for_catalog_show_commands() -> TestResult {
         ["GET", "POST"],
         "a show the router refuses by GET is read again by POST"
     );
-    assert_eq!(
-        methods("/rci/system/country"),
-        ["GET"],
-        "ordinary GET never falls back to POST"
+    assert!(
+        methods("/rci/system/country").is_empty(),
+        "the refused setting is never sent by any method"
     );
     Ok(())
 }

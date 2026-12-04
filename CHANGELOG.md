@@ -312,6 +312,12 @@ All notable changes to this project are documented in this file. The format is b
   polls a job). `show nvox try-dial` and `show nvox try-dial-ext` are actions that need Write
   (a GET of them is refused), not reads, and `mws update start` and `mws member update start`
   are destructive like `mws reboot`.
+- **`kcc rci get` refuses any command classed above a read.** A GET of `tools ping`,
+  `components list` or a setting such as `system country` or `erase` is refused with exit code
+  10 before it is sent, and audited as `cli.refused`, whatever the role: a GET of a path that is
+  not a `show` can run the command and skips the change workflow, and the command used to be
+  refused only to a role without the raw RCI permission, never for its class. A change goes
+  through `kcc rci post`; a setting is read with a `show` or a typed command.
 - **A migration skips more of what belongs to the source, and holds the rest for you.** With
   the router's own commands in the 5.1 catalog, a migration of a real KN-1811 on 5.1.10
   would have replayed lines no manual documents. It now skips by rule the DECT and FXS
