@@ -238,17 +238,6 @@ All notable changes to this project are documented in this file. The format is b
   posted for it is ignored. The form posts setting numbers only; a secret line stays masked.
   A source router's own radio bands now reach the planner, so a radio the maps leave on a
   radio of other bands reads "differs".
-- **`rmcp` logs at INFO at most, whatever filter is set.** `rmcp` writes the arguments of
-  every MCP call at DEBUG and every message at TRACE, so a password typed into the
-  completion tool's `prefix` (or any other tool input) reached a log line under a bare
-  `debug` or `trace`. kcc now holds every `rmcp` and `rmcp_server_kit` target at INFO and
-  leaves your other directives as they are: the short-lived commands drop an `rmcp`
-  directive above INFO from `RUST_LOG` and log one WARN saying so, and `kcc serve` and
-  `kcc mcp stdio` do the same to `[observability] log_level`. They cannot do it to
-  `RUST_LOG`, which the server kit reads itself, so they refuse to start when `RUST_LOG`
-  asks for more than INFO from `rmcp` (add `rmcp=info,rmcp_server_kit=info` to it, or unset
-  it). The shipped filter `info,rmcp=warn,rmcp_server_kit=info` is unchanged.
-
 - **Pages say what happened when they cannot read the router.** The one "The router did not
   answer" is now one of: did not answer (with the cause under Details), timed out, sign-in
   rejected, refused by kcc's outbound policy, HTTP error N, the router reported an error
