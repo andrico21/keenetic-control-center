@@ -1427,6 +1427,7 @@ web-migrate-review-unresolved =
         [one] { $count } параметр роутер мәнінен өзгеше. Қай мән қалатынын таңдаңыз.
        *[other] { $count } параметр роутер мәндерінен өзгеше. Қай мәндер қалатынын таңдаңыз.
     }
+web-migrate-review-hardware = Жабдыққа байланысты параметрлер: { $total }; олардың { $count } үшін роутерде жабдық жоқ.
 web-migrate-inputs-title = Деректерді енгізу
 web-migrate-inputs-none = Жоспарға деректер қажет емес. Қарауға өтіңіз.
 web-migrate-inputs-blocked = Бұл параметрлер әлі жоспар құруға кедергі келтіреді:

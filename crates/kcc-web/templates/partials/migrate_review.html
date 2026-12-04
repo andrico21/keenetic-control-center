@@ -1,9 +1,12 @@
-{#- Step 4: every source setting, its fate and why; Migrate boxes and value choices save as they change, Continue checks that every conflict has a choice. -#}
+{#- Step 4: every source setting, its fate and why, and what the target answered about its hardware; Migrate boxes (also on settings left out for their hardware) and value choices save as they change, Continue checks that every conflict has a choice. -#}
 <h2 class="wizard-step__title" id="wizard-step-title">{{ t(keys::WEB_MIGRATE_REVIEW_TITLE) }}</h2>
 <p class="page__text">{{ t(keys::WEB_MIGRATE_REVIEW_TEXT) }}</p>
 {%- if !problem.is_empty() %}
 <p class="notice" data-tone="error">{{ problem }}</p>
 {%- else %}
+{%- if !hardware.is_empty() %}
+<p class="page__text">{{ hardware }}</p>
+{%- endif %}
 <nav class="wizard-filters" aria-label="{{ t(keys::WEB_MIGRATE_REVIEW_FILTERS) }}">
   <ul class="wizard-filters__list">
     {%- for filter in filters %}
@@ -38,7 +41,7 @@
             <code class="wizard-line wizard-line--after">{{ row.after }}</code>
             {%- endif %}
           </td>
-          <td><span class="wizard-fate" data-fate="{{ row.fate }}">{{ row.label }}</span><p class="wizard-reason">{{ row.reason }}</p></td>
+          <td><span class="wizard-fate" data-fate="{{ row.fate }}">{{ row.label }}</span><p class="wizard-reason">{{ row.reason }}</p>{% if !row.evidence.is_empty() %}<p class="wizard-reason" data-evidence="{{ row.evidence }}">{{ row.evidence_text }}</p>{% endif %}</td>
           <td>
             <input type="hidden" name="shown" value="{{ row.index }}">
             {%- if row.includes() %}

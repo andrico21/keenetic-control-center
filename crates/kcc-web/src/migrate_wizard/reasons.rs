@@ -8,6 +8,7 @@ use kcc_i18n::{
 };
 use kcc_migrate::rules::{
     ClassifiedItem, Disposition,
+    evidence::Evidence,
     reason::{NeededInput, Reason},
 };
 
@@ -161,6 +162,16 @@ pub(super) fn reason(
         (None, Reason::OperatorIncluded) => keys::MIGRATE_REASON_INCLUDED,
     };
     tr(locale, key, Some(&args))
+}
+
+/// What the target answered about the hardware of a setting, as the review says it.
+pub(super) const fn evidence_text(evidence: Evidence) -> MessageKey {
+    match evidence {
+        Evidence::Matches => keys::MIGRATE_EVIDENCE_MATCHES,
+        Evidence::Differs => keys::MIGRATE_EVIDENCE_DIFFERS,
+        Evidence::TargetLacks => keys::MIGRATE_EVIDENCE_TARGET_LACKS,
+        Evidence::NotAsked => keys::MIGRATE_EVIDENCE_NOT_ASKED,
+    }
 }
 
 /// The router user whose password `item` depends on, or nothing.

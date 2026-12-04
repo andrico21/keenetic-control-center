@@ -242,7 +242,8 @@ a base port or a radio (`GigabitEthernet<n>`, `GigabitEthernet<n>/<n>`,
 `GigabitEthernet<n>/Vlan<n>`, `FastEthernet*`, `Ethernet*`, `WifiMaster<n>`). A Wi-Fi
 network on a radio (`WifiMaster<n>/AccessPoint<m>`) follows its radio's map and is not
 asked. A radio differs only when both routers' bands are known, which needs a source
-router that kcc read. LEDs, buttons, USB power, Entware, printers, a radio's calibration,
+router that kcc read: the Web wizard reads a source router's bands, a file or a backup has
+none. LEDs, buttons, USB power, Entware, printers, a radio's calibration,
 the DECT base and the phone ports (`nvox dect`, `nvox fxs`) have no read that answers for
 them: they carry `not-asked` and are left out. The source's diagnostic capture
 (`monitor`) is not hardware: it has no evidence and cannot be included.
@@ -283,6 +284,12 @@ line that cannot be included is `validation_failed`; a number in both lists, or 
 more than 4096 numbers, is `invalid_arguments`. Nothing is written either way, and
 `kcc_migration_apply` applies the plan the tool recorded under its plan id, so it applies
 exactly the lists that plan was made with.
+
+The Web wizard's review shows each hardware-bound line's evidence under its reason, and
+one sentence above the table counts the hardware-bound lines and those whose hardware the
+target lacks. A left-out line that has evidence has an unchecked Migrate box: check it to
+include the line, uncheck it to leave the line out again. The choice is kept by the line's
+number in the source and planned by its key, so it holds when you leave other lines out.
 
 Capture requirement: whether a router has a DECT base or phone ports can only be
 answered by `show nvox fxs-ports` and `show nvox handsets`. The catalog lists them but no

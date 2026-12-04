@@ -209,7 +209,7 @@ pub(super) fn missing_components(analysis: &Analysis, maps: &Maps) -> Vec<String
             analysis.source(),
             maps,
             &BTreeMap::default(),
-            &BTreeSet::default(),
+            (&BTreeSet::default(), &BTreeSet::default()),
         )
         .map_or_default(|items| component_names(&items));
     names.sort();

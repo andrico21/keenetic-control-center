@@ -10,7 +10,7 @@ use alloc::collections::{BTreeMap, BTreeSet};
 use kcc_config::config_text::{CliLine, Node, Token, flatten};
 use kcc_migrate::{
     planner::{Choices, MigrationMaps, MigrationPlan, PlanError, Planner},
-    rules::{ClassifiedItem, Disposition, RuleError},
+    rules::{ClassifiedItem, Disposition, RuleError, include},
     source::SourceConfig,
 };
 use secrecy::SecretString;
@@ -40,17 +40,18 @@ impl Classified {
     ) -> Result<Self, RuleError> {
         let maps = record.maps().cloned().unwrap_or_default();
         let whole = analysis.source();
-        let open = analysis.classify(whole, &maps, passwords, &BTreeSet::new())?;
+        let included = include_keys(whole, record.included());
+        let open = analysis.classify(whole, &maps, passwords, (&BTreeSet::new(), &included))?;
         let conflicts = open
             .iter()
             .filter(|item| item.disposition == Disposition::Conflict)
             .map(|item| item.source_index)
             .collect::<BTreeSet<_>>();
         let keys = overwrite_keys(whole, record.overwrite());
-        let items = analysis.classify(whole, &maps, passwords, &keys)?;
+        let items = analysis.classify(whole, &maps, passwords, (&keys, &included))?;
         let mut classified = Self { items, conflicts };
         let (planned, kept) = without(whole, &classified.left_out(record));
-        for mut item in analysis.classify(&planned, &maps, passwords, &keys)? {
+        for mut item in analysis.classify(&planned, &maps, passwords, (&keys, &included))? {
             if let Some(&index) = kept.get(item.source_index)
                 && let Some(slot) = classified.items.get_mut(index)
             {
@@ -81,6 +82,17 @@ impl Classified {
     /// Whether item `index` conflicts with the router's value.
     pub(super) fn conflicts(&self, index: usize) -> bool {
         self.conflicts.contains(&index)
+    }
+
+    /// Whether item `index` is left out for its hardware and can be migrated anyway, or
+    /// was: it carries the target's answer about its hardware and is skipped, or `record`
+    /// includes it. The source's diagnostic capture carries no answer and never is.
+    pub(super) fn includable(&self, index: usize, record: &Record) -> bool {
+        self.items.get(index).is_some_and(|item| {
+            item.evidence.is_some()
+                && (item.disposition == Disposition::SkipHardware
+                    || record.included().contains(&index))
+        })
     }
 
     /// The conflicts still waiting for a choice.
@@ -138,6 +150,7 @@ impl Built {
         let mut choices = Choices::default();
         choices.new_passwords = passwords.clone();
         choices.overwrite_scalars = overwrite_keys(analysis.source(), record.overwrite());
+        choices.include = include_keys(analysis.source(), record.included());
         choices.reconnect_url = record.reconnect_url().map(str::to_owned);
         let plan = Planner::plan(&source, analysis.target(), &engine_maps(&maps), &choices)?;
         Ok(Self { plan, kept })
@@ -176,6 +189,19 @@ fn overwrite_keys(source: &SourceConfig, overwrite: &BTreeSet<usize>) -> BTreeSe
         .enumerate()
         .filter(|(index, _)| overwrite.contains(index))
         .filter_map(|(_, line)| scalar_key(line))
+        .collect()
+}
+
+/// The engine's keys of the hardware-bound settings `included` migrates anyway.
+///
+/// A key is read from the source's own line, never from its redacted text, and holds
+/// when other settings are left out of the source.
+fn include_keys(source: &SourceConfig, included: &BTreeSet<usize>) -> BTreeSet<String> {
+    flatten(&source.ast)
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| included.contains(index))
+        .filter_map(|(_, line)| include::key(line))
         .collect()
 }
 

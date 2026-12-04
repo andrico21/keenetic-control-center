@@ -67,6 +67,9 @@ pub(crate) struct Record {
     /// Conflicting settings that take the source's value, by source index.
     #[serde(default)]
     overwrite: BTreeSet<usize>,
+    /// Settings left out for their hardware that are migrated anyway, by source index.
+    #[serde(default)]
+    included: BTreeSet<usize>,
     /// Components the user agreed to install first.
     #[serde(default)]
     components: BTreeSet<String>,
@@ -107,6 +110,7 @@ impl Record {
             maps: None,
             excluded: BTreeSet::new(),
             overwrite: BTreeSet::new(),
+            included: BTreeSet::new(),
             components: BTreeSet::new(),
             reconnect_url: None,
             agreements: BTreeMap::new(),
@@ -169,6 +173,11 @@ impl Record {
         &self.overwrite
     }
 
+    /// Settings left out for their hardware that are migrated anyway, by source index.
+    pub(super) const fn included(&self) -> &BTreeSet<usize> {
+        &self.included
+    }
+
     /// Components the user agreed to install first.
     pub(super) const fn components(&self) -> &BTreeSet<String> {
         &self.components
@@ -201,6 +210,16 @@ impl Record {
             self.overwrite.insert(index)
         } else {
             self.overwrite.remove(&index)
+        };
+    }
+
+    /// Records whether source setting `index`, left out for its hardware, is migrated
+    /// anyway.
+    pub(super) fn include(&mut self, index: usize, included: bool) {
+        let _: bool = if included {
+            self.included.insert(index)
+        } else {
+            self.included.remove(&index)
         };
     }
 
@@ -270,6 +289,7 @@ impl Record {
         self.maps = None;
         self.excluded.clear();
         self.overwrite.clear();
+        self.included.clear();
         self.components.clear();
         self.reconnect_url = None;
         self.agreements.clear();

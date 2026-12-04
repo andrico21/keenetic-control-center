@@ -216,6 +216,17 @@ All notable changes to this project are documented in this file. The format is b
   beside `exclude` (`validation_failed` or `invalid_arguments`, nothing written), and each
   item and blocked entry carries an `evidence` member (additive JSON; every existing member
   is kept).
+- **The migration wizard's review shows what the target reported about each
+  hardware-bound line, and lets you include one it left out.** A line bound to hardware
+  says, under its reason, whether the target has that hardware, lacks it, has it on other
+  frequency bands, or was not asked; above the table one sentence counts the
+  hardware-bound lines and those whose hardware the target lacks. A line left out for its
+  hardware has an unchecked Migrate box: checking it includes the line (reason
+  `migration-reason-operator-included`), unchecking it leaves it out again, and the choice
+  survives leaving other lines out. The diagnostic capture (`monitor`) has no box, and a box
+  posted for it is ignored. The form posts setting numbers only; a secret line stays masked.
+  A source router's own radio bands now reach the planner, so a radio the maps leave on a
+  radio of other bands reads "differs".
 - **`rmcp` logs at INFO at most, whatever filter is set.** `rmcp` writes the arguments of
   every MCP call at DEBUG and every message at TRACE, so a password typed into the
   completion tool's `prefix` (or any other tool input) reached a log line under a bare

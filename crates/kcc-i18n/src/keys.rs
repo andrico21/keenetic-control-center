@@ -5877,6 +5877,9 @@ pub const WEB_MIGRATE_REVIEW_KEEP_ROUTER: MessageKey =
 pub const WEB_MIGRATE_REVIEW_UNRESOLVED: MessageKey =
     MessageKey::new("web-migrate-review-unresolved");
 
+/// `web-migrate-review-hardware` in `web.ftl`.
+pub const WEB_MIGRATE_REVIEW_HARDWARE: MessageKey = MessageKey::new("web-migrate-review-hardware");
+
 /// `web-migrate-inputs-title` in `web.ftl`.
 pub const WEB_MIGRATE_INPUTS_TITLE: MessageKey = MessageKey::new("web-migrate-inputs-title");
 
@@ -9847,7 +9850,7 @@ pub const WEB_COMPLETE_FROM_CATALOG: MessageKey = MessageKey::new("web-complete-
 pub const WEB_COMPLETE_MORE: MessageKey = MessageKey::new("web-complete-more");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3033] = [
+pub static ALL: [MessageKey; 3034] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -11721,6 +11724,7 @@ pub static ALL: [MessageKey; 3033] = [
     WEB_MIGRATE_REVIEW_USE_SOURCE,
     WEB_MIGRATE_REVIEW_KEEP_ROUTER,
     WEB_MIGRATE_REVIEW_UNRESOLVED,
+    WEB_MIGRATE_REVIEW_HARDWARE,
     WEB_MIGRATE_INPUTS_TITLE,
     WEB_MIGRATE_INPUTS_NONE,
     WEB_MIGRATE_INPUTS_BLOCKED,

@@ -15,6 +15,12 @@ mod finish_audit;
 mod flow;
 #[path = "migration_wizard/guards.rs"]
 mod guards;
+#[path = "migration_wizard/hardware_include.rs"]
+mod hardware_include;
+#[path = "migration_wizard/hardware_review.rs"]
+mod hardware_review;
+#[path = "migration_wizard/hardware_steps.rs"]
+mod hardware_steps;
 #[path = "migration_wizard/off_runtime.rs"]
 mod off_runtime;
 #[path = "migration_wizard/operator_guards.rs"]

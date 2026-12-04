@@ -107,6 +107,7 @@ pub(super) async fn proceed(
     .with_params(json!({
         "excluded": record.excluded().len(),
         "overwrite": record.overwrite().len(),
+        "included": record.included().len(),
     }))
     .append(&state, &user, "saved")
     .await;
@@ -145,22 +146,30 @@ async fn decide(visit: &mut Visit<'_>, form: &[(String, String)]) -> Result<usiz
     let sent = last_values(form);
     let included = indices("include");
     for index in indices("shown") {
-        let excludable = classified
+        let control = if classified.includable(index, visit.record()) {
+            Toggle::Hardware
+        } else if classified
             .items()
             .get(index)
-            .is_some_and(|item| item.output.is_some() || item.needed_input.is_some());
+            .is_some_and(|item| item.output.is_some() || item.needed_input.is_some())
+        {
+            Toggle::Migrate
+        } else {
+            Toggle::None
+        };
         let field = format!("resolve-{index}");
         let chosen = sent.get(field.as_str()).copied();
-        match (classified.conflicts(index), chosen, excludable) {
+        let checked = included.contains(&index);
+        match (classified.conflicts(index), chosen, control) {
             (true, Some("source"), _) => visit.record_mut().decide(index, false, true),
             (true, Some("router"), _) => visit.record_mut().decide(index, true, false),
             (true, _, _) => visit.record_mut().decide(index, false, false),
-            (false, _, true) => {
-                visit
-                    .record_mut()
-                    .decide(index, !included.contains(&index), false);
+            (false, _, Toggle::Hardware) => {
+                visit.record_mut().decide(index, false, false);
+                visit.record_mut().include(index, checked);
             }
-            (false, _, false) => {}
+            (false, _, Toggle::Migrate) => visit.record_mut().decide(index, !checked, false),
+            (false, _, Toggle::None) => {}
         }
     }
     visit
@@ -168,6 +177,18 @@ async fn decide(visit: &mut Visit<'_>, form: &[(String, String)]) -> Result<usiz
         .await
         .map_err(|error| Answer::from(errors::internal(&error, fragment_shell(locale))))?;
     Ok(classified.unresolved(visit.record()))
+}
+
+/// What the Migrate box of a setting that is not a conflict decides.
+#[derive(Clone, Copy)]
+enum Toggle {
+    /// Whether a setting left out for its hardware is migrated anyway; unchecked leaves it
+    /// out as the target's answer proposed.
+    Hardware,
+    /// Whether a setting the plan would migrate is migrated; unchecked leaves it out.
+    Migrate,
+    /// Nothing: the setting has no box, and a box sent for it is ignored.
+    None,
 }
 
 /// The last value sent for each field name.

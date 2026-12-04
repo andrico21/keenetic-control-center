@@ -16,7 +16,9 @@ use kcc_migrate::{
     rules::{ClassifiedItem, RuleError},
     source::SourceConfig,
 };
-use kcc_rci::{RciBody, RciClient, RciError, RciPath, version::FirmwareVersion};
+use kcc_rci::{
+    RciBody, RciClient, RciError, RciPath, capabilities::RouterInfo, version::FirmwareVersion,
+};
 use secrecy::SecretString;
 use serde_json::Value;
 
@@ -117,8 +119,9 @@ impl Analysis {
     }
 
     /// Every line of `source` (this analysis's source or a part of it) classified with
-    /// `maps`, the typed `passwords` and the conflicts whose source values `overwrite`
-    /// takes, as the plan classifies it: lines the target cannot build are unsupported.
+    /// `maps`, the typed `passwords`, the conflicts whose source values `overwrite` takes
+    /// and the hardware-bound settings `include` migrates anyway (both by their keys), as
+    /// the plan classifies it: lines the target cannot build are unsupported.
     ///
     /// # Errors
     ///
@@ -128,12 +131,20 @@ impl Analysis {
         source: &SourceConfig,
         maps: &Maps,
         passwords: &BTreeMap<String, SecretString>,
-        overwrite: &BTreeSet<String>,
+        (overwrite, include): (&BTreeSet<String>, &BTreeSet<String>),
     ) -> Result<Vec<ClassifiedItem>, RuleError> {
         let mut choices = Choices::default();
         passwords.clone_into(&mut choices.new_passwords);
         overwrite.clone_into(&mut choices.overwrite_scalars);
+        include.clone_into(&mut choices.include);
         Planner::classify(source, &self.target, &engine_maps(maps), &choices)
+    }
+
+    /// This analysis with the source router's own identity and capabilities, so the
+    /// planner knows the source radios' bands.
+    pub(super) fn with_source_info(mut self, info: RouterInfo) -> Self {
+        self.source.info = Some(info);
+        self
     }
 
     /// The target's settings the source does not have, redacted: they stay on the target

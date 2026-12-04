@@ -1427,6 +1427,7 @@ web-migrate-review-unresolved =
         [one] { $count } setting differs from the router's value. Choose which value stays.
        *[other] { $count } settings differ from the router's values. Choose which values stay.
     }
+web-migrate-review-hardware = Settings bound to hardware: { $total }; the router lacks the hardware of { $count } of them.
 web-migrate-inputs-title = Inputs
 web-migrate-inputs-none = The plan needs no input. Continue to its preview.
 web-migrate-inputs-blocked = These settings still block the plan:

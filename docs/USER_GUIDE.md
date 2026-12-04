@@ -542,9 +542,10 @@ groups and rules.
 
 `/ui/migrate` moves a whole configuration onto another router in nine steps: source
 (router, backup or file), target, inventory and port, radio and interface mapping,
-review of every line with its disposition, inputs (passwords, reconnect address),
-preview with downloadable plan and report, apply with live progress and Stop, results
-with Commit or Roll back, and the final report. [MIGRATION.md](MIGRATION.md) covers the
+review of every line with its disposition (a hardware-bound line also says what the target
+reported about its hardware, and one left out for it can be included), inputs (passwords,
+reconnect address), preview with downloadable plan and report, apply with live progress
+and Stop, results with Commit or Roll back, and the final report. [MIGRATION.md](MIGRATION.md) covers the
 rules.
 
 Runs of the migration wizard and of presets and copy settings are kept on the kcc host

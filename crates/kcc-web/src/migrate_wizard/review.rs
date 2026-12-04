@@ -2,16 +2,19 @@
 //!
 //! Filtered by fate and paged by 50; settings that can be left out have Migrate,
 //! settings whose value differs from the router's have the choice of value. Choices save
-//! as they change.
+//! as they change. A setting bound to hardware says what the target answered about it;
+//! one left out for its hardware has Migrate too, unchecked.
 
 use askama::Template;
-use kcc_i18n::{bundle::tr, keys};
+use fluent_bundle::FluentArgs;
+use kcc_i18n::{bundle::tr, keys, locale::Locale};
+use kcc_migrate::rules::{ClassifiedItem, evidence::Evidence};
 use serde::Deserialize;
 
 use super::{
     access::{Migration as _, Visit},
     plan::Classified,
-    reasons::{Fate, Resolution, reason},
+    reasons::{Fate, Resolution, evidence_text, reason},
     record::Record,
     target::problem_text,
 };
@@ -51,6 +54,9 @@ pub(super) struct Panel {
     rows: Vec<Row>,
     /// The page links.
     pager: Pager,
+    /// How many settings are bound to hardware and how many the target lacks; empty
+    /// when none is.
+    hardware: String,
     /// Why Continue was refused.
     error: String,
     /// Why the settings cannot be shown.
@@ -82,6 +88,11 @@ struct Row {
     label: String,
     /// Why.
     reason: String,
+    /// The key of what the target answered about its hardware; empty when it is not
+    /// bound to hardware.
+    evidence: &'static str,
+    /// What the target answered about its hardware.
+    evidence_text: String,
     /// The source's setting, redacted.
     before: String,
     /// What the router gets, redacted; empty when nothing.
@@ -129,6 +140,7 @@ impl Panel {
             filters: Vec::new(),
             rows: Vec::new(),
             pager: Pager::paginate(Vec::<()>::new(), 1, String::new(), Vec::new()).1,
+            hardware: String::new(),
             error: String::new(),
             problem: String::new(),
             id,
@@ -165,8 +177,10 @@ impl Panel {
                     }
                 });
                 let fate = Fate::of(item, conflict, excluded && !conflict);
+                let includable = classified.includable(index, record);
                 let control = match (resolution, fate) {
                     (Some(chosen), _) => Control::Resolve(chosen),
+                    (None, _) if includable => Control::Include(record.included().contains(&index)),
                     (None, Fate::Migrated | Fate::Input) => Control::Include(true),
                     (None, Fate::Excluded) => Control::Include(false),
                     (None, Fate::Conflict | Fate::Skipped | Fate::Unsupported) => Control::None,
@@ -177,6 +191,10 @@ impl Panel {
                     fate: fate.slug(),
                     label: tr(locale, fate.label(), None),
                     reason: reason(item, resolution, locale),
+                    evidence: item.evidence.map_or("", Evidence::key),
+                    evidence_text: item.evidence.map_or_else(String::new, |answer| {
+                        tr(locale, evidence_text(answer), None)
+                    }),
                     before: item.before.clone(),
                     after: item
                         .after
@@ -187,6 +205,7 @@ impl Panel {
                 }
             })
             .collect::<Vec<_>>();
+        panel.hardware = hardware(classified.items(), locale);
         let fates = all.iter().map(|row| row.fate).collect::<Vec<_>>();
         let links = Fate::ALL.map(|fate| (fate.slug(), fate.label(), shown == Some(fate)));
         panel.filters = filters(&fates, links, (&screen::href::<Record>(&panel.id), locale));
@@ -213,4 +232,21 @@ impl Panel {
         self.error = error;
         self
     }
+}
+
+/// How many of `items` are bound to hardware and how many of those the target lacks, in
+/// `locale`; empty when none is bound.
+fn hardware(items: &[ClassifiedItem], locale: Locale) -> String {
+    let bound = items.iter().filter(|item| item.evidence.is_some()).count();
+    if bound == 0 {
+        return String::new();
+    }
+    let lacking = items
+        .iter()
+        .filter(|item| item.evidence == Some(Evidence::TargetLacks))
+        .count();
+    let mut args = FluentArgs::new();
+    args.set("total", u32::try_from(bound).unwrap_or(u32::MAX));
+    args.set("count", u32::try_from(lacking).unwrap_or(u32::MAX));
+    tr(locale, keys::WEB_MIGRATE_REVIEW_HARDWARE, Some(&args))
 }

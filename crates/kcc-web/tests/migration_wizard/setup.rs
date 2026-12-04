@@ -47,10 +47,22 @@ pub(crate) async fn with_mode(mode: &str, faults: FaultInjection) -> TestResult<
 /// The fixture whose target `ultra` runs in `mode` as `target` builds it.
 // NOT cancel-safe: fixture services may start before cancellation.
 pub(crate) async fn with_target(mode: &str, target: FakeRouterBuilder) -> TestResult<Fixture> {
+    let source = FakeRouter::builder(Profile::latest(Model::Kn1010));
+    with_routers(mode, source, target).await
+}
+
+/// The fixture whose source `giga` is built by `source` and whose target `ultra` runs
+/// in `mode` as `target` builds it.
+// NOT cancel-safe: fixture services may start before cancellation.
+pub(crate) async fn with_routers(
+    mode: &str,
+    source: FakeRouterBuilder,
+    target: FakeRouterBuilder,
+) -> TestResult<Fixture> {
     Setup {
         accounts: ACCOUNTS.to_vec(),
         roles: roles(),
-        routers: routers(mode, target)?,
+        routers: routers(mode, source, target)?,
         wiring: Wiring::Wizards,
         ..Setup::default()
     }
@@ -99,11 +111,15 @@ fn roles() -> Vec<Role> {
     roles
 }
 
-/// `giga`, `ultra` (built by `target`, in `mode`) and `legacy`.
+/// `giga` (built by `source`), `ultra` (built by `target`, in `mode`) and `legacy`.
 ///
 /// Both targets report `Bridge0` holding the address kcc connects to, as a real router
 /// managed over its home network does.
-fn routers(mode: &str, target: FakeRouterBuilder) -> TestResult<Vec<(&'static str, FakeRouter)>> {
+fn routers(
+    mode: &str,
+    source: FakeRouterBuilder,
+    target: FakeRouterBuilder,
+) -> TestResult<Vec<(&'static str, FakeRouter)>> {
     let mut managed = migration::Fixture::default();
     managed.interfaces = Some(serde_json::json!({
         "Bridge0": {"type": "Bridge", "link": "up", "address": "127.0.0.1"}
@@ -111,10 +127,7 @@ fn routers(mode: &str, target: FakeRouterBuilder) -> TestResult<Vec<(&'static st
     let mut fixture = managed.clone();
     fixture.mode = Some(mode.to_owned());
     Ok(vec![
-        (
-            "giga",
-            FakeRouter::builder(Profile::latest(Model::Kn1010)).build()?,
-        ),
+        ("giga", source.build()?),
         ("ultra", target.build()?.with_migration(fixture)),
         (
             "legacy",

@@ -1,11 +1,12 @@
 //! One request on one migration: the wizard's visit over the migration's record.
 //!
 //! A migration also reads its sealed source, the analysis of source and target, and the
-//! source router's own inventory.
+//! source router's own inventory, whose radio bands the analysis's source carries.
 
 use alloc::sync::Arc;
 
 use kcc_migrate::inventory::{InventoryClient, TargetInventory};
+use kcc_rci::version::FirmwareVersion;
 use secrecy::SecretString;
 
 use super::{analysis::Analysis, record::Record};
@@ -75,15 +76,18 @@ impl Migration for Visit<'_> {
                 Problem::Source
             })?
             .ok_or(Problem::Source)?;
-        let fresh = Arc::new(
-            Analysis::collect(
-                self.services().fleet(),
-                self.services().user().role(),
-                self.record(),
-                &text,
-            )
-            .await?,
-        );
+        let collected = Analysis::collect(
+            self.services().fleet(),
+            self.services().user().role(),
+            self.record(),
+            &text,
+        )
+        .await?;
+        let firmware = collected.source().firmware;
+        let fresh = Arc::new(match source_inventory(self, firmware).await {
+            Some(source) => collected.with_source_info(source.info.clone()),
+            None => collected,
+        });
         self.session().keep(target, Arc::clone(&fresh));
         Ok(fresh)
     }
@@ -91,30 +95,40 @@ impl Migration for Visit<'_> {
     // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
     // router session. Apart from that, reads only.
     async fn hardware(&self, analysis: &Analysis) -> Option<Arc<TargetInventory>> {
-        let Some(Source::Router { router }) = self.record().source() else {
-            return None;
-        };
-        if let Some(kept) = self.session().inventory(router) {
-            return Some(kept);
+        source_inventory(self, analysis.source().firmware).await
+    }
+}
+
+/// The inventory of the source router of `visit` read for a source of `firmware`, when
+/// the source is a router that answers: the kept one, or read again.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+async fn source_inventory(
+    visit: &Visit<'_>,
+    firmware: Option<FirmwareVersion>,
+) -> Option<Arc<TargetInventory>> {
+    let Some(Source::Router { router }) = visit.record().source() else {
+        return None;
+    };
+    if let Some(kept) = visit.session().inventory(router) {
+        return Some(kept);
+    }
+    let client = visit
+        .services()
+        .fleet()
+        .registry()
+        .client(router)
+        .await
+        .ok()?;
+    match TargetInventory::collect(&InventoryClient::from_client(&client), firmware).await {
+        Ok(inventory) => {
+            let kept = Arc::new(inventory);
+            visit.session().keep_inventory(router, Arc::clone(&kept));
+            Some(kept)
         }
-        let client = self
-            .services()
-            .fleet()
-            .registry()
-            .client(router)
-            .await
-            .ok()?;
-        let firmware = analysis.source().firmware;
-        match TargetInventory::collect(&InventoryClient::from_client(&client), firmware).await {
-            Ok(inventory) => {
-                let kept = Arc::new(inventory);
-                self.session().keep_inventory(router, Arc::clone(&kept));
-                Some(kept)
-            }
-            Err(error) => {
-                tracing::warn!(%error, router, "migration source inventory failed");
-                None
-            }
+        Err(error) => {
+            tracing::warn!(%error, router, "migration source inventory failed");
+            None
         }
     }
 }
