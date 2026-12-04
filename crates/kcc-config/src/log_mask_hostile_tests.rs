@@ -142,3 +142,54 @@ fn a_json_log_line_of_a_tool_answer_is_hidden_at_levels_three_and_four() {
         assert!(masked.contains("response"), "{masked}");
     }
 }
+
+/// The JSON record `record`, masked, which must still be JSON that keeps its `target` member
+/// after the value that was hidden.
+fn masked_json(record: &str) -> String {
+    let masked = mask_record(record).into_owned();
+    let parsed: Option<serde_json::Value> = serde_json::from_str(&masked).ok();
+    assert!(parsed.is_some(), "the record is no longer JSON: {masked}");
+    assert_eq!(
+        parsed.as_ref().and_then(|value| value.get("target")),
+        Some(&json!("kcc")),
+        "{masked}"
+    );
+    masked
+}
+
+/// N7-5: a bare header in a JSON record leaves the record valid JSON.
+///
+/// A header inside a message string is hidden to the end of that string, a header member
+/// with a number is hidden alone, and what follows the hidden value is kept.
+#[test]
+fn a_bare_header_in_a_json_message_leaves_the_record_valid_json() {
+    let token = planted(60);
+    for message in [
+        format!("sent Authorization: Bearer {token} to host-1"),
+        format!("sent Authorization: Bearer {token}"),
+        format!("sent Cookie: sid={token}; theme=dark"),
+        format!("said \\\"hi\\\" Authorization: Basic {token} \\\"x\\\" end"),
+    ] {
+        let masked = masked_json(&format!(
+            "{{\"level\":\"INFO\",\"fields\":{{\"message\":\"{message}\"}},\"target\":\"kcc\"}}"
+        ));
+        assert!(!masked.contains(&token), "{masked}");
+    }
+    let number = (4_000_000_u32 + 711).to_string();
+    let masked = masked_json(&format!(
+        "{{\"level\":\"INFO\",\"cookie\":{number},\"target\":\"kcc\"}}"
+    ));
+    assert!(!masked.contains(&number), "{masked}");
+}
+
+/// A bare header in a text record is still hidden to the end of its line, quotes after it
+/// and all.
+#[test]
+fn a_bare_header_in_a_text_record_is_hidden_to_the_end_of_its_line() {
+    let token = planted(61);
+    let record = format!("INFO hyper: Authorization: Bearer {token} to \"host-1\"\nnext");
+    assert_eq!(
+        mask_record(&record),
+        "INFO hyper: Authorization: <redacted>\nnext"
+    );
+}

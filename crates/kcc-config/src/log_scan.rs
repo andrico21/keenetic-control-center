@@ -23,7 +23,10 @@ use core::ops::Range;
 use crate::{
     log_mask::SHOWN_ARGUMENTS,
     log_names::{is_echoed, is_header, is_scope, is_secret, is_typed},
-    log_values::{byte_at, is_name_byte, run_end, skip_blank, string_end, string_inner, value_end},
+    log_values::{
+        byte_at, is_name_byte, run_end, skip_blank, string_end, string_inner, string_rest_end,
+        value_end,
+    },
     log_view::View,
     mask::redact_text_with,
     secrets::REDACTED,
@@ -186,7 +189,7 @@ impl Scan<'_> {
                     .any(|shown| name.eq_ignore_ascii_case(shown))
                 && !self.scalar_at(value));
         if hidden {
-            let stop = self.hidden_end(name, value, separator);
+            let stop = self.hidden_end(name, (end, value), separator);
             if stop > value {
                 self.hide(end, value, stop);
                 return stop;
@@ -204,16 +207,28 @@ impl Scan<'_> {
         self.top && byte_at(self.bytes, end) == b'"'
     }
 
-    /// Where the hidden value of `name`, which starts at `value`, ends: with the member, or
-    /// for an HTTP header written as bare text, with its line.
-    fn hidden_end(&self, name: &str, value: usize, separator: u8) -> usize {
+    /// Where the hidden value of `name`, whose name ends at `end` and value starts at `value`,
+    /// ends: with the member, or for an HTTP header written as bare text, with its line; in
+    /// a JSON record, with the string that holds the header, so the record stays JSON.
+    fn hidden_end(&self, name: &str, (end, value): (usize, usize), separator: u8) -> usize {
         let stop = value_end(self.bytes, value, separator);
+        if !is_header(name) {
+            return stop;
+        }
+        let opens = matches!(byte_at(self.bytes, value), b'"' | b'(' | b'{' | b'[');
+        if byte_at(self.bytes, 0) == b'{' {
+            return if opens || byte_at(self.bytes, end) == b'"' {
+                stop
+            } else {
+                string_rest_end(self.bytes, value)
+            };
+        }
         let bare = self.bytes.get(value..stop).is_some_and(|text| {
             !text
                 .iter()
                 .any(|byte| matches!(byte, b'"' | b'(' | b'{' | b'['))
         });
-        if bare && is_header(name) {
+        if bare {
             run_end(self.bytes, stop, |byte| !matches!(byte, b'\n' | b'\r'))
         } else {
             stop

@@ -257,7 +257,8 @@ interface, with or without a protocol and ports. `kcc nat remove-forward` and
 Removing a rule or an interface the router does not list is refused before anything is
 sent, like a route, and so is removing a forward that another listed forward extends (the
 same forward with a translated port, say), since the router may remove both: remove the
-longer one first. The router answers with the whole table whatever it is asked for, so kcc
+longer one first. A forward another client adds between kcc's read and its send is not covered,
+because an unseen row cannot be compared. The router answers with the whole table whatever it is asked for, so kcc
 reads it once and shows it 200 connections a page; sorting and the filter apply to the page shown.
 
 ## Firewall

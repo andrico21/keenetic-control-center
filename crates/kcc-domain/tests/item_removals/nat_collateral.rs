@@ -182,3 +182,34 @@ async fn a_removal_that_clears_other_forwards_fails_its_read_back() -> TestResul
     }
     Ok(())
 }
+
+/// Todo 36 (NAT-1): a removal whose target row is absent is refused as absent while a longer
+/// row with the target's leading words is listed.
+///
+/// A router that removes by prefix would take the longer row with a `no` line naming the
+/// absent one, so nothing is sent and the longer row stays.
+#[tokio::test]
+async fn an_absent_forward_that_a_longer_row_extends_is_refused_with_nothing_sent() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        assert!(
+            fixture
+                .handle()
+                .configure("ip static tcp ISP 8080 192.0.2.5 80"),
+            "{firmware:?}"
+        );
+        let mut changes = fixture.changes().await?;
+
+        let refused = remove(&fixture, &mut changes, &pair().0).await?;
+
+        assert!(
+            matches!(refused, Err(DomainError::NatEntryAbsent)),
+            "{firmware:?}: {refused:?}"
+        );
+        assert_eq!(removals(&fixture), Vec::<String>::new(), "nothing sent");
+        assert_eq!(listed_words(&fixture).await?, ["tcp ISP 8080 192.0.2.5 80"]);
+        drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}

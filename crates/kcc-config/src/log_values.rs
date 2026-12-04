@@ -76,6 +76,20 @@ pub(crate) fn string_end(bytes: &[u8], start: usize) -> usize {
     bytes.len()
 }
 
+/// The offset where the string that holds the byte at `from` ends: its closing quote, the end
+/// of the line, or the end of the text when it is not closed.
+pub(crate) fn string_rest_end(bytes: &[u8], from: usize) -> usize {
+    let mut index = from;
+    while index < bytes.len() {
+        match byte_at(bytes, index) {
+            b'\\' => index = index.saturating_add(2),
+            b'"' | b'\n' | b'\r' => return index,
+            _ => index = index.saturating_add(1),
+        }
+    }
+    bytes.len()
+}
+
 /// The range of the text inside the string that starts with the quote at `start` and ends
 /// at `end` (what [`string_end`] returned).
 pub(crate) fn string_inner(bytes: &[u8], start: usize, end: usize) -> Range<usize> {

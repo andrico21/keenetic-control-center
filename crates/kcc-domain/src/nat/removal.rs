@@ -47,3 +47,33 @@ pub(super) fn others_lost(before: &[Vec<String>], after: &[Vec<String>], tail: &
     }
     lost
 }
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "test assertions are not rendered API documentation"
+)]
+mod tests {
+    use super::others_lost;
+
+    /// The words of a row, one per whitespace-separated word.
+    fn row(text: &str) -> Vec<String> {
+        text.split_whitespace().map(ToOwned::to_owned).collect()
+    }
+
+    /// Todo 36 (NAT-1): the rows are compared as a multiset, so a neighbour listed twice that
+    /// the router keeps once counts as one lost row.
+    #[test]
+    fn a_duplicated_neighbour_that_loses_a_copy_counts() {
+        let neighbour = row("udp ISP 5000 192.0.2.6");
+        let target = row("tcp ISP 8080 192.0.2.5");
+        let before = [neighbour.clone(), neighbour.clone(), target.clone()];
+        let after = [neighbour.clone()];
+
+        assert_eq!(others_lost(&before, &after, &target), 1);
+        assert_eq!(
+            others_lost(&before, &[neighbour.clone(), neighbour], &target),
+            0
+        );
+    }
+}

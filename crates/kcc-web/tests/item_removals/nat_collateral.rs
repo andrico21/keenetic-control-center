@@ -30,7 +30,8 @@ mod tests {
 
     /// Todo 36 (NAT-1): removing a forward that another forward extends is refused.
     ///
-    /// Nothing is sent for it; removing the longer one is sent alone and the shorter stays.
+    /// The refusal says to remove the longer forward first and nothing is sent for it;
+    /// removing the longer one is sent alone and the shorter stays.
     #[tokio::test]
     async fn a_forward_that_a_longer_row_extends_is_refused_and_nothing_is_sent() -> TestResult {
         let fixture = Fixture::new().await?;
@@ -47,6 +48,14 @@ mod tests {
         let refused = text(fixture.post(SHORTER, &operator, "").await?).await?;
 
         assert!(!refused.contains(&done), "{refused}");
+        assert!(
+            refused.contains(&said(Locale::En, keys::WEB_NAT_REMOVE_LONGER_FIRST)),
+            "the refusal names its cause: {refused}"
+        );
+        assert!(
+            !refused.contains(&said(Locale::En, keys::WEB_KIT_FAILED)),
+            "not the generic failure: {refused}"
+        );
         assert_eq!(sent(fixture.handle()), before, "nothing sent");
         let removed = text(fixture.post(LONGER, &operator, "").await?).await?;
         assert!(removed.contains(&done), "{removed}");

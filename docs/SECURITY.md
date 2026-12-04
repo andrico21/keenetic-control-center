@@ -952,7 +952,8 @@ its own log subscriber, and every line it writes passes through one writer that 
   `cookie`, `authorization`, `bearer`, `credential`), in `name=value` fields, in `Debug` text
   and in JSON, also inside an escaped string such as a tool result (up to four levels of
   escaping deep); an `Authorization` or `Cookie` header written as bare text is hidden to
-  the end of its line;
+  the end of its line, or, in a JSON record, to the end of the string that holds it, so the
+  record stays JSON;
 - an `ns3` payload, and the line of any configuration text that holds a secret the
   configuration registry knows;
 - every member of an MCP call's `arguments` except `host` (the router) and `op` (the

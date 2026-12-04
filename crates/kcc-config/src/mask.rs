@@ -83,8 +83,9 @@ pub fn mask_json(value: &mut Value, marker: &str) {
 /// string in it as configuration text, as [`redact_text_with`] does, both with `marker`.
 ///
 /// This is how a router answer is shown to someone who may not see its secrets: the
-/// configuration lines of `show running-config` arrive as an array of strings, and a text
-/// answer as one string.
+/// configuration lines of `show running-config` arrive as an array of strings, read as one
+/// text so that a line is redacted with the block lines above it, and a text answer as one
+/// string.
 #[inline]
 #[expect(
     clippy::module_name_repetitions,
@@ -96,9 +97,21 @@ pub fn mask_reply(value: &mut Value, marker: &str) {
 }
 
 /// Redacts every string below `value` as configuration text.
+///
+/// An array of strings is the lines of one configuration, an element to a line, so each line
+/// is read with the block lines above it, as in a text. An array that holds anything else is
+/// not a run of lines: each of its elements is redacted by itself.
 fn redact_strings(value: &mut Value, marker: &str) {
     match value {
         Value::String(text) => *text = redact_text_with(text, marker),
+        Value::Array(items) if items.iter().all(Value::is_string) => {
+            let mut blocks = Vec::new();
+            for item in items {
+                if let Value::String(text) = item {
+                    *text = redact_lines(text, marker, &mut blocks);
+                }
+            }
+        }
         Value::Array(items) => items
             .iter_mut()
             .for_each(|item| redact_strings(item, marker)),
@@ -127,11 +140,18 @@ pub fn redact_text(text: &str) -> String {
 #[must_use]
 #[inline]
 pub fn redact_text_with(text: &str, marker: &str) -> String {
+    redact_lines(text, marker, &mut Vec::new())
+}
+
+/// The lines of `text` as [`redact_text_with`] redacts them, after the lines held in `blocks`.
+///
+/// `blocks` holds the blocks open above the first line as indentation and words, and the ones
+/// still open after the last line stay in it for the lines that follow.
+fn redact_lines(text: &str, marker: &str, blocks: &mut Vec<(usize, Vec<Token>)>) -> String {
     let mut output = String::with_capacity(text.len());
-    let mut blocks = Vec::new();
     for line in text.split_inclusive('\n') {
         let content = line.trim_end_matches(['\n', '\r']);
-        output.push_str(&redact_line(content, marker, &mut blocks));
+        output.push_str(&redact_line(content, marker, blocks));
         output.push_str(line.strip_prefix(content).unwrap_or_default());
     }
     output
@@ -229,6 +249,10 @@ fn plain_marker(tokens: &mut [Token]) {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "mask_lines_tests.rs"]
+mod lines_tests;
 
 #[cfg(test)]
 #[path = "mask_tests.rs"]

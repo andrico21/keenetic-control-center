@@ -16,6 +16,7 @@ use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use serde::Deserialize;
 
 use super::{
+    collateral,
     forward_forms::{applied, rules},
     forwards::{Forward, forwards},
     interfaces::{InterfacesRegion, interfaces_region, nat_interfaces},
@@ -121,8 +122,9 @@ pub(crate) async fn remove_dialog(
 ///
 /// # Errors
 ///
-/// Answers 404 for a rule the NAT domain cannot express or the router does not list, and
-/// what the kit answers when the router or the permission is missing.
+/// Answers 404 for a rule the NAT domain cannot express or the router does not list, refuses
+/// a rule that another listed forward extends before anything is sent, and answers what the
+/// kit answers when the router or the permission is missing.
 // NOT cancel-safe: dropped after `submit_reading` sends the change, the router may keep it without
 // its read-back, audit entry or timer cleanup.
 pub(crate) async fn remove(
@@ -150,7 +152,7 @@ pub(crate) async fn remove(
                         .map_err(|error| unread(locale, &domain_problem(&error)))?;
                     let listed = forwards(&known).map_err(|problem| unread(locale, &problem))?;
                     if listed.contains(&rule) {
-                        Ok(())
+                        collateral::check(domain, &known, &planned, locale)
                     } else {
                         Err(Rejected::Missing)
                     }

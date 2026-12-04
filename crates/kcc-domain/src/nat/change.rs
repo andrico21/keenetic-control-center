@@ -73,6 +73,26 @@ pub fn plan_remove_interface(router: &RouterCtx, interface: &str) -> Result<Chan
     )
 }
 
+/// Refuses the removal `operation` plans unless `rows` hold exactly one row with its words.
+///
+/// `rows` are the forwards the router lists. This is the check [`apply`] makes before it sends
+/// the removal, for a page that wants to say why a removal cannot be sent before it asks.
+///
+/// # Errors
+///
+/// Returns [`DomainError::NatEntryAbsent`] when no row has the words of the removal,
+/// [`DomainError::ItemAmbiguous`] when another row has them too or its words extend them, and
+/// [`DomainError::InvalidResponse`] when `operation` plans no request.
+#[inline]
+pub fn check_forward_removal(operation: &ChangeOp, rows: &[ConfiguredRule]) -> Result<()> {
+    let validated = operation
+        .requests
+        .first()
+        .ok_or(DomainError::InvalidResponse)?;
+    let words: Vec<Vec<String>> = rows.iter().map(ConfiguredRule::words).collect();
+    removal::resolve(&words, &row_words(&render(validated)))
+}
+
 /// Applies a NAT plan and verifies the exact command against a fresh `show rc` read.
 ///
 /// A removal is sent only when the router lists exactly one row with the words of its line
@@ -104,12 +124,7 @@ pub async fn apply(
         .first()
         .ok_or(DomainError::InvalidResponse)?;
     let line = render(validated);
-    let positive = line.strip_prefix("no ").unwrap_or(&line);
-    let tail: Vec<String> = positive
-        .split_whitespace()
-        .skip(2)
-        .map(ToOwned::to_owned)
-        .collect();
+    let tail = row_words(&line);
     let removing = validated.value().get("no") == Some(&Value::Bool(true));
     let forward = validated.path == "ip static";
     let before = if removing {
@@ -195,6 +210,17 @@ fn plan_forward(router: &RouterCtx, rule: &PortForward, remove: bool) -> Result<
         insert(fields, "no", json!(true));
     }
     plan_one(router, "ip static", &body, Risk::Write)
+}
+
+/// The words of the row the CLI `line` names, after its command path, as a router lists the
+/// row; a leading `no` is not one of them.
+fn row_words(line: &str) -> Vec<String> {
+    line.strip_prefix("no ")
+        .unwrap_or(line)
+        .split_whitespace()
+        .skip(2)
+        .map(ToOwned::to_owned)
+        .collect()
 }
 
 /// The CLI line of one validated NAT request.

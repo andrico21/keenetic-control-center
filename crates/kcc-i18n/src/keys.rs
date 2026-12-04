@@ -9849,8 +9849,11 @@ pub const WEB_COMPLETE_FROM_CATALOG: MessageKey = MessageKey::new("web-complete-
 /// `web-complete-more` in `web.ftl`.
 pub const WEB_COMPLETE_MORE: MessageKey = MessageKey::new("web-complete-more");
 
+/// `web-nat-remove-longer-first` in `web.ftl`.
+pub const WEB_NAT_REMOVE_LONGER_FIRST: MessageKey = MessageKey::new("web-nat-remove-longer-first");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3034] = [
+pub static ALL: [MessageKey; 3035] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12885,4 +12888,5 @@ pub static ALL: [MessageKey; 3034] = [
     WEB_COMPLETE_HINT,
     WEB_COMPLETE_FROM_CATALOG,
     WEB_COMPLETE_MORE,
+    WEB_NAT_REMOVE_LONGER_FIRST,
 ];

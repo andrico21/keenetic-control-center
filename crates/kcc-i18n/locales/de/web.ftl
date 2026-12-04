@@ -2616,3 +2616,4 @@ web-complete-none = Keine Vervollständigung für dieses Wort
 web-complete-hint = Syntax
 web-complete-from-catalog = Offline-Befehlskatalog: Der Router hat nicht geantwortet, daher gibt es keine Beschreibungen.
 web-complete-more = Es gibt mehr Vervollständigungen, als aufgelistet sind. Tippen Sie weiter, um die Liste einzugrenzen.
+web-nat-remove-longer-first = Eine andere Portweiterleitungsregel auf dem Router beginnt mit denselben Werten, daher könnte das Entfernen dieser Regel auch jene entfernen. Es wurde nichts gesendet. Entfernen Sie zuerst die längere Regel.

@@ -56,7 +56,9 @@ the manuals and the fake router only.
   simulator removes by prefix). A removal is refused before it is sent when another listed
   forward's words extend the target's, and read back afterwards; when the router nevertheless
   removed a forward it did not name, the removal is reported failed (`VerificationFailed`) and
-  that forward stays gone. Follow-up: restore it the way the static-route removal restores
+  that forward stays gone. A forward another client adds between kcc's read and its send is
+  not covered: an unseen row cannot be compared, so a router that removes by prefix takes it
+  and the removal is reported done. Follow-up: restore it the way the static-route removal restores
   the routes a broad clear took (`crates/kcc-domain/src/routing/change/restore.rs` rebuilds
   typed routes from the configuration text; the forwards have no such rebuild from a
   `ConfiguredRule` yet).

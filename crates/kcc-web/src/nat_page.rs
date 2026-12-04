@@ -15,6 +15,7 @@
 //! - `GET /ui/r/{router}/nat/sessions?page=&q=&sort=&dir=`: the active connections.
 
 mod actions;
+mod collateral;
 mod forward_forms;
 mod forwards;
 mod interfaces;
