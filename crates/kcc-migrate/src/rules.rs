@@ -16,16 +16,23 @@ use secrecy::{ExposeSecret as _, SecretString};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use self::reason::{NeededInput, Reason};
+use self::{
+    bound::Bound,
+    evidence::Evidence,
+    reason::{NeededInput, Reason},
+};
 use crate::{
     interface_names,
-    inventory::TargetInventory,
+    inventory::{Radio, TargetInventory},
     maps::{InterfaceMap, MapEntry, PortMap, RadioMap, WordMapping},
 };
 
 /// Embedded migration rules parsed once per process.
 const RULES_TOML: &str = include_str!("../rules/rules.toml");
 
+mod bound;
+pub mod evidence;
+pub mod include;
 pub mod reason;
 
 /// Resulting treatment of one flattened source command.
@@ -63,6 +70,9 @@ pub struct ClassifiedItem {
     pub rule_id: String,
     /// Why the item has its disposition.
     pub reason: Reason,
+    /// What the target answered about the hardware the line is bound to; `None` for a
+    /// line that is not bound to hardware.
+    pub evidence: Option<Evidence>,
     /// Redacted original command.
     pub before: String,
     /// Redacted resulting command, when the item can produce output.
@@ -95,6 +105,7 @@ impl fmt::Debug for ClassifiedItem {
             disposition,
             rule_id,
             reason,
+            evidence,
             before,
             after,
             input,
@@ -108,6 +119,7 @@ impl fmt::Debug for ClassifiedItem {
             .field("disposition", disposition)
             .field("rule_id", rule_id)
             .field("reason", reason)
+            .field("evidence", evidence)
             .field("before", before)
             .field("after", after)
             .field("input", input)
@@ -131,6 +143,10 @@ pub struct ClassificationTarget<'target> {
     realm: Option<&'target str>,
     /// Authoritative interface inventory state.
     interfaces: InterfaceInventory<'target>,
+    /// The source router's radios, when it was read: the bands a radio line is compared by.
+    source_radios: &'target [Radio],
+    /// The target's radios with their bands.
+    target_radios: &'target [Radio],
 }
 
 impl<'target> ClassificationTarget<'target> {
@@ -150,20 +166,49 @@ impl<'target> ClassificationTarget<'target> {
             installed_components,
             realm,
             interfaces,
+            source_radios: &[],
+            target_radios: &[],
         }
+    }
+
+    /// Adds the source router's radios, so a radio line whose mapped target radio has no band
+    /// in common reads as different hardware.
+    #[inline]
+    #[must_use]
+    pub const fn with_source_radios(mut self, source_radios: &'target [Radio]) -> Self {
+        self.source_radios = source_radios;
+        self
+    }
+
+    /// Whether the source radio `name`, mapped onto the target radio `mapped_name`, shares
+    /// no frequency band with it; both bands must be known.
+    fn bands_differ(&self, name: &str, mapped_name: &str) -> bool {
+        let bands = |radios: &'target [Radio], id: &str| {
+            radios
+                .iter()
+                .find(|radio| radio.id == id)
+                .map(|radio| &radio.bands)
+                .filter(|found| !found.is_empty())
+        };
+        matches!(
+            (bands(self.source_radios, name), bands(self.target_radios, mapped_name)),
+            (Some(source), Some(target)) if source.is_disjoint(target)
+        )
     }
 
     /// Creates the complete classification view used by migration surfaces.
     #[inline]
     #[must_use]
     pub fn from_inventory(inventory: &'target TargetInventory) -> Self {
-        Self::new(
+        let mut view = Self::new(
             Some(&inventory.catalog),
             &inventory.running_config,
             &inventory.installed_components,
             inventory.realm.as_deref(),
             InterfaceInventory::from(inventory.interface_inventory.as_ref()),
-        )
+        );
+        view.target_radios = &inventory.radios;
+        view
     }
 }
 
@@ -197,6 +242,8 @@ pub struct ClassificationChoices<'choices> {
     new_passwords: &'choices BTreeMap<String, SecretString>,
     /// Scalar command keys the operator chose to overwrite.
     overwrite_scalars: &'choices BTreeSet<String>,
+    /// Hardware-bound line keys the operator chose to include.
+    include: Option<&'choices BTreeSet<String>>,
 }
 
 impl<'choices> ClassificationChoices<'choices> {
@@ -216,7 +263,24 @@ impl<'choices> ClassificationChoices<'choices> {
             interface_map,
             new_passwords,
             overwrite_scalars,
+            include: None,
         }
+    }
+
+    /// Includes the hardware-bound lines keyed by `include` (see
+    /// [`include::key`]) although the target did not confirm their hardware.
+    #[inline]
+    #[must_use]
+    pub const fn with_include(mut self, include: &'choices BTreeSet<String>) -> Self {
+        self.include = Some(include);
+        self
+    }
+
+    /// Whether the operator included the hardware-bound `line`.
+    fn includes(&self, line: &CliLine) -> bool {
+        self.include
+            .zip(include::key(line))
+            .is_some_and(|(keys, key)| keys.contains(&key))
     }
 }
 
@@ -342,6 +406,10 @@ struct Rule {
     requires_component: Option<String>,
     /// Optional predicate evaluated after the glob.
     condition: Option<Condition>,
+    /// The target fact that decides the line instead of a fixed disposition: the rule's
+    /// `disposition` and `reason_key` then say what happens when the target does not
+    /// confirm the hardware.
+    bound: Option<Bound>,
 }
 
 /// Predicates supported by the embedded rule language.
@@ -408,39 +476,57 @@ fn classify_line(
             InterfaceInventory::Unavailable => true,
         }
     {
-        return item(
-            source_index,
-            line,
-            redacted_line.to_string(),
-            Disposition::SkipHardware,
-            "hardware-missing-bridge-member",
-            Reason::HardwareInterface,
-            None,
-            None,
-        );
+        return bound::missing_member(source_index, line, redacted_line, target, choices, mappings);
     }
     for rule in rules {
-        if glob_matches(&rule.pattern, &words)
-            && condition_matches(
-                rule.condition,
-                line,
-                source_realm,
-                target.realm,
-                target_lines,
-                choices,
-                mappings,
-            )
-        {
-            return explicit_item(
-                source_index,
-                line,
-                redacted_line,
-                conflict_rule(rule, rules, line, target_lines, choices, mappings),
-                target,
-                choices,
-                mappings,
-            );
+        if !glob_matches(&rule.pattern, &words) {
+            continue;
         }
+        let evidence = match rule.bound {
+            Some(bound) => match bound.evidence(&words, target, mappings) {
+                Some(found) => Some(found),
+                None => continue,
+            },
+            None => None,
+        };
+        if !condition_matches(
+            rule.condition,
+            line,
+            source_realm,
+            target.realm,
+            target_lines,
+            choices,
+            mappings,
+        ) {
+            continue;
+        }
+        return evidence.map_or_else(
+            || {
+                explicit_item(
+                    source_index,
+                    line,
+                    redacted_line,
+                    conflict_rule(rule, rules, line, target_lines, choices, mappings),
+                    target,
+                    choices,
+                    mappings,
+                )
+            },
+            |found| {
+                bound::bound_item(
+                    source_index,
+                    line,
+                    redacted_line,
+                    rule,
+                    rules,
+                    found,
+                    target,
+                    choices,
+                    target_lines,
+                    mappings,
+                )
+            },
+        );
     }
     if target
         .catalog
@@ -646,6 +732,7 @@ fn item(
         disposition,
         rule_id: rule_id.to_owned(),
         reason,
+        evidence: None,
         before,
         after,
         input: None,

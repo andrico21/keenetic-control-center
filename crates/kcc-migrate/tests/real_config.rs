@@ -35,7 +35,7 @@ mod tests {
 
     use crate::{
         accounting::{self, Accounting},
-        classes::TestResult,
+        classes::{self, TestResult},
         report,
     };
 
@@ -121,6 +121,62 @@ mod tests {
         let found = accounting::account(&text, &accounting::target(Model::Kn1811).await?)?;
         report::append(&report::section(name, "KN-1811", &found))?;
         none(&found, "KN-1811")
+    }
+
+    /// Todo 47: a target that lacks a switch port is asked about it instead of being sent its
+    /// lines.
+    ///
+    /// The same source is classified onto the fake KN-1811 and onto the same fake without
+    /// `GigabitEthernet0/1` in its interface list. Both runs account for every line; the
+    /// lines of that port have evidence on both, copied on the first and left out on the
+    /// second, so the hardware-bound copies shrink and the skipped lines grow by as much.
+    #[tokio::test]
+    async fn a_target_without_a_port_leaves_its_lines_out_and_every_line_stays_accounted()
+    -> TestResult {
+        let (text, name) = source_text()?;
+        let with = accounting::target(Model::Kn1811).await?;
+        let mut without = accounting::target(Model::Kn1811).await?;
+        let listed = without
+            .interface_inventory
+            .as_mut()
+            .ok_or("the fake lists no interfaces")?;
+        if !listed.remove("GigabitEthernet0/1") {
+            return Err("the fake does not list GigabitEthernet0/1".into());
+        }
+        let kept = accounting::account(&text, &with)?;
+        let lost = accounting::account(&text, &without)?;
+        report::append(&report::section(name, "KN-1811 without a port", &lost))?;
+        none(&kept, "KN-1811")?;
+        none(&lost, "KN-1811 without a port")?;
+        let column = |found: &Accounting, class: &str| {
+            accounting::columns()
+                .iter()
+                .position(|candidate| *candidate == class)
+                .and_then(|index| accounting::totals(found).get(index).copied())
+                .unwrap_or_default()
+        };
+        let lacks = |found: &Accounting| {
+            found
+                .evidence
+                .get("migration-evidence-target-lacks")
+                .copied()
+                .unwrap_or_default()
+        };
+        let moved =
+            column(&kept, classes::BOUND_COPY).saturating_sub(column(&lost, classes::BOUND_COPY));
+        let grew = column(&lost, classes::SKIPPED).saturating_sub(column(&kept, classes::SKIPPED));
+        let total = |found: &Accounting| accounting::totals(found).iter().sum::<usize>();
+        if moved == 0 {
+            Err("no line of the port was hardware-bound".into())
+        } else if grew != moved {
+            Err("the lines that stopped being copied are not the lines that are skipped now".into())
+        } else if lacks(&lost) != lacks(&kept).saturating_add(moved) {
+            Err("the evidence does not say the target lacks the port".into())
+        } else if total(&kept) != total(&lost) {
+            Err("a line is not accounted for exactly once on both targets".into())
+        } else {
+            Ok(())
+        }
     }
 
     /// Todo 31: the same accounting holds on a fake of a different model, and the report

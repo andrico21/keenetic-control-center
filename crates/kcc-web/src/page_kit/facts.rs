@@ -28,6 +28,8 @@ pub(crate) struct RouterFacts {
     catalog: Catalog,
     /// Hardware id, such as `KN-1811`.
     hw_id: Option<String>,
+    /// The model the router reports in `show version`, such as `Keenetic Ultra`.
+    model: Option<String>,
 }
 
 /// Why the facts of a router are unknown.
@@ -105,6 +107,7 @@ impl FactsCache {
         let facts = RouterFacts {
             catalog,
             hw_id: info.hw_id().map(str::to_owned),
+            model: info.version.model,
         };
         drop(lock(&self.entries).insert(router.to_owned(), (now, facts.clone())));
         Ok(facts)
@@ -120,6 +123,11 @@ impl RouterFacts {
     /// Hardware id, such as `KN-1811`.
     pub(crate) fn hw_id(&self) -> Option<&str> {
         self.hw_id.as_deref()
+    }
+
+    /// The model the router reports, such as `Keenetic Ultra`.
+    pub(crate) fn model(&self) -> Option<&str> {
+        self.model.as_deref()
     }
 
     /// The catalog's model, or `None` when it combines every model.

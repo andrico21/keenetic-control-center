@@ -37,6 +37,10 @@ pub struct ReportItem {
     pub after: Option<String>,
     /// Localized explanation.
     pub reason: String,
+    /// Key of what the target answered about the hardware the line is bound to; `None` for
+    /// a line that is not bound to hardware.
+    #[serde(default)]
+    pub evidence: Option<String>,
 }
 
 /// Schema-versioned, fully redacted migration report.
@@ -53,6 +57,9 @@ pub struct MigrationReport {
     pub plan_id: String,
     /// Per-disposition item counts.
     pub counts: BTreeMap<String, usize>,
+    /// How many items are bound to hardware: the ones with an answer of the target.
+    #[serde(default)]
+    pub hardware_bound: usize,
     /// Every classified item in source order.
     pub items: Vec<ReportItem>,
     /// Whether the target had non-source residual settings before apply.
@@ -81,6 +88,7 @@ impl MigrationReport {
             schema_version: REPORT_SCHEMA_VERSION,
             plan_id: plan.plan_id.clone(),
             counts,
+            hardware_bound: items.iter().filter(|item| item.evidence.is_some()).count(),
             items,
             target_not_clean: plan.target_not_clean,
             residual: plan.residual.clone(),
@@ -113,6 +121,9 @@ impl MigrationReport {
         for (name, count) in &self.counts {
             let _result = writeln!(output, "- {name}: {count}");
         }
+        output.push_str("- hardware-bound: ");
+        output.push_str(&self.hardware_bound.to_string());
+        output.push('\n');
         output.push_str("\n## ");
         output.push_str(&labels.items);
         output.push_str("\n\n");
@@ -121,9 +132,13 @@ impl MigrationReport {
                 .after
                 .as_deref()
                 .map_or_else(|| "-".to_owned(), code_span);
+            let evidence = item
+                .evidence
+                .as_deref()
+                .map_or_default(|key| format!(", {}", localized_evidence(key, locale)));
             let _result = writeln!(
                 output,
-                "- {} -> {after} ({}, {})",
+                "- {} -> {after} ({}, {}{evidence})",
                 code_span(&item.before),
                 disposition_name(item.disposition),
                 item.reason
@@ -175,7 +190,7 @@ pub enum ReportError {
 /// Standalone report document.
 #[derive(Template)]
 #[template(
-    source = r#"<!doctype html><html lang="{{ lang }}"><head><meta charset="utf-8"><title>{{ labels.title }}</title></head><body><main><h1>{{ labels.title }}</h1><p>{{ labels.plan }}: <code>{{ report.plan_id }}</code></p><h2>{{ labels.counts }}</h2><ul>{% for pair in report.counts %}<li>{{ pair.0 }}: {{ pair.1 }}</li>{% endfor %}</ul><h2>{{ labels.items }}</h2><ol>{% for item in report.items %}<li><code>{{ item.before }}</code>{% match item.after %}{% when Some with (after) %} &rarr; <code>{{ after }}</code>{% when None %}{% endmatch %}<p>{{ item.reason }}</p></li>{% endfor %}</ol><h2>{{ labels.residual }}</h2><ul>{% for line in report.residual %}<li><code>{{ line }}</code></li>{% endfor %}</ul></main></body></html>"#,
+    source = r#"<!doctype html><html lang="{{ lang }}"><head><meta charset="utf-8"><title>{{ labels.title }}</title></head><body><main><h1>{{ labels.title }}</h1><p>{{ labels.plan }}: <code>{{ report.plan_id }}</code></p><h2>{{ labels.counts }}</h2><ul>{% for pair in report.counts %}<li>{{ pair.0 }}: {{ pair.1 }}</li>{% endfor %}<li>hardware-bound: {{ report.hardware_bound }}</li></ul><h2>{{ labels.items }}</h2><ol>{% for item in report.items %}<li><code>{{ item.before }}</code>{% match item.after %}{% when Some with (after) %} &rarr; <code>{{ after }}</code>{% when None %}{% endmatch %}<p>{{ item.reason }}</p>{% match item.evidence %}{% when Some with (key) %}<p>{{ labels.evidence(key) }}</p>{% when None %}{% endmatch %}</li>{% endfor %}</ol><h2>{{ labels.residual }}</h2><ul>{% for line in report.residual %}<li><code>{{ line }}</code></li>{% endfor %}</ul></main></body></html>"#,
     ext = "html"
 )]
 struct ReportTemplate<'report> {
@@ -199,12 +214,20 @@ struct Labels {
     items: String,
     /// Heading of the residual target settings.
     residual: String,
+    /// The language of the evidence texts.
+    locale: Locale,
 }
 
 impl Labels {
+    /// The text of the evidence `key`.
+    fn evidence(&self, key: &str) -> String {
+        localized_evidence(key, self.locale)
+    }
+
     /// The headings in `locale`.
     fn of(locale: Locale) -> Self {
         Self {
+            locale,
             title: tr(locale, keys::MIGRATE_REPORT_TITLE, None),
             plan: tr(locale, keys::MIGRATE_REPORT_PLAN, None),
             counts: tr(locale, keys::MIGRATE_REPORT_COUNTS, None),
@@ -239,6 +262,7 @@ fn report_item(item: &PlanItem, locale: Locale) -> ReportItem {
         before: report_safe_line(&item.before),
         after: item.after.as_deref().map(report_safe_line),
         reason: localized_reason(&item.reason_key, locale),
+        evidence: item.evidence.clone(),
     }
 }
 
@@ -282,9 +306,24 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         | "migration-reason-review-required"
         | "preset-needs-input" => keys::MIGRATE_REASON_NEEDS_INPUT,
         "migration-reason-operator-prune" | "preset-mirror-remove" => keys::MIGRATE_REASON_PRUNE,
+        "migration-reason-hardware-on-target" => keys::MIGRATE_REASON_HARDWARE_ON_TARGET,
+        "migration-reason-hardware-missing-on-target" => keys::MIGRATE_REASON_HARDWARE_MISSING,
+        "migration-reason-operator-included" => keys::MIGRATE_REASON_INCLUDED,
         _ => keys::MIGRATE_REASON_UNSUPPORTED,
     };
     tr(locale, key, None)
+}
+
+/// Resolves an evidence key to its text; an unknown key reads as itself.
+fn localized_evidence(key: &str, locale: Locale) -> String {
+    let message = match key {
+        "migration-evidence-matches" => keys::MIGRATE_EVIDENCE_MATCHES,
+        "migration-evidence-differs" => keys::MIGRATE_EVIDENCE_DIFFERS,
+        "migration-evidence-target-lacks" => keys::MIGRATE_EVIDENCE_TARGET_LACKS,
+        "migration-evidence-not-asked" => keys::MIGRATE_EVIDENCE_NOT_ASKED,
+        _ => return key.to_owned(),
+    };
+    tr(locale, message, None)
 }
 
 /// Stable serialization name for a disposition.

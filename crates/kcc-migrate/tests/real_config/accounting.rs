@@ -43,6 +43,8 @@ pub(crate) struct Accounting {
     pub problems: Vec<String>,
     /// The unsupported lines by family and catalog reason.
     pub unsupported: BTreeMap<(String, &'static str), usize>,
+    /// The hardware-bound lines by the planner's evidence key, whatever became of them.
+    pub evidence: BTreeMap<&'static str, usize>,
 }
 
 /// The read-only inventory of a fake target of `model`, collected for the fake's own firmware.
@@ -111,6 +113,10 @@ pub(crate) fn account(text: &str, inventory: &TargetInventory) -> TestResult<Acc
                     found.problems.push(format!(
                         "{family_name}: a word that reads as a secret is followed by a value and the line is not redacted"
                     ));
+                }
+                if let Some(answer) = item.evidence {
+                    let count = found.evidence.entry(answer.key()).or_default();
+                    *count = count.saturating_add(1);
                 }
                 let class = classes::class(item, &line_facts);
                 if class == UNACCOUNTED {

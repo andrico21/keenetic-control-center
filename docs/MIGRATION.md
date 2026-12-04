@@ -67,6 +67,9 @@ the results.
 - The Web wizard maps the source's interfaces, ports and radios onto the target's (step
   3); `kcc migrate` and the MCP plan use the default maps, in which an object keeps its
   name, and a bridge member the target doesn't have is skipped as missing hardware.
+- A line bound to router hardware is matched against the target's own interfaces, not
+  decided by a router model (see Hardware-bound lines below): a line whose hardware the
+  target lacks is left out until you include it.
 - Router-user password hashes are realm-bound (see below); you type the password.
 - Lines kcc can't send through a validated request are marked `unsupported` and left
   out. The CLI plan, the MCP plan and the Web wizard's review and preview show the same
@@ -205,7 +208,7 @@ any bridge counts as one.
 |---|---|
 | `copy` | replayed unchanged |
 | `remap` | replayed after a mapping or your replacement value |
-| `skip-hardware` | left out: describes the source hardware |
+| `skip-hardware` | left out: describes hardware the target lacks or was not asked about (see Hardware-bound lines) |
 | `skip-identity` | left out: carries the source's identity |
 | `needs-input` | blocks until you supply a value or decision |
 | `unsupported` | left out: the target catalog can't validate it |
@@ -219,6 +222,44 @@ missing source hardware fail-closed, kcc treats `GigabitEthernet<n>/<n>` (but no
 interface name is treated as logical. This split is a name heuristic derived from the
 catalog and known router inventories, not a hardware-verified fact.
 
+### Hardware-bound lines
+
+kcc decides a hardware-bound line from what the target reports, never from a router model
+or firmware name. It looks the hardware up in the target's own interface list, keeps the
+answer as the line's evidence, and the evidence picks the disposition. The plan, the
+report (an `evidence` key on each item and a `hardware_bound` count) and the review show it.
+
+| Evidence | The target | Default |
+|---|---|---|
+| `migration-evidence-matches` | has the hardware the line names, under the name your maps give it | copied (`remap` when a map renamed it) |
+| `migration-evidence-differs` | has a radio that shares no frequency band with the source's | left out |
+| `migration-evidence-target-lacks` | has no such interface | left out |
+| `migration-evidence-not-asked` | was not asked: no read answers for this kind of line, or its interface list could not be read | left out |
+
+The lines asked of the target are those whose interface is a switch port, a switch VLAN,
+a base port or a radio (`GigabitEthernet<n>`, `GigabitEthernet<n>/<n>`,
+`GigabitEthernet<n>/Vlan<n>`, `FastEthernet*`, `Ethernet*`, `WifiMaster<n>`). A Wi-Fi
+network on a radio (`WifiMaster<n>/AccessPoint<m>`) follows its radio's map and is not
+asked. A radio differs only when both routers' bands are known, which needs a source
+router that kcc read. LEDs, buttons, USB power, Entware, printers, a radio's calibration,
+the DECT base and the phone ports (`nvox dect`, `nvox fxs`) have no read that answers for
+them: they carry `not-asked` and are left out. The source's diagnostic capture
+(`monitor`) is not hardware: it has no evidence and cannot be included.
+
+A left-out line that has evidence can be included, and the plan then sends it (reason
+`migration-reason-operator-included`). Its key is the line's words without its last one,
+the way an overwrite is keyed, so a value, a PIN included, is never part of a key and the
+choice survives leaving other lines out. An included line must still be one the target's
+catalog can build; otherwise it stays `unsupported`. A secret is masked in the plan, the
+report and the logs whether the line is left out or included.
+
+Capture requirement: whether a router has a DECT base or phone ports can only be
+answered by `show nvox fxs-ports` and `show nvox handsets`. The catalog lists them but no
+capture shows their answers, so kcc does not send them and does not guess their shape.
+They need a read-only capture (shapes only) on a router that has the `nvox` component,
+and a second one on a router without the hardware to see whether the answer is empty.
+Until then the DECT and phone lines stay `not-asked` and are included by hand.
+
 ### Never migrated, and why
 
 - **Identity**: KeenDNS registration and booking, cloud registration, ACME and other
@@ -227,14 +268,16 @@ catalog and known router inventories, not a hardware-verified fact.
 - **Agreements**: `dpn accept` and `eula accept` aren't replayed; the target's own
   agreement texts are shown for you to accept.
 - **Hardware**: LEDs, buttons, USB power, radio calibration, USB and printer settings
-  tied to the source device.
+  tied to the source device. They are left out by default and can be included (see
+  Hardware-bound lines).
 - **Entware**: the router's `opkg disk`, `opkg chroot`, `opkg dns-override`, `opkg initrc`,
   `opkg timezone` and `opkg object-group` lines describe the source's own Entware
   installation, so a migration reports them as skipped hardware settings and presets
   don't capture them. To run Entware on the target, set it up there (`kcc entware setup`,
   [USER_GUIDE.md](USER_GUIDE.md) System > Entware).
 - **Telephony hardware**: `nvox dect` (the DECT base, its PIN and serial) and `nvox fxs`
-  (the phone ports) are skipped hardware settings.
+  (the phone ports) are left out by default, because the target is not asked whether it
+  has them (see Hardware-bound lines). Include them to copy them; the PIN stays masked.
 - **Diagnostic capture**: every `monitor` line is skipped by rule. It is the source's
   packet capture: its output directory is bound to a volume, its filter holds the source
   site's host addresses, and its enable would start a capture on the target.
@@ -324,7 +367,8 @@ covers the exact bytes of its file (CRLF line endings included, the header lines
 so a backup is kept and uploaded byte for byte.
 
 - The backup must name the same hardware and a firmware version; otherwise use the
-  wizard.
+  wizard. Its `Model` header is compared as printed with the model the router reports (or
+  its hardware id); no list of known models is involved.
 - Firmware that rewrites the configuration text fails the checksum check.
 - There's no live progress, and a backup that changes the management address ends
   with "the router did not answer".

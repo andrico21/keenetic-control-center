@@ -41,9 +41,9 @@ async fn a_raw_restore_refuses_another_model_before_anything_is_sent() -> TestRe
     let named = form(&[("confirm", "yes"), ("confirm_name", "home")]);
     let refused = text(fixture.post(&restore, &admin, &named).await?).await?;
     let mut args = FluentArgs::new();
-    args.set("model", "KN-1010");
+    args.set("model", "Keenetic Giga");
     args.set("router", "home");
-    args.set("value", "KN-1811");
+    args.set("value", "Keenetic Ultra");
     let message = html(&tr(Locale::En, keys::WEB_CONFIG_RAW_MODEL, Some(&args)));
     assert!(refused.contains(&message), "names both models: {refused}");
     assert!(!refused.contains("confirm_name"), "asks nothing");

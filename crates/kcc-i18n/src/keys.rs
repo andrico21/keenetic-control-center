@@ -1529,6 +1529,30 @@ pub const MIGRATE_REASON_SKIP_DIAGNOSTICS: MessageKey =
 /// `migrate-reason-skip-action` in `migrate.ftl`.
 pub const MIGRATE_REASON_SKIP_ACTION: MessageKey = MessageKey::new("migrate-reason-skip-action");
 
+/// `migrate-reason-hardware-on-target` in `migrate.ftl`.
+pub const MIGRATE_REASON_HARDWARE_ON_TARGET: MessageKey =
+    MessageKey::new("migrate-reason-hardware-on-target");
+
+/// `migrate-reason-hardware-missing` in `migrate.ftl`.
+pub const MIGRATE_REASON_HARDWARE_MISSING: MessageKey =
+    MessageKey::new("migrate-reason-hardware-missing");
+
+/// `migrate-reason-included` in `migrate.ftl`.
+pub const MIGRATE_REASON_INCLUDED: MessageKey = MessageKey::new("migrate-reason-included");
+
+/// `migrate-evidence-matches` in `migrate.ftl`.
+pub const MIGRATE_EVIDENCE_MATCHES: MessageKey = MessageKey::new("migrate-evidence-matches");
+
+/// `migrate-evidence-differs` in `migrate.ftl`.
+pub const MIGRATE_EVIDENCE_DIFFERS: MessageKey = MessageKey::new("migrate-evidence-differs");
+
+/// `migrate-evidence-target-lacks` in `migrate.ftl`.
+pub const MIGRATE_EVIDENCE_TARGET_LACKS: MessageKey =
+    MessageKey::new("migrate-evidence-target-lacks");
+
+/// `migrate-evidence-not-asked` in `migrate.ftl`.
+pub const MIGRATE_EVIDENCE_NOT_ASKED: MessageKey = MessageKey::new("migrate-evidence-not-asked");
+
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
 
@@ -9814,7 +9838,7 @@ pub const WEB_COMPLETE_FROM_CATALOG: MessageKey = MessageKey::new("web-complete-
 pub const WEB_COMPLETE_MORE: MessageKey = MessageKey::new("web-complete-more");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3023] = [
+pub static ALL: [MessageKey; 3030] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -10296,6 +10320,13 @@ pub static ALL: [MessageKey; 3023] = [
     MIGRATE_APPLY_STOPPED_AFTER,
     MIGRATE_REASON_SKIP_DIAGNOSTICS,
     MIGRATE_REASON_SKIP_ACTION,
+    MIGRATE_REASON_HARDWARE_ON_TARGET,
+    MIGRATE_REASON_HARDWARE_MISSING,
+    MIGRATE_REASON_INCLUDED,
+    MIGRATE_EVIDENCE_MATCHES,
+    MIGRATE_EVIDENCE_DIFFERS,
+    MIGRATE_EVIDENCE_TARGET_LACKS,
+    MIGRATE_EVIDENCE_NOT_ASKED,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,

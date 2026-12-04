@@ -119,6 +119,7 @@ fn report_item(preset: &Preset, item: &PresetPlanItem) -> PlanItem {
         before,
         after: item.expose_result().map(redact_text),
         reason_key: item.reason.key().to_owned(),
+        evidence: None,
     }
 }
 

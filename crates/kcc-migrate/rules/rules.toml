@@ -4,6 +4,13 @@
 #
 # Password hashes are realm-bound: ndw2 hash = md5(login:realm:password).
 # This is derived and was verified by a live rehearsal.
+#
+# A rule with `bound = "<fact>"` belongs to router hardware: its `disposition` and
+# `reason_key` say what happens when the target does not confirm the hardware, and the
+# target's own answer decides otherwise. `interface` looks the switch port, VLAN, base port
+# or radio the line names up in the target's interface list (a target that has it gets the
+# line); `unasked` is for lines no target read answers for, which are left out and can be
+# included by the operator.
 
 [[rule]]
 id = "identity-ndns-registration"
@@ -88,90 +95,105 @@ id = "hardware-led"
 match = "system led* **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-led"
+bound = "unasked"
 
 [[rule]]
 id = "hardware-button"
 match = "system button **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-button"
+bound = "unasked"
 
 [[rule]]
 id = "hardware-usb-power"
 match = "system usb power* **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-usb"
+bound = "unasked"
 
 [[rule]]
 id = "hardware-radio-eeprom"
 match = "interface * rf e2p **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-radio"
+bound = "unasked"
 
 [[rule]]
 id = "hardware-wan-led"
 match = "interface * led wan **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-led"
+bound = "unasked"
 
 [[rule]]
 id = "entware-disk"
 match = "opkg disk **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-entware"
+bound = "unasked"
 
 [[rule]]
 id = "entware-chroot"
 match = "opkg chroot"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-entware"
+bound = "unasked"
 
 [[rule]]
 id = "entware-dns-override"
 match = "opkg dns-override"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-entware"
+bound = "unasked"
 
 [[rule]]
 id = "entware-initrc"
 match = "opkg initrc **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-entware"
+bound = "unasked"
 
 [[rule]]
 id = "entware-timezone"
 match = "opkg timezone **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-entware"
+bound = "unasked"
 
 [[rule]]
 id = "entware-object-group"
 match = "opkg object-group **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-entware"
+bound = "unasked"
 
 [[rule]]
 id = "hardware-usb-device"
 match = "interface * usb **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-usb"
+bound = "unasked"
 
 [[rule]]
 id = "hardware-printer-binding"
 match = "printer **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-printer"
+bound = "unasked"
 
 [[rule]]
 id = "hardware-nvox-dect"
 match = "nvox dect **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-telephony"
+bound = "unasked"
 
 [[rule]]
 id = "hardware-nvox-fxs"
 match = "nvox fxs **"
 disposition = "skip-hardware"
 reason_key = "migration-reason-hardware-telephony"
+bound = "unasked"
 
 [[rule]]
 id = "diagnostic-capture"
@@ -228,6 +250,13 @@ match = "user * password nt **"
 disposition = "needs-input"
 reason_key = "migration-reason-password-realm"
 condition = "realm-differs"
+
+[[rule]]
+id = "bound-interface"
+match = "interface * **"
+disposition = "skip-hardware"
+reason_key = "migration-reason-hardware-missing-on-target"
+bound = "interface"
 
 [[rule]]
 id = "copy-wireguard-private-key"

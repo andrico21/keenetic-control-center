@@ -69,7 +69,7 @@ impl RawRestore {
             .detect()
             .await
             .map_err(|_error| ApplyError::Unreachable)?;
-        if source.hw_id.as_deref().is_none() || source.hw_id.as_deref() != info.hw_id() {
+        if !source.is_saved_from(info.version.model.as_deref(), info.hw_id()) {
             return Err(ApplyError::HardwareMismatch);
         }
         let version = source

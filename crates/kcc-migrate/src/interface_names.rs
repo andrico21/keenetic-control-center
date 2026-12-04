@@ -10,6 +10,36 @@ pub(crate) fn is_physical(name: &str) -> bool {
         || physical_wifi(name)
 }
 
+/// Recognizes the names of router hardware a configuration line can be bound to.
+///
+/// Those are the switch ports, switch VLANs and base ports (`GigabitEthernet...`), the
+/// older `FastEthernet...` and `Ethernet...` ports, and the radios (`WifiMaster<n>`). The
+/// Wi-Fi networks that hang on a radio (`WifiMaster<n>/AccessPoint<m>`) are not hardware of
+/// their own: they follow the radio's mapping.
+pub(crate) fn is_hardware(name: &str) -> bool {
+    bound_gigabit_ethernet(name)
+        || name.starts_with("FastEthernet")
+        || name.starts_with("Ethernet")
+        || is_radio(name)
+}
+
+/// Recognizes `GigabitEthernet<group>`, `GigabitEthernet<group>/<port>` and
+/// `GigabitEthernet<group>/Vlan<id>`.
+fn bound_gigabit_ethernet(name: &str) -> bool {
+    let Some(suffix) = name.strip_prefix("GigabitEthernet") else {
+        return false;
+    };
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    let mut parts = suffix.split('/');
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(group), None, None) => digits(group),
+        (Some(group), Some(port), None) => {
+            digits(group) && (digits(port) || port.strip_prefix("Vlan").is_some_and(digits))
+        }
+        (Some(_) | None, Some(_) | None, Some(_) | None) => false,
+    }
+}
+
 /// Recognizes a Wi-Fi radio name, `WifiMaster<n>`.
 pub(crate) fn is_radio(name: &str) -> bool {
     name.strip_prefix("WifiMaster").is_some_and(|number| {
@@ -52,7 +82,7 @@ fn physical_wifi(name: &str) -> bool {
 #[cfg(test)]
 #[expect(clippy::missing_panics_doc, reason = "test contracts")]
 mod tests {
-    use super::is_physical;
+    use super::{is_hardware, is_physical};
 
     /// Names are classified by their documented shapes.
     ///
@@ -79,6 +109,30 @@ mod tests {
             ("WifiMaster0/AccessPoint0/1", false),
         ] {
             assert_eq!(is_physical(name), physical, "{name}");
+        }
+    }
+
+    /// Hardware names are the switch ports, VLANs, base ports and radios, and no other name.
+    #[test]
+    fn hardware_names_are_ports_vlans_base_ports_and_radios() {
+        for (name, hardware) in [
+            ("GigabitEthernet0/4", true),
+            ("GigabitEthernet0/Vlan2", true),
+            ("GigabitEthernet1", true),
+            ("FastEthernet0/1", true),
+            ("Ethernet0", true),
+            ("WifiMaster0", true),
+            ("GigabitEthernet", false),
+            ("GigabitEthernet0/", false),
+            ("GigabitEthernet0/VlanA", false),
+            ("GigabitEthernet0/4/1", false),
+            ("WifiMaster0/AccessPoint1", false),
+            ("WifiMasterA", false),
+            ("Bridge0", false),
+            ("ISP", false),
+            ("Usb0", false),
+        ] {
+            assert_eq!(is_hardware(name), hardware, "{name}");
         }
     }
 }

@@ -188,12 +188,7 @@ pub(crate) async fn capture(server: &KccMcp, arguments: Value) -> Result<Value, 
         .firmware
         .ok_or(McpFailure::ValidationFailed)?
         .to_string();
-    let model = config
-        .header
-        .model
-        .clone()
-        .or_else(|| config.hw_id.clone())
-        .unwrap_or_default();
+    let model = config.header.model.clone().unwrap_or_default();
     let kind = match origin {
         Origin::Router(_) => PresetSourceKind::Router,
         Origin::Backup(_, _) => PresetSourceKind::Backup,

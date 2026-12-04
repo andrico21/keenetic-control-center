@@ -101,10 +101,12 @@ pub(crate) async fn raw_restore(
         Err(error) => return Ok(stop(opened, name, stored(locale, error)).await),
     };
     let model = match context::target(&state, &user, &router).await {
-        Ok(target) => target
-            .facts(&state)
-            .await
-            .map(|facts| facts.hw_id().map(str::to_owned)),
+        Ok(target) => target.facts(&state).await.map(|facts| {
+            (
+                facts.model().map(str::to_owned),
+                facts.hw_id().map(str::to_owned),
+            )
+        }),
         Err(refusal) => return Err(refusal.status().into()),
     };
     let checked = model
@@ -116,7 +118,7 @@ pub(crate) async fn raw_restore(
         .and_then(|found| {
             let shown = state.router_name(&router);
             let facts = (router.as_str(), shown.as_str(), locale);
-            same_model(text.expose_secret(), found.as_deref(), facts)
+            same_model(text.expose_secret(), &found, facts)
         });
     if let Err(failure) = checked {
         return Ok(stop(opened, name, failure).await);
@@ -153,35 +155,44 @@ pub(crate) async fn raw_restore(
     Ok(changed(outcome, None, None, locale))
 }
 
-/// Whether the backup `text` of `router` can be restored raw onto a router of `model`,
-/// shown as `named`: it must name the same model and the firmware it was saved on.
+/// Whether the backup `text` of `router` can be restored raw onto the router `named`.
+///
+/// The backup must name the model and hardware id the router reports, `(reported,
+/// hardware)`, and the firmware it was saved on.
 ///
 /// # Errors
 ///
 /// Returns why not, naming both models.
 fn same_model(
     text: &str,
-    model: Option<&str>,
+    (reported, hardware): &(Option<String>, Option<String>),
     (router, named, locale): (&str, &str, Locale),
 ) -> Result<(), Failure> {
     let Ok(source) = SourceConfig::read(text.as_bytes(), PathKind::Backup, Some(router)) else {
         return Err(RawFailure::Unreadable.failure(locale));
     };
+    let (model, hw_id) = (reported.as_deref(), hardware.as_deref());
     let mut args = FluentArgs::new();
     args.set("router", named.to_owned());
-    args.set("value", model.unwrap_or_default().to_owned());
-    let key = match (source.hw_id.as_deref(), model) {
-        (Some(saved), Some(actual)) if saved.eq_ignore_ascii_case(actual) => {
+    args.set("value", model.or(hw_id).unwrap_or_default().to_owned());
+    let header = source
+        .header
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|saved| !saved.is_empty());
+    let key = match header {
+        Some(_) if source.is_saved_from(model, hw_id) => {
             if source.firmware.is_some() {
                 return Ok(());
             }
             keys::WEB_CONFIG_RAW_FIRMWARE_UNKNOWN
         }
-        (Some(saved), _) => {
+        Some(saved) => {
             args.set("model", saved.to_owned());
             keys::WEB_CONFIG_RAW_MODEL
         }
-        (None, _) => keys::WEB_CONFIG_RAW_MODEL_UNKNOWN,
+        None => keys::WEB_CONFIG_RAW_MODEL_UNKNOWN,
     };
     Err(Failure::new(
         tr(locale, key, Some(&args)),

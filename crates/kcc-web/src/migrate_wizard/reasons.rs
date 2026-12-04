@@ -156,6 +156,9 @@ pub(super) fn reason(
             keys::MIGRATE_REASON_NEEDS_INPUT
         }
         (None, Reason::UnsupportedCommand) => keys::MIGRATE_REASON_UNSUPPORTED,
+        (None, Reason::HardwareOnTarget) => keys::MIGRATE_REASON_HARDWARE_ON_TARGET,
+        (None, Reason::HardwareMissingOnTarget) => keys::MIGRATE_REASON_HARDWARE_MISSING,
+        (None, Reason::OperatorIncluded) => keys::MIGRATE_REASON_INCLUDED,
     };
     tr(locale, key, Some(&args))
 }

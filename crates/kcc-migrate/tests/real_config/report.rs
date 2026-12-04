@@ -12,8 +12,8 @@ use crate::{
 /// What the numbers are, said before them every time.
 const NOTHING_APPLIED: &str = "Nothing is applied: every number is the planner's classification of the source lines against a fake target's catalog and inventory. A line counted as default copy or as migrated by a rule is a line the planner would send; it has not been verified on a router.";
 
-/// What the model-bound and secret-bearing class is.
-const BOUND_NOTE: &str = "Default copy, secret-bearing or model-bound: lines sent unchanged that carry a secret (by the redaction registry of kcc-config) or configure a switch port, a VLAN, a radio or a radio's rf settings. A same-model copy of such a line says nothing about a different model.";
+/// What the hardware-bound and secret-bearing class is.
+const BOUND_NOTE: &str = "Default copy, secret-bearing or hardware-bound: lines sent that carry a secret (by the redaction registry of kcc-config) or are bound to router hardware, which the planner knows from its own evidence (the target reports the hardware, or the operator included the line). Lines whose hardware the target lacks or was not asked about are in the skipped class.";
 
 /// Appends `section` to the report file `KCC_COVERAGE_REPORT` names, when it is set.
 ///
@@ -70,7 +70,25 @@ pub(crate) fn section(source: &str, target: &str, found: &Accounting) -> String 
         lost.join(", ")
     );
     text.push_str(&unsupported_table(found));
+    text.push_str(&evidence_line(found));
     text
+}
+
+/// The hardware-bound lines by the planner's evidence.
+fn evidence_line(found: &Accounting) -> String {
+    let bound: usize = found
+        .evidence
+        .values()
+        .fold(0, |sum, count| sum.saturating_add(*count));
+    let by_answer: Vec<String> = found
+        .evidence
+        .iter()
+        .map(|(answer, count)| format!("{answer} {count}"))
+        .collect();
+    format!(
+        "\nHardware-bound lines, from the planner's evidence: {bound} ({}).\n",
+        by_answer.join(", ")
+    )
 }
 
 /// The unsupported lines by family and the catalog's reason.

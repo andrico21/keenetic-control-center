@@ -398,7 +398,7 @@ fn port_label(role: &PortRole) -> String {
 }
 
 /// Collects radios, supplementing missing band endpoints with hardware feature flags.
-fn collect_radios(info: &RouterInfo) -> Vec<Radio> {
+pub(crate) fn collect_radios(info: &RouterInfo) -> Vec<Radio> {
     let fallback = feature_bands(&info.features);
     info.interfaces
         .as_ref()

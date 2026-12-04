@@ -115,16 +115,31 @@ mod tests {
         clippy::panic_in_result_fn,
         reason = "integration-test assertions define the task contract"
     )]
-    fn file_sources_map_models_and_request_missing_input() -> Result<(), Box<dyn Error>> {
+    fn file_sources_name_their_model_and_request_a_missing_firmware() -> Result<(), Box<dyn Error>>
+    {
         let giga = SourceConfig::from_bytes(
             b"! $$$ Model: Keenetic Giga\n! $$$ Version: 5.1.3\ninterface Bridge0\n!\n",
         )?;
-        assert_eq!(giga.hw_id.as_deref(), Some("KN-1010"));
+        assert!(giga.is_saved_from(Some("keenetic giga "), None));
+        assert!(!giga.is_saved_from(Some("Keenetic Ultra"), None));
+        assert!(
+            !giga.is_saved_from(None, Some("KN-1010")),
+            "no table maps a name to an id"
+        );
+        assert_eq!(giga.needs_input, Vec::new());
 
         let headerless = SourceConfig::from_bytes(b"interface Bridge0\n!\n")?;
         assert!(headerless.info.is_none());
-        assert!(headerless.needs_input.contains(&NeededInput::Model));
-        assert_eq!(NeededInput::Model.to_string(), "needs-input: model");
+        assert!(!headerless.is_saved_from(Some("Keenetic Giga"), Some("KN-1010")));
+        assert!(
+            headerless
+                .needs_input
+                .contains(&NeededInput::FirmwareVersion)
+        );
+        assert_eq!(
+            NeededInput::FirmwareVersion.to_string(),
+            "needs-input: firmware-version"
+        );
         Ok(())
     }
 

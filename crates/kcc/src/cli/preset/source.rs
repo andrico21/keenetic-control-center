@@ -56,12 +56,7 @@ impl Origin {
             .firmware
             .ok_or_else(|| Failure::message(Exit::Validation, keys::CLI_SOURCE_NO_FIRMWARE, &[]))?
             .to_string();
-        let model = config
-            .header
-            .model
-            .clone()
-            .or_else(|| config.hw_id.clone())
-            .unwrap_or_default();
+        let model = config.header.model.clone().unwrap_or_default();
         let captured_at = SystemClock::default().unix_seconds();
         let kind = match source_arg {
             SourceArg::File(_) => PresetSourceKind::File,

@@ -1,7 +1,7 @@
 //! The migration classes of one classified line.
 //!
-//! The facts are the planner's own label's check: whether the line carries a secret and
-//! whether it is bound to the source model's hardware.
+//! The facts are the planner's own label's check: whether the line carries a secret. Whether
+//! a line is bound to router hardware is not decided here: it is the planner's own evidence.
 
 use alloc::collections::BTreeMap;
 use core::error::Error;
@@ -23,9 +23,12 @@ pub(crate) const RULE: &str = "migrated by a rule";
 /// The class of a line sent unchanged because no rule names it, with nothing special about it.
 pub(crate) const PLAIN_COPY: &str = "default copy";
 
-/// The class of a line sent unchanged that carries a secret or is bound to the hardware of
-/// the source model, so that same-model copy tells nothing about another model.
-pub(crate) const BOUND_COPY: &str = "default copy, secret-bearing or model-bound";
+/// The class of a line sent that carries a secret or is bound to router hardware.
+///
+/// The planner has evidence for such a line (the target reports the hardware, or the
+/// operator included the line), so a copy between routers of one model tells nothing about
+/// another.
+pub(crate) const BOUND_COPY: &str = "default copy, secret-bearing or hardware-bound";
 
 /// Needs an operator choice.
 pub(crate) const MANUAL: &str = "needs manual input";
@@ -61,10 +64,6 @@ const PROBE: &str = "kcc-probe";
 
 /// What one line is, whatever the planner called it.
 #[derive(Clone, Debug, Default)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "four independent facts about one configuration line, each its own question"
-)]
 pub(crate) struct Facts {
     /// The family of the top-level command the line is in.
     pub family: String,
@@ -73,20 +72,8 @@ pub(crate) struct Facts {
     pub secret_bearing: bool,
     /// A value of the line is already the marker: the planner cannot see a secret in it.
     pub marker_valued: bool,
-    /// The line configures a switch port, a VLAN, a radio or a radio's `rf` settings.
-    pub model_bound: bool,
     /// A word of the line followed by a value reads as a secret, and the line is not redacted.
     pub unredacted_secret_word: bool,
-}
-
-/// Whether the line `words` of the family `family` is bound to the source model's hardware.
-///
-/// That is the switch ports and VLANs (`interface GigabitEthernet...`), the radios
-/// (`interface WifiMaster<n>`, not its access points) and every `interface * rf` setting.
-fn model_bound(family: &str, words: &[&str]) -> bool {
-    family.starts_with("interface GigabitEthernet")
-        || family == "interface WifiMaster"
-        || matches!(words, ["interface", _, "rf", ..])
 }
 
 /// Every line of `node` and below with its family: `(line number, is a leaf)`.
@@ -145,7 +132,6 @@ pub(crate) fn facts(text: &str) -> TestResult<BTreeMap<usize, Facts>> {
             (
                 line.line_no,
                 Facts {
-                    model_bound: model_bound(&family_name, &words),
                     family: family_name,
                     secret_bearing,
                     marker_valued: marked.get(&line.line_no).copied().unwrap_or_default(),
@@ -159,8 +145,9 @@ pub(crate) fn facts(text: &str) -> TestResult<BTreeMap<usize, Facts>> {
 /// The class of one classified line.
 pub(crate) fn class(item: &ClassifiedItem, facts: &Facts) -> &'static str {
     match item.disposition {
+        Disposition::Copy | Disposition::Remap if item.evidence.is_some() => BOUND_COPY,
         Disposition::Copy if VERBATIM.contains(&item.rule_id.as_str()) => {
-            if facts.secret_bearing || facts.model_bound {
+            if facts.secret_bearing {
                 BOUND_COPY
             } else if item.rule_id == "default-copy" {
                 PLAIN_COPY

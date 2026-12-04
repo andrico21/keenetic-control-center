@@ -32,7 +32,9 @@ pub(super) fn retain_supported_item(item: &mut ClassifiedItem, catalog: &Catalog
         .as_ref()
         .map(|output| command::build(catalog, output.expose_secret()));
     if let Some(Ok(command)) = built {
-        hold_router_only(item, catalog, command.validated());
+        if item.reason != Reason::OperatorIncluded {
+            hold_router_only(item, catalog, command.validated());
+        }
     } else {
         item.disposition = Disposition::Unsupported;
         "catalog-unsupported".clone_into(&mut item.rule_id);

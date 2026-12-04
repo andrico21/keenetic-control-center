@@ -13,8 +13,6 @@ use crate::refusal::{PathKind, RefusalClass};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NeededInput {
-    /// Source router model is absent or unknown.
-    Model,
     /// Source firmware version is absent or malformed.
     FirmwareVersion,
 }
@@ -23,7 +21,6 @@ impl fmt::Display for NeededInput {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Model => f.write_str("needs-input: model"),
             Self::FirmwareVersion => f.write_str("needs-input: firmware-version"),
         }
     }
@@ -43,8 +40,6 @@ pub struct SourceConfig {
     pub ast: Ast,
     /// Live-router identity, or header-derived identity when enough data is known.
     pub info: Option<RouterInfo>,
-    /// Catalog hardware id derived from the header model name.
-    pub hw_id: Option<String>,
     /// Parsed source firmware version.
     pub firmware: Option<FirmwareVersion>,
     /// Operator inputs still required.
@@ -70,19 +65,11 @@ impl SourceConfig {
         let ast = parse(text)?;
         verify_checksum(bytes, &ast.header)?;
         let header = ast.header.clone();
-        let hw_id = header
-            .model
-            .as_deref()
-            .and_then(model_hw_id)
-            .map(str::to_owned);
         let firmware = header
             .version
             .as_deref()
             .and_then(|value| FirmwareVersion::from_str(value).ok());
         let mut needs_input = Vec::new();
-        if hw_id.is_none() {
-            needs_input.push(NeededInput::Model);
-        }
         if firmware.is_none() {
             needs_input.push(NeededInput::FirmwareVersion);
         }
@@ -90,7 +77,6 @@ impl SourceConfig {
             header,
             ast,
             info: None,
-            hw_id,
             firmware,
             needs_input,
         })
@@ -111,6 +97,27 @@ impl SourceConfig {
                 class.warn(path, router);
             }
         })
+    }
+
+    /// Whether the header's `Model` names the router that reports `model` in `show version`
+    /// or `hw_id` as its hardware id: a saved configuration spells either.
+    ///
+    /// The names are compared as the routers print them, ignoring case and surrounding
+    /// space; no table of models stands between them.
+    #[inline]
+    #[must_use]
+    pub fn is_saved_from(&self, model: Option<&str>, hw_id: Option<&str>) -> bool {
+        self.header
+            .model
+            .as_deref()
+            .map(str::trim)
+            .filter(|saved| !saved.is_empty())
+            .is_some_and(|saved| {
+                [model, hw_id]
+                    .into_iter()
+                    .flatten()
+                    .any(|actual| actual.trim().eq_ignore_ascii_case(saved))
+            })
     }
 
     /// Returns the source firmware after applying an explicit operator override.
@@ -221,29 +228,4 @@ fn verify_checksum(bytes: &[u8], header: &ConfigHeader) -> Result<(), SourceErro
     } else {
         Err(SourceError::ChecksumMismatch)
     }
-}
-
-/// Maps catalog-backed marketing model names to hardware ids.
-fn model_hw_id(model: &str) -> Option<&'static str> {
-    const MODELS: &[(&str, &str)] = &[
-        ("Keenetic Giga", "KN-1010"),
-        ("Keenetic Ultra", "KN-1811"),
-        ("Keenetic Hopper", "KN-3810"),
-        ("Netcraze Speedster", "NC-3013"),
-    ];
-    MODELS
-        .iter()
-        .find(|(name, _id)| name.eq_ignore_ascii_case(model.trim()))
-        .map(|(_name, id)| *id)
-        .or_else(|| {
-            let normalized = model.trim().to_ascii_uppercase();
-            (normalized.starts_with("KN-") || normalized.starts_with("NC-"))
-                .then(|| {
-                    MODELS
-                        .iter()
-                        .find(|(_name, id)| *id == normalized)
-                        .map(|pair| pair.1)
-                })
-                .flatten()
-        })
 }

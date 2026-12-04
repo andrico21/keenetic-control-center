@@ -25,7 +25,7 @@ pub use self::types::{
 };
 use crate::{
     apply::command,
-    inventory::TargetInventory,
+    inventory::{self, TargetInventory},
     rules::{
         ClassificationChoices, ClassificationTarget, ClassifiedItem, Disposition, RuleError,
         classify_settled,
@@ -63,8 +63,14 @@ impl Planner {
             &maps.interfaces,
             &choices.new_passwords,
             &choices.overwrite_scalars,
-        );
-        let classification_target = ClassificationTarget::from_inventory(target);
+        )
+        .with_include(&choices.include);
+        let source_radios = source
+            .info
+            .as_ref()
+            .map_or_default(inventory::collect_radios);
+        let classification_target =
+            ClassificationTarget::from_inventory(target).with_source_radios(&source_radios);
         let mut classified = classify_settled(
             &source.ast,
             classification_target,
@@ -228,6 +234,7 @@ fn blocked_management(line: &PlannedLine) -> ClassifiedItem {
         disposition: Disposition::NeedsInput,
         rule_id: "management-reconnect".to_owned(),
         reason: Reason::ManagementReconnect,
+        evidence: None,
         before: line.display.clone(),
         after: Some(line.display.clone()),
         input: Some(NeededInput::ReconnectUrl),

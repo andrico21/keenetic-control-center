@@ -45,7 +45,8 @@ mod tests {
             .collect()
     }
 
-    /// Classifies `source` against `target` with the WireGuard component installed.
+    /// Classifies `source` against `target` with the WireGuard component installed, whose
+    /// interface list names the interfaces the mappings send lines to.
     fn classify(
         source: &str,
         target: &str,
@@ -69,12 +70,18 @@ mod tests {
             &passwords,
             &overwrite_scalars,
         );
+        let listed = mappings
+            .radios
+            .iter()
+            .chain(mappings.interfaces)
+            .map(|(_source, mapped_to)| (*mapped_to).to_owned())
+            .collect::<BTreeSet<_>>();
         let target_view = ClassificationTarget::new(
             None,
             &target_ast,
             &installed,
             None,
-            InterfaceInventory::Unavailable,
+            InterfaceInventory::Available(&listed),
         );
         Ok(rules::classify(&source_ast, target_view, &choices)?)
     }

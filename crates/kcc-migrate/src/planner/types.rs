@@ -33,6 +33,11 @@ pub struct Choices {
     pub new_passwords: BTreeMap<String, SecretString>,
     /// Scalar identities approved for overwrite.
     pub overwrite_scalars: BTreeSet<String>,
+    /// Hardware-bound lines the operator includes although the target did not confirm
+    /// them, keyed by [`include_key`](crate::rules::include::key): the line's words without
+    /// its last one, so a key survives re-classifying a source with lines left out and
+    /// never holds a secret value.
+    pub include: BTreeSet<String>,
     /// Exact normalized target lines selected for pruning.
     pub prune_lines: BTreeSet<String>,
     /// Operator-confirmed URL expected after management changes.
@@ -136,6 +141,10 @@ pub struct PlanItem {
     pub after: Option<String>,
     /// Localization key explaining the decision.
     pub reason_key: String,
+    /// Key of what the target answered about the hardware the line is bound to; `None`
+    /// for a line that is not bound to hardware.
+    #[serde(default)]
+    pub evidence: Option<String>,
 }
 
 impl From<&ClassifiedItem> for PlanItem {
@@ -147,6 +156,7 @@ impl From<&ClassifiedItem> for PlanItem {
             before: item.before.clone(),
             after: item.after.clone(),
             reason_key: item.reason.key().to_owned(),
+            evidence: item.evidence.map(|found| found.key().to_owned()),
         }
     }
 }

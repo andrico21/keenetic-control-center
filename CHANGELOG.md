@@ -188,6 +188,27 @@ All notable changes to this project are documented in this file. The format is b
   them as they are, with one WARN at start. kcc installs its own subscriber for this, so
   `kcc serve` and `kcc mcp stdio` log times in UTC, and the kit's own request audit file,
   `[observability] audit_log_path`, is refused at start (kcc's audit log is `[audit]`).
+- **A migration matches hardware-bound lines against the target's own interfaces
+  instead of copying them blindly.** The lines of a switch port, a VLAN, a base port or a
+  radio were sent by name whether or not the target had that hardware; kcc now looks each
+  one up (under the name your maps give it) in the target's interface list and keeps the
+  answer as the line's evidence: copied when the target has it, left out when it lacks
+  it, has a radio of other bands, or could not be asked. The plan, the report (an
+  `evidence` key on each item and a `hardware_bound` count) and the engine's reasons show
+  it, and a left-out line can be included. No router model or firmware name decides any
+  of it. The `nvox dect` and `nvox fxs` lines are skipped unless included, and still
+  masked either way. A saved configuration's `Model` header no longer has to be one of
+  four known names; a raw restore compares it with the model the target reports.
+- **`rmcp` logs at INFO at most, whatever filter is set.** `rmcp` writes the arguments of
+  every MCP call at DEBUG and every message at TRACE, so a password typed into the
+  completion tool's `prefix` (or any other tool input) reached a log line under a bare
+  `debug` or `trace`. kcc now holds every `rmcp` and `rmcp_server_kit` target at INFO and
+  leaves your other directives as they are: the short-lived commands drop an `rmcp`
+  directive above INFO from `RUST_LOG` and log one WARN saying so, and `kcc serve` and
+  `kcc mcp stdio` do the same to `[observability] log_level`. They cannot do it to
+  `RUST_LOG`, which the server kit reads itself, so they refuse to start when `RUST_LOG`
+  asks for more than INFO from `rmcp` (add `rmcp=info,rmcp_server_kit=info` to it, or unset
+  it). The shipped filter `info,rmcp=warn,rmcp_server_kit=info` is unchanged.
 
 - **Pages say what happened when they cannot read the router.** The one "The router did not
   answer" is now one of: did not answer (with the cause under Details), timed out, sign-in

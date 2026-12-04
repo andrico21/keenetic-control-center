@@ -99,6 +99,16 @@ pub enum Reason {
     /// A management change whose reconnect address the operator has not confirmed.
     #[serde(rename = "migration-reason-management-reconnect")]
     ManagementReconnect,
+    /// A setting bound to hardware the target has: copied.
+    #[serde(rename = "migration-reason-hardware-on-target")]
+    HardwareOnTarget,
+    /// A setting bound to hardware the target lacks or did not answer for: left out until
+    /// the operator includes it.
+    #[serde(rename = "migration-reason-hardware-missing-on-target")]
+    HardwareMissingOnTarget,
+    /// A setting the operator included although it would have been left out.
+    #[serde(rename = "migration-reason-operator-included")]
+    OperatorIncluded,
 }
 
 impl Reason {
@@ -134,6 +144,9 @@ impl Reason {
             Self::ReviewRequired => "migration-reason-review-required",
             Self::UnsupportedCommand => "migration-reason-unsupported-command",
             Self::ManagementReconnect => "migration-reason-management-reconnect",
+            Self::HardwareOnTarget => "migration-reason-hardware-on-target",
+            Self::HardwareMissingOnTarget => "migration-reason-hardware-missing-on-target",
+            Self::OperatorIncluded => "migration-reason-operator-included",
         }
     }
 }
