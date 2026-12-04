@@ -34,8 +34,8 @@ mod busy;
 mod cli_contract;
 #[path = "cli/cli_logging.rs"]
 mod cli_logging;
-#[path = "cli/cli_logging_rmcp.rs"]
-mod cli_logging_rmcp;
+#[path = "cli/cli_logging_masking.rs"]
+mod cli_logging_masking;
 #[path = "cli/dns.rs"]
 mod dns;
 #[path = "cli/failsafe.rs"]

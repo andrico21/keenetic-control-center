@@ -31,6 +31,8 @@ listen_port = 8443
 log_level = "info,rmcp=warn,rmcp_server_kit=info"
 # "pretty" or "json".
 log_format = "pretty"
+# Show the values typed into MCP calls, passwords included, in the log. Debugging only.
+# reveal_secrets_in_logs = false
 
 [web]
 # Serve the Web UI.

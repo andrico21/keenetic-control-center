@@ -10,6 +10,7 @@ use kcc_app::{
 use kcc_telemetry::{logs::runtime::StartError, metrics::failure::MetricsError};
 use kcc_web::admin::ReloadError;
 use rmcp_server_kit::RmcpServerKitError;
+use tracing_subscriber::util::TryInitError;
 
 use crate::{server_listeners::build::BuildError, server_tls_key::readable};
 
@@ -68,11 +69,9 @@ pub enum ServerError {
     /// A reload could not be installed into the running transport.
     #[error("{0}")]
     Reload(#[from] ReloadError),
-    /// `RUST_LOG` asks for `rmcp` logging above INFO, or cannot be read.
-    #[error(
-        "RUST_LOG asks for `rmcp` logging above INFO, which writes the arguments of every MCP call, secrets included; add `rmcp=info,rmcp_server_kit=info` to it, or unset it"
-    )]
-    LogFilterRaisesRmcp,
+    /// The log subscriber could not be installed: another one is installed already.
+    #[error("cannot install the log subscriber: {0}")]
+    Tracing(#[from] TryInitError),
     /// Router log collection could not start.
     #[error("{0}")]
     Logs(#[from] StartError),

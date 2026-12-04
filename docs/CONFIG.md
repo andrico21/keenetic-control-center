@@ -535,15 +535,20 @@ effect.
 
 ## `[observability]` (rmcp-server-kit)
 
+The kit's logging keys, and kcc's own `reveal_secrets_in_logs`. kcc writes every log line
+through one writer that hides secrets and the values typed into MCP calls (see
+[SECURITY.md](SECURITY.md#logging)); the server kit has no say in it.
+
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `log_level` | string | `"info,rmcp=warn,rmcp_server_kit=info"` | `tracing` filter; keep the default in production because `rmcp` debug/trace logs tool arguments, including secret fields, so kcc holds every `rmcp` and `rmcp_server_kit` target at INFO whatever this says (and refuses to start when `RUST_LOG`, which wins over this key, asks for more) |
-| `log_format` | string | `"pretty"` | `pretty`, `json` or `text` |
-| `audit_log_path` | path | unset | the kit's own append-only request audit file (separate from kcc's audit log) |
+| `log_level` | string | `"info,rmcp=warn,rmcp_server_kit=info"` | `tracing` filter; `RUST_LOG`, when it is a filter, wins over this key. Keep the default in production: `rmcp` logs the arguments of every MCP call at debug and every message at trace. A filter that asks `rmcp` for more than INFO is served, with one WARN at start, and the lines stay masked |
+| `log_format` | string | `"pretty"` | `pretty`, `json` or `text`; times are UTC |
+| `audit_log_path` | path | unset | not supported: kcc refuses to start with it, because the kit's request audit file would not pass kcc's log writer; kcc's own audit log is `[audit]` |
+| `reveal_secrets_in_logs` | bool | `false` | write the values typed into MCP calls, passwords included, to the log as they are, with one WARN at start; without it every log line shows `<redacted>` in their place. Only this key turns it on (no environment variable, no command-line flag); `kcc serve` and `kcc mcp stdio` read it, the short-lived commands always mask |
 | `log_request_headers` | bool | `false` | log request headers at DEBUG (sensitive ones redacted) |
 | `metrics_enabled` | bool | `false` | must stay `false`: use `[metrics]` |
 | `metrics_bind` | string | `"127.0.0.1:9090"` | unused by kcc; use `[metrics] bind` |
 | `log_plaintext_oauth_tokens` | bool | `false` | debugging only |
 | `log_oauth_claim_values` | bool | `false` | debugging only |
-| `log_tool_call_arguments` | bool | `false` | log MCP tool arguments in plain text; debugging only |
+| `log_tool_call_arguments` | bool | `false` | log MCP tool arguments in plain text in the kit's own lines; debugging only (kcc's log writer still hides them unless `reveal_secrets_in_logs` is `true`) |
 | `log_upstream_error_bodies` | bool | `false` | debugging only |

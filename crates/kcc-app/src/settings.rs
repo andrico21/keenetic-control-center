@@ -25,17 +25,19 @@ use kcc_rci::auth_options::ARGON2_ITERATIONS;
 use rmcp_server_kit::{
     RmcpServerKitError,
     config::{
-        EnvOverride, EnvOverrideSource, ObservabilityConfig, ServerConfig,
-        validate_observability_config, validate_server_config,
+        EnvOverride, EnvOverrideSource, ServerConfig, validate_observability_config,
+        validate_server_config,
     },
 };
 use serde::{Deserialize, Serialize};
 use toml::de::Error as TomlError;
 use url::Url;
 
+use self::logging::Observability;
 use crate::registry::rules::{self, ProfileFault};
 
 mod env_overrides;
+pub mod logging;
 pub mod mcp_schema;
 pub mod notifications;
 pub mod schedules;
@@ -110,8 +112,8 @@ impl From<RmcpServerKitError> for ConfigError {
 pub struct Config {
     /// `[server]`: the kit's HTTP listener section.
     pub server: ServerConfig,
-    /// `[observability]`: the kit's logging and metrics section.
-    pub observability: ObservabilityConfig,
+    /// `[observability]`: the kit's logging and metrics section, and the log masking switch.
+    pub observability: Observability,
     /// `[web]`: Web UI settings.
     pub web: WebConfig,
     /// `[mcp]`: MCP server settings.
@@ -871,6 +873,7 @@ impl Config {
             .collect();
         report.extend(
             self.observability
+                .kit
                 .apply_env_overrides()?
                 .into_iter()
                 .map(OverrideReport::from_kit),
@@ -904,16 +907,18 @@ impl Config {
     #[inline]
     pub fn validate(&self) -> Result<(), ConfigError> {
         validate_server_config(&self.server)?;
-        validate_observability_config(&self.observability)?;
+        validate_observability_config(&self.observability.kit)?;
+        self.observability.check()?;
         if self.server.listen_port < 1024 {
             return Err(invalid(
                 "server.listen_port",
                 "must be at least 1024; this service never binds privileged ports",
             ));
         }
-        if self.observability.metrics_enabled {
+        if self.observability.kit.metrics_enabled {
             let metrics_addr = self
                 .observability
+                .kit
                 .metrics_bind
                 .parse::<SocketAddr>()
                 .map_err(|_error| {
@@ -933,7 +938,7 @@ impl Config {
         self.logs.validate()?;
         self.notify.validate()?;
         self.schedules.validate()?;
-        if self.metrics.enabled && self.observability.metrics_enabled {
+        if self.metrics.enabled && self.observability.kit.metrics_enabled {
             return Err(invalid(
                 "observability.metrics_enabled",
                 "conflicts with [metrics] enabled; configure the exporter in [metrics] only",

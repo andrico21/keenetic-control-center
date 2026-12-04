@@ -195,7 +195,7 @@ impl From<ServerError> for Failure {
             | ServerError::Jobs(_)
             | ServerError::Reload(_)
             | ServerError::Logs(_)
-            | ServerError::LogFilterRaisesRmcp
+            | ServerError::Tracing(_)
             | ServerError::Metrics(_)
             | ServerError::Listener(_) => Self::text(Exit::Generic, &error),
         }

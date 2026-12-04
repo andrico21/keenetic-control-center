@@ -175,16 +175,19 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- **`rmcp` logs at INFO at most, whatever filter is set.** `rmcp` writes the arguments of
-  every MCP call at DEBUG and every message at TRACE, so a password typed into the
-  completion tool's `prefix` (or any other tool input) reached a log line under a bare
-  `debug` or `trace`. kcc now holds every `rmcp` and `rmcp_server_kit` target at INFO and
-  leaves your other directives as they are: the short-lived commands drop an `rmcp`
-  directive above INFO from `RUST_LOG` and log one WARN saying so, and `kcc serve` and
-  `kcc mcp stdio` do the same to `[observability] log_level`. They cannot do it to
-  `RUST_LOG`, which the server kit reads itself, so they refuse to start when `RUST_LOG`
-  asks for more than INFO from `rmcp` (add `rmcp=info,rmcp_server_kit=info` to it, or unset
-  it). The shipped filter `info,rmcp=warn,rmcp_server_kit=info` is unchanged.
+- **Secrets are masked in every log line.** `rmcp` writes the arguments of every MCP call
+  at DEBUG and every message at TRACE, so a password typed into a write tool, or into the
+  completion tool's `prefix`, reached a log line under a bare `debug` or `trace`. Every line
+  kcc writes now passes through one writer that replaces the value of a secret-named member
+  (`password`, `secret`, `token`, `psk`, a `*_key`, `ns3` and the like), an `ns3` payload, a
+  configuration line with a registered secret, and every value typed into an MCP call's
+  `arguments` other than `host`, `op`, numbers and flags, with `<redacted>`. Any `RUST_LOG`
+  or `[observability] log_level` is served (a filter that asks `rmcp` for more than INFO
+  logs one WARN at start saying the values are masked). `[observability]
+  reveal_secrets_in_logs = true` (default `false`; no environment variable or flag) writes
+  them as they are, with one WARN at start. kcc installs its own subscriber for this, so
+  `kcc serve` and `kcc mcp stdio` log times in UTC, and the kit's own request audit file,
+  `[observability] audit_log_path`, is refused at start (kcc's audit log is `[audit]`).
 
 - **Pages say what happened when they cannot read the router.** The one "The router did not
   answer" is now one of: did not answer (with the cause under Details), timed out, sign-in

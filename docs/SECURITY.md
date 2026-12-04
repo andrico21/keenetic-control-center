@@ -178,9 +178,8 @@ as every other configuration output before any field is decoded (the VPN servers
 member that names a secret, such as a password, a key or a pre-shared key, is replaced
 before decoding), and only
 the fields kcc lists are decoded, so an unlisted secret never enters kcc's memory as a
-typed value or an error. Never turn on a bare `debug` filter: `rmcp` then logs MCP tool
-arguments, secrets included (see the Podman README's
-[Troubleshooting](../deploy/podman/README.md#troubleshooting)).
+typed value or an error. Log lines hide what a client typed into an MCP call, whatever
+filter is set (see [Logging](#logging)).
 
 ## Sessions and CSRF
 
@@ -942,12 +941,31 @@ tool call draws its id (`mcp-...`) before its work: its change sets and entries 
 every line it logs runs in an `mcp_tool` span with `request_id` and `tool`, and a failed
 call returns it to the client.
 
-Keep the shipped production filter `info,rmcp=warn,rmcp_server_kit=info`. The MCP SDK logs
-tool arguments at debug or trace, including secret fields, so kcc holds every `rmcp` and
-`rmcp_server_kit` target at INFO: it drops a directive that asks for more from the filter
-of the short-lived commands (`RUST_LOG`, with one WARN) and from `[observability]
-log_level`, and `kcc serve` and `kcc mcp stdio` refuse to start when `RUST_LOG` asks for
-more than INFO from `rmcp`, because the server kit reads that variable itself.
+## Logging
+
+Keep the shipped production filter `info,rmcp=warn,rmcp_server_kit=info`. The MCP SDK
+(`rmcp`) logs the arguments of every call at debug and every message at trace. kcc installs
+its own log subscriber, and every line it writes passes through one writer that hides:
+
+- the value of every member whose name is a secret (a password, passphrase, token, secret,
+  API key, private or pre-shared key, `psk`, `pin`, `community`, `ns3`), in `name=value`
+  fields, in `Debug` text and in JSON, also inside an escaped string such as a tool result;
+- an `ns3` payload, and the line of any configuration text that holds a secret the
+  configuration registry knows;
+- every member of an MCP call's `arguments` except `host` (the router) and `op` (the
+  operation), numbers and flags: so a command line, a search query, a raw request body or a
+  completion prefix typed by a client, and any argument a future tool takes, never reach a
+  log.
+
+The place of each hidden value shows `<redacted>`. A filter that asks `rmcp` for more than
+INFO (a bare `debug` or `trace`, `rmcp=debug`) is served, with one WARN at start saying the
+values are masked. `[observability] reveal_secrets_in_logs = true` writes them as they are,
+with one WARN at start; it is the only way (no environment variable, no flag), meant for
+debugging on a log you control. The short-lived commands always mask. The masking goes by
+name and by the registry and never guesses a value: a secret in free text under a name kcc
+does not know, or one a router returned inside a value, can still be logged at debug or
+trace, so keep the production filter. The kit's own request audit file
+(`[observability] audit_log_path`) is refused, because its lines would not pass the writer.
 
 ## Privilege floor
 

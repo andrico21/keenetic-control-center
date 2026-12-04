@@ -20,10 +20,7 @@ use kcc_app::{
     settings::{Config, default_config_dir},
 };
 use kcc_web::admin::TransportReload;
-use rmcp_server_kit::{
-    observability::init_tracing_from_config_strict,
-    transport::{ReadinessCheck, serve_stdio},
-};
+use rmcp_server_kit::transport::{ReadinessCheck, serve_stdio};
 use serde_json::json;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
@@ -49,7 +46,7 @@ use crate::{
 pub async fn run_serve(config_path: Option<PathBuf>) -> Result<Outcome, ServerError> {
     let hangups = hangups();
     let termination = Termination::install();
-    let (path, config, mcp_base, _tracing_guard) = load_config(config_path)?;
+    let (path, config, mcp_base) = load_config(config_path)?;
     crate::server_tls_key::check(&config)?;
     let state_dir = config.state.resolved_dir()?;
     let state = StateStore::open(&state_dir)?;
@@ -178,7 +175,7 @@ async fn wind_down(services: &mut Services, notify: &NotifyHandle) {
 // guard ends the session while its detached tool calls run on, and the bracket wait only observes
 // the count.
 pub async fn run_stdio(config_path: Option<PathBuf>) -> Result<Outcome, ServerError> {
-    let (_path, config, mcp_base, _tracing_guard) = load_config(config_path)?;
+    let (_path, config, mcp_base) = load_config(config_path)?;
     let state = StateStore::open(&config.state.resolved_dir()?)?;
     let mcp = mcp_base.effective(&state)?.into_settings();
     if !mcp.stdio_enabled {
@@ -207,37 +204,20 @@ pub async fn run_stdio(config_path: Option<PathBuf>) -> Result<Outcome, ServerEr
 
 /// Loads, overrides, traces, and validates one configuration generation, and captures its
 /// `[mcp]` with the keys the environment set, for [`McpBase::effective`].
-fn load_config(
-    config_path: Option<PathBuf>,
-) -> Result<
-    (
-        PathBuf,
-        Config,
-        McpBase,
-        rmcp_server_kit::observability::TracingGuard,
-    ),
-    ServerError,
-> {
+fn load_config(config_path: Option<PathBuf>) -> Result<(PathBuf, Config, McpBase), ServerError> {
     let path = config_path
         .or_else(|| default_config_dir().map(|directory| directory.join("kcc.toml")))
         .ok_or(ServerError::NoConfigPath)?;
     let mut config = Config::load(&path)?;
     let overrides = config.apply_env_overrides()?;
-    let lowered = crate::server_log_filter::hold_rmcp(&mut config.observability)?;
-    let tracing_guard = init_tracing_from_config_strict(&config.observability)?;
-    if lowered {
-        tracing::warn!(
-            log_level = %config.observability.log_level,
-            "the configured log filter asked for rmcp logging above INFO; it is held at INFO because rmcp logs the arguments of every MCP call"
-        );
-    }
+    crate::log_init::install_for_server(&config.observability)?;
     crate::privileges::log_startup_posture();
     for entry in &overrides {
         tracing::info!(env_var = %entry.env_var, target = %entry.target_field, "environment override applied");
     }
     config.validate()?;
     let mcp = McpBase::new(&config, &EnvOverrides::from_reports(&overrides));
-    Ok((path, config, mcp, tracing_guard))
+    Ok((path, config, mcp))
 }
 
 /// Builds the state-directory and audit-writer readiness probe.

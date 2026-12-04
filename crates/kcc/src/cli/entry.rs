@@ -1,11 +1,9 @@
 //! Command dispatch: parses nothing, runs one command, returns the exit code.
 
 use core::pin::Pin;
-use std::{env, io};
+use std::env;
 
 use kcc_i18n::{keys, locale::Locale};
-use kcc_mcp::log_filter;
-use tracing_subscriber::EnvFilter;
 
 use super::{
     accounts, api_keys,
@@ -19,7 +17,7 @@ use super::{
     output::Out,
     persist, preset, rci, routers, scheduled, tls,
 };
-use crate::{server, server_error};
+use crate::{log_init, server, server_error};
 
 /// One command's future, on the heap.
 ///
@@ -48,16 +46,16 @@ pub async fn run(cli: Cli) -> u8 {
             return server_code(server::run_stdio(cli.config).await, out);
         }
         Command::Mcp(command) => {
-            init_stderr_logging();
+            log_init::install_stderr();
             mcp_command(command, globals, out).await
         }
         Command::Completions { shell } => tls::completions(shell),
         Command::Local(command) => {
-            init_stderr_logging();
+            log_init::install_stderr();
             local(command, globals, out).await
         }
         Command::Domain(command) => {
-            init_stderr_logging();
+            log_init::install_stderr();
             domain(command, globals, out).await
         }
     };
@@ -68,39 +66,6 @@ pub async fn run(cli: Cli) -> u8 {
             failure.exit().code()
         }
     }
-}
-
-/// Installs the process's log subscriber on stderr when `RUST_LOG` is set and not empty.
-///
-/// The filter is `RUST_LOG` with every `rmcp` target held at INFO: `rmcp` logs the
-/// arguments of the calls it serves at DEBUG and TRACE ([`kcc_mcp::log_filter`]).
-///
-/// Only the short-lived commands call it: `serve` and `mcp stdio` install their own
-/// subscriber, which fails when one already exists. An existing subscriber is left alone.
-fn init_stderr_logging() {
-    let Some(spec) = env::var("RUST_LOG").ok().filter(|spec| !spec.is_empty()) else {
-        return;
-    };
-    let (filter, pinned) = stderr_filter(&spec);
-    let installed = tracing_subscriber::fmt()
-        .with_writer(io::stderr)
-        .with_ansi(false)
-        .with_env_filter(filter)
-        .try_init()
-        .is_ok();
-    if installed && pinned.lowered {
-        tracing::warn!(
-            filter = %pinned.directives,
-            "RUST_LOG asked for rmcp logging above INFO; it is held at INFO because rmcp logs the arguments of every MCP call"
-        );
-    }
-}
-
-/// The filter of the short-lived commands for the `RUST_LOG` value `spec`, and what was
-/// held down in it.
-fn stderr_filter(spec: &str) -> (EnvFilter, log_filter::Pinned) {
-    let pinned = log_filter::pin(spec);
-    (EnvFilter::new(&pinned.directives), pinned)
 }
 
 /// Reports a command-line parse failure and returns the process exit code.
@@ -230,52 +195,6 @@ fn server_code(result: Result<server_error::Outcome, server_error::ServerError>,
         Err(error) => {
             out.failure(&Failure::from(error));
             Exit::Generic.code()
-        }
-    }
-}
-
-#[cfg(test)]
-#[expect(
-    clippy::missing_panics_doc,
-    reason = "test code is not rendered API documentation"
-)]
-mod tests {
-    use kcc_testkit::log_capture::Captured;
-    use tracing::{Level, subscriber::with_default};
-    use tracing_subscriber::fmt;
-
-    use super::stderr_filter;
-
-    /// What `filter` lets through of an `rmcp` DEBUG event, an `rmcp_server_kit` TRACE event
-    /// and a `kcc_rci` DEBUG event, in that order.
-    fn passes(spec: &str) -> [bool; 3] {
-        let (filter, _pinned) = stderr_filter(spec);
-        let captured = Captured::default();
-        let subscriber = fmt()
-            .with_ansi(false)
-            .with_env_filter(filter)
-            .with_writer(captured.clone())
-            .finish();
-        with_default(subscriber, || {
-            tracing::event!(target: "rmcp::service", Level::DEBUG, "marker-rmcp");
-            tracing::event!(target: "rmcp_server_kit::transport", Level::TRACE, "marker-kit");
-            tracing::event!(target: "kcc_rci", Level::DEBUG, "marker-kcc");
-        });
-        let text = captured.text();
-        ["marker-rmcp", "marker-kit", "marker-kcc"].map(|marker| text.contains(marker))
-    }
-
-    /// The filter the short-lived commands build never passes an `rmcp` event above INFO
-    /// and leaves the other targets at the level `RUST_LOG` asked for.
-    #[test]
-    fn the_filter_holds_rmcp_and_keeps_the_rest() {
-        for spec in [
-            "trace",
-            "debug",
-            "kcc_rci=debug,rmcp=trace",
-            "rmcp::service=trace,kcc_rci=trace",
-        ] {
-            assert_eq!(passes(spec), [false, false, true], "{spec}");
         }
     }
 }

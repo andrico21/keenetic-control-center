@@ -129,9 +129,7 @@ fn mcp_stdio_with_rust_log_answers_initialize_on_a_clean_stdout() -> TestResult 
         "mcp",
         "stdio",
     ]);
-    let _: &mut _ = command
-        .env("RUST_LOG", "debug,rmcp=info,rmcp_server_kit=info")
-        .stdin(Stdio::piped());
+    let _: &mut _ = command.env("RUST_LOG", "debug").stdin(Stdio::piped());
     let mut child = spawning::spawn(&mut command)?;
     let mut stdin = child.stdin.take().ok_or("child stdin")?;
     let initialize = json!({"jsonrpc":"2.0","id":1_u32,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"logging","version":"1"}}});

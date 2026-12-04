@@ -10,15 +10,12 @@ use std::{
     sync::{Mutex, OnceLock, PoisonError},
 };
 
+use kcc_config::log_mask::LogWriter;
 use tracing::{
     Dispatch, Level, Subscriber,
     subscriber::{DefaultGuard, NoSubscriber, set_default},
 };
-use tracing_subscriber::{
-    filter::{ParseError, Targets},
-    fmt::MakeWriter,
-    layer::SubscriberExt as _,
-};
+use tracing_subscriber::fmt::MakeWriter;
 
 /// Two dispatchers that live as long as the process.
 ///
@@ -44,23 +41,19 @@ pub fn start() -> (Captured, DefaultGuard) {
     (captured, install(subscriber))
 }
 
-/// Starts capturing the events of this thread that `directives`, a filter of
-/// `target=level` pairs and an optional bare level, let through, until the guard drops.
-///
-/// # Errors
-///
-/// Returns [`ParseError`] when `directives` is not such a filter.
+/// Starts capturing every event of this thread at TRACE through kcc's log writer
+/// ([`LogWriter`]), which hides secrets unless `reveal`, until the guard drops.
 #[inline]
-pub fn start_filtered(directives: &str) -> Result<(Captured, DefaultGuard), ParseError> {
-    let filter: Targets = directives.parse()?;
+#[must_use]
+pub fn start_masked(reveal: bool) -> (Captured, DefaultGuard) {
     let captured = Captured::default();
+    let destination = captured.clone();
     let subscriber = tracing_subscriber::fmt()
         .with_ansi(false)
         .with_max_level(Level::TRACE)
-        .with_writer(captured.clone())
-        .finish()
-        .with(filter);
-    Ok((captured, install(subscriber)))
+        .with_writer(move || LogWriter::new(destination.clone(), reveal))
+        .finish();
+    (captured, install(subscriber))
 }
 
 /// Makes `subscriber` the default of this thread, with the dispatchers that keep the

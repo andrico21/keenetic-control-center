@@ -36,11 +36,11 @@ mod tests {
             "server.listen_port"
         );
         assert_eq!(
-            example.observability.log_level, defaults.observability.log_level,
+            example.observability.kit.log_level, defaults.observability.kit.log_level,
             "observability.log_level"
         );
         assert_eq!(
-            example.observability.log_format, defaults.observability.log_format,
+            example.observability.kit.log_format, defaults.observability.kit.log_format,
             "observability.log_format"
         );
         assert_eq!(example.web, defaults.web, "[web]");
