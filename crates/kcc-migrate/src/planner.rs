@@ -9,6 +9,7 @@ mod buildability;
 #[cfg(test)]
 mod buildability_tests;
 mod diff;
+mod included;
 mod types;
 
 use alloc::collections::BTreeSet;
@@ -19,9 +20,12 @@ pub(crate) use diff::{
 use kcc_config::config_text::{Ast, flatten};
 use secrecy::SecretString;
 
-pub use self::types::{
-    Choices, ConfigFingerprint, MigrationMaps, MigrationPlan, PlanError, PlanItem, PlanPhases,
-    PlannedLine,
+pub use self::{
+    included::IncludeError,
+    types::{
+        Choices, ConfigFingerprint, MigrationMaps, MigrationPlan, PlanError, PlanItem, PlanPhases,
+        PlannedLine,
+    },
 };
 use crate::{
     apply::command,
@@ -79,6 +83,31 @@ impl Planner {
         )?;
         buildability::retain_supported(&mut classified, &target.catalog);
         Ok(classified)
+    }
+
+    /// The include keys of the source lines numbered in `numbers`, or the first refusal.
+    ///
+    /// `trimmed` is the source the plan is made of, the whole source without the lines the
+    /// operator left out, and the number each of its lines has in `whole`. It is classified
+    /// under `choices` and no maps, as [`Planner::classify`] does. A line is includable when
+    /// the target left it out with an answer about its hardware; its key comes from the line
+    /// of `whole`, never from the redacted text of a plan item, so a PIN never enters it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`IncludeError::UnknownLine`] for a number the source has no line for,
+    /// [`IncludeError::NotIncludable`] for a line that is not includable (the numbers are
+    /// checked in ascending order and the first refusal is reported), and
+    /// [`IncludeError::Rules`] when the embedded policy cannot be loaded or applied.
+    #[inline]
+    pub fn include_keys(
+        whole: &SourceConfig,
+        trimmed: (&SourceConfig, &[usize]),
+        target: &TargetInventory,
+        choices: &Choices,
+        numbers: &BTreeSet<usize>,
+    ) -> Result<BTreeSet<String>, IncludeError> {
+        included::keys(whole, trimmed, target, choices, numbers)
     }
 
     /// Produces an ordered, idempotent plan without contacting either router.

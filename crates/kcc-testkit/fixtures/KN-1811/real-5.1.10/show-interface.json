@@ -212,14 +212,10 @@
     "port": {
       "1": {
         "admin-only": false,
-        "auto-negotiation": "value-87",
-        "cable-diagnostics": false,
-        "duplex": "value-88",
-        "eee": "value-89",
-        "flow-control": "value-90",
-        "id": "GigabitEthernet0",
-        "index": 1,
-        "interface-name": "GigabitEthernet0",
+        "cable-diagnostics": true,
+        "id": "GigabitEthernet0/0",
+        "index": 46,
+        "interface-name": "1",
         "label": "1",
         "last-change": "value-93",
         "last-overflow": "value-94",
@@ -231,26 +227,23 @@
           "supported": false
         },
         "public": false,
-        "speed": "value-95",
         "traits": [
-          "value-97"
+          "trait-1",
+          "trait-2",
+          "trait-3"
         ],
         "type": "Port"
       },
       "2": {
         "admin-only": false,
-        "auto-negotiation": "value-98",
-        "cable-diagnostics": false,
-        "duplex": "value-99",
-        "eee": "value-100",
-        "flow-control": "value-101",
-        "id": "GigabitEthernet0",
-        "index": 1,
-        "interface-name": "GigabitEthernet0",
-        "label": "1",
-        "last-change": "value-104",
-        "last-overflow": "value-105",
-        "link": "down",
+        "cable-diagnostics": true,
+        "id": "GigabitEthernet0/1",
+        "index": 47,
+        "interface-name": "2",
+        "label": "2",
+        "last-change": "value-93",
+        "last-overflow": "value-94",
+        "link": "up",
         "link-group": {
           "enabled": false,
           "group-id": 1,
@@ -258,11 +251,17 @@
           "supported": false
         },
         "public": false,
-        "speed": "value-106",
         "traits": [
-          "value-108"
+          "trait-1",
+          "trait-2",
+          "trait-3"
         ],
-        "type": "Port"
+        "type": "Port",
+        "auto-negotiation": "on",
+        "duplex": "full",
+        "eee": "off",
+        "flow-control": "on",
+        "speed": "1000"
       }
     },
     "state": "up",
@@ -622,7 +621,7 @@
   "WifiMaster0/AccessPoint0": {
     "id": "WifiMaster0/AccessPoint0",
     "index": 40,
-    "interface-name": "WifiMaster0/AccessPoint0",
+    "interface-name": "AccessPoint",
     "type": "AccessPoint",
     "link": "up",
     "admin-only": false,
@@ -786,10 +785,10 @@
       }
     }
   },
-  "GigabitEthernet1/0": {
+  "0": {
     "id": "GigabitEthernet1/0",
     "index": 45,
-    "interface-name": "GigabitEthernet1/0",
+    "interface-name": "0",
     "type": "Port",
     "link": "up",
     "admin-only": false,
@@ -804,15 +803,69 @@
     "eee": "off",
     "flow-control": "on",
     "speed": "1000",
-    "last-change": "value-45",
-    "last-overflow": "value-46",
-    "public": true,
+    "summary": {
+      "layer": {
+        "conf": "running",
+        "link": "running"
+      }
+    }
+  },
+  "1": {
+    "admin-only": false,
+    "cable-diagnostics": true,
+    "id": "GigabitEthernet0/0",
+    "index": 46,
+    "interface-name": "1",
+    "label": "1",
+    "last-change": "value-93",
+    "last-overflow": "value-94",
+    "link": "down",
     "link-group": {
       "enabled": false,
       "group-id": 1,
       "master": false,
-      "supported": true
+      "supported": false
     },
+    "public": false,
+    "traits": [
+      "trait-1",
+      "trait-2"
+    ],
+    "type": "Port",
+    "summary": {
+      "layer": {
+        "conf": "running",
+        "link": "running"
+      }
+    }
+  },
+  "2": {
+    "admin-only": false,
+    "cable-diagnostics": true,
+    "id": "GigabitEthernet0/1",
+    "index": 47,
+    "interface-name": "2",
+    "label": "2",
+    "last-change": "value-93",
+    "last-overflow": "value-94",
+    "link": "up",
+    "link-group": {
+      "enabled": false,
+      "group-id": 1,
+      "master": false,
+      "supported": false
+    },
+    "public": false,
+    "traits": [
+      "trait-1",
+      "trait-2"
+    ],
+    "type": "Port",
+    "auto-negotiation": "on",
+    "duplex": "full",
+    "eee": "off",
+    "flow-control": "on",
+    "speed": "1000",
     "summary": {
       "layer": {
         "conf": "running",

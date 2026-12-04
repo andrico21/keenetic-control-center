@@ -1,8 +1,9 @@
 //! Read-only migration source loading.
 
+use alloc::collections::BTreeSet;
 use core::{fmt, fmt::Write as _, str, str::FromStr as _};
 
-use kcc_config::config_text::{Ast, ConfigHeader, ParseError, parse};
+use kcc_config::config_text::{Ast, ConfigHeader, Node, ParseError, parse};
 use kcc_rci::{RciError, capabilities::RouterInfo, version::FirmwareVersion};
 use md5::{Digest as _, Md5};
 use thiserror::Error;
@@ -120,6 +121,21 @@ impl SourceConfig {
             })
     }
 
+    /// The source without the lines numbered in `left_out` and the contexts they empty, and
+    /// the number in `self` of each line kept.
+    ///
+    /// Lines are numbered in configuration order, as [`flatten`](kcc_config::config_text::flatten)
+    /// numbers them. The second value holds, for each line of the first, its number in
+    /// `self`. A number the source has no line for names nothing.
+    #[inline]
+    #[must_use]
+    pub fn without(&self, left_out: &BTreeSet<usize>) -> (Self, Vec<usize>) {
+        let mut kept = Vec::new();
+        let mut trimmed = self.clone();
+        retain_lines(&mut trimmed.ast.nodes, left_out, &mut 0_usize, &mut kept);
+        (trimmed, kept)
+    }
+
     /// Returns the source firmware after applying an explicit operator override.
     #[inline]
     #[must_use]
@@ -180,6 +196,30 @@ impl SourceError {
             Self::UseUploadedFile | Self::Rci(_) | Self::BackupNotResolved => None,
         }
     }
+}
+
+/// Removes the lines numbered in `left_out` below `nodes`, counting lines in configuration
+/// order from `next` and recording the numbers of the lines kept.
+fn retain_lines(
+    nodes: &mut Vec<Node>,
+    left_out: &BTreeSet<usize>,
+    next: &mut usize,
+    kept: &mut Vec<usize>,
+) {
+    nodes.retain_mut(|node| {
+        if node.children.is_empty() {
+            let index = *next;
+            *next = next.saturating_add(1);
+            let keep = !left_out.contains(&index);
+            if keep {
+                kept.push(index);
+            }
+            keep
+        } else {
+            retain_lines(&mut node.children, left_out, next, kept);
+            !node.children.is_empty()
+        }
+    });
 }
 
 /// The one-based line of the first carriage return in `bytes` that does not end a CRLF.

@@ -27,7 +27,8 @@ pub const REPORT_SCHEMA_VERSION: u32 = 1;
     reason = "ReportItem is the public schema name for one migration report row"
 )]
 pub struct ReportItem {
-    /// Source replay index.
+    /// Source replay index: the item's number, as `--include` and `--exclude` take it and
+    /// as the Markdown and HTML reports print it (`#N`).
     pub source_index: usize,
     /// Classification result.
     pub disposition: Disposition,
@@ -138,10 +139,11 @@ impl MigrationReport {
                 .map_or_default(|key| format!(", {}", localized_evidence(key, locale)));
             let _result = writeln!(
                 output,
-                "- {} -> {after} ({}, {}{evidence})",
+                "- {} -> {after} ({}, {}{evidence}, #{})",
                 code_span(&item.before),
                 disposition_name(item.disposition),
-                item.reason
+                item.reason,
+                item.source_index
             );
         }
         output.push_str("\n## ");
@@ -190,7 +192,7 @@ pub enum ReportError {
 /// Standalone report document.
 #[derive(Template)]
 #[template(
-    source = r#"<!doctype html><html lang="{{ lang }}"><head><meta charset="utf-8"><title>{{ labels.title }}</title></head><body><main><h1>{{ labels.title }}</h1><p>{{ labels.plan }}: <code>{{ report.plan_id }}</code></p><h2>{{ labels.counts }}</h2><ul>{% for pair in report.counts %}<li>{{ pair.0 }}: {{ pair.1 }}</li>{% endfor %}<li>hardware-bound: {{ report.hardware_bound }}</li></ul><h2>{{ labels.items }}</h2><ol>{% for item in report.items %}<li><code>{{ item.before }}</code>{% match item.after %}{% when Some with (after) %} &rarr; <code>{{ after }}</code>{% when None %}{% endmatch %}<p>{{ item.reason }}</p>{% match item.evidence %}{% when Some with (key) %}<p>{{ labels.evidence(key) }}</p>{% when None %}{% endmatch %}</li>{% endfor %}</ol><h2>{{ labels.residual }}</h2><ul>{% for line in report.residual %}<li><code>{{ line }}</code></li>{% endfor %}</ul></main></body></html>"#,
+    source = r#"<!doctype html><html lang="{{ lang }}"><head><meta charset="utf-8"><title>{{ labels.title }}</title></head><body><main><h1>{{ labels.title }}</h1><p>{{ labels.plan }}: <code>{{ report.plan_id }}</code></p><h2>{{ labels.counts }}</h2><ul>{% for pair in report.counts %}<li>{{ pair.0 }}: {{ pair.1 }}</li>{% endfor %}<li>hardware-bound: {{ report.hardware_bound }}</li></ul><h2>{{ labels.items }}</h2><ol>{% for item in report.items %}<li value="{{ item.source_index }}"><code>{{ item.before }}</code>{% match item.after %}{% when Some with (after) %} &rarr; <code>{{ after }}</code>{% when None %}{% endmatch %}<p>{{ item.reason }}</p>{% match item.evidence %}{% when Some with (key) %}<p>{{ labels.evidence(key) }}</p>{% when None %}{% endmatch %}<p>#{{ item.source_index }}</p></li>{% endfor %}</ol><h2>{{ labels.residual }}</h2><ul>{% for line in report.residual %}<li><code>{{ line }}</code></li>{% endfor %}</ul></main></body></html>"#,
     ext = "html"
 )]
 struct ReportTemplate<'report> {

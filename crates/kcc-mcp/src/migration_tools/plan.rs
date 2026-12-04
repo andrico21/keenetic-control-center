@@ -19,7 +19,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{
-    select::{MAX_CHOICES, include_keys, overwrite_keys, without},
+    select::{MAX_CHOICES, include_failure, overwrite_keys},
     state::Migration,
 };
 use crate::{
@@ -216,13 +216,14 @@ pub(crate) async fn plan(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
         SupportTier::DocumentationBased => return Err(McpFailure::UnverifiedFirmwareTier),
         SupportTier::Unsupported | _ => return Err(McpFailure::ValidationFailed),
     }
-    let (trimmed, kept) = without(&whole, &exclude);
+    let (trimmed, kept) = whole.without(&exclude);
     let mut choices = Choices::default();
     choices.overwrite_scalars = overwrite_keys(
         &whole,
         &input.overwrite.iter().copied().collect::<BTreeSet<_>>(),
     );
-    choices.include = include_keys(&whole, (&trimmed, &kept), &found, &choices, &include)?;
+    choices.include = Planner::include_keys(&whole, (&trimmed, &kept), &found, &choices, &include)
+        .map_err(|error| include_failure(&error))?;
     let planned = match Planner::plan(&trimmed, &found, &MigrationMaps::default(), &choices) {
         Ok(planned) => planned,
         Err(PlanError::PlanBlocked { items }) => {

@@ -419,8 +419,9 @@ struct Rule {
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum Condition {
-    /// Source and target authentication realms differ, or a password was typed for the
-    /// line's router user: that password wins over copying a same-realm hash.
+    /// Source and target authentication realms differ (compared exactly: a hash is bound to
+    /// the realm's bytes), or a password was typed for the line's router user: that password
+    /// wins over copying a same-realm hash.
     RealmDiffers,
     /// The line contains a typed NS3 payload.
     ContainsNs3,
@@ -763,7 +764,7 @@ fn condition_matches(
                 .and_then(word)
                 .is_some_and(|user| choices.new_passwords.contains_key(user))
                 || match (source_realm, target_realm) {
-                    (Some(source), Some(target)) => !source.eq_ignore_ascii_case(target),
+                    (Some(source), Some(target)) => source != target,
                     (Some(_) | None, Some(_) | None) => true,
                 }
         }

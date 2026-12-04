@@ -216,6 +216,17 @@ All notable changes to this project are documented in this file. The format is b
   beside `exclude` (`validation_failed` or `invalid_arguments`, nothing written), and each
   item and blocked entry carries an `evidence` member (additive JSON; every existing member
   is kept).
+- **The Markdown and HTML migration reports print each item's number.** The number is the
+  item's `source_index` of `report --format json`, the one `--include` and `--exclude`
+  take: `#N` at the end of an item's parenthesis (Markdown) and as its last paragraph
+  (HTML); the rest of the text is unchanged. The message of a plan held by a rule says
+  `(item N)` after the source line number, in all six languages.
+- **A password hash is copied only to the exact realm of its source.** The hash is
+  `md5(login:realm:password)` over the realm's bytes, so a saved configuration's `Model`
+  (a preset's source model) and a target realm that differ only in letter case now hold the
+  line for a typed password in migrations and presets, like any other realm difference; they
+  were read as the same realm and the hash was copied. `docs/MIGRATION.md` says when a hash
+  is copied.
 - **The migration wizard's review shows what the target reported about each
   hardware-bound line, and lets you include one it left out.** A line bound to hardware
   says, under its reason, whether the target has that hardware, lacks it, has it on other

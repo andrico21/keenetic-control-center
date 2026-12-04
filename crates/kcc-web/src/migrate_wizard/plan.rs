@@ -7,7 +7,7 @@
 
 use alloc::collections::{BTreeMap, BTreeSet};
 
-use kcc_config::config_text::{CliLine, Node, Token, flatten};
+use kcc_config::config_text::{CliLine, Token, flatten};
 use kcc_migrate::{
     planner::{Choices, MigrationMaps, MigrationPlan, PlanError, Planner},
     rules::{ClassifiedItem, Disposition, RuleError, include},
@@ -50,7 +50,7 @@ impl Classified {
         let keys = overwrite_keys(whole, record.overwrite());
         let items = analysis.classify(whole, &maps, passwords, (&keys, &included))?;
         let mut classified = Self { items, conflicts };
-        let (planned, kept) = without(whole, &classified.left_out(record));
+        let (planned, kept) = whole.without(&classified.left_out(record));
         for mut item in analysis.classify(&planned, &maps, passwords, (&keys, &included))? {
             if let Some(&index) = kept.get(item.source_index)
                 && let Some(slot) = classified.items.get_mut(index)
@@ -145,7 +145,7 @@ impl Built {
         passwords: &BTreeMap<String, SecretString>,
     ) -> Result<Self, PlanError> {
         let classified = Classified::new(analysis, record, passwords)?;
-        let (source, kept) = without(analysis.source(), &classified.left_out(record));
+        let (source, kept) = analysis.source().without(&classified.left_out(record));
         let maps = record.maps().cloned().unwrap_or_default();
         let mut choices = Choices::default();
         choices.new_passwords = passwords.clone();
@@ -217,78 +217,4 @@ fn scalar_key(line: &CliLine) -> Option<String> {
         })
         .collect::<Vec<_>>();
     words.split_last().map(|(_, key)| key.join(" "))
-}
-
-/// `source` without the settings at `left_out` (and the contexts they emptied), with the
-/// whole-source index of each setting kept.
-fn without(source: &SourceConfig, left_out: &BTreeSet<usize>) -> (SourceConfig, Vec<usize>) {
-    let mut kept = Vec::new();
-    let mut next = 0_usize;
-    let mut trimmed = source.clone();
-    trim(&mut trimmed.ast.nodes, left_out, &mut next, &mut kept);
-    (trimmed, kept)
-}
-
-/// Removes the leaves at `left_out` below `nodes`, counting leaves from `next` in
-/// configuration order and recording the kept ones.
-fn trim(
-    nodes: &mut Vec<Node>,
-    left_out: &BTreeSet<usize>,
-    next: &mut usize,
-    kept: &mut Vec<usize>,
-) {
-    nodes.retain_mut(|node| {
-        if node.children.is_empty() {
-            let index = *next;
-            *next = next.saturating_add(1);
-            let keep = !left_out.contains(&index);
-            if keep {
-                kept.push(index);
-            }
-            keep
-        } else {
-            trim(&mut node.children, left_out, next, kept);
-            !node.children.is_empty()
-        }
-    });
-}
-
-#[cfg(test)]
-#[expect(
-    clippy::missing_errors_doc,
-    clippy::missing_panics_doc,
-    reason = "test code is not rendered API documentation"
-)]
-#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
-mod tests {
-    use alloc::collections::BTreeSet;
-    use core::error::Error;
-
-    use kcc_config::config_text::flatten;
-    use kcc_migrate::source::SourceConfig;
-
-    use super::without;
-
-    #[test]
-    fn left_out_settings_and_emptied_contexts_go_and_indices_map_back() -> Result<(), Box<dyn Error>>
-    {
-        let source = SourceConfig::from_bytes(
-            b"interface Bridge1\n description one\n ip address 192.0.2.1 255.255.255.0\n!\ninterface Bridge2\n description two\n!\nip host one.example 192.0.2.9\n",
-        )?;
-        let (trimmed, kept) = without(&source, &BTreeSet::from([1, 2]));
-        let lines = flatten(&trimmed.ast)
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>();
-        assert_eq!(
-            lines,
-            [
-                "interface Bridge1 description one",
-                "ip host one.example 192.0.2.9"
-            ],
-            "the left-out settings and the emptied Bridge2 are gone"
-        );
-        assert_eq!(kept, [0, 3], "kept settings keep their whole-source index");
-        Ok(())
-    }
 }

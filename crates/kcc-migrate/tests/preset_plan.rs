@@ -142,6 +142,83 @@ mod tests {
         Ok(())
     }
 
+    /// A router user's hash is copied only to the exact realm of the preset's source.
+    ///
+    /// The hash is `md5(login:realm:password)` over the realm's bytes, so a realm that
+    /// differs only in case, another realm and a target that names none all ask for a
+    /// password, and a typed password wins over the copy. No plan item shows the hash.
+    #[tokio::test]
+    async fn a_hash_is_copied_only_to_the_exact_realm_of_its_source() -> Result<(), Box<dyn Error>>
+    {
+        let (inventory, handle) = inventory(Profile::latest(Model::Kn3810), "4.3.0").await?;
+        let hash = format!("{:x}", u64::from(u32::MAX).wrapping_mul(0x9e37_79b9));
+        let preset = captured(
+            "router-users",
+            "5.1.1",
+            &format!("user operator\n password md5 {hash}\n"),
+        )?;
+        let cases = [
+            (Some("Keenetic Ultra"), true),
+            (Some("keenetic ultra"), false),
+            (Some("KEENETIC ULTRA"), false),
+            (Some("Keenetic Giga"), false),
+            (None, false),
+        ];
+        for (realm, copies) in cases {
+            let mut target = inventory.clone();
+            target.realm = realm.map(str::to_owned);
+            let planned = plan(
+                &preset,
+                &target,
+                PresetMode::Merge,
+                &MigrationMaps::default(),
+                &Choices::default(),
+            )?;
+            let item = planned.items.first().ok_or("missing password item")?;
+            let case = format!("{realm:?}");
+            assert!(!format!("{planned:?}").contains(&hash), "{case}");
+            if copies {
+                assert_eq!(item.disposition, Disposition::Copy, "{case}");
+                assert_eq!(item.needed_input, None, "{case}");
+            } else {
+                assert_eq!(
+                    item.needed_input,
+                    Some(PresetInput::RouterUserPassword {
+                        user: "operator".to_owned()
+                    }),
+                    "{case}"
+                );
+                assert!(item.command.is_none(), "{case}");
+            }
+        }
+        let typed = format!("typed-{}", hash.chars().rev().collect::<String>());
+        let mut target = inventory.clone();
+        target.realm = Some("Keenetic Ultra".to_owned());
+        let mut choices = Choices::default();
+        drop(
+            choices
+                .new_passwords
+                .insert("operator".to_owned(), SecretString::from(typed.clone())),
+        );
+        let planned = plan(
+            &preset,
+            &target,
+            PresetMode::Merge,
+            &MigrationMaps::default(),
+            &choices,
+        )?;
+        let item = planned.items.first().ok_or("missing password item")?;
+        assert_eq!(item.disposition, Disposition::Remap);
+        assert_eq!(
+            item.expose_result(),
+            Some(format!("user operator password plain {typed}").as_str())
+        );
+        assert!(!format!("{planned:?}").contains(&hash));
+        assert!(!format!("{planned:?}").contains(&typed));
+        handle.shutdown().await?;
+        Ok(())
+    }
+
     /// H4a: a radio mapping moves the SSID, PSK and schedule lines of the radio's access
     /// points.
     #[tokio::test]

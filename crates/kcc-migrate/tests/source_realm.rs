@@ -161,4 +161,59 @@ mod tests {
         assert!(!shown.contains(&typed), "the typed password is shown");
         Ok(())
     }
+
+    /// A hash is tied to the exact realm: `md5(login:realm:password)` over its bytes.
+    ///
+    /// A saved model and a target realm that differ only in letter case are two realms, so
+    /// the line is held for a typed password like any other realm difference, and the hash
+    /// is shown nowhere.
+    #[test]
+    fn a_realm_that_differs_only_in_case_is_held() -> Result<(), Box<dyn Error>> {
+        let cases = [
+            ("Keenetic Ultra", "keenetic ultra"),
+            ("keenetic ultra", "Keenetic Ultra"),
+            ("KEENETIC ULTRA", "Keenetic Ultra"),
+        ];
+        for kind in ["md5", "nt"] {
+            for (model, realm) in cases {
+                let item = classify(Some(model), kind, Some(realm), None)?;
+                let case = format!("{kind} {model:?} {realm:?}");
+                assert_eq!(item.disposition, Disposition::NeedsInput, "{case}");
+                assert_eq!(item.reason, Reason::PasswordRealm, "{case}");
+                assert!(item.output.is_none(), "{case}");
+                assert_eq!(
+                    item.input,
+                    Some(NeededInput::Password {
+                        user: "admin".to_owned()
+                    }),
+                    "{case}"
+                );
+                assert_hidden(&item);
+            }
+        }
+        Ok(())
+    }
+
+    /// A password typed for the user is taken for a realm that differs only in case.
+    ///
+    /// The line is sent as `password plain`, as for any other realm, and no hash is left.
+    #[test]
+    fn a_typed_password_is_taken_for_a_realm_that_differs_in_case() -> Result<(), Box<dyn Error>> {
+        let typed = format!("typed-{}", hash().chars().rev().collect::<String>());
+        let item = classify(
+            Some("Keenetic Ultra"),
+            "md5",
+            Some("keenetic ultra"),
+            Some(&typed),
+        )?;
+        assert_eq!(item.disposition, Disposition::Remap);
+        assert_eq!(
+            item.output
+                .as_ref()
+                .map(|line| line.expose_secret().to_owned()),
+            Some(format!("user admin password plain {typed}"))
+        );
+        assert_hidden(&item);
+        Ok(())
+    }
 }

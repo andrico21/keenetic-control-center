@@ -3,13 +3,8 @@
 
 use alloc::collections::BTreeSet;
 
-use kcc_config::config_text::{CliLine, Node, Token, flatten};
-use kcc_migrate::{
-    inventory::TargetInventory,
-    planner::{Choices, MigrationMaps, Planner},
-    rules::{Disposition, include},
-    source::SourceConfig,
-};
+use kcc_config::config_text::{CliLine, Token, flatten};
+use kcc_migrate::{planner::IncludeError, source::SourceConfig};
 
 use crate::McpFailure;
 
@@ -29,52 +24,19 @@ pub(crate) fn overwrite_keys(
         .collect()
 }
 
-/// The planner's include keys of the source settings at `included`.
-///
-/// A setting is includable when the target left it out with an answer about its hardware
-/// (classified over `trimmed` under `choices`); the key comes from the setting of `whole`,
-/// never from a redacted plan item.
-///
-/// # Errors
-///
-/// Returns `ValidationFailed` for an index that names no planned setting or a setting that
-/// cannot be included, and `Internal` when the rules cannot run.
-pub(crate) fn include_keys(
-    whole: &SourceConfig,
-    (trimmed, kept): (&SourceConfig, &[usize]),
-    target: &TargetInventory,
-    choices: &Choices,
-    included: &BTreeSet<usize>,
-) -> Result<BTreeSet<String>, McpFailure> {
-    if included.is_empty() {
-        return Ok(BTreeSet::new());
-    }
-    let classified = Planner::classify(trimmed, target, &MigrationMaps::default(), choices)
-        .map_err(|error| {
+/// What an include list the planner refused is to the client: `ValidationFailed` for an
+/// index that names no planned setting or a setting that cannot be included, `Internal`
+/// when the rules cannot run.
+pub(crate) fn include_failure(error: &IncludeError) -> McpFailure {
+    match error {
+        IncludeError::UnknownLine { index: _ } | IncludeError::NotIncludable { index: _ } => {
+            McpFailure::ValidationFailed
+        }
+        IncludeError::Rules(_) | _ => {
             tracing::error!(error = ?error, "MCP migration classification failed");
             McpFailure::Internal
-        })?;
-    let lines = flatten(&whole.ast);
-    included
-        .iter()
-        .map(|&index| {
-            let includable =
-                kept.iter()
-                    .position(|&number| number == index)
-                    .is_some_and(|position| {
-                        classified.iter().any(|item| {
-                            item.source_index == position
-                                && item.disposition == Disposition::SkipHardware
-                                && item.evidence.is_some()
-                        })
-                    });
-            lines
-                .get(index)
-                .and_then(include::key)
-                .filter(|_key| includable)
-                .ok_or(McpFailure::ValidationFailed)
-        })
-        .collect()
+        }
+    }
 }
 
 /// A setting's words without its last one.
@@ -89,40 +51,4 @@ fn scalar_key(line: &CliLine) -> Option<String> {
         })
         .collect::<Vec<_>>();
     words.split_last().map(|(_value, key)| key.join(" "))
-}
-
-/// `source` without the settings at `left_out` (and emptied contexts), with the
-/// whole-source index of each kept setting.
-pub(crate) fn without(
-    source: &SourceConfig,
-    left_out: &BTreeSet<usize>,
-) -> (SourceConfig, Vec<usize>) {
-    let mut kept = Vec::new();
-    let mut next = 0_usize;
-    let mut trimmed = source.clone();
-    trim(&mut trimmed.ast.nodes, left_out, &mut next, &mut kept);
-    (trimmed, kept)
-}
-
-/// Removes the leaves at `left_out` below `nodes`, counting leaves in order from `next`.
-fn trim(
-    nodes: &mut Vec<Node>,
-    left_out: &BTreeSet<usize>,
-    next: &mut usize,
-    kept: &mut Vec<usize>,
-) {
-    nodes.retain_mut(|node| {
-        if node.children.is_empty() {
-            let index = *next;
-            *next = next.saturating_add(1);
-            let keep = !left_out.contains(&index);
-            if keep {
-                kept.push(index);
-            }
-            keep
-        } else {
-            trim(&mut node.children, left_out, next, kept);
-            !node.children.is_empty()
-        }
-    });
 }

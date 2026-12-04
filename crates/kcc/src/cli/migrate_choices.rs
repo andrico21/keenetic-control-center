@@ -5,12 +5,11 @@ extern crate alloc;
 
 use alloc::collections::BTreeSet;
 
-use kcc_config::config_text::{Node, flatten};
+use kcc_config::config_text::flatten;
 use kcc_i18n::{bundle::MessageKey, keys};
 use kcc_migrate::{
     inventory::TargetInventory,
-    planner::{Choices, MigrationMaps, MigrationPlan, Planner},
-    rules::{Disposition, include},
+    planner::{Choices, IncludeError, MigrationPlan, Planner},
     source::SourceConfig,
 };
 
@@ -57,15 +56,7 @@ impl Selection {
         {
             return Err(refusal(keys::CLI_PLAN_INDEX_UNKNOWN, index));
         }
-        let mut kept = Vec::new();
-        let mut trimmed = source.clone();
-        retain_leaves(
-            &mut trimmed.ast.nodes,
-            &self.exclude,
-            &mut 0_usize,
-            &mut kept,
-        );
-        Ok((trimmed, kept))
+        Ok(source.without(&self.exclude))
     }
 
     /// The planner's include keys of the included lines.
@@ -80,73 +71,35 @@ impl Selection {
     pub(super) fn keys(
         &self,
         whole: &SourceConfig,
-        (trimmed, kept): (&SourceConfig, &[usize]),
+        trimmed: (&SourceConfig, &[usize]),
         target: &TargetInventory,
         choices: &Choices,
     ) -> Outcome<BTreeSet<String>> {
-        if self.include.is_empty() {
-            return Ok(BTreeSet::new());
-        }
-        let classified = Planner::classify(trimmed, target, &MigrationMaps::default(), choices)
-            .map_err(|error| Failure::text(Exit::Generic, &error))?;
-        let lines = flatten(&whole.ast);
-        self.include
-            .iter()
-            .map(|&index| {
-                let includable =
-                    kept.iter()
-                        .position(|&number| number == index)
-                        .is_some_and(|position| {
-                            classified.iter().any(|item| {
-                                item.source_index == position
-                                    && item.disposition == Disposition::SkipHardware
-                                    && item.evidence.is_some()
-                            })
-                        });
-                lines
-                    .get(index)
-                    .and_then(include::key)
-                    .filter(|_key| includable)
-                    .ok_or_else(|| refusal(keys::CLI_PLAN_INCLUDE_REFUSED, index))
-            })
-            .collect()
+        Planner::include_keys(whole, trimmed, target, choices, &self.include).map_err(|error| {
+            match error {
+                IncludeError::UnknownLine { index } => refusal(keys::CLI_PLAN_INDEX_UNKNOWN, index),
+                IncludeError::NotIncludable { index } => {
+                    refusal(keys::CLI_PLAN_INCLUDE_REFUSED, index)
+                }
+                IncludeError::Rules(_) | _ => Failure::text(Exit::Generic, &error),
+            }
+        })
     }
+}
+
+/// The number in the whole source of the line `index` of the trimmed source.
+pub(super) fn whole_number(kept: &[usize], index: usize) -> usize {
+    kept.get(index).copied().unwrap_or(index)
 }
 
 /// Gives the items of `plan` the numbers their lines have in the whole source.
 pub(super) fn renumber(plan: &mut MigrationPlan, kept: &[usize]) {
     for item in &mut plan.items {
-        if let Some(&number) = kept.get(item.source_index) {
-            item.source_index = number;
-        }
+        item.source_index = whole_number(kept, item.source_index);
     }
 }
 
 /// A validation failure naming the source line `index` and nothing of its text.
 fn refusal(key: MessageKey, index: usize) -> Failure {
     Failure::message(Exit::Validation, key, &[("index", &index.to_string())])
-}
-
-/// Removes the leaves numbered in `left_out` below `nodes`, counting leaves in order from
-/// `next` and recording the kept ones.
-fn retain_leaves(
-    nodes: &mut Vec<Node>,
-    left_out: &BTreeSet<usize>,
-    next: &mut usize,
-    kept: &mut Vec<usize>,
-) {
-    nodes.retain_mut(|node| {
-        if node.children.is_empty() {
-            let index = *next;
-            *next = next.saturating_add(1);
-            let keep = !left_out.contains(&index);
-            if keep {
-                kept.push(index);
-            }
-            keep
-        } else {
-            retain_leaves(&mut node.children, left_out, next, kept);
-            !node.children.is_empty()
-        }
-    });
 }

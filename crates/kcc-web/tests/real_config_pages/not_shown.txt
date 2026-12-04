@@ -74,6 +74,7 @@
 /ui/r/home/network | ap | an internal handle or vendor detail of the router: left out on purpose
 /ui/r/home/network | bandwidth | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
 /ui/r/home/network | bitrate | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | bridge | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
 /ui/r/home/network | duplex | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
 /ui/r/home/network | encryption | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
 /ui/r/home/network | fail | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
@@ -96,6 +97,7 @@
 /ui/r/home/network | traits | an internal handle or vendor detail of the router: left out on purpose
 /ui/r/home/network | tx-queue-length | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
 /ui/r/home/network | uptime | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+/ui/r/home/network | wireguard | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
 /ui/r/home/routing | index | an internal handle or vendor detail of the router: left out on purpose
 /ui/r/home/routing | mask | shown as the prefix length of the destination, not as a mask
 /ui/r/home/routing/policies | rate-limit | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)

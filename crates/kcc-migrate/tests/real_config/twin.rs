@@ -1,10 +1,10 @@
 //! The twin of a source router: a target whose reads are the source router's own.
 //!
 //! The reads are the capture named by `KCC_LIVE_CAPTURE_DIR` (absolute), or, without one, the
-//! committed real-shape fixtures with a synthetic `show interface` that spells the switch
-//! ports the way a router does (keyed by the label on the case, named by `id`). A fake
-//! router replays them and the production inventory collects them, so the interface list
-//! the planner looks hardware up in is what a router of the source's own hardware reports.
+//! committed real-shape fixtures, whose `show interface` spells the switch ports the way a
+//! router does (keyed by the label on the case, named by `id`). A fake router replays them
+//! and the production inventory collects them, so the interface list the planner looks
+//! hardware up in is what a router of the source's own hardware reports.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use core::{fmt::Write as _, str::FromStr as _};
@@ -27,9 +27,6 @@ use kcc_testkit::{
 use secrecy::SecretString;
 
 use crate::classes::TestResult;
-
-/// A `show interface` answer in the spelling a router uses, for the committed fixtures.
-const SYNTHETIC_INTERFACES: &str = include_str!("../fixtures/real-shape-interfaces.json");
 
 /// The firmware the target inventory is collected for: older than the replayed router's.
 const SOURCE_FIRMWARE: &str = "5.1.0";
@@ -78,10 +75,7 @@ pub(crate) struct Run {
 pub(crate) fn replay() -> TestResult<Replay> {
     match env::var_os("KCC_LIVE_CAPTURE_DIR") {
         Some(directory) => Ok(Replay::load(&PathBuf::from(directory))?),
-        None => Ok(Replay::committed()?.with_json(
-            "show-interface",
-            serde_json::from_str(SYNTHETIC_INTERFACES)?,
-        )),
+        None => Ok(Replay::committed()?),
     }
 }
 

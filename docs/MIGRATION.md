@@ -70,7 +70,8 @@ the results.
 - A line bound to router hardware is matched against the target's own interfaces, not
   decided by a router model (see Hardware-bound lines below): a line whose hardware the
   target lacks is left out until you include it.
-- Router-user password hashes are realm-bound (see below); you type the password.
+- Router-user password hashes are realm-bound (see below): a hash is copied only when the
+  target's realm is the source's realm, spelled exactly; otherwise you type the password.
 - Lines kcc can't send through a validated request are marked `unsupported` and left
   out. The CLI plan, the MCP plan and the Web wizard's review and preview show the same
   classification, so the counts there are the ones the apply uses.
@@ -256,11 +257,12 @@ catalog can build; otherwise it stays `unsupported`. A secret is masked in the p
 report and the logs whether the line is left out or included.
 
 Include a left-out line, or leave any line out, by its item number: the `source_index` of
-each item of `kcc migrate report --format json` (the Markdown and HTML reports show each
-item's evidence, not its number). On the command line:
+each item of `kcc migrate report --format json`, which the Markdown and HTML reports
+print too, as `#N` at the end of the item's parenthesis (Markdown) and as the item's last
+paragraph (HTML). On the command line:
 
 ```bash
-kcc migrate report --from router:home --router home --format json --out report.json
+kcc migrate report --from router:home --router home --format markdown --out report.md
 kcc migrate plan --from router:home --router home --include 17 --exclude 4,9 --out plan.json
 ```
 
@@ -339,19 +341,25 @@ either goes or stays out. The Web review lets you leave a setting out,
 `kcc migrate plan|report|apply` take `--exclude N,..` (see Hardware-bound lines for the
 numbers). Until you leave a held line out, `plan`, `report` and `apply` stop with exit 4
 ("The plan needs more input"). The message names each held line by its line number in the
-source text and the rule that holds it, never by the line's text, which may hold a secret;
-the `--exclude` number of that line is the `source_index` of the report item whose
-`before` shows it.
+source text, its item number (the number `--exclude` takes) and the rule that holds it,
+never by the line's text, which may hold a secret.
 
 ### Realm-bound passwords
 
 Router-user passwords are stored as hashes bound to the device's authentication realm
-(`md5(login:realm:password)`). A hash from another device doesn't work, so these lines
-are `needs-input`: you type each password (CLI: `--user-password <user>=<file>`) and kcc
-sends it as `user <name> password plain`, encrypted in kcc until the migration ends.
-kcc asks even for the same model, because realm equality hasn't been confirmed on
-hardware. A password you type for a user always wins: kcc sends it even when the
-source's hash was made for the target's realm and would otherwise be copied.
+(`md5(login:realm:password)`, over the realm's exact bytes). kcc compares the realm the
+source's hash was made for with the realm the target reports, character by character:
+a saved configuration's `Model` header line stands for the source's realm, and a
+preset keeps the `Model` of the configuration it was captured from.
+
+- When the two are the same, kcc copies the hash as it is.
+- When they differ, even only in letter case, when the source names no model, or when
+  the target reports no realm, the hash would not work there, so the line is
+  `needs-input`: you type each password (CLI: `--user-password <user>=<file>`) and kcc
+  sends it as `user <name> password plain`, encrypted in kcc until the migration ends.
+
+A password you type for a user always wins: kcc sends it even when the source's hash was
+made for the target's realm and would otherwise be copied.
 
 ### Management phase and reconnect
 

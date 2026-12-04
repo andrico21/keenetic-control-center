@@ -116,8 +116,11 @@ pub(super) fn mapping_table(maps: &MigrationMaps) -> BTreeMap<&str, Option<&str>
         .collect()
 }
 
-/// Identifies a router-user hash to replace on this target: one bound to another realm, or
-/// one whose user has a typed password, which wins over copying a same-realm hash.
+/// Identifies a router-user hash to replace on this target.
+///
+/// It is one bound to another realm (compared exactly: a hash is bound to the realm's
+/// bytes), or one whose user has a typed password, which wins over copying a same-realm
+/// hash.
 fn realm_password_user<'line>(
     line: &'line CliLine,
     preset: &Preset,
@@ -141,7 +144,7 @@ fn realm_password_user<'line>(
             || target
                 .realm
                 .as_deref()
-                .is_none_or(|realm| !realm.eq_ignore_ascii_case(&preset.source.model))))
+                .is_none_or(|realm| realm != preset.source.model)))
     .then_some(user)
 }
 

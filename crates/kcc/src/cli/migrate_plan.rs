@@ -19,7 +19,7 @@ use super::{
     args_migrate::PlanInput,
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome},
-    migrate_choices::{Selection, renumber},
+    migrate_choices::{Selection, renumber, whole_number},
     secret::read_secret,
     source_arg::{self, SourceArg},
 };
@@ -71,7 +71,7 @@ impl Planned {
         let (mut choices, management_password) = choices(ctx, input, &login)?;
         choices.include = selection.keys(&config, (&trimmed, &kept), &inventory, &choices)?;
         let mut plan = Planner::plan(&trimmed, &inventory, &MigrationMaps::default(), &choices)
-            .map_err(|error| blocked(ctx, error))?;
+            .map_err(|error| blocked(ctx, error, &kept))?;
         renumber(&mut plan, &kept);
         Ok(Self {
             target,
@@ -173,8 +173,9 @@ fn choices(ctx: &Ctx, input: &PlanInput, login: &str) -> Outcome<(Choices, Optio
     Ok((choices, management))
 }
 
-/// The blocked plan's needed inputs as a validation failure.
-fn blocked(ctx: &Ctx, error: PlanError) -> Failure {
+/// The blocked plan's needed inputs as a validation failure; `kept` gives each line of the
+/// planned source its item number in the whole source.
+fn blocked(ctx: &Ctx, error: PlanError, kept: &[usize]) -> Failure {
     match error {
         PlanError::PlanBlocked { items } => {
             let mut needed = items
@@ -193,9 +194,14 @@ fn blocked(ctx: &Ctx, error: PlanError) -> Failure {
                     .filter(|item| item.needed_input.is_none() && item.conflict.is_none())
                     .map(|item| {
                         let line = item.line_no.to_string();
+                        let number = whole_number(kept, item.source_index).to_string();
                         ctx.out().tr(
                             keys::CLI_PLAN_HELD,
-                            &[("line", line.as_str()), ("rule", item.rule_id.as_str())],
+                            &[
+                                ("line", line.as_str()),
+                                ("index", number.as_str()),
+                                ("rule", item.rule_id.as_str()),
+                            ],
                         )
                     }),
             );
