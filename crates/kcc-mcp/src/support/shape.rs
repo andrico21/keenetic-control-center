@@ -140,7 +140,9 @@ pub(crate) fn shape(
 #[cfg(test)]
 #[expect(clippy::missing_panics_doc, reason = "test code fails by panicking")]
 mod tests {
-    use super::FailureContext;
+    use serde_json::json;
+
+    use super::{FailureContext, mask_but_keys};
 
     /// Failure audit context must discard malformed router identifiers.
     #[test]
@@ -155,5 +157,25 @@ mod tests {
             let context = FailureContext::new("kcc_rci_execute", false, Some(router));
             assert_eq!(context.router(), expected);
         }
+    }
+
+    /// The masking of a call that returns WireGuard keys keeps a string under `private-key`
+    /// and `preshared-key` and masks every other secret-named member, at any depth.
+    #[test]
+    fn mask_but_keys_keeps_only_the_two_key_members() {
+        let mut value = json!({
+            "psk": "x",
+            "private-key": "y",
+            "n": {"preshared-key": "z", "token": "t"}
+        });
+        mask_but_keys(&mut value);
+        assert_eq!(
+            value,
+            json!({
+                "psk": "<redacted>",
+                "private-key": "y",
+                "n": {"preshared-key": "z", "token": "<redacted>"}
+            })
+        );
     }
 }

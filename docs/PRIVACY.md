@@ -70,10 +70,17 @@ MCP client is written anywhere.
 - Secrets in the audit log, in application logs, in error messages, or in redacted
   reports and downloads.
 - WireGuard private and preshared keys, and any other secret-named member of a router
-  answer: the VPN pages show them as set or not set, `kcc_vpn_clients_read` and
-  `kcc vpn list` never return them, and the generic interface reads (`kcc interfaces
-  list|show`, `kcc_interfaces_read`, the interface pages) show a secret-named member as
-  `<redacted>`. A WireGuard public key, a peer's or the router's own, is not a secret: kcc
+  answer. The VPN pages show the two keys as set or not set, `kcc_vpn_clients_read` and
+  `kcc vpn list` show each as present or absent, and the generic interface reads (`kcc
+  interfaces list|show`, `kcc_interfaces_read`, the interface pages) show a secret-named
+  member as `<redacted>`. A role holding RevealSecrets on that router is the one
+  exception, for a WireGuard connection's private key and its peers' preshared keys:
+  `kcc vpn list`, `kcc interfaces list|show`, `kcc_vpn_clients_read` and
+  `kcc_interfaces_read` return them to it, read from the router at that moment and never
+  kept, and the Web UI's Reveal keys action shows them to it in a dialog that is never
+  cached and is audited (the entry names the router and the connection, never a key).
+  Every other role gets present or absent, or `<redacted>`, and no other secret becomes
+  readable that way. A WireGuard public key, a peer's or the router's own, is not a secret: kcc
   shows it whole on the VPN pages, in `kcc_vpn_clients_read`, in `kcc vpn list` and in the
   interface reads, because you need it to configure the other end of the tunnel. The new
   public key that a migration or preset apply regenerates is listed in that run's report
@@ -131,8 +138,8 @@ An MCP client sees whatever its tools return: router identity, interfaces, clien
 peers and log lines, depending on the role and toolsets. The assistant typically
 forwards these results to its model provider, whose retention policy then applies.
 
-- Values under secret-shaped keys are always replaced whole with `<redacted>`, whatever
-  they hold. A key is secret-shaped when it contains password, passwd, passphrase,
+- Values under secret-shaped keys are replaced whole with `<redacted>`, whatever they
+  hold, except the WireGuard keys that the next point lets a RevealSecrets role read. A key is secret-shaped when it contains password, passwd, passphrase,
   token, secret, API key, private key, ns3, PSK or preshared, ends in `-key`, or is
   `key`, `pin` or `community`; case is ignored and `-` counts as `_`. The Web UI masks
   raw answers by the same rule, with `********`.

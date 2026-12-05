@@ -82,6 +82,10 @@ mod permission_gates;
 mod persists;
 #[path = "cli/pipes.rs"]
 mod pipes;
+#[path = "../../kcc-domain/tests/vpn_reveal_pairs/placed.rs"]
+mod placed;
+#[path = "../../kcc-domain/tests/vpn_reveal_pairs/planted.rs"]
+mod planted;
 #[path = "cli/policy.rs"]
 mod policy;
 #[path = "cli/preset_finish.rs"]
@@ -136,5 +140,7 @@ mod unsaved;
 mod vpn_clients;
 #[path = "cli/vpn_reveal.rs"]
 mod vpn_reveal;
+#[path = "cli/vpn_reveal_pairs.rs"]
+mod vpn_reveal_pairs;
 #[path = "cli/vpn_servers.rs"]
 mod vpn_servers;

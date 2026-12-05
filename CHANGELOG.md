@@ -528,13 +528,14 @@ All notable changes to this project are documented in this file. The format is b
   `kcc_vpn_clients_read` and `kcc vpn list` now list each peer with its comment and
   description, state, endpoint, allowed addresses, keepalive, last handshake and traffic
   (new keys only). Private and preshared keys are shown as set or not set, never as
-  values. A preset that regenerates a WireGuard key also finds the new public key where
+  values (except to a role holding `RevealSecrets`, see Added). A preset that regenerates a WireGuard key also finds the new public key where
   5.1.10 reports it.
 
   WireGuard public keys are shown whole. The peers table and the "This router" panel of the
   Web UI, `kcc_vpn_clients_read`, `kcc vpn list` and the interface reads list the router's
   own key and each peer's key in full, because a public key is not a secret and the other
-  end of the tunnel needs it; private and preshared keys stay shown as set or not set. A
+  end of the tunnel needs it; private and preshared keys stay shown as set or not set (a
+  role holding `RevealSecrets` can reveal them, see Added). A
   peer is addressed by its whole key: a change finds the peer on the router again and
   refuses a key the router does not list, before anything is sent. `peers` of
   `kcc_vpn_clients_read` and `kcc vpn list` is an object keyed by the whole public key,
@@ -608,7 +609,9 @@ All notable changes to this project are documented in this file. The format is b
   `kcc_interfaces_read`) kept every member of the router's `show interface` answer, including
   any member whose name is a secret (`private-key`, `preshared-key`, `psk`, `secret`,
   `token`, `obfs-key` and the other names kcc masks), however deep, which a real 5.1.10
-  router reports under `wireguard`. A secret-named member now holds `<redacted>`. A
+  router reports under `wireguard`. A secret-named member now holds `<redacted>` (a role
+  holding `RevealSecrets` gets a WireGuard connection's private key and its peers'
+  preshared keys there, see Added). A
   WireGuard public key (the `public-key` member) is not a secret and stays whole when it
   is a string; a `public-key` member of any other kind (an object, a list, a number) holds
   `<redacted>`. Only values change: no member is added or removed.
@@ -668,7 +671,8 @@ All notable changes to this project are documented in this file. The format is b
 - **Output gains keys.** CLI `--json` and MCP results of the reads above only add keys;
   nothing is removed or renamed, and metric names and labels are unchanged, with one
   exception: `kcc interfaces list|show` and `kcc_interfaces_read` hold `<redacted>` in a
-  secret-named member (values are replaced, no key is removed).
+  secret-named member (values are replaced, no key is removed), except the WireGuard keys
+  a role holding `RevealSecrets` is given.
 
 ## [1.0.0] - 2026-11-25
 
