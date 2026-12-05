@@ -34,7 +34,7 @@ All notable changes to this project are documented in this file. The format is b
 - **`kcc-capture` stops on a failing router, refuses more reads and hides more.** For a run
   against a real router: the fixed list now stops at the first failure that is not the router
   refusing one read (a rejected session, a server error, a dropped connection, a cut-off answer),
-  signs out once, exits 1 and writes nothing, instead of asking for every remaining item; a
+  signs out once when a session is still open (best effort), exits 1 and writes nothing, instead of asking for every remaining item; a
   paths file may not list `show running-config`, `show startup-config`, `show site-survey`,
   `show self-test` or `show interface cable-diagnostics`; an `--out` that already holds the
   capture is refused before the first item is read; the directories it creates are owner-only

@@ -14,6 +14,9 @@ mod fixed_stop;
 #[path = "capture/hardening.rs"]
 mod hardening;
 #[cfg(test)]
+#[path = "capture/key_tokens.rs"]
+mod key_tokens;
+#[cfg(test)]
 #[path = "capture/leaks.rs"]
 mod leaks;
 #[cfg(test)]

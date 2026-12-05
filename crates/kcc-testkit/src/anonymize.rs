@@ -71,6 +71,8 @@ mod credential_tests;
 pub(crate) mod fold;
 pub(crate) mod ipv4_forms;
 #[cfg(test)]
+mod key_tests;
+#[cfg(test)]
 mod kind_tests;
 #[cfg(test)]
 mod learned_text_tests;

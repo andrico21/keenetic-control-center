@@ -210,7 +210,7 @@ is ever sent. A read the router refuses (`Core::Configurator`, not found, method
 allowed) is recorded in the manifest as skipped with that status, like the fixed items; a
 transport error, a rejected session or an unexpected HTTP status stops the run, and nothing
 is written. The fixed list stops the same way: a rejected session, a server error, a dropped
-connection or a cut-off answer at any item ends the run after one sign-out, with exit status 1
+connection or a cut-off answer at any item ends the run after one best-effort sign-out when a session is still open, with exit status 1
 and nothing written, so a router that refuses sign-in is not asked again for every remaining
 item. An `--out` that already holds `<out>/<model>-<title>/` is refused after the identity reads
 and before the first item. Each item is `<out>/<model>-<title>/<path words joined by "-">.json`, as
