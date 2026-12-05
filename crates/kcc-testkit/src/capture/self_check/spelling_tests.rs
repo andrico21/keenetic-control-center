@@ -12,7 +12,7 @@ use core::{
     net::{Ipv4Addr, Ipv6Addr},
 };
 
-use super::tests::{identifier, leak_in};
+use super::leak_tests::{identifier, leak_in};
 use crate::anonymize::{Anonymizer, IdentifierKind};
 
 /// Test result.

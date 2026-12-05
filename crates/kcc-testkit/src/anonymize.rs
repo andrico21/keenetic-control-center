@@ -19,6 +19,12 @@
 //!   IMEI, ICCID, `cid`, `servicetag` and `license` become zeros; registry secrets, `ns3`
 //!   payloads and WireGuard-key-shaped strings become [`PLACEHOLDER`]. Every JSON kind is
 //!   kept: a secret or serial number becomes `0`, booleans and nulls stay as they are.
+//! - By member name a credential (`pin`, `pwd`, `pass`, any name ending with
+//!   `password`, `secret`, `token`, `passphrase`, `psk` or `key`) is a secret, and a
+//!   `login`, `username`, `identity`, `email` or `number` string is a user name: `user-N`.
+//! - By shape, under any name and in free text, a PEM block, the userinfo
+//!   of a URL, a credential parameter of its query and a token (a Base64 run of 32 or more
+//!   characters with a letter and a digit) become [`PLACEHOLDER`].
 //! - The keys of a name-keyed map are names: user names (objects under
 //!   `user` or `users`, at any depth) become `user-N`, schedule names (objects under
 //!   `schedule`, and the `show schedule` root) `schedule-N`, and the names of `known host`,
@@ -60,6 +66,8 @@ use sha2::Sha256;
 use zeroize::Zeroizing;
 
 mod components;
+#[cfg(test)]
+mod credential_tests;
 pub(crate) mod fold;
 pub(crate) mod ipv4_forms;
 #[cfg(test)]
@@ -67,7 +75,9 @@ mod kind_tests;
 #[cfg(test)]
 mod learned_text_tests;
 pub(crate) mod mac_forms;
+pub(crate) mod names;
 pub(crate) mod runs;
+pub(crate) mod shapes;
 #[cfg(test)]
 mod spelling_tests;
 #[cfg(test)]
@@ -76,7 +86,7 @@ pub mod vocabulary;
 #[cfg(test)]
 mod vocabulary_tests;
 
-use self::vocabulary::Vocabulary;
+use self::{shapes::Tokens, vocabulary::Vocabulary};
 
 /// Replacement for every secret value and `ns3` payload.
 pub const PLACEHOLDER: &str = "<redacted>";
@@ -301,7 +311,7 @@ fn classify(key: &str) -> Context {
     } else if name == "user" {
         Context::User
     } else {
-        Context::Plain
+        names::context(name).unwrap_or(Context::Plain)
     }
 }
 
@@ -314,6 +324,11 @@ pub(crate) fn learns_from(key: &str) -> bool {
 /// Whether the value under the JSON object key `key` is a secret.
 pub(crate) fn secret_key(key: &str) -> bool {
     classify(key) == Context::Secret
+}
+
+/// Whether the string under the JSON object key `key` is a user name or another identity.
+pub(crate) fn identity_key(key: &str) -> bool {
+    classify(key) == Context::User
 }
 
 /// The context of the keys of an object held under `key` in an object held under
@@ -509,7 +524,7 @@ impl Anonymizer {
     /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
     #[inline]
     pub fn text(&mut self, text: &str) -> Result<String, AnonymizeError> {
-        let shaped = self.shapes(text)?;
+        let shaped = self.shapes(text, Tokens::Redact)?;
         Ok(self.replace_learned(&shaped))
     }
 
@@ -518,8 +533,8 @@ impl Anonymizer {
     /// # Errors
     ///
     /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
-    fn shapes(&mut self, text: &str) -> Result<String, AnonymizeError> {
-        let without_secrets = redact_secret_shapes(text);
+    fn shapes(&mut self, text: &str, tokens: Tokens) -> Result<String, AnonymizeError> {
+        let without_secrets = shapes::redact(text, tokens);
         let hex = runs::rewrite(&without_secrets, runs::is_hex_char, |run, before, after| {
             self.hex_run(run, before, after)
         })?;
@@ -694,6 +709,11 @@ impl Anonymizer {
                         None => self.members(inner, Members::of(classify(key)), Some(key))?,
                     }
                 }
+                (Members::Plain | Members::Interface, Value::String(text))
+                    if names::is_published_id(key) =>
+                {
+                    Value::String(self.published_id(text)?)
+                }
                 (Members::Plain | Members::Interface, _) => self.value(member, classify(key))?,
             };
             drop(result.insert(self.key(key)?, anonymized));
@@ -708,7 +728,18 @@ impl Anonymizer {
     ///
     /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
     fn key(&mut self, key: &str) -> Result<String, AnonymizeError> {
-        self.shapes(key)
+        self.shapes(key, Tokens::Redact)
+    }
+
+    /// Anonymizes a string held under a member that carries the router's own row or file id:
+    /// like [`Anonymizer::text`], except that a token-shaped run stays.
+    ///
+    /// # Errors
+    ///
+    /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
+    fn published_id(&mut self, text: &str) -> Result<String, AnonymizeError> {
+        let shaped = self.shapes(text, Tokens::Keep)?;
+        Ok(self.replace_learned(&shaped))
     }
 
     /// Anonymizes an object keyed by names: each key becomes an alias in `context`, each
@@ -1061,47 +1092,11 @@ const fn is_structured(address: Ipv4Addr) -> bool {
     address.is_private() || (first == 100 && second & 0xc0 == 64)
 }
 
-/// Characters of standard Base64.
-const fn is_base64_char(character: char) -> bool {
-    character.is_ascii_alphanumeric() || matches!(character, '+' | '/' | '=')
-}
-
 /// Whether `run` has the shape of a WireGuard key: 43 Base64 characters then `=`.
 #[inline]
 #[must_use]
 pub fn is_wireguard_key_shape(run: &str) -> bool {
     run.len() == 44 && run.find('=') == Some(43)
-}
-
-/// Replaces `ns3` payloads and WireGuard-key-shaped strings.
-fn redact_secret_shapes(text: &str) -> String {
-    let mut output = String::with_capacity(text.len());
-    let mut run_start: Option<usize> = None;
-    for (index, character) in text.char_indices().chain([(text.len(), ' ')]) {
-        match (run_start, index < text.len() && is_base64_char(character)) {
-            (None, true) => run_start = Some(index),
-            (Some(start), false) => {
-                let run = text.get(start..index).unwrap_or_default();
-                let after_ns3 = output.ends_with("ns3 ") || output.ends_with("ns3 \"");
-                if after_ns3 || is_wireguard_key_shape(run) {
-                    output.push_str(PLACEHOLDER);
-                } else {
-                    output.push_str(run);
-                }
-                run_start = None;
-                if index < text.len() {
-                    output.push(character);
-                }
-            }
-            (None, false) => {
-                if index < text.len() {
-                    output.push(character);
-                }
-            }
-            (Some(_), true) => {}
-        }
-    }
-    output
 }
 
 #[cfg(test)]

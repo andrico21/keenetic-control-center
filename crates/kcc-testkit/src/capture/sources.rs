@@ -213,7 +213,7 @@ impl Search<'_> {
 
 /// Whether `key` looks like a firmware key: lowercase ASCII letters, digits, `-` and `_`,
 /// starting with a letter.
-fn firmware_style(key: &str) -> bool {
+pub(crate) fn firmware_style(key: &str) -> bool {
     key.starts_with(|character: char| character.is_ascii_lowercase())
         && key.chars().all(|character| {
             character.is_ascii_lowercase()

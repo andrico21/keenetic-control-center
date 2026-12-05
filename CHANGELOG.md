@@ -31,6 +31,22 @@ All notable changes to this project are documented in this file. The format is b
   and `GET /ci/startup-config.txt`), which are file downloads and not RCI reads: no `/ci/`
   request is sent and the manifest lists the two items as skipped with a new status,
   `not-requested`; use it unless the router's owner has permitted those downloads.
+- **`kcc-capture` stops on a failing router, refuses more reads and hides more.** For a run
+  against a real router: the fixed list now stops at the first failure that is not the router
+  refusing one read (a rejected session, a server error, a dropped connection, a cut-off answer),
+  signs out once, exits 1 and writes nothing, instead of asking for every remaining item; a
+  paths file may not list `show running-config`, `show startup-config`, `show site-survey`,
+  `show self-test` or `show interface cable-diagnostics`; an `--out` that already holds the
+  capture is refused before the first item is read; the directories it creates are owner-only
+  (0700) and an existing `--identifiers-out` file loses its group and other permissions. The
+  anonymizer no longer relies on a list of exact member names: a member named `pin`, `pwd` or
+  `pass`, or ending in `password`, `secret`, `token`, `passphrase`, `psk` or `key` (`api-key`,
+  `auth-token`, `access-key`) is a secret; a `login`, `username`, `identity`, `email` or `number`
+  string becomes a `user-N` alias that is learned and listed by `--identifiers-out`; and under any
+  member name a PEM block, the userinfo or a credential query value of a URL, and a Base64 or
+  hexadecimal token of 32 or more characters are replaced (the router's own `index` and
+  `checksum` ids stay whole). The self-check reads every written file by the same rules and
+  refuses a capture that kept one, learned or not.
 - **`show rc` and `show sc` read a configuration subtree as a raw read.** Reading a setting
   with a raw GET is refused because a setting's class is the class of changing it, so an
   administrator had no raw way to read a node such as `ip http` as a tree. `kcc rci get show rc

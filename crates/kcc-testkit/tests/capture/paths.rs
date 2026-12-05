@@ -86,7 +86,16 @@ pub(super) fn lines(log: &[RequestRecord]) -> Vec<String> {
 /// The requests every run sends before it reads an item: sign-in, the serial and the
 /// router's identity, as a plain connection sends them.
 pub(super) async fn session_start() -> Result<Vec<String>, Box<dyn Error>> {
-    let (address, handle) = serve(FakeRouter::builder(Profile::default())).await?;
+    session_start_of(Profile::default(), SERIAL).await
+}
+
+/// The requests every run sends before it reads an item, to a fake router of `profile`
+/// whose serial is `serial`.
+pub(super) async fn session_start_of(
+    profile: Profile,
+    serial: &str,
+) -> Result<Vec<String>, Box<dyn Error>> {
+    let (address, handle) = serve(FakeRouter::builder(profile)).await?;
     let router = format!("http://{address}").parse::<RouterUrl>()?;
     let connection = connect(
         router.clone(),
@@ -95,7 +104,7 @@ pub(super) async fn session_start() -> Result<Vec<String>, Box<dyn Error>> {
         true,
     )
     .await?;
-    drop(verify_serial(&connection.client, &[SERIAL]).await?);
+    drop(verify_serial(&connection.client, &[serial]).await?);
     drop(RouterInfo::detect(&connection.session, &router).await?);
     let log = lines(&handle.request_log());
     handle.shutdown().await?;

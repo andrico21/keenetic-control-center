@@ -168,6 +168,45 @@ fn a_path_above_read_is_refused_with_its_class() -> TestResult {
     Ok(())
 }
 
+/// A read the catalog classes as a read but a capture never sends is refused with its line:
+/// the whole configuration, a radio scan and the two active tests, with or without more words.
+#[test]
+fn a_read_on_the_deny_list_is_refused_with_its_line() -> TestResult {
+    let catalog = kn1811()?;
+    for line in [
+        "show running-config",
+        "show startup-config",
+        "show site-survey",
+        "show self-test",
+        "show interface cable-diagnostics",
+        "show site-survey extra",
+    ] {
+        let error = not_admitted(&format!("show rc mdns\n{line}\n"))?;
+        assert!(matches!(error, PathsError::Denied { line: 2 }), "{error:?}");
+    }
+    let allowed = PathList::parse("show site-surveys\nshow interface cable\n")?.admit(&catalog);
+    assert!(
+        !matches!(allowed, Err(PathsError::Denied { line: _ })),
+        "a path that only starts like a denied one is judged by the catalog: {allowed:?}"
+    );
+    Ok(())
+}
+
+/// The catalog of the router's own model decides: a read of the KN-1811 on 5.1 is unknown to
+/// the KN-3810 on 5.1.
+#[test]
+fn the_catalog_of_the_model_decides() -> TestResult {
+    let list = PathList::parse("show system caption\n")?;
+    assert_eq!(list.admit(&kn1811()?)?.len(), 1, "a read of the KN-1811");
+    let hopper =
+        Catalog::for_firmware_and_model(FirmwareVersion::from_str("5.1.10")?, Some("KN-3810"))?;
+    assert!(
+        matches!(list.admit(&hopper), Err(PathsError::Unknown { line: 1 })),
+        "unknown to the KN-3810"
+    );
+    Ok(())
+}
+
 /// A path the catalog does not know is refused: a bare `show rc`, an action, an argument
 /// value, an instance and a made-up word.
 #[test]

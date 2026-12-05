@@ -7,9 +7,10 @@
 //! [`PathList::parse`] checks what needs no router (the line limits, a `no` form, a repeated
 //! path, the count) and a refused file sends no request at all. [`PathList::admit`] then
 //! validates every path with the catalog of the router's own firmware and model, as a GET,
-//! exactly as `kcc rci get` does, and refuses the whole run when one is not a read or
-//! collides with an item name; the router has only seen the sign-in and the identity reads by
-//! then, and no item has been read.
+//! exactly as `kcc rci get` does, and refuses the whole run when one is not a read, is on the
+//! deny list (the whole configuration, a radio scan, an active test) or collides with an item
+//! name; the router has only seen the sign-in and the identity reads by then, and no item has
+//! been read.
 //!
 //! [`read`] reads the admitted items one at a time, at most two a second: a `show rc` or
 //! `show sc` path as the root item the router answers (`POST /rci/ {"show":{"rc":{..}}}`),
@@ -39,6 +40,18 @@ use super::{
 
 /// Most paths one run reads: far more than any wave needs, so a runaway file stops early.
 pub const MAX_PATHS: usize = 400;
+
+/// Reads the catalog classes as a read that a capture never sends.
+///
+/// They are the whole configuration (the protocol allows the structured `show rc` subtrees),
+/// a radio scan and two active tests.
+const DENIED: [&str; 5] = [
+    "show running-config",
+    "show startup-config",
+    "show site-survey",
+    "show self-test",
+    "show interface cable-diagnostics",
+];
 
 /// A catalog path the catalog classed as a read, as its words.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -151,15 +164,19 @@ impl PathList {
     ///
     /// # Errors
     ///
-    /// [`PathsError::Unknown`] for a path the catalog does not know, [`PathsError::NotRead`]
-    /// for one it classes above a read, [`PathsError::NameTaken`] for an item name of the fixed
-    /// list or of an earlier path. The first refusal ends the check: nothing is read.
+    /// [`PathsError::Denied`] for a path of the deny list, [`PathsError::Unknown`] for a path
+    /// the catalog does not know, [`PathsError::NotRead`] for one it classes above a read,
+    /// [`PathsError::NameTaken`] for an item name of the fixed list or of an earlier path.
+    /// The first refusal ends the check: nothing is read.
     #[inline]
     pub fn admit(&self, catalog: &Catalog) -> Result<Vec<Item>, PathsError> {
         let mut taken: BTreeSet<String> = items().into_iter().map(|item| item.name).collect();
         let mut admitted = Vec::with_capacity(self.entries.len());
         for entry in &self.entries {
             let (line, text) = (entry.0, entry.1.as_str());
+            if is_denied(text) {
+                return Err(PathsError::Denied { line });
+            }
             let validated = catalog
                 .validate(text, HttpMethod::Get, &json!({}))
                 .map_err(|_issues| PathsError::Unknown { line })?;
@@ -183,6 +200,14 @@ impl PathList {
     }
 }
 
+/// Whether `path` is a path of the deny list or goes on from one with more words.
+fn is_denied(path: &str) -> bool {
+    DENIED.iter().any(|denied| {
+        path.strip_prefix(denied)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+    })
+}
+
 /// The request of a read that starts a background command, which the `GET`s after the `POST`
 /// continue in the same session (the closed list; the log stream item is the other one).
 fn started(path: &str) -> Option<Request> {
@@ -192,7 +217,7 @@ fn started(path: &str) -> Option<Request> {
 
 /// Whether the router refused this one read, or its answer is unusable for this item alone;
 /// every other failure is the connection's or the session's and stops the run.
-const fn is_refusal(error: &RciError) -> bool {
+pub(super) const fn is_refusal(error: &RciError) -> bool {
     matches!(
         error,
         RciError::NotFound
@@ -269,3 +294,5 @@ pub async fn read(connection: &Connection, items: &[Item]) -> Result<Vec<Capture
 
 #[cfg(test)]
 mod list_tests;
+#[cfg(test)]
+mod pace_tests;

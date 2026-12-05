@@ -2,8 +2,14 @@
 //! self-check refuses a leaked one, and `--identifiers-out` lists every learned one.
 
 #[cfg(test)]
+#[path = "capture/credentials.rs"]
+mod credentials;
+#[cfg(test)]
 #[path = "capture/fidelity.rs"]
 mod fidelity;
+#[cfg(test)]
+#[path = "capture/fixed_stop.rs"]
+mod fixed_stop;
 #[cfg(test)]
 #[path = "capture/hardening.rs"]
 mod hardening;
@@ -16,6 +22,9 @@ mod no_downloads;
 #[cfg(test)]
 #[path = "capture/no_downloads_replay.rs"]
 mod no_downloads_replay;
+#[cfg(test)]
+#[path = "capture/outputs.rs"]
+mod outputs;
 #[cfg(test)]
 #[path = "capture/path_lists.rs"]
 mod path_lists;

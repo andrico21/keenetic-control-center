@@ -193,7 +193,10 @@ is validated with the router's own catalog as a `GET`, exactly as `kcc rci get` 
 path the catalog does not know, classes above a read or names like a fixed item stops the
 whole run before any item is read: the router has seen only the sign-in and the identity
 reads. The paths are read one at a time, two a second at most, in file order, and the session
-is signed out at the end. The anonymizer, the fidelity check, the self-check and
+is signed out at the end. A path of a short deny list is refused with the others, though the
+catalog classes it as a read: `show running-config`, `show startup-config` (the whole
+configuration, which the structured `show rc` subtrees replace), `show site-survey` (a radio
+scan), `show self-test` and `show interface cable-diagnostics` (active tests). The anonymizer, the fidelity check, the self-check and
 `--identifiers-out` run over these items together with the fixed ones, which is why they are
 one capture: a name learned from the fixed items is scrubbed from a path's free text.
 
@@ -206,7 +209,11 @@ which the router's own page reads as a started command, as a `POST` of the path 
 is ever sent. A read the router refuses (`Core::Configurator`, not found, method not
 allowed) is recorded in the manifest as skipped with that status, like the fixed items; a
 transport error, a rejected session or an unexpected HTTP status stops the run, and nothing
-is written. Each item is `<out>/<model>-<title>/<path words joined by "-">.json`, as
+is written. The fixed list stops the same way: a rejected session, a server error, a dropped
+connection or a cut-off answer at any item ends the run after one sign-out, with exit status 1
+and nothing written, so a router that refuses sign-in is not asked again for every remaining
+item. An `--out` that already holds `<out>/<model>-<title>/` is refused after the identity reads
+and before the first item. Each item is `<out>/<model>-<title>/<path words joined by "-">.json`, as
 `show-rc-ip-static` is the item of `show rc ip static`. The live command, without the
 configuration downloads (the one to use unless the owner has permitted them):
 
@@ -227,8 +234,23 @@ cargo run -p kcc-testkit --bin kcc-capture -- --url <router origin> --login <log
   --out <dir outside the repository> --identifiers-out <file outside --out>
 ```
 
-Captures stay local. The default `--out` is the fixtures directory, so give another one
-for a router you don't want to commit; `.omo/evidence/` is ignored by git. Nothing from
+The anonymizer reads a member by its name and its value, not by a list of exact names. A member
+named `pin`, `pwd` or `pass`, or ending in `password`, `secret`, `token`, `passphrase`, `psk`
+or `key` (separators and case ignored, `rekey` excepted), is a secret; a `login`, `username`,
+`identity`, `email` or `number` string becomes a `user-N` alias, the same alias for the same value,
+learned and listed by `--identifiers-out`. Under any member name and in free text a PEM block,
+the userinfo and the credential query values of a URL, and a run of 32 or more Base64 characters
+holding a letter and a digit (Base64 of 24 or more bytes, a hexadecimal digest or key of 128 bits
+or more) are replaced; the router's own `index` and `checksum` ids, which are such a run, stay
+whole. After the files are written the self-check applies the same rules to every file again and
+exits with status 3, deleting the capture, when one would still change something, whether or not
+a run learned the value. What no rule can tell is a secret in plain words under an unknown
+member name, a Base64 run of letters only or with a hyphen or underscore, and a short code:
+look at the shape of a new family (its keys and kinds, never its values) before a list names it.
+
+Captures stay local, in directories created owner-only (`0700`; the files are `0600`). The
+default `--out` is the fixtures directory, so give another one for a router you don't want
+to commit; `.omo/evidence/` is ignored by git. Nothing from
 a capture goes into a commit, a test, a document or a comment as a value. Before
 anything is written the capture is anonymized: names, MACs, addresses, serials, SSIDs and
 secrets become aliases (`host-N`, `user-N`, `02:00:00:...`, documentation addresses),

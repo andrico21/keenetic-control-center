@@ -24,6 +24,14 @@
 //! refusal by the router). Everything else is captured as usual, `--paths-file` included. Use
 //! the flag unless the router's owner has permitted those downloads.
 //!
+//! The fixed list stops at the first failure that is not the router refusing one read (a
+//! rejected session, a server error, a dropped connection, a cut-off answer): one sign-out,
+//! exit status 1, nothing written. An `--out` that already holds the capture is refused before
+//! the first item. Directories it creates are owner-only (0700 on Unix), files 0600, and an
+//! existing `--identifiers-out` file loses its group and other permissions. Credentials,
+//! identities and secret shapes are redacted by name and value (see
+//! [`kcc_testkit::anonymize`]); the self-check reads every written file by the same rules.
+//!
 //! With `--complete` the tool does not capture resources: it walks the router's command
 //! tree through its own `help` completion (see [`kcc_testkit::capture::complete`]). That
 //! mode runs only under the live contract of `AGENTS.md`: `KCC_LIVE_URL`,
@@ -45,9 +53,11 @@ use kcc_testkit::{
         connect,
         downloads::Downloads,
         fidelity,
+        fixed::read_fixed,
         identifiers_out::{append_identifiers, refused},
-        paths::{self, PathList},
-        read_fixed, render,
+        output::ensure_free,
+        paths::{self, PathList, error::PathsError},
+        render,
         self_check::self_check,
         verify_serial,
     },
@@ -163,7 +173,15 @@ async fn capture(args: Args) -> Result<(), Box<dyn Error>> {
     } else {
         Downloads::Fetch
     };
-    let reading = read_fixed(&connection, downloads).await;
+    ensure_free(&args.out, &hw_id, &title).map_err(CaptureError::from)?;
+    let mut reading = read_fixed(&connection, downloads).await;
+    if let Some((item, error)) = reading.stopped.take() {
+        return Err(PathsError::Read {
+            item: item.name,
+            error,
+        }
+        .into());
+    }
     let mut captured = reading.captured;
     if !admitted.is_empty() {
         captured.extend(paths::read(&connection, &admitted).await?);

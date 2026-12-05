@@ -24,13 +24,14 @@ use std::{fs, io, path::Path};
 use kcc_config::config_text;
 use serde_json::Value;
 
+use self::holder::Holder;
 use super::{
     CaptureError, Captured, Raw, Rendered, Request,
     detector::Detector,
     vocabulary::{command, lines},
 };
 use crate::anonymize::{
-    PLACEHOLDER, is_synthetic, names_below, secret_key,
+    PLACEHOLDER, is_synthetic,
     vocabulary::{Probe, Vocabulary},
 };
 
@@ -195,14 +196,14 @@ fn schema(
             Value::String(_) => "string",
             Value::Array(members) => {
                 pending.extend(members.iter().map(|member| {
-                    let inner = Holder::element(holder.secret);
+                    let inner = Holder::element(holder.is_secret());
                     (member, format!("{path}[]"), inner)
                 }));
                 "array"
             }
             Value::Object(object) => {
                 for (key, member) in object {
-                    let segment = reading.segment(key, holder.named);
+                    let segment = reading.segment(key, holder.is_name_keyed());
                     let inner = holder.below(key, member);
                     pending.push((member, format!("{path}.{segment}"), inner));
                 }
@@ -213,59 +214,6 @@ fn schema(
         *count = count.saturating_add(1);
     }
     (kinds, redacted)
-}
-
-/// Where a JSON value sits, as far as the anonymizer's map rules care.
-#[derive(Clone, Copy)]
-struct Holder<'value> {
-    /// The key holding the value, `None` for a root, an array member or a map entry.
-    key: Option<&'value str>,
-    /// Whether the value, when an object, is a name-keyed map.
-    named: bool,
-    /// Whether the value is inside a secret, where no map is name-keyed.
-    secret: bool,
-}
-
-impl<'value> Holder<'value> {
-    /// The root of the answer of `request`: the root of `show schedule` (or the object under
-    /// its single `schedule` key) is keyed by schedule names.
-    fn root(request: &Request, value: &Value) -> Self {
-        let wrapped = |object: &serde_json::Map<String, Value>| {
-            object.len() == 1
-                && object
-                    .get("schedule")
-                    .is_some_and(|inner| inner.is_object() || inner.is_array())
-        };
-        let schedule = matches!(request, Request::Show("show/schedule"))
-            && value.as_object().is_some_and(|object| !wrapped(object));
-        Self {
-            key: None,
-            named: schedule,
-            secret: false,
-        }
-    }
-
-    /// An array member inside a secret or not.
-    const fn element(secret: bool) -> Self {
-        Self {
-            key: None,
-            named: false,
-            secret,
-        }
-    }
-
-    /// The holder of `member`, held under `key` in this value.
-    fn below(self, key: &'value str, member: &Value) -> Self {
-        if self.named {
-            return Self::element(self.secret);
-        }
-        let secret = self.secret || secret_key(key);
-        Self {
-            key: Some(key),
-            named: !secret && member.is_object() && names_below(self.key, key),
-            secret,
-        }
-    }
 }
 
 impl Reading<'_> {
@@ -387,6 +335,8 @@ fn keywords(text: &str, vocabulary: &Vocabulary) -> Option<Vec<(usize, Vec<Strin
             .collect(),
     )
 }
+
+pub(in crate::capture) mod holder;
 
 #[cfg(test)]
 mod check_tests;

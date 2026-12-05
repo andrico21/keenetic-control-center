@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// Most hits reported per file.
-const MAX_HITS_PER_FILE: usize = 10;
+pub(super) const MAX_HITS_PER_FILE: usize = 10;
 
 /// Stands for the matched text in a shown manifest string.
 const MATCH: &str = "<MATCH>";

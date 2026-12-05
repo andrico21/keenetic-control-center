@@ -100,8 +100,8 @@ async fn variants_and_non_ascii_names_are_rewritten_and_listed() -> TestResult {
     Ok(())
 }
 
-/// A learned value only in the manifest (the name of a skipped item) fails the self-check
-/// (todo 4), and stderr names the hit's place, kind, source and length without the value
+/// A learned value only in the manifest (the name of an item the router refused) fails the
+/// self-check (todo 4), and stderr names the hit's place, kind, source and length without the value
 /// (todo 12).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_learned_value_only_in_the_manifest_fails_the_self_check() -> TestResult {
@@ -110,7 +110,7 @@ async fn a_learned_value_only_in_the_manifest_fails_the_self_check() -> TestResu
             "interface",
             json!({IFACE: {"id": IFACE, "description": IFACE}}),
         )
-        .faults(FaultInjection::default().fail_read_matching("interface/stat", 5));
+        .faults(FaultInjection::default().show_absent("show/interface/stat"));
     let (address, handle) = serve(builder).await?;
     let scratch = TempDir::new()?;
     let output = run_capture(address, scratch.path(), &[]).await?;

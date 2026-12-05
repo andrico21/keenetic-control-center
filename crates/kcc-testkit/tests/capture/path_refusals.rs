@@ -17,15 +17,21 @@ use std::{
     process::{Command, Output},
 };
 
-use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, model::Profile};
+use kcc_testkit::{
+    DEFAULT_PASSWORD, FakeRouter,
+    model::{Model, Profile},
+};
 use tempfile::TempDir;
 use tokio::task::spawn_blocking;
 
 use super::{
     leaks::serve,
-    paths::{lines, paths_args, session_start},
+    paths::{lines, paths_args, session_start, session_start_of},
     tests::{TestResult, run_capture},
 };
+
+/// The serial of the KN-3810 fake router.
+const HOPPER_SERIAL: &str = "S0000000000003";
 
 /// A list with one path above a read refuses the whole run: nothing but the session start
 /// reaches the router, and nothing is written.
@@ -50,6 +56,60 @@ async fn a_path_above_read_refuses_the_whole_run_before_any_item_is_read() -> Te
     );
     assert!(!scratch.path().join("out").exists(), "nothing is written");
     assert!(!identifiers.exists(), "no identifiers file");
+    Ok(())
+}
+
+/// A read of the deny list is refused like a path above a read: the whole run, after the
+/// session start and before the first item, with nothing written.
+///
+/// The whole configuration, a radio scan and two active tests are reads of the catalog that
+/// a capture under the read-only protocol never sends.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_read_on_the_deny_list_refuses_the_whole_run_before_any_item_is_read() -> TestResult {
+    let mut baseline = session_start().await?;
+    baseline.sort();
+    for denied in [
+        "show running-config",
+        "show startup-config",
+        "show site-survey",
+        "show self-test",
+        "show interface cable-diagnostics",
+    ] {
+        let (address, handle) = serve(FakeRouter::builder(Profile::default())).await?;
+        let scratch = TempDir::new()?;
+        let extra = paths_args(scratch.path(), &format!("show rc mdns\n{denied}\n"))?;
+        let output = run_capture(address, scratch.path(), &extra).await?;
+        let mut log = lines(&handle.request_log());
+        handle.shutdown().await?;
+        assert_eq!(output.status.code(), Some(1_i32), "{output:?}");
+        log.sort();
+        assert_eq!(log, baseline, "a request beyond the session start");
+        assert!(!scratch.path().join("out").exists(), "nothing is written");
+    }
+    Ok(())
+}
+
+/// A path the router's own catalog does not know refuses the whole run, though another
+/// model's catalog knows it: nothing but the session start reaches the router.
+///
+/// `show system caption` is a read of a KN-1811 on 5.1 and unknown to a KN-3810 on 5.1, so
+/// a check against the commands of every model together would admit it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_path_unknown_to_the_routers_own_model_refuses_the_whole_run() -> TestResult {
+    let profile = Profile::latest(Model::Kn3810);
+    let mut baseline = session_start_of(profile, HOPPER_SERIAL).await?;
+    let (address, handle) = serve(FakeRouter::builder(profile)).await?;
+    let scratch = TempDir::new()?;
+    let mut extra = paths_args(scratch.path(), "show system caption\n")?;
+    extra.extend(["--allow-serial".to_owned(), HOPPER_SERIAL.to_owned()]);
+    let output = run_capture(address, scratch.path(), &extra).await?;
+    let mut log = lines(&handle.request_log());
+    handle.shutdown().await?;
+    assert_eq!(output.status.code(), Some(1_i32), "{output:?}");
+    baseline.sort();
+    log.sort();
+    assert_eq!(log, baseline, "a request beyond the session start");
+    assert!(!scratch.path().join("out").exists(), "nothing is written");
     Ok(())
 }
 

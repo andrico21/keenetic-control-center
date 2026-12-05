@@ -19,7 +19,9 @@ mod detector;
 pub mod downloads;
 pub mod families;
 pub mod fidelity;
+pub mod fixed;
 pub mod identifiers_out;
+pub mod output;
 pub mod paths;
 pub mod replay;
 pub mod self_check;
@@ -48,6 +50,7 @@ use zeroize::Zeroizing;
 
 use self::{
     downloads::{Downloads, NOT_REQUESTED},
+    fixed::read_fixed,
     self_check::hits::LeakHit,
 };
 use crate::{
@@ -736,60 +739,17 @@ where
     }
 }
 
-/// What a read of the fixed list produced.
-#[derive(Debug)]
-#[non_exhaustive]
-pub struct Reading {
-    /// Every item that was requested, with its answer or its error, in order.
-    pub captured: Vec<Captured>,
-    /// Every item left unrequested under [`Downloads::Skip`], in list order.
-    pub not_requested: Vec<Item>,
-}
-
-/// Reads every item; `show interface stat` items follow `show interface`, and the session
-/// is signed out after the `show log` stream item so no stream keeps running.
+/// Reads every item like [`fixed::read_fixed`], keeping the failure that stopped the read as
+/// the last item's error: the fixed list never goes on after a failure that is not the
+/// router refusing one read.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, every request is a read and results are only held in memory.
 #[inline]
 pub async fn read_all(connection: &Connection) -> Vec<Captured> {
-    read_fixed(connection, Downloads::Fetch).await.captured
-}
-
-/// Reads the fixed list like [`read_all`], except the items `downloads` does not admit: they
-/// are not requested and come back in [`Reading::not_requested`].
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, every request is a read and results are only held in memory.
-#[inline]
-pub async fn read_fixed(connection: &Connection, downloads: Downloads) -> Reading {
-    let mut pending = items();
-    pending.reverse();
-    let mut reading = Reading {
-        captured: Vec::new(),
-        not_requested: Vec::new(),
-    };
-    while let Some(item) = pending.pop() {
-        if !downloads.admits(&item.request) {
-            reading.not_requested.push(item);
-            continue;
-        }
-        let result = fetch(connection, &item.request).await;
-        if item.request == Request::Show("show/interface")
-            && let Ok(RawBody(Raw::Json(value))) = &result
-        {
-            for id in interface_ids(value).into_iter().rev() {
-                pending.push(Item {
-                    name: format!("{INTERFACE_STAT_PREFIX}{}", file_safe(&id)),
-                    request: Request::InterfaceStat(id),
-                });
-            }
-        }
-        let stream = item.name == STREAM_ITEM;
-        reading.captured.push((item, result));
-        if stream {
-            connection.client.logout().await;
-        }
-    }
-    reading
+    let reading = read_fixed(connection, Downloads::Fetch).await;
+    let mut captured = reading.captured;
+    captured.extend(reading.stopped.map(|(item, error)| (item, Err(error))));
+    captured
 }
 
 /// Reads one resource.
@@ -1120,13 +1080,9 @@ impl Rendered {
     /// the new directory is deleted.
     #[inline]
     pub fn write(&self, root: &Path) -> io::Result<PathBuf> {
-        fs::create_dir_all(root)?;
+        output::create_all(root)?;
         let directory = root.join(&self.directory);
-        #[expect(
-            clippy::create_dir,
-            reason = "an existing capture directory is refused, never reused"
-        )]
-        let (): () = fs::create_dir(&directory)?;
+        output::create_new(&directory)?;
         let written = self.write_files(&directory);
         if let Err(error) = written {
             fs::remove_dir_all(&directory)?;

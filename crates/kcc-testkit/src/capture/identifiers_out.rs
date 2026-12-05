@@ -76,8 +76,10 @@ fn resolved(path: &Path) -> io::Result<PathBuf> {
     Ok(resolved)
 }
 
-/// Appends to `file` every non-secret identifier it does not list yet, one per line,
-/// creating it owner-readable only (mode 0600 on Unix).
+/// Appends to `file` every non-secret identifier it does not list yet, one per line.
+///
+/// A new file is owner-readable only (mode 0600 on Unix); an existing file loses every group
+/// and other permission and gains none.
 ///
 /// Anything but a missing or regular file with one link is refused before it is opened (so
 /// a FIFO cannot block), the opened file must be one too, and on Unix it must still be the
@@ -105,13 +107,16 @@ pub fn append_identifiers(file: &Path, identifiers: &[Identifier]) -> io::Result
     }
     #[cfg(unix)]
     {
-        use std::os::unix::fs::MetadataExt as _;
+        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
         let opened = output.metadata()?;
         let named = fs::symlink_metadata(file)?;
         if named.file_type().is_symlink()
             || (opened.dev(), opened.ino()) != (named.dev(), named.ino())
         {
             return Err(not_a_plain_file());
+        }
+        if opened.mode() & 0o077 != 0 {
+            output.set_permissions(fs::Permissions::from_mode(opened.mode() & 0o600))?;
         }
     }
     let mut existing = String::new();

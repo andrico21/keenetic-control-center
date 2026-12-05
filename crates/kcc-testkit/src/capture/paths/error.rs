@@ -39,6 +39,12 @@ pub enum PathsError {
         /// The earlier line.
         first: usize,
     },
+    /// The path is a read of the catalog that a capture under the read-only protocol never
+    /// sends: the whole configuration, a radio scan or an active test.
+    Denied {
+        /// The line, counted from 1.
+        line: usize,
+    },
     /// The catalog of the router's firmware and model does not know the path: a made-up or
     /// action word, a value, an instance name, a bare `show rc`.
     Unknown {
@@ -78,6 +84,11 @@ impl fmt::Display for PathsError {
             ),
             Self::NoForm { line } => write!(f, "line {line} is a `no` form"),
             Self::Duplicate { line, first } => write!(f, "line {line} repeats line {first}"),
+            Self::Denied { line } => write!(
+                f,
+                "line {line} is a read a capture never sends (the whole configuration, a radio \
+                 scan or an active test)"
+            ),
             Self::Unknown { line } => write!(
                 f,
                 "line {line} is not a path of the router's catalog (command words only: no \
@@ -106,6 +117,7 @@ impl Error for PathsError {
             | Self::UnsafeLine { line: _ }
             | Self::NoForm { line: _ }
             | Self::Duplicate { line: _, first: _ }
+            | Self::Denied { line: _ }
             | Self::Unknown { line: _ }
             | Self::NotRead { line: _, class: _ }
             | Self::NameTaken { line: _ } => None,
