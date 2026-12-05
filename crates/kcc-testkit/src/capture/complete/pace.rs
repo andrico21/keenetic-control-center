@@ -20,7 +20,7 @@ pub enum Pace {
 
 /// Enforces the gap of a [`Pace`] on the tokio clock.
 #[derive(Debug)]
-pub(super) struct Throttle {
+pub(in crate::capture) struct Throttle {
     /// The shortest time between the starts of two requests.
     gap: Duration,
     /// When the previous request was released.
@@ -29,7 +29,7 @@ pub(super) struct Throttle {
 
 impl Throttle {
     /// A throttle for `pace`.
-    pub(super) const fn new(pace: Pace) -> Self {
+    pub(in crate::capture) const fn new(pace: Pace) -> Self {
         Self {
             gap: match pace {
                 Pace::Polite => MIN_GAP,
@@ -41,7 +41,7 @@ impl Throttle {
 
     /// Waits until the gap since the previous request has passed, then starts the next.
     // cancel-safe: waiting holds no state a cancelled call leaves half done.
-    pub(super) async fn wait(&mut self) {
+    pub(in crate::capture) async fn wait(&mut self) {
         if let Some(due) = self.last.and_then(|last| last.checked_add(self.gap)) {
             sleep_until(due).await;
         }

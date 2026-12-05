@@ -162,6 +162,45 @@ from-router` (see `catalog/README.md`). It runs only under the live contract of
 `KCC_LIVE_TARGET_CONFIG` with `test_device = true`, `KCC_LIVE_ALLOW_SERIAL`) and keeps an
 owner-only checkpoint (`--checkpoint`, outside the repository) it resumes from.
 
+`--paths-file <file>` adds catalog read paths to the same capture, after the fixed list,
+for the answers a piece of work needs that no fixed item holds (`show rc <path>` of one
+family, a `show` the UI makes). A file has one path per line (`show ip hotspot`, `show rc ip
+traffic-shape host`); blank lines and `#` comments are skipped, and a line is command words
+only: a value or an instance name makes it unknown to the catalog and refuses the file.
+`crates/kcc-testkit/capture-paths/waves-bcd.txt` is the committed list for the Wi-Fi,
+segment, system, mesh, diagnostics and application work, and `run8-items.txt` names the
+items of an earlier capture it must not repeat; a test checks that every line of the first
+is a read on the 5.1 catalog of a KN-1811 and that none is in the second.
+
+The file is checked before anything is read. A repeated path, a `no` form, an over-long
+line or a file without a path stops the run before the router is contacted. Then each path
+is validated with the router's own catalog as a `GET`, exactly as `kcc rci get` does, and a
+path the catalog does not know, classes above a read or names like a fixed item stops the
+whole run before any item is read: the router has seen only the sign-in and the identity
+reads. The paths are read one at a time, two a second at most, in file order, and the session
+is signed out at the end. The anonymizer, the fidelity check, the self-check and
+`--identifiers-out` run over these items together with the fixed ones, which is why they are
+one capture: a name learned from the fixed items is scrubbed from a path's free text.
+
+What a run sends, besides the sign-in and the identity reads: a `show rc` or `show sc` path
+as the root item `POST /rci/ {"show": {"rc": {..}}}` (the answer is the configuration tree,
+as the fixed `show rc` items are), any other path as `GET /rci/show/..`, and `show mws log`,
+which the router's own page reads as a started command, as a `POST` of the path with
+`{"max-lines": 20}` and `GET`s in the same session while the answer says `continued: true`
+(written as an array of the answers), then a sign-out. No command that changes the router
+is ever sent. A read the router refuses (`Core::Configurator`, not found, method not
+allowed) is recorded in the manifest as skipped with that status, like the fixed items; a
+transport error, a rejected session or an unexpected HTTP status stops the run, and nothing
+is written. Each item is `<out>/<model>-<title>/<path words joined by "-">.json`, as
+`show-rc-ip-static` is the item of `show rc ip static`. The live command:
+
+```text
+cargo run -p kcc-testkit --bin kcc-capture -- --url <router origin> --login <login> \
+  --password-file <password file> --allow-serial <serial> \
+  --paths-file crates/kcc-testkit/capture-paths/waves-bcd.txt \
+  --out <dir outside the repository> --identifiers-out <file outside --out>
+```
+
 Captures stay local. The default `--out` is the fixtures directory, so give another one
 for a router you don't want to commit; `.omo/evidence/` is ignored by git. Nothing from
 a capture goes into a commit, a test, a document or a comment as a value. Before

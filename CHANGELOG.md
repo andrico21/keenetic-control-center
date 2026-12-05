@@ -19,6 +19,14 @@ All notable changes to this project are documented in this file. The format is b
   by it, a peer the router lists twice or a key it does not report shows no value, and the
   keys are held as secrets that `Debug` never prints. Existing tests whose principal is an
   administrator now expect the keys: the CLI `interfaces` read and the MCP VPN read.
+- **`kcc-capture --paths-file` captures chosen read paths in the same capture.** The capture
+  tool read a fixed list, so work on a family it did not name had to guess the router's
+  answer. A file of catalog paths (one per line, `show ...`, `show rc <configuration path>`,
+  `show sc <configuration path>`) is now validated with the router's own catalog, refused as a
+  whole before any item is read unless every path is a read, and then read at two requests a
+  second, anonymized, checked and written like the fixed items; a read the router refuses is
+  recorded as skipped. `crates/kcc-testkit/capture-paths/waves-bcd.txt` lists the reads the
+  Wi-Fi, segment, system, mesh, diagnostics and application work needs.
 - **`show rc` and `show sc` read a configuration subtree as a raw read.** Reading a setting
   with a raw GET is refused because a setting's class is the class of changing it, so an
   administrator had no raw way to read a node such as `ip http` as a tree. `kcc rci get show rc

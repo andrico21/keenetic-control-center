@@ -43,6 +43,9 @@ pub(crate) fn learn(captured: &[Captured]) -> Vocabulary {
     let mut fields = Fields::default();
     let mut words = request_words();
     for (item, result) in captured {
+        if let Request::Path(path) = &item.request {
+            words.extend(path.words().map(str::to_owned));
+        }
         match result.as_ref().map(|raw| &raw.0) {
             Ok(Raw::Json(value)) => fields.count(item, value),
             Ok(Raw::Config(text)) => {
@@ -116,9 +119,11 @@ struct Fields<'run> {
 impl<'run> Fields<'run> {
     /// Counts the field keys of the answer `value` of `item`.
     fn count(&mut self, item: &Item, value: &'run Value) {
-        let tree = match item.request {
+        let tree = match &item.request {
             Request::Root | Request::ShowRc(_) => "rci-root".to_owned(),
-            Request::Show(_)
+            Request::Path(path) if path.config_verb().is_some() => "rci-root".to_owned(),
+            Request::Path(_)
+            | Request::Show(_)
             | Request::Get(_)
             | Request::RunningConfig
             | Request::StartupConfig
@@ -250,7 +255,8 @@ fn request_words() -> Vec<String> {
             | Request::RunningConfig
             | Request::StartupConfig
             | Request::ShowLog
-            | Request::InterfaceStat(_) => Vec::new(),
+            | Request::InterfaceStat(_)
+            | Request::Path(_) => Vec::new(),
         })
         .collect()
 }

@@ -8,6 +8,15 @@
 //! exits with status 3. Only then does `--identifiers-out` add the learned identifiers to
 //! its file.
 //!
+//! With `--paths-file` the tool also reads the catalog read paths the file lists (one per
+//! line: `show ...`, `show rc <configuration path>`, `show sc <configuration path>`; blank
+//! lines and `#` comments allowed), after the fixed list and in the same capture: the same
+//! anonymizer, fidelity check, self-check and `--identifiers-out`, so a path's answer is
+//! scrubbed of every identifier the fixed items taught the anonymizer. See
+//! [`kcc_testkit::capture::paths`]: a path is validated with the router's own catalog and
+//! refused unless it is a read, a refused list reads nothing, the paths go at most two a
+//! second, and a read the router refuses is recorded as skipped.
+//!
 //! With `--complete` the tool does not capture resources: it walks the router's command
 //! tree through its own `help` completion (see [`kcc_testkit::capture::complete`]). That
 //! mode runs only under the live contract of `AGENTS.md`: `KCC_LIVE_URL`,
@@ -19,6 +28,7 @@ use core::error::Error;
 use std::{env, fs, io, path::PathBuf, process::ExitCode};
 
 use clap::Parser;
+use kcc_catalog::Catalog;
 use kcc_rci::{RouterUrl, capabilities::RouterInfo};
 use kcc_testkit::{
     DEFAULT_LOGIN,
@@ -27,6 +37,7 @@ use kcc_testkit::{
         complete::{self, Options as CrawlOptions, gate::Live},
         connect, fidelity,
         identifiers_out::{append_identifiers, refused},
+        paths::{self, PathList},
         read_all, render,
         self_check::self_check,
         verify_serial,
@@ -76,6 +87,12 @@ struct Args {
     /// Admit loopback targets (for the fake router).
     #[arg(long)]
     allow_loopback: bool,
+    /// A file of catalog read paths to capture after the fixed list, in the same capture:
+    /// one path per line, blank lines and `#` comments allowed. Every path is validated
+    /// with the router's catalog and must be a read; one that is not refuses the whole run
+    /// before any item is read.
+    #[arg(long, conflicts_with = "complete")]
+    paths_file: Option<PathBuf>,
     /// After a passing self-check, add every learned identifier to this file (one per
     /// line, created with mode 0600); it must be missing or a regular file with one link
     /// (not a symlink, FIFO or hard link) outside the `--out` directory.
@@ -94,6 +111,12 @@ async fn capture(args: Args) -> Result<(), Box<dyn Error>> {
     else {
         return Err("--url and --password-file are required".into());
     };
+    let listed = args
+        .paths_file
+        .as_deref()
+        .map(|file| fs::read_to_string(file).map(|text| PathList::parse(&text)))
+        .transpose()?
+        .transpose()?;
     let raw = Zeroizing::new(fs::read_to_string(password_file)?);
     let password = SecretString::from(raw.trim_end_matches(['\r', '\n']).to_owned());
     let router = url.parse::<RouterUrl>()?;
@@ -116,7 +139,14 @@ async fn capture(args: Args) -> Result<(), Box<dyn Error>> {
     {
         return Err(CaptureError::IdentifiersInsideCapture.into());
     }
-    let captured = read_all(&connection).await;
+    let admitted = match &listed {
+        Some(list) => list.admit(&Catalog::for_router(&info)?)?,
+        None => Vec::new(),
+    };
+    let mut captured = read_all(&connection).await;
+    if !admitted.is_empty() {
+        captured.extend(paths::read(&connection, &admitted).await?);
+    }
     let rendered = render(&captured, &hw_id, &title);
     let directory = rendered.write(&args.out).map_err(CaptureError::from)?;
     fidelity::check(&directory, &captured, &rendered)?;

@@ -11,6 +11,15 @@ mod hardening;
 #[path = "capture/leaks.rs"]
 mod leaks;
 #[cfg(test)]
+#[path = "capture/path_lists.rs"]
+mod path_lists;
+#[cfg(test)]
+#[path = "capture/path_refusals.rs"]
+mod path_refusals;
+#[cfg(test)]
+#[path = "capture/paths.rs"]
+mod paths;
+#[cfg(test)]
 #[path = "capture/spellings.rs"]
 mod spellings;
 
@@ -119,7 +128,7 @@ mod tests {
     }
 
     /// Whether `record` is a request the capture may send.
-    fn allowed(record: &RequestRecord) -> bool {
+    pub(super) fn allowed(record: &RequestRecord) -> bool {
         let path = record.path();
         match *record.method() {
             Method::GET => {

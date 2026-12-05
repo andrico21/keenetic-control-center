@@ -1,0 +1,142 @@
+# Catalog read paths for `kcc-capture --paths-file`: what the waves B, C and D of the API
+# set need as real-shape answers and the fixed capture does not hold. Command words only (no
+# value, no instance). Every line validates as a read on the 5.1 catalog of a KN-1811 and
+# is not an item of the earlier capture (`run8-items.txt`).
+#
+# Not listed on purpose: the interface subtree (`show rc interface`) is an item of the fixed
+# list and holds every access point's, port's and tunnel's options, the wireless ACLs and the
+# IPv6 bindings of every interface; `show rc ipv6 access-list` is a fixed item too.
+
+# B1 Wi-Fi access point options
+show interface wps status
+
+# B2 Wi-Fi radio options
+show interface channels
+show interface country-codes
+show system country
+
+# B3 segment options: mDNS relay, IGMP proxy, PPPoE pass-through, IPv6 subnet
+show rc mdns
+show rc igmp-proxy
+show rc pppoe pass
+show rc ipv6 subnet
+show ipv6 subnets
+show ipv6 addresses
+show ipv6 prefixes
+
+# B4 traffic shaper
+show rc ip traffic-shape
+show rc ip traffic-shape host
+show rc ip traffic-shape unknown-host
+show rc ip hotspot
+
+# B5 system options, performance, conntrack limits, indicators, buttons, ports, USB
+show rc system
+show rc system caption
+show rc system zram
+show rc system led
+show rc system button
+show rc system usb
+show rc system set
+show rc ppe
+show rc ip conntrack
+show rc cloud webui cdn
+show system caption
+show system zram
+show led
+show led bindings
+show led controls
+show button
+show button bindings
+show button handlers
+show interface ethernet capabilities
+show ip conntrack lockout
+
+# B6 mesh settings and the transition log (a started read, continued by GETs)
+show rc mws
+show rc mws backhaul
+show rc mws auto-ap-shutdown
+show rc components auto-update
+show mws candidate
+show mws status
+show mws wlan
+show mws log
+
+# B7 KeenDNS, clients, filters, conntrack, dashboard and the other reads of the UI
+show rc ndns
+show rc ip http proxy
+show rc cloud control2 security-level
+show rc known host
+show acme
+show ip http proxy
+show dns-proxy filter presets
+show dns-proxy filter profiles
+show device-list
+show tags
+show user
+show ip dhcp pool
+show ip name-server
+show ip service
+show ipv6 conntrack
+show ip hotspot summary
+show system rrd cpu
+show system rrd memory
+show system cpustat
+show clock timezone-list
+
+# C1 IPv6 pinholing and the pinhole table
+show rc ipv6 static
+show upnp pinhole
+
+# C3 dynamic DNS
+show rc dyndns
+show dyndns
+show dyndns updaters
+
+# C4 packet capture
+show monitor capture interface
+show monitor capture interface status
+
+# C7 monitoring series
+show ip hotspot chart
+show ip hotspot rrd
+
+# C8 storage extras: printers and access permissions
+show rc printer
+show rc access
+show printers
+
+# D1 ntce
+show rc ntce
+show ntce applications
+show ntce attributes
+show ntce chart
+show ntce filter profile
+show ntce group-chart
+show ntce group-summary
+show ntce groups
+show ntce groupsets
+show ntce hosts
+show ntce oses
+show ntce rrd
+show ntce status
+show ntce summary
+
+# D2 nvox: configuration and the reads that hold no number or account
+show rc nvox
+show nvox status
+show nvox info
+show nvox fxs
+show nvox fxs-ports
+show nvox cadences
+show nvox license
+
+# D3 cifs
+show rc cifs
+show cifs
+
+# E informational reads of the UI
+show sstp-server
+show dpn list
+show eula list
+show credits

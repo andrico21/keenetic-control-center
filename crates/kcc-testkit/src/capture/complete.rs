@@ -13,7 +13,7 @@ pub mod gate;
 pub mod pace;
 mod store;
 mod walk;
-mod wire;
+pub(in crate::capture) mod wire;
 
 use core::{error::Error, fmt, net::IpAddr};
 use std::{io, path::Path};

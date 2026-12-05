@@ -25,7 +25,7 @@ const MAX_TEXT: usize = 1024;
 
 /// Whether `line` is a line the crawler may ask about: at most 120 characters out of
 /// letters, digits, space and `_ . / : -`.
-pub(super) fn is_safe_line(line: &str) -> bool {
+pub(in crate::capture) fn is_safe_line(line: &str) -> bool {
     line.len() <= MAX_LINE
         && line
             .chars()

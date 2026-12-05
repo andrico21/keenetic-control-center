@@ -1,10 +1,11 @@
 //! Read-only router capture and anonymized fixture output.
 //!
 //! [`read_all`] reads the fixed list of read-only resources from [`items`] (plus
-//! `show interface stat` for every interface) into memory, [`render`] anonymizes them with
-//! one [`Anonymizer`] in two passes (the first only learns names, serials and secrets so
-//! the second can also scrub them from free text), and [`Rendered::write`] stores only the
-//! anonymized result under `<out>/<hw_id>-<title>/`. Raw responses never reach the disk.
+//! `show interface stat` for every interface) into memory, and [`paths::read`] the read
+//! paths of a paths file. [`render`] anonymizes them with one [`Anonymizer`] in two passes
+//! (the first only learns names, serials and secrets so the second can also scrub them from
+//! free text), and [`Rendered::write`] stores only the anonymized result under
+//! `<out>/<hw_id>-<title>/`. Raw responses never reach the disk.
 
 pub mod complete;
 mod continued;
@@ -12,6 +13,7 @@ mod detector;
 pub mod families;
 pub mod fidelity;
 pub mod identifiers_out;
+pub mod paths;
 pub mod replay;
 pub mod self_check;
 mod sources;
@@ -80,6 +82,8 @@ pub enum Request {
     Continued(&'static str, Value, u8),
     /// `show interface stat` for one interface id.
     InterfaceStat(String),
+    /// A catalog read path of a paths file (`show ...`, `show rc ...`, `show sc ...`).
+    Path(paths::ReadPath),
 }
 
 /// One captured resource.
@@ -777,11 +781,21 @@ pub async fn fetch(connection: &Connection, request: &Request) -> Result<RawBody
             return config_text(client, (ConfigKind::Startup, "startup-config")).await;
         }
         Request::Root => return read_root(&connection.session).await,
+        Request::Path(path) => return paths::fetch(connection, path).await,
         Request::Continued(path, body, max_gets) => {
             let answers = continued::exchange(connection, path, body, *max_gets).await?;
             return Ok(RawBody(Raw::Json(Value::Array(answers))));
         }
     };
+    into_raw(body)
+}
+
+/// A JSON or text answer as a held body.
+///
+/// # Errors
+///
+/// [`RciError::Decode`] for an answer kind the capture does not know.
+fn into_raw(body: RciBody) -> Result<RawBody, RciError> {
     match body {
         RciBody::Json(response) => Ok(RawBody(Raw::Json(response.value))),
         RciBody::Text(text) => Ok(RawBody(Raw::Text(Zeroizing::new(text)))),
@@ -1008,7 +1022,8 @@ fn anonymize(
                 | Request::ShowRc(_)
                 | Request::ShowLog
                 | Request::Continued(..)
-                | Request::InterfaceStat(_) => anonymizer.json(value)?,
+                | Request::InterfaceStat(_)
+                | Request::Path(_) => anonymizer.json(value)?,
             };
             let mut text = serde_json::to_string_pretty(&scrubbed)
                 .unwrap_or_else(|_error| scrubbed.to_string());
