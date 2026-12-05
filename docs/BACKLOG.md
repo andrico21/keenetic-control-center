@@ -96,6 +96,22 @@ the manuals and the fake router only.
   the member's path. The router's own words for `no ip route` / `no ip static` on a row that carries
   `auto`, `reject` or a note are unchecked: kcc sends the key words only and the running-configuration
   read-back fails loudly if the row is still there.
+- Raw request cost: one MCP `kcc_rci_batch` request (raw toolset, a role holding `RawRci`, confirmed)
+  validates every item against four catalogs (the three embedded firmware lines and the router's
+  own) and then runs the change workflow. Measured on a debug build against the fake router, so
+  load-dependent (release timings not measured): 225 KB (8 valid write-class items) took about 7 to
+  11 s of CPU, 900 KB (32 items) about 45 s, and 64 valid `show` items (194 KB) about 5 to 7 s, or
+  about 27 to 52 ms per KB. The Web console check of 50 valid items costs about 1.6 to 3.2 s per
+  request, and six in parallel delay `/healthz` by about the same. Accepted for this release: the
+  `raw` toolset is opt-in (`[mcp] toolsets` defaults to `["core"]`), every mutating raw tool needs
+  `RawRci` and a confirmation (a holder can already send arbitrary configuration changes), the cost
+  is linear, and memory stays bounded (900 KiB per item, 64 items). Follow-up, in order: (a) run the
+  Web console check and send on the blocking pool, and rewrite the MCP `kcc_rci_batch` loop per item
+  while keeping "authorize item N before validating item N+1"; (b) a localized "could not check"
+  message in the six locales for a failed blocking task; (c) lower the per-validation cost
+  (`Catalog::risk` pattern matching, the secret classification in `ValidatedRequest::capture`,
+  path-string allocations); (d) an optional total byte budget per MCP batch (at about 30 ms per KB a
+  request must stay under about 150 KB to stay under 5 s in a debug build).
 - Route-wipe guard: it restores the routes it saved through the typed route model, which has no
   `auto` or `reject` (`crates/kcc-domain/src/routing/change/restore.rs`, `UNSUPPORTED`); every route of
   the captured router has both, so a broad clear would be reported with the first restore failure

@@ -360,6 +360,11 @@ still runs afterwards. A management node always requires the recovery timer, inc
 when a destructive sibling determines the request's maximum risk. This applies to raw
 MCP, CLI and Web requests; curated operations retain their domain plans and gates.
 
+A raw request is validated against the catalog before it is sent, a body is bounded (16 nested
+objects, 4,096 members per item, at most 20 issues reported), and validating a large valid batch
+costs CPU in proportion to its size, so the raw tools belong to administrator roles only (the
+"Raw request cost" entry in [BACKLOG.md](BACKLOG.md) has the measured cost).
+
 The catalog itself sets two floors, so no front end has to: every DELETE is Destructive,
 and a CLI line the catalog cannot map, which only a role holding `RawRci` and
 `ManageRouters` may send unvalidated (MCP `kcc_cli_parse`, the Web CLI console's "Send
