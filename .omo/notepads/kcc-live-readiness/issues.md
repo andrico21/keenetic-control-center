@@ -435,3 +435,11 @@ FIX_D18
 ## [2026-12-05] Fix worker AA2: notes for the owner/orchestrator (value-free)
 - N1 (proposal, not changed): MCP `kcc_vpn_clients_read` and `kcc_interfaces_read` show `"<redacted>"` for a WireGuard key the router has but does not report (or lists twice), because `mask_but_keys` masks a non-string member under a key name. A revealer cannot tell that from permission masking, while the Web dialog says "The router does not report it" and the CLI prints `{"present": true}`. Proposal: let `mask_but_keys` keep a `{"present": ...}` object under the two key names (the marker holds no secret) so the MCP reply says what the CLI says; it needs a decision because the marker shape would then reach MCP clients.
 - Open follow-ups unchanged from the verifier: CLI and MCP key reads are not audited (only the Web Reveal is); the audited Web refusal names the catalog path, not the connection; `table/acts.rs` (264 pure LOC) and `kcc-mcp/src/domains/read.rs` (253) are at or over the file guide.
+
+## [2026-12-05] Found by worker CAP3 (outside its scope or left open; value-free)
+- A string `number` member is now aliased wherever it appears: the real `ipv6.subnet.<name>.number` (catalog type Integer, written as a string) becomes `user-N` in a new capture. Nothing decodes it today. Alternative: only strings of four or more characters.
+- The members `index` and `checksum` are exempt from the token rule (evidence: the only token-shaped runs of four real captures); a secret placed under those two names would survive.
+- Not covered by any rule: plain words under an unknown member name, a Base64 run of letters only or with `-`/`_` (Base64url), a URL userinfo that holds a raw `/`, `?` or `#`, a percent-encoded query parameter name.
+- The self-check and the anonymizer share one name predicate (`anonymize::names::context`): a name dropped from it is dropped from both.
+- `kcc_testkit::capture::read_fixed` moved to `capture::fixed::read_fixed` (`read_all` stayed); `read_all` now ends with the failure that stopped the read, so `crates/kcc/tests/live_smoke.rs` (not touched) still reports it through `failures()`.
+- `tests/capture.rs` is a thin root with an inline helper module (330 lines); `capture.rs` (1,271), `anonymize.rs` (1,415) and `fidelity.rs` (344) are still over the file guide (all only shrank here).
