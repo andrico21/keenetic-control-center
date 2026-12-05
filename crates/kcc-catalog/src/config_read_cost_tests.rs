@@ -22,13 +22,13 @@ use crate::{
 };
 
 /// The firmware lines the catalog covers.
-const LINES: [(u16, u16); 3] = [(4, 3), (5, 0), (5, 1)];
+pub(super) const LINES: [(u16, u16); 3] = [(4, 3), (5, 0), (5, 1)];
 
 /// Items a batch carries, as many as the largest batch the MCP raw toolset takes.
 const ITEMS: usize = 64;
 
 /// The all-model view of a line, or one model's view of it.
-fn view(major: u16, minor: u16, model: Option<&str>) -> Result<Catalog, Box<dyn Error>> {
+pub(super) fn view(major: u16, minor: u16, model: Option<&str>) -> Result<Catalog, Box<dyn Error>> {
     Ok(Catalog::for_firmware_and_model(
         FirmwareVersion::new(major, minor, Stage::Release, 0, 0),
         model,
@@ -97,7 +97,7 @@ fn walked_words<'catalog>(catalog: &'catalog Catalog, path: &str) -> Vec<&'catal
 }
 
 /// Every prefix of every command path of the view, the root, and some paths that are none.
-fn paths(catalog: &Catalog) -> BTreeSet<String> {
+pub(super) fn paths(catalog: &Catalog) -> BTreeSet<String> {
     let mut paths = catalog
         .commands()
         .flat_map(|command| {

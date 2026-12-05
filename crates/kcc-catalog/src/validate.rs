@@ -1,7 +1,9 @@
 //! Catalog-backed request validation and JSON Schema generation.
 
 use alloc::collections::BTreeSet;
-use core::{net::IpAddr, str::FromStr as _};
+#[cfg(test)]
+use core::cell::Cell;
+use core::{cell::OnceCell, net::IpAddr, str::FromStr as _};
 
 use kcc_rci::{Mac, ObjectName};
 use serde::Serialize;
@@ -17,6 +19,18 @@ pub(crate) mod suggest;
 
 use config_read::{MAX_ISSUES, bounds::walk_within};
 use suggest::nearest;
+
+#[cfg(test)]
+thread_local! {
+    /// How many lists of sibling words this thread has built for a node of a body.
+    static SIBLINGS_BUILT: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many lists of sibling words this thread has built so far.
+#[cfg(test)]
+pub(crate) fn siblings_built() -> usize {
+    SIBLINGS_BUILT.with(Cell::get)
+}
 
 /// HTTP methods understood by the RCI catalog validator.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -198,14 +212,7 @@ pub(crate) fn validate_node(
         .flat_map(|entry| entry.arguments.values())
         .flat_map(boolean_keyword_forms)
         .collect::<BTreeSet<_>>();
-    let siblings = command
-        .into_iter()
-        .flat_map(|entry| entry.arguments.keys())
-        .map(String::as_str)
-        .chain(children.iter().map(String::as_str))
-        .chain(keyword_forms.iter().copied())
-        .chain(command.is_some_and(|entry| entry.prefix_no).then_some("no"))
-        .collect::<Vec<_>>();
+    let siblings = OnceCell::new();
 
     for (field, child_value) in object {
         if issues.len() >= MAX_ISSUES {
@@ -237,15 +244,37 @@ pub(crate) fn validate_node(
             let nested_path = format!("{command_path} {field}");
             validate_node(catalog, &nested_path, child_value, &nested_field, issues);
         } else {
+            let known = siblings.get_or_init(|| siblings_of(command, &children, &keyword_forms));
             issues.push(ValidationIssue::UnknownField {
                 field: nested_field,
-                suggestion: nearest(field, &siblings),
+                suggestion: nearest(field, known),
             });
         }
     }
 }
 
+/// The words a node accepts as members: the names a "did you mean" suggestion is drawn from.
+fn siblings_of<'node>(
+    command: Option<&'node Command>,
+    children: &'node BTreeSet<String>,
+    keyword_forms: &BTreeSet<&'node str>,
+) -> Vec<&'node str> {
+    #[cfg(test)]
+    SIBLINGS_BUILT.with(|built| built.set(built.get().saturating_add(1)));
+    command
+        .into_iter()
+        .flat_map(|entry| entry.arguments.keys())
+        .map(String::as_str)
+        .chain(children.iter().map(String::as_str))
+        .chain(keyword_forms.iter().copied())
+        .chain(command.is_some_and(|entry| entry.prefix_no).then_some("no"))
+        .collect()
+}
+
 /// Returns immediate child path segments for recursive RCI object validation.
+///
+/// Only the commands at or below `path` are visited, so a node costs what its own subtree holds,
+/// not what the whole catalog holds.
 pub(crate) fn child_names(catalog: &Catalog, path: &str) -> BTreeSet<String> {
     let prefix = if path.is_empty() {
         String::new()
@@ -253,7 +282,7 @@ pub(crate) fn child_names(catalog: &Catalog, path: &str) -> BTreeSet<String> {
         format!("{path} ")
     };
     catalog
-        .commands()
+        .commands_below(path)
         .filter_map(|command| command.path.strip_prefix(&prefix))
         .filter_map(|suffix| suffix.split_whitespace().next())
         .map(str::to_owned)
@@ -409,10 +438,24 @@ pub(crate) fn boolean_keyword_forms(argument: &Argument) -> impl Iterator<Item =
 /// Most characters of one member name an issue shows.
 const SHOWN_NAME_CHARS: usize = 64;
 
-/// The name of a member as an issue shows it: a longer name is cut and ends with an ellipsis,
-/// so a pasted key is not echoed in full.
+/// The name of a member as an issue shows it.
+///
+/// A longer name is cut and ends with an ellipsis, so a pasted key is not echoed in full, and a
+/// control or direction character is shown as the replacement character.
 fn shown_name(name: &str) -> String {
-    let mut shown = name.chars().take(SHOWN_NAME_CHARS).collect::<String>();
+    let mut shown = name
+        .chars()
+        .take(SHOWN_NAME_CHARS)
+        .map(|character| {
+            if character.is_control()
+                || matches!(character, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+            {
+                '\u{fffd}'
+            } else {
+                character
+            }
+        })
+        .collect::<String>();
     if name.chars().nth(SHOWN_NAME_CHARS).is_some() {
         shown.push('\u{2026}');
     }

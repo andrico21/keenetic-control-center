@@ -129,7 +129,7 @@ fn an_ordinary_body_over_the_bounds_is_refused_whole_and_not_walked() -> Result<
 }
 
 /// The unknown-field issues of a POST of `body` to `path`, as the fields they name.
-fn unknown_fields(path: &str, body: &Value) -> Result<Vec<String>, Box<dyn Error>> {
+pub(super) fn unknown_fields(path: &str, body: &Value) -> Result<Vec<String>, Box<dyn Error>> {
     Ok(catalog()?
         .validate(path, HttpMethod::Post, body)
         .err()

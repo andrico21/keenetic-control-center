@@ -10,6 +10,8 @@ mod schema;
 
 #[cfg(test)]
 use alloc::collections::BTreeMap;
+#[cfg(test)]
+use core::cell::Cell;
 use core::ops::Bound;
 
 use kcc_rci::{capabilities::RouterInfo, version::FirmwareVersion};
@@ -34,6 +36,24 @@ use crate::{
         config_read::bounds::walk_within, method_allowed, validate_node, validate_root,
     },
 };
+
+#[cfg(test)]
+thread_local! {
+    /// How many times this thread has walked every command of a view.
+    static FULL_WALKS: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many times this thread has walked every command of a view so far.
+#[cfg(test)]
+pub(crate) fn full_walks() -> usize {
+    FULL_WALKS.with(Cell::get)
+}
+
+/// Counts one walk of every command of a view.
+#[cfg(test)]
+fn note_full_walk() {
+    FULL_WALKS.with(|walks| walks.set(walks.get().saturating_add(1)));
+}
 
 /// A firmware- and model-specific command catalog.
 #[derive(Clone, Debug)]
@@ -105,6 +125,8 @@ impl Catalog {
     /// Iterates commands visible in this view.
     #[inline]
     pub fn commands(&self) -> impl Iterator<Item = &Command> {
+        #[cfg(test)]
+        note_full_walk();
         self.data
             .commands
             .values()
@@ -116,6 +138,8 @@ impl Catalog {
     #[inline]
     pub(crate) fn commands_below(&self, path: &str) -> impl Iterator<Item = &Command> {
         let (own, from, until) = if path.is_empty() {
+            #[cfg(test)]
+            note_full_walk();
             (None, Bound::Unbounded, Bound::Unbounded)
         } else {
             // Every key that starts with `path` and a space sorts from `path ` up to, not

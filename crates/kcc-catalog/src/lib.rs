@@ -65,3 +65,7 @@ mod typing_tests;
 mod untyped_arguments_tests;
 #[cfg(test)]
 mod validate_boundary_tests;
+#[cfg(test)]
+mod validate_cost_tests;
+#[cfg(test)]
+mod validate_issue_tests;
