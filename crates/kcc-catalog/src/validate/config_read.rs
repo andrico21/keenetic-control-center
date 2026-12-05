@@ -5,14 +5,26 @@
 //! catalog (a setting, or a namespace that holds one): never an action, a show or a `no`
 //! form. The request is a read whatever it names, and its body carries subtree nodes and
 //! the instance selector the router's reads take, nothing that sets a value.
+//!
+//! A body is bounded before it is walked and the walk stops after a few issues, so one
+//! hostile body costs no more than the bound.
+
+pub(crate) mod bounds;
+pub(crate) mod rule;
+
+use core::cell::OnceCell;
 
 use serde_json::Value;
 
+use self::rule::{is_configuration, next_words};
 use super::{HttpMethod, ValidationIssue, join_field, suggest::nearest};
-use crate::{Catalog, Command, CommandKind, CommandSource, Risk, ValidatedRequest};
+use crate::{Catalog, ValidatedRequest};
 
 /// The members of a read body that select one instance of a collection.
 const SELECTORS: [&str; 2] = ["name", "mac"];
+
+/// Most issues a read body reports; the rest of the body is not looked at.
+pub(crate) const MAX_ISSUES: usize = 20;
 
 /// Whether `word` is the verb of a configuration read below `show`.
 pub(crate) fn is_verb(word: &str) -> bool {
@@ -26,32 +38,6 @@ pub(crate) fn tail(path: &str) -> Option<Vec<&str>> {
         .then(|| path.split_whitespace().skip(2).collect())
 }
 
-/// Whether `command` keeps configuration.
-///
-/// A manual command is configuration when it is a setting; the catalog types `erase` and
-/// `system reboot` as settings too, and their class says what they do. A command only the
-/// router lists has no manual kind (its kind is a guess: a show, else an action), so every
-/// one that is not a show is taken, short of a destructive class. Nothing is executed
-/// either way: the request is a `show rc` read of the tree.
-fn keeps_configuration(catalog: &Catalog, command: &Command) -> bool {
-    let kept = match command.source {
-        CommandSource::Manual => command.kind == CommandKind::Setting,
-        CommandSource::Router => {
-            command.kind != CommandKind::Show && !command.path.starts_with("show ")
-        }
-    };
-    kept && catalog.risk(&command.path) != Some(Risk::Destructive)
-}
-
-/// Whether `path` is a configuration command of this view or a namespace that holds one.
-fn is_configuration(catalog: &Catalog, path: &str) -> bool {
-    let below = format!("{path} ");
-    catalog.commands().any(|command| {
-        (command.path == path || command.path.starts_with(&below))
-            && keeps_configuration(catalog, command)
-    })
-}
-
 /// Joins a configuration path and one more word.
 fn extend(path: &str, word: &str) -> String {
     if path.is_empty() {
@@ -59,6 +45,12 @@ fn extend(path: &str, word: &str) -> String {
     } else {
         format!("{path} {word}")
     }
+}
+
+/// Whether `key` is one command word: the catalog joins words with a space, so a key that
+/// holds one would otherwise read as a path.
+fn is_word(key: &str) -> bool {
+    !key.is_empty() && !key.chars().any(char::is_whitespace)
 }
 
 /// Validates the body of a read of the subtree `path` (empty for the root of the tree).
@@ -69,6 +61,9 @@ fn tree(
     field: &str,
     issues: &mut Vec<ValidationIssue>,
 ) {
+    if issues.len() >= MAX_ISSUES {
+        return;
+    }
     let Some(object) = value.as_object() else {
         issues.push(ValidationIssue::ExpectedObject {
             field: field.to_owned(),
@@ -76,7 +71,11 @@ fn tree(
         return;
     };
     let command = catalog.lookup(path);
+    let siblings = OnceCell::new();
     for (key, child) in object {
+        if issues.len() >= MAX_ISSUES {
+            return;
+        }
         let nested_field = join_field(field, key);
         let selector = command
             .and_then(|entry| entry.arguments.get(key))
@@ -90,33 +89,33 @@ fn tree(
             }
         } else if key == "no" {
             issues.push(ValidationIssue::NoPrefixUnsupported);
-        } else if is_configuration(catalog, &below) {
+        } else if is_word(key) && is_configuration(catalog, &below) {
             tree(catalog, &below, child, &nested_field, issues);
         } else {
+            let words = siblings.get_or_init(|| next_words(catalog, path));
             issues.push(ValidationIssue::UnknownField {
                 field: nested_field,
-                suggestion: nearest(key, &siblings(catalog, path)),
+                suggestion: nearest(key, words),
             });
         }
     }
 }
 
-/// The words a read of the subtree `path` may name next.
-fn siblings<'catalog>(catalog: &'catalog Catalog, path: &str) -> Vec<&'catalog str> {
-    let prefix = if path.is_empty() {
-        String::new()
+/// Validates the body of a read of the subtree `path`, once it is known to be bounded.
+fn subtree(
+    catalog: &Catalog,
+    path: &str,
+    value: &Value,
+    field: &str,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    if bounds::within(value) {
+        tree(catalog, path, value, field, issues);
     } else {
-        format!("{path} ")
-    };
-    let mut words = catalog
-        .commands()
-        .filter(|command| keeps_configuration(catalog, command))
-        .filter_map(|command| command.path.strip_prefix(&prefix))
-        .filter_map(|rest| rest.split_whitespace().next())
-        .collect::<Vec<_>>();
-    words.sort_unstable();
-    words.dedup();
-    words
+        issues.push(ValidationIssue::InvalidValue {
+            field: field.to_owned(),
+        });
+    }
 }
 
 /// Validates the `rc` or `sc` member of a root `show` object: a non-empty subtree request.
@@ -131,7 +130,7 @@ pub(crate) fn validate_member(
             field: field.to_owned(),
         });
     } else {
-        tree(catalog, "", value, field, issues);
+        subtree(catalog, "", value, field, issues);
     }
 }
 
@@ -157,7 +156,7 @@ pub(crate) fn validate_path(
             path: path.to_owned(),
         });
     } else {
-        tree(catalog, &below, value, "", &mut issues);
+        subtree(catalog, &below, value, "", &mut issues);
     }
     if issues.is_empty() {
         let normal = path.split_whitespace().collect::<Vec<_>>().join(" ");

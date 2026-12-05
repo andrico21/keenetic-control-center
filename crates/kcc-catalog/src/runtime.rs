@@ -10,6 +10,7 @@ mod schema;
 
 #[cfg(test)]
 use alloc::collections::BTreeMap;
+use core::ops::Bound;
 
 use kcc_rci::{capabilities::RouterInfo, version::FirmwareVersion};
 use secrecy::SecretString;
@@ -107,6 +108,31 @@ impl Catalog {
         self.data
             .commands
             .values()
+            .filter(|command| self.lookup(&command.path).is_some())
+    }
+
+    /// Iterates the commands visible in this view at `path` or below it, in path order, and
+    /// visits no other command; the empty path is the whole tree.
+    #[inline]
+    pub(crate) fn commands_below(&self, path: &str) -> impl Iterator<Item = &Command> {
+        let (own, from, until) = if path.is_empty() {
+            (None, Bound::Unbounded, Bound::Unbounded)
+        } else {
+            // Every key that starts with `path` and a space sorts from `path ` up to, not
+            // including, `path!`: the space is the character just below `!`.
+            (
+                self.data.commands.get(path),
+                Bound::Included(format!("{path} ")),
+                Bound::Excluded(format!("{path}!")),
+            )
+        };
+        own.into_iter()
+            .chain(
+                self.data
+                    .commands
+                    .range((from, until))
+                    .map(|(_path, command)| command),
+            )
             .filter(|command| self.lookup(&command.path).is_some())
     }
 

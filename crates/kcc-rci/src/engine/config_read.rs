@@ -8,6 +8,20 @@ use serde_json::{Map, Value};
 
 use crate::{RciError, RciPath};
 
+/// Whether the first two segments of a path name a configuration read.
+fn names_read(first: &str, verb: &str) -> bool {
+    first == "show" && matches!(verb, "rc" | "sc")
+}
+
+/// Whether `path` is below `show rc` or `show sc`.
+pub(super) fn is_read(path: &RciPath) -> bool {
+    let mut segments = path.segments();
+    segments
+        .next()
+        .zip(segments.next())
+        .is_some_and(|(first, verb)| names_read(first, verb))
+}
+
 /// The root item of a read of `path` with `query` (a selector object, or nothing), or `None`
 /// when `path` is not below `show rc` or `show sc`.
 ///
@@ -22,7 +36,7 @@ where
     let [first, verb, below @ ..] = segments.as_slice() else {
         return Ok(None);
     };
-    if *first != "show" || !matches!(*verb, "rc" | "sc") {
+    if !names_read(first, verb) {
         return Ok(None);
     }
     let mut tree = match serde_json::to_value(query).map_err(|_error| RciError::Validation)? {

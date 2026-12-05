@@ -34,6 +34,10 @@ pub use validate::{HttpMethod, RawAuthorization, RequestOptions, ValidationIssue
 #[cfg(test)]
 mod cli_tests;
 #[cfg(test)]
+mod config_read_bounds_tests;
+#[cfg(test)]
+mod config_read_rule_tests;
+#[cfg(test)]
 mod config_read_tests;
 #[cfg(test)]
 mod next_words_tests;

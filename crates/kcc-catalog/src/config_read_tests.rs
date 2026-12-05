@@ -6,15 +6,12 @@
     reason = "test assertions report a broken classification contract"
 )]
 
-extern crate alloc;
-
-use alloc::collections::BTreeSet;
 use core::error::Error;
 
 use kcc_rci::version::{FirmwareVersion, Stage};
 use serde_json::{Value, json};
 
-use crate::{Catalog, CommandKind, CommandSource, HttpMethod, Risk, ValidationIssue};
+use crate::{Catalog, HttpMethod, Risk, ValidationIssue};
 
 /// The catalog of one firmware line and the all-model view.
 fn catalog(major: u16, minor: u16) -> Result<Catalog, Box<dyn Error>> {
@@ -162,59 +159,6 @@ fn a_root_body_keeps_the_class_of_its_strongest_member() -> Result<(), Box<dyn E
         json!({"show": {"rc": "interface"}}),
     ] {
         assert!(read(body.clone()).is_err(), "{body}");
-    }
-    Ok(())
-}
-
-/// Whether a command keeps configuration, as the test reads the catalog: a manual setting or a
-/// router-listed command that is not a show, whose class is not destructive.
-fn keeps(catalog: &Catalog, path: &str) -> bool {
-    catalog.lookup(path).is_some_and(|command| {
-        let typed = match command.source {
-            CommandSource::Manual => command.kind == CommandKind::Setting,
-            CommandSource::Router => command.kind == CommandKind::Action,
-        };
-        typed && !path.starts_with("show ") && catalog.risk(path) != Some(Risk::Destructive)
-    })
-}
-
-/// Every configuration path of every line reads as a read and every action path is refused.
-#[test]
-fn every_configuration_path_reads_and_every_action_path_is_refused() -> Result<(), Box<dyn Error>> {
-    for catalog in lines()? {
-        let mut configuration = 0_usize;
-        let mut refused = 0_usize;
-        let kept = catalog
-            .commands()
-            .filter(|command| keeps(&catalog, &command.path))
-            .flat_map(|command| {
-                let words = command.path.split(' ').collect::<Vec<_>>();
-                (1..=words.len())
-                    .map(|count| {
-                        words
-                            .iter()
-                            .take(count)
-                            .copied()
-                            .collect::<Vec<_>>()
-                            .join(" ")
-                    })
-                    .collect::<Vec<_>>()
-            })
-            .collect::<BTreeSet<_>>();
-        for command in catalog.commands() {
-            let holds = kept.contains(&command.path);
-            for verb in ["rc", "sc"] {
-                let path = format!("show {verb} {}", command.path);
-                let class = class(&catalog, &path, &json!({}));
-                assert_eq!(class, holds.then_some(Risk::Read), "{path}");
-                if holds {
-                    configuration += 1;
-                } else {
-                    refused += 1;
-                }
-            }
-        }
-        assert!(configuration > 0 && refused > 0);
     }
     Ok(())
 }

@@ -113,6 +113,33 @@ async fn a_show_refused_by_method_posts_every_query() -> TestResult {
     Ok(())
 }
 
+/// A read of a configuration subtree through `show` takes a nested subtree as its body and
+/// is sent once, as the root item, never as a resource.
+#[tokio::test]
+async fn a_configuration_read_through_show_sends_a_nested_body_as_a_root_item() -> TestResult {
+    let (address, handle) = serve(FaultInjection::default()).await?;
+    let client = client(address).await?;
+    let path =
+        RciPath::from_segments(["show", "rc", "ip"]).map_err(|_error| RciError::Validation)?;
+
+    let reply = answer(client.show(&path, &json!({"http": {}})).await?)?;
+
+    assert!(reply.pointer("/show/rc/ip/http").is_some(), "{reply}");
+    let log = handle.request_log();
+    assert!(
+        log.iter()
+            .any(|record| record.method().as_str() == "POST" && record.path() == "/rci/"),
+        "the root item was sent"
+    );
+    assert!(
+        log.iter()
+            .all(|record| !record.path().starts_with("/rci/show")),
+        "no resource of the tree was asked for"
+    );
+    handle.shutdown().await?;
+    Ok(())
+}
+
 /// A-04: a batch reply shorter than its chunk is a decode error, never a shorter success.
 #[tokio::test]
 async fn a_short_batch_reply_is_a_decode_error() -> TestResult {

@@ -596,9 +596,13 @@ is read in one of these ways.
   same words work in `kcc rci post --data '{"show":{"rc":{"ip":{"http":{}}}}}'`, in MCP
   (`path: ["show","rc","ip","http"]`) and in the RCI console. The request is a read and needs only
   Read on the router (and RawRci on the command line and in the console); mixed in one body with a
-  change, the change's class applies. A router-only configuration node the manuals do not
-  document (for example `ipv6 access-list`) is accepted as long as the router lists it. The answer is masked like
-  every other, and a result over the MCP size cap is cut and says so: ask for a narrower path.
+  change, the change's class applies. A name only the router lists and the manuals do not
+  document is read only beside the manuals' settings, in a namespace where the manuals type no
+  command as an action (`ipv6 access-list`, `dns-proxy route`); the others are refused
+  (`easyconfig pppoe start`, `components list-sandboxes`, `ussd`). A body holds at most 16
+  nested levels and 4,096 members, each key is one command word, and only the first 20 problems
+  of a refused body are listed. The answer is masked like every other, and a result over the MCP
+  size cap is cut and says so: ask for a narrower path.
 - `kcc backup get` reads the saved configuration, redacted.
 
 The CLI console completes the line you type, and the RCI console its Command path field (the

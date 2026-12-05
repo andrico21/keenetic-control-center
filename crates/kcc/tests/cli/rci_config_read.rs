@@ -148,6 +148,70 @@ async fn an_action_or_a_malformed_path_is_refused_unsent() -> TestResult {
     Ok(())
 }
 
+/// A hostile body, a router-only action and a key that is no command word are refused unsent.
+///
+/// A router-only configuration name beside manual settings is read.
+// NOT cancel-safe: the fixture owns the router task until explicit shutdown.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_hostile_body_or_a_router_only_action_is_refused_unsent() -> TestResult {
+    let allowed = baseline().await?;
+    let plants = plants();
+    let (address, handle) = serve(&plants).await?;
+    let env = env_for(address, &[Permission::Read, Permission::RawRci])?;
+    let many = Value::Object(
+        (0..5_000_usize)
+            .map(|index| (format!("k{index}"), json!({})))
+            .collect(),
+    );
+    for (command, body) in [
+        ("show rc easyconfig pppoe start", json!({})),
+        ("show rc mws update check", json!({})),
+        ("show rc ussd", json!({})),
+        ("show rc ip", json!({"http port": {}})),
+        ("show rc ip http", many),
+    ] {
+        let run = get(&env, command, &body)?;
+        assert_eq!(run.code, 4_i32, "{command}: {run:?}");
+        assert!(run.stdout.is_empty(), "{command}: {run:?}");
+    }
+    let key = json!({"show": {"rc": {"ip http": {}}}});
+    let posted = env.kcc(&["rci", "post", "--data", &key.to_string()])?;
+    assert_eq!(posted.code, 4_i32, "{posted:?}");
+    let log = seen(&handle);
+    assert!(
+        log.is_subset(&allowed),
+        "something was sent: {:?}",
+        log.difference(&allowed).collect::<Vec<_>>()
+    );
+    let read = get(&env, "show rc dns-proxy route", &json!({}))?;
+    assert_eq!(read.code, 0_i32, "{read:?}");
+    handle.shutdown().await?;
+    Ok(())
+}
+
+/// A subtree given as the nested body of `rci get` is read like the same subtree named by
+/// the path, as one root read.
+// NOT cancel-safe: the fixture owns the router task until explicit shutdown.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_nested_body_through_get_reads_like_the_path_form() -> TestResult {
+    let plants = plants();
+    let (address, handle) = serve(&plants).await?;
+    let env = env_for(address, &[Permission::Read, Permission::RawRci])?;
+    let nested = get(&env, "show rc ip", &json!({"http": {}}))?;
+    assert_eq!(nested.code, 0_i32, "{nested:?}");
+    let by_path = get(&env, "show rc ip http", &json!({}))?;
+    assert_eq!(by_path.code, 0_i32, "{by_path:?}");
+    let answer: Value = serde_json::from_str(&nested.stdout)?;
+    let expected: Value = serde_json::from_str(&by_path.stdout)?;
+    assert!(answer.pointer("/show/rc/ip/http").is_some(), "{answer}");
+    assert_eq!(
+        answer.pointer("/show/rc/ip/http"),
+        expected.pointer("/show/rc/ip/http")
+    );
+    handle.shutdown().await?;
+    Ok(())
+}
+
 /// A body that mixes a configuration read with a change keeps the change's class: a role that
 /// only reads is refused it, and nothing is sent.
 // NOT cancel-safe: the fixture owns the router task until explicit shutdown.

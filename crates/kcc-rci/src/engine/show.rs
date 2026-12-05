@@ -3,7 +3,7 @@
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{RciBody, RciClient};
+use super::{RciBody, RciClient, config_read};
 use crate::{RciError, RciPath, encode_query, session::lock};
 
 /// Reads `path` by GET, or by POST with the query as its body when GET is refused.
@@ -11,6 +11,9 @@ use crate::{RciError, RciPath, encode_query, session::lock};
 /// A path is remembered as POST-only when its GET was refused by method (405) or answered 404
 /// without a query; a 404 for one query only falls back for that read. A remembered path
 /// whose POST is refused the same way is forgotten, so the next read tries GET again.
+///
+/// A read of a configuration subtree (`show rc`, `show sc`) has no GET form: it is sent as the
+/// one root item the router answers, with its query, nested objects included, as the subtree.
 ///
 /// # Errors
 /// Returns request or response-processing errors.
@@ -24,6 +27,9 @@ pub(super) async fn read<T>(
 where
     T: Serialize + Sync + ?Sized,
 {
+    if config_read::is_read(path) {
+        return client.get(path, query).await;
+    }
     let key = path.to_string();
     let body = query_body(query)?;
     if lock(&client.post_only_show).contains(&key) {

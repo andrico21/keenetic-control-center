@@ -145,6 +145,36 @@ mod tests {
         lab.stop().await
     }
 
+    /// A body over the bounds, a key that is not one command word and a router-only name that
+    /// reads as an action are refused and nothing is sent.
+    // NOT cancel-safe: the fixture owns router and MCP tasks until explicit shutdown.
+    #[tokio::test]
+    async fn a_hostile_body_or_a_router_only_action_is_refused_unsent() -> TestResult {
+        let lab = Lab::start(vec![("lab-1", router(&plants())?)], viewer()).await?;
+        let baseline = read(&lab, "show version", json!({})).await?;
+        assert_eq!(baseline.error(), None, "{baseline:?}");
+        let allowed = seen(&lab)?;
+        let many = Value::Object(
+            (0..5_000_usize)
+                .map(|index| (format!("k{index}"), json!({})))
+                .collect(),
+        );
+        for (command, value) in [
+            ("show rc easyconfig pppoe start", json!({})),
+            ("show rc mws update check", json!({})),
+            ("show rc ussd", json!({})),
+            ("show rc ip", json!({"http port": {}})),
+            ("show rc ip http", many),
+        ] {
+            let reply = read(&lab, command, value).await?;
+            assert_eq!(reply.error(), Some("validation_failed"), "{command}");
+        }
+        assert_eq!(seen(&lab)?, allowed, "something was sent");
+        let reply = read(&lab, "show rc dns-proxy route", json!({})).await?;
+        assert_eq!(reply.error(), None, "{reply:?}");
+        lab.stop().await
+    }
+
     /// The planted secrets are masked for a role without `RevealSecrets`.
     // NOT cancel-safe: the fixture owns router and MCP tasks until explicit shutdown.
     #[tokio::test]

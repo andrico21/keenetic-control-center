@@ -30,8 +30,8 @@ use crate::{
     },
 };
 
-/// How a raw read reaches the router. Selector reads (`show rc`/`show sc`) are not offered:
-/// the catalog holds no such commands, so what was validated could not be what was sent.
+/// How a raw read reaches the router. `get` sends a show resource, or a configuration read
+/// (`show rc`/`show sc`) as the one root item the validated words and body name.
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum ReadKind {
