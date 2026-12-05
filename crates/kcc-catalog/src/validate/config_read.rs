@@ -16,14 +16,17 @@ use core::cell::OnceCell;
 
 use serde_json::Value;
 
-use self::rule::{is_configuration, next_words};
+use self::{
+    bounds::walk_within,
+    rule::{is_configuration, next_words},
+};
 use super::{HttpMethod, ValidationIssue, join_field, suggest::nearest};
 use crate::{Catalog, ValidatedRequest};
 
 /// The members of a read body that select one instance of a collection.
 const SELECTORS: [&str; 2] = ["name", "mac"];
 
-/// Most issues a read body reports; the rest of the body is not looked at.
+/// Most issues a request body reports; the rest of the body is not looked at.
 pub(crate) const MAX_ISSUES: usize = 20;
 
 /// Whether `word` is the verb of a configuration read below `show`.
@@ -109,13 +112,9 @@ fn subtree(
     field: &str,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    if bounds::within(value) {
-        tree(catalog, path, value, field, issues);
-    } else {
-        issues.push(ValidationIssue::InvalidValue {
-            field: field.to_owned(),
-        });
-    }
+    walk_within(value, field, issues, |found| {
+        tree(catalog, path, value, field, found);
+    });
 }
 
 /// Validates the `rc` or `sc` member of a root `show` object: a non-empty subtree request.

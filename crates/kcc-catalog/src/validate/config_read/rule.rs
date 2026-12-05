@@ -9,12 +9,22 @@ use crate::{Catalog, Command, CommandKind, CommandSource, Risk};
 thread_local! {
     /// How many lists of next words this thread has built.
     static LISTS_BUILT: Cell<usize> = const { Cell::new(0) };
+    /// How many commands this thread has classified by risk to decide whether they are
+    /// configuration.
+    static CLASSIFIED: Cell<usize> = const { Cell::new(0) };
 }
 
 /// How many lists of next words this thread has built so far.
 #[cfg(test)]
 pub(crate) fn lists_built() -> usize {
     LISTS_BUILT.with(Cell::get)
+}
+
+/// How many commands this thread has classified by risk so far: the costly step of
+/// deciding whether a command is configuration.
+#[cfg(test)]
+pub(crate) fn classified() -> usize {
+    CLASSIFIED.with(Cell::get)
 }
 
 /// Whether `command` keeps configuration.
@@ -25,7 +35,7 @@ pub(crate) fn lists_built() -> usize {
 /// manuals decide where it sits: it is configuration only beside manual settings, in a
 /// namespace whose manual commands are settings. Nothing is executed either way: the
 /// request is a `show rc` read of the tree. A destructive class is never configuration.
-fn keeps_configuration(catalog: &Catalog, command: &Command) -> bool {
+pub(crate) fn keeps_configuration(catalog: &Catalog, command: &Command) -> bool {
     let kept = match command.source {
         CommandSource::Manual => command.kind == CommandKind::Setting,
         CommandSource::Router => {
@@ -34,6 +44,8 @@ fn keeps_configuration(catalog: &Catalog, command: &Command) -> bool {
                 && beside_manual_settings(catalog, command)
         }
     };
+    #[cfg(test)]
+    CLASSIFIED.with(|count| count.set(count.get().saturating_add(usize::from(kept))));
     kept && catalog.risk(&command.path) != Some(Risk::Destructive)
 }
 
@@ -69,7 +81,12 @@ pub(super) fn is_configuration(catalog: &Catalog, path: &str) -> bool {
 }
 
 /// The words a read of the subtree `path` (empty for the root of the tree) may name next.
-pub(super) fn next_words<'catalog>(catalog: &'catalog Catalog, path: &str) -> Vec<&'catalog str> {
+///
+/// The first words below the path are collected without classifying anything; a word is kept
+/// when the range query of [`is_configuration`] finds a configuration command at or below it,
+/// which stops at the first one. A list costs a lookup per distinct next word, not a risk
+/// classification per command below the path.
+pub(crate) fn next_words<'catalog>(catalog: &'catalog Catalog, path: &str) -> Vec<&'catalog str> {
     #[cfg(test)]
     LISTS_BUILT.with(|built| built.set(built.get().saturating_add(1)));
     let prefix = if path.is_empty() {
@@ -79,11 +96,11 @@ pub(super) fn next_words<'catalog>(catalog: &'catalog Catalog, path: &str) -> Ve
     };
     let mut words = catalog
         .commands_below(path)
-        .filter(|command| keeps_configuration(catalog, command))
         .filter_map(|command| command.path.strip_prefix(&prefix))
         .filter_map(|rest| rest.split_whitespace().next())
         .collect::<Vec<_>>();
     words.sort_unstable();
     words.dedup();
+    words.retain(|word| is_configuration(catalog, &format!("{prefix}{word}")));
     words
 }

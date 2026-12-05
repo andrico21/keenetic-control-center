@@ -13,8 +13,9 @@ use crate::{
 };
 
 pub(crate) mod config_read;
-mod suggest;
+pub(crate) mod suggest;
 
+use config_read::{MAX_ISSUES, bounds::walk_within};
 use suggest::nearest;
 
 /// HTTP methods understood by the RCI catalog validator.
@@ -113,18 +114,9 @@ pub(crate) fn validate_root(
         });
         return Err(issues);
     };
-    let roots = child_names(catalog, "");
-    let root_refs = roots.iter().map(String::as_str).collect::<Vec<_>>();
-    for (field, child_value) in object {
-        if catalog.lookup(field).is_some() || roots.contains(field) {
-            validate_node(catalog, field, child_value, field, &mut issues);
-        } else {
-            issues.push(ValidationIssue::UnknownField {
-                field: field.clone(),
-                suggestion: nearest(field, &root_refs),
-            });
-        }
-    }
+    walk_within(value, "", &mut issues, |found| {
+        validate_roots(catalog, object, found);
+    });
     if issues.is_empty() {
         Ok(ValidatedRequest::capture(
             catalog,
@@ -135,6 +127,30 @@ pub(crate) fn validate_root(
         ))
     } else {
         Err(issues)
+    }
+}
+
+/// Validates the members of a root request object: each is a command or a first word of the
+/// command tree.
+fn validate_roots(
+    catalog: &Catalog,
+    object: &Map<String, Value>,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let roots = child_names(catalog, "");
+    let root_refs = roots.iter().map(String::as_str).collect::<Vec<_>>();
+    for (field, child_value) in object {
+        if issues.len() >= MAX_ISSUES {
+            return;
+        }
+        if catalog.lookup(field).is_some() || roots.contains(field) {
+            validate_node(catalog, field, child_value, field, issues);
+        } else {
+            issues.push(ValidationIssue::UnknownField {
+                field: join_field("", field),
+                suggestion: nearest(field, &root_refs),
+            });
+        }
     }
 }
 
@@ -192,6 +208,9 @@ pub(crate) fn validate_node(
         .collect::<Vec<_>>();
 
     for (field, child_value) in object {
+        if issues.len() >= MAX_ISSUES {
+            return;
+        }
         let nested_field = join_field(field_path, field);
         if let Some(argument) = command.and_then(|entry| entry.arguments.get(field)) {
             let secret = secret_path(command_path) || argument.kind == ArgumentKind::Password;
@@ -387,11 +406,25 @@ pub(crate) fn boolean_keyword_forms(argument: &Argument) -> impl Iterator<Item =
     })
 }
 
-/// Joins a dotted issue path without producing a leading dot.
+/// Most characters of one member name an issue shows.
+const SHOWN_NAME_CHARS: usize = 64;
+
+/// The name of a member as an issue shows it: a longer name is cut and ends with an ellipsis,
+/// so a pasted key is not echoed in full.
+fn shown_name(name: &str) -> String {
+    let mut shown = name.chars().take(SHOWN_NAME_CHARS).collect::<String>();
+    if name.chars().nth(SHOWN_NAME_CHARS).is_some() {
+        shown.push('\u{2026}');
+    }
+    shown
+}
+
+/// Joins a dotted issue path without producing a leading dot; a long member name is cut.
 fn join_field(parent: &str, field: &str) -> String {
+    let name = shown_name(field);
     if parent.is_empty() {
-        field.to_owned()
+        name
     } else {
-        format!("{parent}.{field}")
+        format!("{parent}.{name}")
     }
 }

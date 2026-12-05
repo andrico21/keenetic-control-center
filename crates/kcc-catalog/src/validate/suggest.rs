@@ -1,7 +1,24 @@
 //! "Did you mean" suggestions for unknown request fields.
 
+#[cfg(test)]
+use core::cell::Cell;
+
+#[cfg(test)]
+thread_local! {
+    /// How many suggestions this thread has looked for.
+    static LOOKUPS: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many suggestions this thread has looked for so far.
+#[cfg(test)]
+pub(crate) fn lookups() -> usize {
+    LOOKUPS.with(Cell::get)
+}
+
 /// Returns the nearest sibling if its adjacent-transposition distance is at most two.
 pub(super) fn nearest(field: &str, siblings: &[&str]) -> Option<String> {
+    #[cfg(test)]
+    LOOKUPS.with(|count| count.set(count.get().saturating_add(1)));
     nearest_by(field, siblings, damerau_levenshtein)
 }
 

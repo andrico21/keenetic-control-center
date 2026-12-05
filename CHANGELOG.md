@@ -18,7 +18,10 @@ All notable changes to this project are documented in this file. The format is b
   item, and its answer is masked like every other raw read. A body is bounded (16 nested levels,
   4,096 members, one command word per key, the first 20 problems reported), a command only the
   router lists is readable as `show rc` only inside a namespace the manuals describe as settings,
-  and `kcc rci get` takes a nested subtree in `--data` as `kcc rci post` does.
+  and `kcc rci get` takes a nested subtree in `--data` as `kcc rci post` does. The same bounds
+  apply to the body of every raw write or read, a batch of many items no longer multiplies the
+  cost of a list of suggested words, a member name is shown cut to 64 characters in a problem,
+  and a word with an underscore (`fq_codel`) reads in the path form.
 - **Static leases, DHCP pools, schedules, WireGuard peers and every port forward can be removed.**
   A real KN-1811 on 5.1.10 showed that kcc added items it could not take off again. Each of
   these now has a removal on the Web UI, the command line (`kcc dhcp remove-static-lease|

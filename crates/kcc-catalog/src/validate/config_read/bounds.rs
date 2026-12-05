@@ -1,18 +1,20 @@
-//! The size a read body may have before it is walked.
+//! The size a request body may have before it is walked.
 
 use serde_json::Value;
 
-/// Most nested objects in a read body: the catalog's deepest path has six words.
+use crate::ValidationIssue;
+
+/// Most nested objects in a request body: the catalog's deepest path has six words.
 pub(crate) const MAX_DEPTH: usize = 16;
 
-/// Most members, at every depth together, in a read body: a body naming every
+/// Most members, at every depth together, in a request body: a body naming every
 /// configuration path of the catalog once holds well under half of this.
 pub(crate) const MAX_NODES: usize = 4_096;
 
 /// Whether `value` nests at most [`MAX_DEPTH`] objects and holds at most [`MAX_NODES`]
 /// members. The count never recurses and stops at the first excess, so a hostile body costs
 /// no more than the bound.
-pub(super) fn within(value: &Value) -> bool {
+fn within(value: &Value) -> bool {
     let mut pending = vec![(value, 1_usize)];
     let mut members = 0_usize;
     while let Some((node, depth)) = pending.pop() {
@@ -30,4 +32,21 @@ pub(super) fn within(value: &Value) -> bool {
         );
     }
     true
+}
+
+/// Walks the request body `value` with `walk` when it is within the bounds. A body over them
+/// is refused whole, as one invalid value at `field`, and none of it is walked.
+pub(crate) fn walk_within(
+    value: &Value,
+    field: &str,
+    issues: &mut Vec<ValidationIssue>,
+    walk: impl FnOnce(&mut Vec<ValidationIssue>),
+) {
+    if within(value) {
+        walk(issues);
+    } else {
+        issues.push(ValidationIssue::InvalidValue {
+            field: field.to_owned(),
+        });
+    }
 }

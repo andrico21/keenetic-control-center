@@ -26,7 +26,7 @@ use crate::{
 };
 
 /// The 5.1 all-model catalog.
-fn catalog() -> Result<Catalog, Box<dyn Error>> {
+pub(super) fn catalog() -> Result<Catalog, Box<dyn Error>> {
     Ok(Catalog::for_firmware_and_model(
         FirmwareVersion::new(5, 1, Stage::Release, 0, 0),
         None,
@@ -34,7 +34,7 @@ fn catalog() -> Result<Catalog, Box<dyn Error>> {
 }
 
 /// `count` empty members no catalog word names.
-fn unknown_keys(count: usize) -> Value {
+pub(super) fn unknown_keys(count: usize) -> Value {
     Value::Object(
         (0..count)
             .map(|index| (format!("k{index}"), json!({})))
@@ -44,7 +44,7 @@ fn unknown_keys(count: usize) -> Value {
 
 /// An object `levels` objects deep (an empty object is one level) whose every level also
 /// holds `width - 1` empty members; no key is a catalog word.
-fn nested(levels: usize, width: usize) -> Value {
+pub(super) fn nested(levels: usize, width: usize) -> Value {
     let mut inner = json!({});
     for level in 1..levels {
         let mut object = Map::new();
@@ -74,7 +74,7 @@ fn root_issues(body: &Value) -> Result<Vec<ValidationIssue>, Box<dyn Error>> {
 }
 
 /// What a body over a bound is refused with: one invalid value at the body.
-fn refused_whole(field: &str) -> Vec<ValidationIssue> {
+pub(super) fn refused_whole(field: &str) -> Vec<ValidationIssue> {
     vec![ValidationIssue::InvalidValue {
         field: field.to_owned(),
     }]
@@ -129,10 +129,7 @@ fn a_body_reports_a_bounded_number_of_issues() -> Result<(), Box<dyn Error>> {
 fn a_body_over_the_member_bound_is_refused_whole() -> Result<(), Box<dyn Error>> {
     let started = Instant::now();
     assert_eq!(path_issues(&unknown_keys(10_000))?, refused_whole(""));
-    assert_eq!(
-        root_issues(&unknown_keys(10_000))?,
-        refused_whole("show.rc")
-    );
+    assert_eq!(root_issues(&unknown_keys(10_000))?, refused_whole(""));
     assert_eq!(path_issues(&unknown_keys(100_000))?, refused_whole(""));
     assert!(
         started.elapsed() < Duration::from_secs(5),
@@ -154,10 +151,7 @@ fn a_body_over_the_member_bound_is_refused_whole() -> Result<(), Box<dyn Error>>
 #[test]
 fn a_body_over_the_depth_bound_is_refused_whole() -> Result<(), Box<dyn Error>> {
     assert_eq!(path_issues(&nested(1_000, 4))?, refused_whole(""));
-    assert_eq!(
-        root_issues(&nested(MAX_DEPTH + 1, 1))?,
-        refused_whole("show.rc")
-    );
+    assert_eq!(root_issues(&nested(MAX_DEPTH + 1, 1))?, refused_whole(""));
     let at_the_bound = path_issues(&nested(MAX_DEPTH, 1))?;
     assert!(
         matches!(
@@ -169,6 +163,18 @@ fn a_body_over_the_depth_bound_is_refused_whole() -> Result<(), Box<dyn Error>> 
         ),
         "a body of exactly the depth bound is walked: {at_the_bound:?}"
     );
+    Ok(())
+}
+
+/// The member bound counts the members of every depth, not only the top level: a body of
+/// many levels that is wide at each of them is refused whole.
+#[test]
+fn the_member_bound_counts_nested_members() -> Result<(), Box<dyn Error>> {
+    let (members, depth) = measure(&nested(8, 600));
+    assert!(members > MAX_NODES, "{members}");
+    assert!(depth <= MAX_DEPTH, "{depth}");
+    assert_eq!(path_issues(&nested(8, 600))?, refused_whole(""));
+    assert_eq!(root_issues(&nested(8, 600))?, refused_whole(""));
     Ok(())
 }
 

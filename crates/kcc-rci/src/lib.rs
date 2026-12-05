@@ -142,6 +142,10 @@ pub struct RciPath(Vec<String>);
 impl RciPath {
     /// Builds a path from explicit segments.
     ///
+    /// The words below `show rc` and `show sc` may also hold an underscore, as the
+    /// command words of a configuration tree do (`fq_codel`); a read of that tree is sent as
+    /// a root item, never as a resource.
+    ///
     /// # Errors
     ///
     /// Returns an error for an empty path, more than 16 segments, or invalid grammar.
@@ -151,9 +155,18 @@ impl RciPath {
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
     {
-        let validated = segments
-            .into_iter()
-            .map(|segment| validate_path_segment(segment.as_ref()).map(str::to_owned))
+        let words = segments.into_iter().collect::<Vec<_>>();
+        let reads_configuration = matches!(
+            words.as_slice(),
+            [first, verb, ..] if first.as_ref() == "show" && matches!(verb.as_ref(), "rc" | "sc")
+        );
+        let validated = words
+            .iter()
+            .enumerate()
+            .map(|(index, segment)| {
+                let word = reads_configuration && index >= 2;
+                validate_path_segment(segment.as_ref(), word).map(str::to_owned)
+            })
             .collect::<Result<Vec<_>, _>>()?;
         if validated.is_empty() || validated.len() > MAX_PATH_SEGMENTS {
             return Err(ValidationError);
@@ -201,12 +214,13 @@ impl fmt::Display for RciPath {
     }
 }
 
-/// Validates one catalog-provided path segment.
+/// Validates one catalog-provided path segment; `underscore` also allows `_` after the first
+/// character.
 ///
 /// # Errors
 ///
 /// Returns an error when the segment violates the lowercase RCI segment grammar.
-fn validate_path_segment(segment: &str) -> Result<&str, ValidationError> {
+fn validate_path_segment(segment: &str, underscore: bool) -> Result<&str, ValidationError> {
     let mut bytes = segment.bytes();
     let Some(first) = bytes.next() else {
         return Err(ValidationError);
@@ -214,7 +228,13 @@ fn validate_path_segment(segment: &str) -> Result<&str, ValidationError> {
     if !first.is_ascii_lowercase() && !first.is_ascii_digit() {
         return Err(ValidationError);
     }
-    if bytes.any(|byte| !byte.is_ascii_lowercase() && !byte.is_ascii_digit() && byte != b'-') {
+    let allowed = |byte: u8| {
+        byte.is_ascii_lowercase()
+            || byte.is_ascii_digit()
+            || byte == b'-'
+            || (underscore && byte == b'_')
+    };
+    if !bytes.all(allowed) {
         return Err(ValidationError);
     }
     Ok(segment)

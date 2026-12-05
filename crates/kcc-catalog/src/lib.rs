@@ -36,6 +36,8 @@ mod cli_tests;
 #[cfg(test)]
 mod config_read_bounds_tests;
 #[cfg(test)]
+mod config_read_cost_tests;
+#[cfg(test)]
 mod config_read_rule_tests;
 #[cfg(test)]
 mod config_read_tests;
@@ -43,6 +45,8 @@ mod config_read_tests;
 mod next_words_tests;
 #[cfg(test)]
 mod number_keyword_tests;
+#[cfg(test)]
+mod ordinary_body_bounds_tests;
 #[cfg(test)]
 mod persists_tests;
 #[cfg(test)]

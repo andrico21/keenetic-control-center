@@ -601,8 +601,9 @@ is read in one of these ways.
   command as an action (`ipv6 access-list`, `dns-proxy route`); the others are refused
   (`easyconfig pppoe start`, `components list-sandboxes`, `ussd`). A body holds at most 16
   nested levels and 4,096 members, each key is one command word, and only the first 20 problems
-  of a refused body are listed. The answer is masked like every other, and a result over the MCP
-  size cap is cut and says so: ask for a narrower path.
+  of a refused body are listed; the body of every other raw request has the same limits. A
+  problem shows a longer member name cut to 64 characters. The answer is masked like every
+  other, and a result over the MCP size cap is cut and says so: ask for a narrower path.
 - `kcc backup get` reads the saved configuration, redacted.
 
 The CLI console completes the line you type, and the RCI console its Command path field (the

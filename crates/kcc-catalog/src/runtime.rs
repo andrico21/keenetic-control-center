@@ -30,8 +30,8 @@ use crate::{
     ValidatedRequest, cli, next_words,
     search::SearchResult,
     validate::{
-        HttpMethod, RawAuthorization, RequestOptions, ValidationIssue, config_read, method_allowed,
-        validate_node, validate_root,
+        HttpMethod, RawAuthorization, RequestOptions, ValidationIssue, config_read,
+        config_read::bounds::walk_within, method_allowed, validate_node, validate_root,
     },
 };
 
@@ -377,7 +377,9 @@ impl Catalog {
         if !method_allowed(self, command, path, method) {
             issues.push(ValidationIssue::MethodNotAllowed { method });
         }
-        validate_node(self, path, value, "", &mut issues);
+        walk_within(value, "", &mut issues, |found| {
+            validate_node(self, path, value, "", found);
+        });
         if issues.is_empty() {
             Ok(ValidatedRequest::capture(
                 self,

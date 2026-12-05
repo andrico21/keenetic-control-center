@@ -140,6 +140,75 @@ async fn a_configuration_read_through_show_sends_a_nested_body_as_a_root_item() 
     Ok(())
 }
 
+/// Todo 43a follow-up: the words below `show rc` and `show sc` may hold an underscore, as the
+/// words of a configuration tree do (`fq_codel`); the grammar of every other path is unchanged.
+#[test]
+fn a_configuration_path_takes_the_underscore_of_a_catalog_word() {
+    for words in [
+        &[
+            "show",
+            "rc",
+            "interface",
+            "tx-queue",
+            "scheduler",
+            "fq_codel",
+        ][..],
+        &["show", "sc", "ip", "fq_codel"][..],
+        &["show", "rc", "fq_codel"][..],
+    ] {
+        assert!(RciPath::from_segments(words).is_ok(), "{words:?}");
+    }
+    for words in [
+        &["show", "version", "fq_codel"][..],
+        &["show", "fq_codel"][..],
+        &["show", "rc_x", "ip"][..],
+        &["fq_codel"][..],
+        &["show", "rc", "_fq"][..],
+        &["show", "rc", "fq/codel"][..],
+        &["show", "rc", "Fq_codel"][..],
+        &["show", "rc", "fq codel"][..],
+        &["show", "rc", "fq?codel"][..],
+        &["show", "rc", "fq%5fcodel"][..],
+        &["show", "rc", ""][..],
+        &["show", "rc", ".."][..],
+    ] {
+        assert!(RciPath::from_segments(words).is_err(), "{words:?}");
+    }
+}
+
+/// A read below `show rc` with an underscore in a word is sent as the root item, never as a
+/// resource.
+#[tokio::test]
+async fn a_configuration_read_with_an_underscore_word_is_sent_as_a_root_item() -> TestResult {
+    let (address, handle) = serve(FaultInjection::default()).await?;
+    let client = client(address).await?;
+    let path = RciPath::from_segments([
+        "show",
+        "rc",
+        "interface",
+        "tx-queue",
+        "scheduler",
+        "fq_codel",
+    ])
+    .map_err(|_error| RciError::Validation)?;
+
+    let _reply = answer(client.show(&path, &()).await?)?;
+
+    let log = handle.request_log();
+    assert!(
+        log.iter()
+            .any(|record| record.method().as_str() == "POST" && record.path() == "/rci/"),
+        "the root item was sent"
+    );
+    assert!(
+        log.iter()
+            .all(|record| !record.path().starts_with("/rci/show")),
+        "no resource of the tree was asked for"
+    );
+    handle.shutdown().await?;
+    Ok(())
+}
+
 /// A-04: a batch reply shorter than its chunk is a decode error, never a shorter success.
 #[tokio::test]
 async fn a_short_batch_reply_is_a_decode_error() -> TestResult {

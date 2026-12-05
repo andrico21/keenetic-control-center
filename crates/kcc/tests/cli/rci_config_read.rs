@@ -16,13 +16,13 @@ use super::{
 };
 
 /// The dummy secrets planted in the router's configuration answer, built at run time.
-fn plants() -> [String; 3] {
+pub(super) fn plants() -> [String; 3] {
     [("Kk", 1_u8), ("Pp", 2), ("Nn", 3)].map(|(pair, index)| format!("{}{index}", pair.repeat(16)))
 }
 
 /// A router whose `show rc interface` answer holds the `plants` (a private key, a preshared
 /// key and an `ns3` password).
-async fn serve(plants: &[String; 3]) -> TestResult<(SocketAddr, Handle)> {
+pub(super) async fn serve(plants: &[String; 3]) -> TestResult<(SocketAddr, Handle)> {
     let [private, preshared, ns3] = plants;
     let faults = FaultInjection::default()
         .rc_override(
@@ -43,7 +43,7 @@ async fn serve(plants: &[String; 3]) -> TestResult<(SocketAddr, Handle)> {
 }
 
 /// A CLI that acts as a role holding `permissions` against the router at `address`.
-fn env_for(address: SocketAddr, permissions: &[Permission]) -> TestResult<Env> {
+pub(super) fn env_for(address: SocketAddr, permissions: &[Permission]) -> TestResult<Env> {
     let env = Env::new("")?;
     let password = env.write("router.password", DEFAULT_PASSWORD)?;
     env.write_config(&format!(

@@ -95,6 +95,8 @@ mod rci_complete;
 mod rci_complete_secrets;
 #[path = "cli/rci_config_read.rs"]
 mod rci_config_read;
+#[path = "cli/rci_config_read_limits.rs"]
+mod rci_config_read_limits;
 #[path = "cli/rci_read_class.rs"]
 mod rci_read_class;
 #[path = "cli/rci_read_sweep.rs"]
