@@ -10,7 +10,7 @@ use kcc_testkit::capture::{
 use crate::{
     capture::TestResult,
     inventory::{Row, problems, rc_roots, summary, table},
-    report, source,
+    report, source, text_source,
 };
 
 /// Todo 31: every family of the replayed configuration is modelled or listed.
@@ -20,7 +20,9 @@ use crate::{
 /// a reason, and kcc-config places every configuration line in a family.
 #[test]
 fn every_configuration_family_is_modelled_or_listed() -> TestResult {
-    let (replay, name) = source()?;
+    let Some((replay, name)) = text_source()? else {
+        return Ok(());
+    };
     let rows = table()?;
     let text = replay
         .running_config()

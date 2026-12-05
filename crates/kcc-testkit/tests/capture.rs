@@ -11,6 +11,12 @@ mod hardening;
 #[path = "capture/leaks.rs"]
 mod leaks;
 #[cfg(test)]
+#[path = "capture/no_downloads.rs"]
+mod no_downloads;
+#[cfg(test)]
+#[path = "capture/no_downloads_replay.rs"]
+mod no_downloads_replay;
+#[cfg(test)]
 #[path = "capture/path_lists.rs"]
 mod path_lists;
 #[cfg(test)]

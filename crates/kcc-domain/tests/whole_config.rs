@@ -84,6 +84,20 @@ pub(crate) fn source() -> TestResult<(Replay, &'static str)> {
     }
 }
 
+/// The replay source for a check that counts the lines of the running configuration text.
+///
+/// `None`, with the skip logged, when the capture was taken without the configuration
+/// downloads (`kcc-capture --no-config-download`): the text is then absent by request, and
+/// every count taken from it would be zero.
+pub(crate) fn text_source() -> TestResult<Option<(Replay, &'static str)>> {
+    let (replay, name) = source()?;
+    if replay.not_requested("running-config") {
+        tracing::info!("live-skip:running-config-not-requested");
+        return Ok(None);
+    }
+    Ok(Some((replay, name)))
+}
+
 /// Todo 31: every table read shows every configured item.
 ///
 /// Each table read the Web pages and the MCP tools use shows as many rows as
@@ -92,7 +106,9 @@ pub(crate) fn source() -> TestResult<(Replay, &'static str)> {
 /// has items fails.
 #[tokio::test]
 async fn every_table_read_shows_every_configured_item() -> TestResult {
-    let (replay, name) = source()?;
+    let Some((replay, name)) = text_source()? else {
+        return Ok(());
+    };
     let (router, handle) = capture::spawn(&replay).await?;
     let (problems, text) = counts::check(&router, &replay, name).await;
     handle.shutdown().await?;
@@ -106,7 +122,9 @@ async fn every_table_read_shows_every_configured_item() -> TestResult {
 
 /// The count problems of the replay source whose text starts with one of `prefixes`.
 async fn problems_named(prefixes: &[&str]) -> TestResult<Vec<String>> {
-    let (replay, _) = source()?;
+    let Some((replay, _)) = text_source()? else {
+        return Ok(Vec::new());
+    };
     let (router, handle) = capture::spawn(&replay).await?;
     let (problems, _) = counts::check(&router, &replay, "").await;
     handle.shutdown().await?;

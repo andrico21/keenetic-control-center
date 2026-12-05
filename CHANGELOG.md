@@ -27,6 +27,10 @@ All notable changes to this project are documented in this file. The format is b
   second, anonymized, checked and written like the fixed items; a read the router refuses is
   recorded as skipped. `crates/kcc-testkit/capture-paths/waves-bcd.txt` lists the reads the
   Wi-Fi, segment, system, mesh, diagnostics and application work needs.
+  `--no-config-download` leaves out the two configuration downloads (`GET /ci/running-config.txt`
+  and `GET /ci/startup-config.txt`), which are file downloads and not RCI reads: no `/ci/`
+  request is sent and the manifest lists the two items as skipped with a new status,
+  `not-requested`; use it unless the router's owner has permitted those downloads.
 - **`show rc` and `show sc` read a configuration subtree as a raw read.** Reading a setting
   with a raw GET is refused because a setting's class is the class of changing it, so an
   administrator had no raw way to read a node such as `ip http` as a tree. `kcc rci get show rc

@@ -17,6 +17,13 @@
 //! refused unless it is a read, a refused list reads nothing, the paths go at most two a
 //! second, and a read the router refuses is recorded as skipped.
 //!
+//! With `--no-config-download` the tool does not request the configuration downloads
+//! (`GET /ci/running-config.txt` and `GET /ci/startup-config.txt`), which are file downloads
+//! and not RCI reads: no request whose path starts with `/ci/` is sent, and the manifest lists
+//! the two items as skipped with `not-requested`, a status of its own (neither an error nor a
+//! refusal by the router). Everything else is captured as usual, `--paths-file` included. Use
+//! the flag unless the router's owner has permitted those downloads.
+//!
 //! With `--complete` the tool does not capture resources: it walks the router's command
 //! tree through its own `help` completion (see [`kcc_testkit::capture::complete`]). That
 //! mode runs only under the live contract of `AGENTS.md`: `KCC_LIVE_URL`,
@@ -35,10 +42,12 @@ use kcc_testkit::{
     capture::{
         CaptureError,
         complete::{self, Options as CrawlOptions, gate::Live},
-        connect, fidelity,
+        connect,
+        downloads::Downloads,
+        fidelity,
         identifiers_out::{append_identifiers, refused},
         paths::{self, PathList},
-        read_all, render,
+        read_fixed, render,
         self_check::self_check,
         verify_serial,
     },
@@ -93,6 +102,12 @@ struct Args {
     /// before any item is read.
     #[arg(long, conflicts_with = "complete")]
     paths_file: Option<PathBuf>,
+    /// Do not request the configuration downloads (`GET /ci/running-config.txt` and
+    /// `GET /ci/startup-config.txt`): the manifest lists the two items as skipped with
+    /// `not-requested` and no request whose path starts with `/ci/` is sent. Everything
+    /// else is captured as usual.
+    #[arg(long, conflicts_with = "complete")]
+    no_config_download: bool,
     /// After a passing self-check, add every learned identifier to this file (one per
     /// line, created with mode 0600); it must be missing or a regular file with one link
     /// (not a symlink, FIFO or hard link) outside the `--out` directory.
@@ -143,11 +158,17 @@ async fn capture(args: Args) -> Result<(), Box<dyn Error>> {
         Some(list) => list.admit(&Catalog::for_router(&info)?)?,
         None => Vec::new(),
     };
-    let mut captured = read_all(&connection).await;
+    let downloads = if args.no_config_download {
+        Downloads::Skip
+    } else {
+        Downloads::Fetch
+    };
+    let reading = read_fixed(&connection, downloads).await;
+    let mut captured = reading.captured;
     if !admitted.is_empty() {
         captured.extend(paths::read(&connection, &admitted).await?);
     }
-    let rendered = render(&captured, &hw_id, &title);
+    let rendered = render(&captured, &hw_id, &title).with_not_requested(&reading.not_requested);
     let directory = rendered.write(&args.out).map_err(CaptureError::from)?;
     fidelity::check(&directory, &captured, &rendered)?;
     self_check(&directory, &rendered)?;
@@ -161,6 +182,7 @@ async fn capture(args: Args) -> Result<(), Box<dyn Error>> {
         directory = %directory.display(),
         files = rendered.files.len(),
         items = captured.len(),
+        not_requested = reading.not_requested.len(),
         "anonymized capture written"
     );
     Ok(())

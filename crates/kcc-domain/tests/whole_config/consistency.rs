@@ -8,7 +8,7 @@ use kcc_testkit::capture::replay::Replay;
 use crate::{
     capture::TestResult,
     count_sources::{Expected, expected},
-    report, source,
+    report, text_source,
 };
 
 /// The items both sources list: a name, how the text counts them and how the tree does.
@@ -113,7 +113,9 @@ fn problems(replay: &Replay, name: &str) -> (Vec<String>, String) {
 /// lines are its 24 rules and the flags of the 6 disabled ones.
 #[test]
 fn the_text_and_the_tree_list_the_same_items() -> TestResult {
-    let (replay, name) = source()?;
+    let Some((replay, name)) = text_source()? else {
+        return Ok(());
+    };
     let (found, table) = problems(&replay, name);
     report::append(&table)?;
     if found.is_empty() {

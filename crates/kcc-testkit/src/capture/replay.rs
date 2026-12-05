@@ -8,7 +8,7 @@
 
 mod files;
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use core::{error::Error, fmt};
 use std::{
     fs, io,
@@ -18,7 +18,7 @@ use std::{
 use serde_json::{Map, Value, json};
 
 use self::files::{fill, merge, read_body, refusal};
-use super::{Captured, Raw, Request, items};
+use super::{Captured, Raw, Request, downloads::NOT_REQUESTED, items};
 use crate::{
     FakeRouter, FakeRouterBuilder, FaultInjection,
     model::{Firmware, Model, Profile, UnsupportedProfile},
@@ -53,6 +53,8 @@ pub struct Replay {
     items: BTreeMap<String, Body>,
     /// The `(ident, code)` of each item the router refused with an error status.
     refused: BTreeMap<String, (String, String)>,
+    /// The items the capture was told not to request.
+    unrequested: BTreeSet<String>,
 }
 
 impl fmt::Debug for Replay {
@@ -61,6 +63,7 @@ impl fmt::Debug for Replay {
         f.debug_struct("Replay")
             .field("items", &self.items.keys().collect::<Vec<_>>())
             .field("refused", &self.refused.keys().collect::<Vec<_>>())
+            .field("unrequested", &self.unrequested)
             .finish()
     }
 }
@@ -105,8 +108,9 @@ impl From<io::Error> for ReplayError {
 }
 
 impl Replay {
-    /// Loads every item `manifest.json` lists with a file; skipped items stay absent and
-    /// a skip that records a router error status is kept as that item's refusal.
+    /// Loads every item `manifest.json` lists with a file; skipped items stay absent, a skip
+    /// that records a router error status is kept as that item's refusal and a skip that
+    /// records [`NOT_REQUESTED`] as an item the capture did not request.
     ///
     /// # Errors
     ///
@@ -131,6 +135,9 @@ impl Replay {
                 .and_then(refusal)
             {
                 drop(replay.refused.insert(name.to_owned(), found));
+            }
+            if entry.get("skipped").and_then(Value::as_str) == Some(NOT_REQUESTED) {
+                let _new: bool = replay.unrequested.insert(name.to_owned());
             }
             if let Some(file) = entry.get("file").and_then(Value::as_str) {
                 let body = read_body(name, &directory.join(file))?;
@@ -228,6 +235,14 @@ impl Replay {
     #[must_use]
     pub fn refusal(&self, name: &str) -> Option<&(String, String)> {
         self.refused.get(name)
+    }
+
+    /// Whether the capture was told not to request the item `name`, as opposed to the router
+    /// not having it or refusing it.
+    #[inline]
+    #[must_use]
+    pub fn not_requested(&self, name: &str) -> bool {
+        self.unrequested.contains(name)
     }
 
     /// The JSON item `name`, if read as JSON.

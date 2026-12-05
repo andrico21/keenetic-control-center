@@ -154,6 +154,21 @@ the router's header order and a checksum computed over the anonymized bytes. Lik
 capture file it is local, readable by its owner only (`0600`) and never committed. The
 committed fixtures hold no such file: git stores LF only, so tests build the real shape
 with `kcc_testkit::saved_config` and compute its digest at run time.
+
+`--no-config-download` leaves out those two configuration downloads, `GET
+/ci/running-config.txt` and `GET /ci/startup-config.txt`. They are file downloads, not RCI
+reads, so a hardware protocol that permits the RCI reads only does not cover them, and **the
+flag is the one to use unless the router's owner has permitted the configuration downloads**
+for the run. With it no request whose path starts with `/ci/` is sent, and `manifest.json`
+lists `running-config` and `startup-config` as skipped with the status `not-requested`: a class
+of its own, since the capture was told not to ask, so it is neither an error nor a refusal by
+the router (which keep `not-found` and `Rci { ident, code }`). Everything else is captured as
+usual, the statistics of every interface and the paths of a `--paths-file` included, and the
+anonymizer learns from the structured items as always. The self-check passes without the two
+files and the replay loads the capture (`Replay::not_requested` tells the two items from ones
+the router refused); `running_config()` and `startup_config()` then answer nothing, and the
+`kcc-domain` checks that count the lines of the running configuration text skip with a
+`live-skip:running-config-not-requested` message instead of failing.
 `kcc-capture --complete` is the other mode: it walks the router's command tree through
 its own `help` completion (`help` queries only, at most two a second, stopping at the first
 non-200 or unexpected answer) and writes a value-free tree for `cargo xtask catalog
@@ -192,7 +207,18 @@ is ever sent. A read the router refuses (`Core::Configurator`, not found, method
 allowed) is recorded in the manifest as skipped with that status, like the fixed items; a
 transport error, a rejected session or an unexpected HTTP status stops the run, and nothing
 is written. Each item is `<out>/<model>-<title>/<path words joined by "-">.json`, as
-`show-rc-ip-static` is the item of `show rc ip static`. The live command:
+`show-rc-ip-static` is the item of `show rc ip static`. The live command, without the
+configuration downloads (the one to use unless the owner has permitted them):
+
+```text
+cargo run -p kcc-testkit --bin kcc-capture -- --url <router origin> --login <login> \
+  --password-file <password file> --allow-serial <serial> \
+  --paths-file crates/kcc-testkit/capture-paths/waves-bcd.txt --no-config-download \
+  --out <dir outside the repository> --identifiers-out <file outside --out>
+```
+
+and with them, which also sends `GET /ci/running-config.txt` and `GET /ci/startup-config.txt`
+(the same command without `--no-config-download`):
 
 ```text
 cargo run -p kcc-testkit --bin kcc-capture -- --url <router origin> --login <login> \

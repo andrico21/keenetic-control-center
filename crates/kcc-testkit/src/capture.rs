@@ -6,10 +6,17 @@
 //! (the first only learns names, serials and secrets so the second can also scrub them from
 //! free text), and [`Rendered::write`] stores only the anonymized result under
 //! `<out>/<hw_id>-<title>/`. Raw responses never reach the disk.
+//!
+//! `manifest.json` lists every item with its file or with why it has none (`skipped`): a
+//! router error status (`not-found`, `Rci { ident, code }`, an error name), `anonymize: ..`
+//! for an answer the anonymizer could not scrub, or [`downloads::NOT_REQUESTED`] for an item
+//! the capture was told not to request ([`downloads::Downloads::Skip`]): not an error and not
+//! a refusal by the router.
 
 pub mod complete;
 mod continued;
 mod detector;
+pub mod downloads;
 pub mod families;
 pub mod fidelity;
 pub mod identifiers_out;
@@ -39,7 +46,10 @@ use secrecy::{ExposeSecret as _, SecretString};
 use serde_json::{Map, Value, json};
 use zeroize::Zeroizing;
 
-use self::self_check::hits::LeakHit;
+use self::{
+    downloads::{Downloads, NOT_REQUESTED},
+    self_check::hits::LeakHit,
+};
 use crate::{
     anonymize::{AnonymizeError, Anonymizer, Identifier, IdentifierKind, vocabulary::Vocabulary},
     outbound::lan_policy,
@@ -226,6 +236,24 @@ impl Request {
             }
         }
         Some(Value::Object(tree))
+    }
+
+    /// Whether the request downloads a configuration file (`GET /ci/..`) instead of reading
+    /// through RCI.
+    #[inline]
+    #[must_use]
+    pub const fn is_config_download(&self) -> bool {
+        match self {
+            Self::RunningConfig | Self::StartupConfig => true,
+            Self::Show(_)
+            | Self::Get(_)
+            | Self::Root
+            | Self::ShowRc(_)
+            | Self::ShowLog
+            | Self::Continued(..)
+            | Self::InterfaceStat(_)
+            | Self::Path(_) => false,
+        }
     }
 }
 
@@ -708,16 +736,42 @@ where
     }
 }
 
+/// What a read of the fixed list produced.
+#[derive(Debug)]
+#[non_exhaustive]
+pub struct Reading {
+    /// Every item that was requested, with its answer or its error, in order.
+    pub captured: Vec<Captured>,
+    /// Every item left unrequested under [`Downloads::Skip`], in list order.
+    pub not_requested: Vec<Item>,
+}
+
 /// Reads every item; `show interface stat` items follow `show interface`, and the session
 /// is signed out after the `show log` stream item so no stream keeps running.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, every request is a read and results are only held in memory.
 #[inline]
 pub async fn read_all(connection: &Connection) -> Vec<Captured> {
+    read_fixed(connection, Downloads::Fetch).await.captured
+}
+
+/// Reads the fixed list like [`read_all`], except the items `downloads` does not admit: they
+/// are not requested and come back in [`Reading::not_requested`].
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, every request is a read and results are only held in memory.
+#[inline]
+pub async fn read_fixed(connection: &Connection, downloads: Downloads) -> Reading {
     let mut pending = items();
     pending.reverse();
-    let mut captured = Vec::new();
+    let mut reading = Reading {
+        captured: Vec::new(),
+        not_requested: Vec::new(),
+    };
     while let Some(item) = pending.pop() {
+        if !downloads.admits(&item.request) {
+            reading.not_requested.push(item);
+            continue;
+        }
         let result = fetch(connection, &item.request).await;
         if item.request == Request::Show("show/interface")
             && let Ok(RawBody(Raw::Json(value))) = &result
@@ -730,12 +784,12 @@ pub async fn read_all(connection: &Connection) -> Vec<Captured> {
             }
         }
         let stream = item.name == STREAM_ITEM;
-        captured.push((item, result));
+        reading.captured.push((item, result));
         if stream {
             connection.client.logout().await;
         }
     }
-    captured
+    reading
 }
 
 /// Reads one resource.
@@ -1042,6 +1096,21 @@ fn anonymize(
 }
 
 impl Rendered {
+    /// This capture with each item of `unread` listed in the manifest as skipped with
+    /// [`NOT_REQUESTED`].
+    #[inline]
+    #[must_use]
+    pub fn with_not_requested(mut self, unread: &[Item]) -> Self {
+        if let Some(Value::Array(entries)) = self.manifest.get_mut("items") {
+            entries.extend(
+                unread
+                    .iter()
+                    .map(|item| json!({"name": item.name, "skipped": NOT_REQUESTED})),
+            );
+        }
+        self
+    }
+
     /// Writes the files and `manifest.json` into the new directory `root/<directory>`.
     ///
     /// # Errors
