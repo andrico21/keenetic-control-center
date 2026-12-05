@@ -69,10 +69,15 @@ pub(super) fn class_of(catalog: &Catalog, path: &str, value: &Value) -> Option<R
 
 /// Runs `kcc rci get` of the catalog path `command` with the query `value`.
 pub(super) fn get(env: &Env, command: &str, value: &Value) -> TestResult<Run> {
-    let data = value.to_string();
+    get_data(env, command, &value.to_string())
+}
+
+/// Runs `kcc rci get <command> --data <data>`; `data` is JSON text or `@<file>`. Windows
+/// refuses a command line over 32,767 characters, so a large body goes through a file.
+pub(super) fn get_data(env: &Env, command: &str, data: &str) -> TestResult<Run> {
     let mut args = vec!["rci", "get"];
     args.extend(command.split(' '));
-    args.extend(["--data", data.as_str()]);
+    args.extend(["--data", data]);
     env.kcc(&args)
 }
 

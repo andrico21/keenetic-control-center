@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use super::{
     permission_gates::add_role,
-    rci_read_class::get,
+    rci_read_class::{get, get_data},
     support::{Env, TestResult, router},
 };
 
@@ -163,14 +163,15 @@ async fn a_hostile_body_or_a_router_only_action_is_refused_unsent() -> TestResul
             .map(|index| (format!("k{index}"), json!({})))
             .collect(),
     );
+    let many_file = format!("@{}", env.write("many.json", &many.to_string())?.display());
     for (command, body) in [
-        ("show rc easyconfig pppoe start", json!({})),
-        ("show rc mws update check", json!({})),
-        ("show rc ussd", json!({})),
-        ("show rc ip", json!({"http port": {}})),
-        ("show rc ip http", many),
+        ("show rc easyconfig pppoe start", json!({}).to_string()),
+        ("show rc mws update check", json!({}).to_string()),
+        ("show rc ussd", json!({}).to_string()),
+        ("show rc ip", json!({"http port": {}}).to_string()),
+        ("show rc ip http", many_file),
     ] {
-        let run = get(&env, command, &body)?;
+        let run = get_data(&env, command, &body)?;
         assert_eq!(run.code, 4_i32, "{command}: {run:?}");
         assert!(run.stdout.is_empty(), "{command}: {run:?}");
     }
