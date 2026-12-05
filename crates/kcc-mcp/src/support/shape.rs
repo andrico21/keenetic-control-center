@@ -1,10 +1,10 @@
 //! Result shaping: secret redaction, client pseudonyms, projection, and the byte budget.
 
 use kcc_app::audit::receipt::AuditReceipt;
-use kcc_config::mask::mask_json;
+use kcc_config::mask::{is_secret_name, mask_json};
 use serde_json::Value;
 
-use super::{scrub::pseudonymize, truncate::Shaping};
+use super::{call::shows_keys, scrub::pseudonymize, truncate::Shaping};
 use crate::{KccMcp, McpFailure, support::validate::valid_host};
 
 /// Non-secret context retained from parsed tool input for failure auditing.
@@ -78,6 +78,33 @@ pub(crate) fn noting(mut result: Value, audit: &AuditReceipt) -> Value {
     result
 }
 
+/// The members that hold a WireGuard key value in the result of a read for a caller holding
+/// `RevealSecrets`.
+const KEY_MEMBERS: [&str; 2] = ["private-key", "preshared-key"];
+
+/// [`mask_json`] with the marker `<redacted>`, leaving a string under a [`KEY_MEMBERS`] name.
+///
+/// The call this is made for returns the key values of a read that asked for them; every
+/// other secret-named member is masked as always.
+fn mask_but_keys(value: &mut Value) {
+    match value {
+        Value::Object(object) => {
+            for (name, member) in object.iter_mut() {
+                if KEY_MEMBERS.contains(&name.as_str()) && member.is_string() {
+                    continue;
+                }
+                if is_secret_name(name) {
+                    *member = Value::String("<redacted>".to_owned());
+                } else {
+                    mask_but_keys(member);
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(mask_but_keys),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+    }
+}
+
 /// Redacts, pseudonymizes, projects, and budgets one result value.
 ///
 /// # Errors
@@ -88,7 +115,11 @@ pub(crate) fn shape(
     mut value: Value,
     shaping: Shaping<'_>,
 ) -> Result<String, McpFailure> {
-    mask_json(&mut value, "<redacted>");
+    if shows_keys() {
+        mask_but_keys(&mut value);
+    } else {
+        mask_json(&mut value, "<redacted>");
+    }
     if server.privacy.redact_clients_in_mcp {
         pseudonymize(&mut value);
     }

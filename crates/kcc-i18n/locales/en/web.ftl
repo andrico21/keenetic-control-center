@@ -2638,3 +2638,7 @@ web-migrate-review-hardware-other-bands =
     }
 web-migrate-review-include-anyway = Migrate anyway
 web-migrate-review-include-name = { $action } #{ $index }: { $setting }
+web-vpn-reveal = Reveal keys
+web-vpn-reveal-title = Keys of { $name }
+web-vpn-reveal-text = The private key of this connection and the preshared key of each peer. kcc recorded in the audit log that you revealed them; close the dialog when you are done.
+web-vpn-reveal-unreported = The router does not report it

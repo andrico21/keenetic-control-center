@@ -45,6 +45,8 @@ enum Method {
     Post(Vec<(&'static str, String)>),
     /// An htmx post without a form; the outcome lands in the page's outcome region.
     Send,
+    /// An htmx post without a form whose answer opens in the shared dialog.
+    Reveal,
     /// Goes to another page.
     Link,
     /// Downloads a file.
@@ -211,6 +213,17 @@ impl Act {
         }
     }
 
+    /// A button reading `label` that posts to `href` without a form and opens the answer in
+    /// the shared dialog.
+    pub(crate) const fn reveals(label: String, href: String) -> Self {
+        Self {
+            label,
+            href,
+            style: "button--ghost",
+            method: Method::Reveal,
+        }
+    }
+
     /// A link to `href`.
     pub(crate) fn link(locale: Locale, label: MessageKey, href: String) -> Self {
         Self {
@@ -313,6 +326,7 @@ impl Act {
             Method::Post(fields) | Method::Quiet(fields) => fields,
             Method::Open
             | Method::Send
+            | Method::Reveal
             | Method::Link
             | Method::Download
             | Method::Note
@@ -328,6 +342,11 @@ impl Act {
     /// Whether the action is an htmx post without a form.
     pub(crate) const fn is_send(&self) -> bool {
         matches!(self.method, Method::Send)
+    }
+
+    /// Whether the action is an htmx post whose answer opens in the dialog.
+    pub(crate) const fn is_reveal(&self) -> bool {
+        matches!(self.method, Method::Reveal)
     }
 
     /// Whether the action is a form post that swaps nothing.
@@ -358,6 +377,7 @@ impl Act {
             | Method::Post(_)
             | Method::Quiet(_)
             | Method::Send
+            | Method::Reveal
             | Method::Link
             | Method::Download
             | Method::Note => None,

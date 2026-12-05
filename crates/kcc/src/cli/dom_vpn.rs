@@ -65,7 +65,12 @@ pub(crate) async fn vpn(ctx: &Ctx, command: VpnCommand) -> Outcome {
     let change = match request(command) {
         Request::List => {
             let session = Session::open(ctx, Permission::Read).await?;
-            return session.show(&vpn_clients::read_clients(session.router()).await?);
+            let clients = if session.may_reveal() {
+                vpn_clients::read_clients_revealed(session.router()).await?
+            } else {
+                vpn_clients::read_clients(session.router()).await?
+            };
+            return session.show(&clients);
         }
         Request::Import { name, file } => return import(ctx, &name, &file).await,
         Request::Secret { kind, name } => return secret(ctx, kind, &name).await,

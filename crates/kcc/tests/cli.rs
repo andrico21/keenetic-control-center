@@ -134,5 +134,7 @@ mod support;
 mod unsaved;
 #[path = "cli/vpn_clients.rs"]
 mod vpn_clients;
+#[path = "cli/vpn_reveal.rs"]
+mod vpn_reveal;
 #[path = "cli/vpn_servers.rs"]
 mod vpn_servers;

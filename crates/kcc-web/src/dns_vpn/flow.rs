@@ -2,6 +2,7 @@
 //! built for, and how their dialogs answer a submitted change.
 
 use axum::response::{IntoResponse as _, Response};
+use kcc_app::permissions::Permission;
 use kcc_domain::{OperationDescriptor, RouterCtx};
 use kcc_i18n::{bundle::tr, locale::Locale};
 
@@ -156,6 +157,11 @@ impl Viewer {
     /// Whether the role may run the operation `name`.
     pub(crate) fn allows(&self, name: &str) -> bool {
         self.controls.allows(name)
+    }
+
+    /// Whether the role may reveal secrets on the router.
+    pub(crate) fn reveals(&self) -> bool {
+        self.controls.holds(Permission::RevealSecrets)
     }
 
     /// The table query.

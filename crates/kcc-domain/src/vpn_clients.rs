@@ -50,10 +50,13 @@ pub enum VpnClientType {
     Proxy,
 }
 
-/// Secret-free WireGuard peer status.
+/// What a read reports of a WireGuard private or preshared key.
+pub type KeyState = wireguard_status::KeyState;
+
+/// WireGuard peer status.
 pub type WireGuardPeerStatus = wireguard_status::WireGuardPeerStatus;
 
-/// Secret-free WireGuard client details.
+/// WireGuard client details.
 pub type WireGuardStatus = wireguard_status::WireGuardStatus;
 
 /// Secret-presence marker used by read models.
@@ -299,7 +302,8 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     required_components: &[],
 };
 
-/// Reads and classifies all supported VPN client interfaces without secret values.
+/// Reads and classifies all supported VPN client interfaces without secret values: a private
+/// or preshared key shows only whether the router has one.
 ///
 /// A WireGuard connection that reports its status under `wireguard` (5.1.10) lists every
 /// peer of that status and of the `interface` configuration node, joined by public key.
@@ -313,7 +317,24 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 // session. Apart from that, read requests only; cancellation changes nothing on the router.
 #[inline]
 pub async fn read_clients(router: &RouterCtx) -> Result<Vec<VpnClientStatus>> {
-    read::clients(router).await
+    read::clients(router, tunnels::Keys::Hidden).await
+}
+
+/// [`read_clients`] that keeps the WireGuard key values the router reports.
+///
+/// Each private key and each peer's preshared key is kept, as text, in its [`KeyState`], which
+/// serializes as the key in place of its presence marker. Call it only for a caller allowed to
+/// see key values. A peer the router lists twice, and a key it does not report or reports as
+/// anything but text, keep no value.
+///
+/// # Errors
+///
+/// As [`read_clients`].
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read requests only; cancellation changes nothing on the router.
+#[inline]
+pub async fn read_clients_revealed(router: &RouterCtx) -> Result<Vec<VpnClientStatus>> {
+    read::clients(router, tunnels::Keys::Shown).await
 }
 
 /// Parses a standard WireGuard configuration before any router request.

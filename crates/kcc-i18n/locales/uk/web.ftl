@@ -2654,3 +2654,7 @@ web-migrate-review-hardware-not-checked = не перевірено: { $count }
 web-migrate-review-hardware-other-bands = на інших діапазонах: { $count }
 web-migrate-review-include-anyway = Усе одно перенести
 web-migrate-review-include-name = { $action } #{ $index }: { $setting }
+web-vpn-reveal = Показати ключі
+web-vpn-reveal-title = Ключі { $name }
+web-vpn-reveal-text = Закритий ключ цього підключення та спільний ключ кожного піра. kcc записав до журналу аудиту, що ви їх відкрили; закрийте вікно, коли закінчите.
+web-vpn-reveal-unreported = Роутер його не повідомляє

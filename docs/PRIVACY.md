@@ -140,7 +140,9 @@ forwards these results to its model provider, whose retention policy then applie
   secrets in every string of the router's answer, such as the lines of
   `show running-config`, unless the role holds RevealSecrets on that router. With
   RevealSecrets those strings arrive as the router sent them, stored secrets included,
-  so give an assistant's key RevealSecrets only when its model may see them.
+  and `kcc_vpn_clients_read` and `kcc_interfaces_read` also return a WireGuard
+  connection's private key and its peers' preshared keys, so give an assistant's key
+  RevealSecrets only when its model may see them.
 - `[privacy] redact_clients_in_mcp = true` replaces MAC addresses, client names (the
   `name`, `hostname`, `host`, `fqdn` and `alias` members of a client object) and values
   under keys that have `mac`, `hostname`, `host_name`, `ip` or `address` as a whole word

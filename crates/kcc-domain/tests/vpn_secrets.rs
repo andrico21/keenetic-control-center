@@ -74,13 +74,15 @@ mod tests {
                 .ok_or("missing WireGuard status")?;
             assert!(
                 status
-                    .private_key_present
-                    .is_some_and(|presence| presence.present)
+                    .private_key
+                    .as_ref()
+                    .is_some_and(vpn_clients::KeyState::present)
             );
             let peer = status.peers.get(&public).ok_or("missing peer")?;
             assert!(
-                peer.preshared_key_present
-                    .is_some_and(|presence| presence.present)
+                peer.preshared_key
+                    .as_ref()
+                    .is_some_and(vpn_clients::KeyState::present)
             );
             assert_eq!(
                 peer.endpoint.as_deref(),

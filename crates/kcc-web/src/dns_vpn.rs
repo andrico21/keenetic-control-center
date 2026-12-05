@@ -22,6 +22,8 @@
 //!   domain list, one list entry or a route removed, its domain or list name typed.
 //! - `GET /ui/r/{router}/vpn`, `GET /ui/r/{router}/vpn/servers` and
 //!   `GET /ui/r/{router}/vpn/peers/{tunnel}`: the VPN pages;
+//!   `POST /ui/r/{router}/vpn/peers/{tunnel}/reveal`: the connection's private key and its peers'
+//!   preshared keys in a dialog (`RevealSecrets`, audited, never stored);
 //!   `GET|POST /ui/r/{router}/vpn/form/{create|import|peer|pool|dns|ipsec}`: a dialog and
 //!   its change; `POST /ui/r/{router}/vpn/{state|service}`: a connection or a server on or
 //!   off; `GET|POST /ui/r/{router}/vpn/delete`: a connection deleted, its name typed.
@@ -55,6 +57,7 @@ mod vpn_peer_psk;
 mod vpn_peer_remove;
 mod vpn_peers;
 mod vpn_read;
+mod vpn_reveal;
 mod vpn_servers_tab;
 mod vpn_tabs;
 
@@ -89,6 +92,10 @@ pub(crate) fn routes() -> Router<WebState> {
         .route("/ui/r/{router}/vpn", get(vpn_pages::connections))
         .route("/ui/r/{router}/vpn/servers", get(vpn_pages::servers))
         .route("/ui/r/{router}/vpn/peers/{tunnel}", get(vpn_pages::peers))
+        .route(
+            "/ui/r/{router}/vpn/peers/{tunnel}/reveal",
+            post(vpn_reveal::reveal),
+        )
         .route(
             "/ui/r/{router}/vpn/form/{form}",
             get(vpn_pages::dialog).post(vpn_pages::submit),

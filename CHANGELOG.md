@@ -8,6 +8,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **A role holding `RevealSecrets` can reveal a WireGuard connection's private key and its
+  peers' preshared keys.** kcc showed them only as Set or Not set. On the Web UI the peers
+  page of a connection has a Reveal keys action for such a role (a POST with the CSRF token,
+  answered with a dialog and `Cache-Control: no-store`, audited as `web.wireguard_reveal`
+  with the router and the connection and never a key); `kcc vpn list`, `kcc interfaces list`
+  and `kcc interfaces show` print the keys and MCP `kcc_vpn_clients_read` and
+  `kcc_interfaces_read` return them, to a principal holding the permission on that router.
+  Any other role still gets Set, Not set or `<redacted>`, no other secret becomes readable
+  by it, a peer the router lists twice or a key it does not report shows no value, and the
+  keys are held as secrets that `Debug` never prints. Existing tests whose principal is an
+  administrator now expect the keys: the CLI `interfaces` read and the MCP VPN read.
 - **`show rc` and `show sc` read a configuration subtree as a raw read.** Reading a setting
   with a raw GET is refused because a setting's class is the class of changing it, so an
   administrator had no raw way to read a node such as `ip http` as a tree. `kcc rci get show rc

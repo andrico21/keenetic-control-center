@@ -20,6 +20,7 @@ use super::{
     dom_net, dom_policies, dom_routes, dom_vpn, dom_vpn_server, dom_wifi, dom_wire,
     entry::Boxed,
     exit::Outcome,
+    fleet,
 };
 
 /// Runs a domain command.
@@ -131,6 +132,11 @@ impl<'ctx> Session<'ctx> {
     /// The connected router.
     pub(crate) const fn target(&self) -> &Target {
         &self.target
+    }
+
+    /// Whether the principal may see the router's secrets (`RevealSecrets`).
+    pub(crate) fn may_reveal(&self) -> bool {
+        fleet::may_reveal(self.ctx, &self.target)
     }
 
     /// The application services the session opened.

@@ -9876,8 +9876,20 @@ pub const WEB_MIGRATE_REVIEW_INCLUDE_ANYWAY: MessageKey =
 pub const WEB_MIGRATE_REVIEW_INCLUDE_NAME: MessageKey =
     MessageKey::new("web-migrate-review-include-name");
 
+/// `web-vpn-reveal` in `web.ftl`.
+pub const WEB_VPN_REVEAL: MessageKey = MessageKey::new("web-vpn-reveal");
+
+/// `web-vpn-reveal-title` in `web.ftl`.
+pub const WEB_VPN_REVEAL_TITLE: MessageKey = MessageKey::new("web-vpn-reveal-title");
+
+/// `web-vpn-reveal-text` in `web.ftl`.
+pub const WEB_VPN_REVEAL_TEXT: MessageKey = MessageKey::new("web-vpn-reveal-text");
+
+/// `web-vpn-reveal-unreported` in `web.ftl`.
+pub const WEB_VPN_REVEAL_UNREPORTED: MessageKey = MessageKey::new("web-vpn-reveal-unreported");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3041] = [
+pub static ALL: [MessageKey; 3045] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12919,4 +12931,8 @@ pub static ALL: [MessageKey; 3041] = [
     WEB_MIGRATE_REVIEW_HARDWARE_OTHER_BANDS,
     WEB_MIGRATE_REVIEW_INCLUDE_ANYWAY,
     WEB_MIGRATE_REVIEW_INCLUDE_NAME,
+    WEB_VPN_REVEAL,
+    WEB_VPN_REVEAL_TITLE,
+    WEB_VPN_REVEAL_TEXT,
+    WEB_VPN_REVEAL_UNREPORTED,
 ];

@@ -2626,3 +2626,7 @@ web-migrate-review-hardware-not-checked = тексерілмеген: { $count }
 web-migrate-review-hardware-other-bands = басқа диапазондарда: { $count }
 web-migrate-review-include-anyway = Бәрібір көшіру
 web-migrate-review-include-name = { $action } #{ $index }: { $setting }
+web-vpn-reveal = Кілттерді көрсету
+web-vpn-reveal-title = { $name } кілттері
+web-vpn-reveal-text = Осы қосылымның жабық кілті және әр пирдің ортақ кілті. kcc оларды ашқаныңызды аудит журналына жазды; аяқтаған соң терезені жабыңыз.
+web-vpn-reveal-unreported = Роутер оны хабарламайды

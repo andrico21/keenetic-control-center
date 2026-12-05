@@ -336,7 +336,13 @@ the list. kcc finds the peer again on the router before it sends anything: if th
 longer lists that key, the dialog says so and nothing is applied. A peer's preshared key is
 shown as set or not set and is set in its dialog (left empty, the peer keeps its key); it is
 written with the change in one request, and where that change would first ask for a confirmation
-the dialog refuses the key under its field instead of losing it. A peer
+the dialog refuses the key under its field instead of losing it. A role that holds RevealSecrets
+on the router sees a Reveal keys action in the This router panel of the peers page: it asks the
+router again and shows the connection's private key and each peer's preshared key in its own dialog
+(a POST with the CSRF token, `Cache-Control: no-store`, an audit entry `web.wireguard_reveal`
+that names the router and the connection and never a key); closing the dialog removes the keys
+from the page, and without the permission the page keeps Set and Not set and has no such action.
+A key the router does not report, or a peer it lists twice, shows no value. A peer
 is removed from its row, which asks for a plain confirmation showing the peer's whole public
 key (the Write permission, like a route or a port forward; deleting the connection itself
 stays destructive), or with `kcc vpn remove-wireguard-peer <tunnel> --public-key <key>` or

@@ -1,0 +1,24 @@
+{#- One Reveal: the keys of a WireGuard connection, in plaintext, selectable; closing the dialog empties it, so the keys leave the page. -#}
+{%- import "components.html" as ui -%}
+{% call ui::dialog_body(title) %}
+<p class="dialog__text">{{ t(keys::WEB_VPN_REVEAL_TEXT) }}</p>
+<dl class="vpn-reveal">
+  <dt>{{ t(keys::WEB_VPN_PRIVATE_KEY) }}</dt>
+  <dd>{% if let Some(key) = private.text() %}<code class="wizard-line">{{ key }}</code>{% else %}<span class="muted">{{ private.note }}</span>{% endif %}</dd>
+</dl>
+{%- if !peers.is_empty() %}
+<table class="table">
+  <thead>
+    <tr><th scope="col">{{ t(keys::WEB_VPN_PUBLIC_KEY) }}</th><th scope="col">{{ t(keys::WEB_VPN_PRESHARED) }}</th></tr>
+  </thead>
+  <tbody>
+    {%- for peer in peers %}
+    <tr><th scope="row"><code>{{ peer.public }}</code></th><td>{% if let Some(key) = peer.preshared.text() %}<code class="wizard-line">{{ key }}</code>{% else %}<span class="muted">{{ peer.preshared.note }}</span>{% endif %}</td></tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{%- endif %}
+<form class="dialog__actions" method="dialog">
+  <button class="button button--primary" type="submit">{{ t(keys::WEB_ADMIN_KEY_DONE) }}</button>
+</form>
+{% endcall %}

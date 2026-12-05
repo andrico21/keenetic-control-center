@@ -1,6 +1,8 @@
 //! One tool call: its correlation id and `mcp_tool` span around the work, and the
 //! protocol result of its outcome.
 
+use core::cell::Cell;
+
 use kcc_app::audit::request_id;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use rmcp::model::{CallToolResult, ContentBlock};
@@ -13,6 +15,21 @@ use crate::{KccMcp, McpFailure};
 tokio::task_local! {
     /// The correlation id of the tool call the current task serves.
     static REQUEST_ID: String;
+    /// Whether the tool call the current task serves returns WireGuard key values.
+    static KEYS_SHOWN: Cell<bool>;
+}
+
+/// Records that the result of the tool call being served carries WireGuard key values, read
+/// for a caller holding `RevealSecrets`: [`super::shape::shape`] leaves those members.
+pub(crate) fn keys_shown() {
+    KEYS_SHOWN
+        .try_with(|shown| shown.set(true))
+        .unwrap_or_default();
+}
+
+/// Whether the result of the tool call being served carries WireGuard key values.
+pub(super) fn shows_keys() -> bool {
+    KEYS_SHOWN.try_with(Cell::get).unwrap_or(false)
 }
 
 /// A fresh request correlation id.
@@ -45,8 +62,8 @@ where
         let result = work.await;
         answer(server, context, result, &request_id).await
     };
-    REQUEST_ID
-        .scope(request_id.clone(), call)
+    KEYS_SHOWN
+        .scope(Cell::new(false), REQUEST_ID.scope(request_id.clone(), call))
         .instrument(span)
         .await
 }

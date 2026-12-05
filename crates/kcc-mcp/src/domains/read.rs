@@ -15,6 +15,8 @@ use super::{read_page::paged, table::Area};
 use crate::{
     KccMcp, McpFailure,
     support::{
+        access::may_reveal,
+        call::keys_shown,
         errors::map_domain,
         route::parse,
         validate::{parse_cursor, validate_fields},
@@ -147,10 +149,38 @@ pub(crate) async fn read(
             usize::try_from(offset.unwrap_or(0)).map_err(|_error| McpFailure::InvalidArguments)?
         }
     };
-    let (_identity, host) = server.authorize_host(Permission::Read, input.host.clone())?;
+    let (identity, host) = server.authorize_host(Permission::Read, input.host.clone())?;
+    let keys = if may_reveal(&identity, &host) {
+        Keys::Shown
+    } else {
+        Keys::Hidden
+    };
     let ctx = server.router_ctx(&host).await?;
-    let value = dispatch(&ctx, area, &input, start).await?;
+    let value = dispatch(&ctx, area, &input, (start, keys)).await?;
     paged(&input.op, value, input.cursor.as_deref(), input.limit)
+}
+
+/// Whether a read returns the WireGuard private and preshared key values, as the caller
+/// holds `RevealSecrets` on the router or not.
+#[derive(Clone, Copy)]
+enum Keys {
+    /// Only whether each key exists.
+    Hidden,
+    /// The key values, for the reads that carry them.
+    Shown,
+}
+
+/// `read`, a read that returns key values, marked so that the shaping of the result keeps
+/// them.
+///
+/// # Errors
+///
+/// Returns the read's own error.
+fn with_keys<T>(read: Result<T, DomainError>) -> Result<T, DomainError> {
+    if read.is_ok() {
+        keys_shown();
+    }
+    read
 }
 
 /// Calls the curated reader of `area` and `input.op`; `sessions` reads from row `start`.
@@ -164,7 +194,7 @@ async fn dispatch(
     ctx: &RouterCtx,
     area: Area,
     input: &ReadInput,
-    start: usize,
+    (start, keys): (usize, Keys),
 ) -> Result<Value, McpFailure> {
     match area {
         Area::System => system_read(ctx, &input.op).await,
@@ -180,7 +210,10 @@ async fn dispatch(
         Area::KeenDns => json(keendns::read_status(ctx).await),
         Area::Dns if input.op == "dns_proxy" => json(dns::read_dns_proxy(ctx).await),
         Area::Dns => json(dns::read_configuration(ctx).await),
-        Area::VpnClients => json(vpn_clients::read_clients(ctx).await),
+        Area::VpnClients => match keys {
+            Keys::Shown => json(with_keys(vpn_clients::read_clients_revealed(ctx).await)),
+            Keys::Hidden => json(vpn_clients::read_clients(ctx).await),
+        },
         Area::VpnServers => json(vpn_servers::read_servers(ctx).await),
         Area::Dhcp
         | Area::Segments
@@ -190,7 +223,7 @@ async fn dispatch(
         | Area::Interfaces
         | Area::Wan
         | Area::Wifi
-        | Area::Mesh => network_read(ctx, area, input, start).await,
+        | Area::Mesh => network_read(ctx, area, input, (start, keys)).await,
         Area::Storage | Area::Schedules | Area::Logging => Err(McpFailure::InvalidArguments),
     }
 }
@@ -217,6 +250,30 @@ async fn system_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpFailure> {
     }
 }
 
+/// Interface reads; `list` and `get` carry the WireGuard key values when `keys` shows them.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+async fn interface_read(
+    ctx: &RouterCtx,
+    input: &ReadInput,
+    keys: Keys,
+) -> Result<Value, McpFailure> {
+    match (input.op.as_str(), keys) {
+        ("list", Keys::Shown) => json(with_keys(interfaces::read_interfaces_revealed(ctx).await)),
+        ("list", Keys::Hidden) => json(interfaces::read_interfaces(ctx).await),
+        ("get", Keys::Shown) => json(with_keys(
+            interfaces::read_interface_revealed(ctx, &name(input)?).await,
+        )),
+        ("get", Keys::Hidden) => json(interfaces::read_interface(ctx, &name(input)?).await),
+        ("statistics", Keys::Shown | Keys::Hidden) => json(interfaces::read_statistics(ctx).await),
+        (_, Keys::Shown | Keys::Hidden) => json(interfaces::read_traffic_history(ctx).await),
+    }
+}
+
 /// Network-area reads; `sessions` reads from row `start`.
 ///
 /// # Errors
@@ -228,7 +285,7 @@ async fn network_read(
     ctx: &RouterCtx,
     area: Area,
     input: &ReadInput,
-    start: usize,
+    (start, keys): (usize, Keys),
 ) -> Result<Value, McpFailure> {
     match (area, input.op.as_str()) {
         (Area::Dhcp, "pools") => json(dhcp::read_pools(ctx).await),
@@ -248,10 +305,7 @@ async fn network_read(
         }
         (Area::Firewall, "access_lists") => json(firewall::read::access_lists(ctx).await),
         (Area::Firewall, _) => json(firewall::read::upnp_redirects(ctx).await),
-        (Area::Interfaces, "list") => json(interfaces::read_interfaces(ctx).await),
-        (Area::Interfaces, "get") => json(interfaces::read_interface(ctx, &name(input)?).await),
-        (Area::Interfaces, "statistics") => json(interfaces::read_statistics(ctx).await),
-        (Area::Interfaces, _) => json(interfaces::read_traffic_history(ctx).await),
+        (Area::Interfaces, _) => interface_read(ctx, input, keys).await,
         (Area::Wan, _) => json(wan::read_connections(ctx).await),
         (Area::Wifi, "access_point") => json(wifi::read_access_point(ctx, &name(input)?).await),
         (Area::Wifi, "radios") => json(wifi::read_radios(ctx).await),

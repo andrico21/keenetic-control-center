@@ -4,7 +4,7 @@
 //! carries its key and what the dialog shows of it.
 
 use fluent_bundle::FluentArgs;
-use kcc_domain::vpn_clients::{VpnClientStatus, WireGuardPeerStatus};
+use kcc_domain::vpn_clients::{KeyState, VpnClientStatus, WireGuardPeerStatus};
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     format, keys,
@@ -130,8 +130,7 @@ fn row(locale: Locale, key: &str, peer: &WireGuardPeerStatus) -> Line<Peers> {
         traffic(locale, peer),
         presence(
             locale,
-            peer.preshared_key_present
-                .is_some_and(|marker| marker.present),
+            peer.preshared_key.as_ref().is_some_and(KeyState::present),
         ),
     ])
 }
@@ -180,9 +179,10 @@ pub(crate) fn peers(client: &VpnClientStatus, viewer: &Viewer) -> (Region, Vec<A
         viewer.href(&format!("vpn/peers/{}", client.id)),
     );
     let private = wireguard
-        .private_key_present
-        .is_some_and(|marker| marker.present);
-    let side = Panel::new(locale, "vpn-side", keys::WEB_VPN_ROUTER_SIDE)
+        .private_key
+        .as_ref()
+        .is_some_and(KeyState::present);
+    let mut side = Panel::new(locale, "vpn-side", keys::WEB_VPN_ROUTER_SIDE)
         .note(tr(locale, keys::WEB_VPN_PEERS_NOTE, None))
         .row(
             (locale, keys::WEB_VPN_ROUTER_KEY),
@@ -203,6 +203,10 @@ pub(crate) fn peers(client: &VpnClientStatus, viewer: &Viewer) -> (Region, Vec<A
             )),
             None,
         );
+    if viewer.reveals() {
+        let href = viewer.href(&format!("vpn/peers/{}/reveal", client.id));
+        side = side.act(Act::reveals(tr(locale, keys::WEB_VPN_REVEAL, None), href));
+    }
     let actions = edits
         .then(|| {
             let href = viewer.href(&with_query("vpn/form/peer", &[("tunnel", &client.id)]));

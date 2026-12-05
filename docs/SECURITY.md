@@ -287,7 +287,17 @@ and leaves at most that one host line changed, applied on the router and not sav
 
 Raw router answers (explorer, consoles,
 `kcc show`, `kcc rci`, the MCP raw tools) show stored secrets only to a role holding
-RevealSecrets on that router; every other role sees them redacted. A user can grant
+RevealSecrets on that router; every other role sees them redacted. RevealSecrets also
+reveals a WireGuard connection's private key and its peers' preshared keys, on the Web UI
+peers page (a Reveal keys POST with the CSRF token, answered `Cache-Control: no-store`
+and audited as `web.wireguard_reveal` with the router and the connection, never a key),
+in `kcc vpn list` and `kcc interfaces list|show`, and in `kcc_vpn_clients_read` and
+`kcc_interfaces_read`; to any other role those show Set (`{"present": ...}`) or
+`<redacted>`, and no other secret becomes readable that way (an obfuscation key, a PSK
+of another kind and every other secret-named member stay redacted). A key is held as a
+secret that `Debug` never prints, a peer the router lists twice or a key it does not
+report shows no value, and the log writer hides a key under a secret-named member unless
+the operator opened `[observability] reveal_secrets_in_logs`. A user can grant
 (to an account or an API key, in the Web UI or the CLI) only roles whose permissions and
 routers they hold; the CLI principal's routers are its role's scope narrowed by `[cli]
 router_scope`. A custom role cannot be deleted while an account or API key holds it, and

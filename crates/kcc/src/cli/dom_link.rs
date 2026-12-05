@@ -40,11 +40,18 @@ pub(crate) async fn interfaces(ctx: &Ctx, command: InterfacesCommand) -> Outcome
     let session = Session::open(ctx, permission).await?;
     let router = session.router();
     let (name, operation) = match command {
+        InterfacesCommand::List if session.may_reveal() => {
+            return session.show(&interfaces::read_interfaces_revealed(router).await?);
+        }
         InterfacesCommand::List => {
             return session.show(&interfaces::read_interfaces(router).await?);
         }
         InterfacesCommand::Stats => {
             return session.show(&interfaces::read_statistics(router).await?);
+        }
+        InterfacesCommand::Show { name } if session.may_reveal() => {
+            let shown = interfaces::read_interface_revealed(router, &object(&name)?).await?;
+            return session.show(&shown);
         }
         InterfacesCommand::Show { name } => {
             return session.show(&interfaces::read_interface(router, &object(&name)?).await?);

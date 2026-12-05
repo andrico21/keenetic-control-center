@@ -4,16 +4,63 @@
 //! `interface` node's `<name>.wireguard`, each with its `peer` list; peers are joined by
 //! their public key.
 //!
-//! Only the members kcc shows are read. A secret member (a private or preshared key) is
-//! read as present or absent and its value is dropped while decoding.
+//! Only the members kcc shows are read. A secret member (a private or preshared key) is read
+//! as present or absent; its text is kept, as a secret, only when the read asks for key values
+//! ([`Keys::Shown`]), and is dropped otherwise.
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
+use core::result::Result as CoreResult;
 
-use serde::{Deserialize, de::IgnoredAny};
+use secrecy::SecretString;
+use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
-use super::{SecretPresence, WireGuardPeerStatus, WireGuardStatus};
+use super::{KeyState, WireGuardPeerStatus, WireGuardStatus};
 use crate::{Result, decode, lenient};
+
+/// Whether a read keeps the WireGuard private and preshared key values.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Keys {
+    /// Only whether each key exists.
+    Hidden,
+    /// The text of each key the router reports.
+    Shown,
+}
+
+/// A key member of an answer: its text, or a value of another kind or an empty text, which
+/// shows that a key exists and has nothing to show.
+enum KeyMember {
+    /// The key.
+    Text(SecretString),
+    /// Anything else.
+    Other,
+}
+
+impl<'de> Deserialize<'de> for KeyMember {
+    fn deserialize<D>(deserializer: D) -> CoreResult<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Ok(match Value::deserialize(deserializer)? {
+            Value::String(text) if !text.is_empty() => Self::Text(SecretString::from(text)),
+            Value::Null
+            | Value::Bool(_)
+            | Value::Number(_)
+            | Value::String(_)
+            | Value::Array(_)
+            | Value::Object(_) => Self::Other,
+        })
+    }
+}
+
+/// What a key member says of its key: whether it exists (`implied` when something else says
+/// so) and, for a read that shows keys, its text.
+fn key_state(member: Option<KeyMember>, implied: bool, keys: Keys) -> KeyState {
+    match (keys, member) {
+        (Keys::Shown, Some(KeyMember::Text(text))) => KeyState::revealed(text),
+        (Keys::Hidden | Keys::Shown, other) => KeyState::new(implied || other.is_some()),
+    }
+}
 
 /// One `show interface` entry: its WireGuard status, when it has one.
 #[derive(Deserialize)]
@@ -39,9 +86,9 @@ pub(super) struct ShownTunnel {
     /// The connection's status word.
     #[serde(default, deserialize_with = "lenient::opt_text")]
     status: Option<String>,
-    /// A private key, never kept.
+    /// The private key.
     #[serde(default, rename = "private-key")]
-    private_key: Option<IgnoredAny>,
+    private_key: Option<KeyMember>,
     /// The peers.
     #[serde(default, deserialize_with = "lenient::lists::one_or_many")]
     peer: Vec<ShownPeer>,
@@ -122,9 +169,9 @@ struct Configured {
 /// The settings of one WireGuard connection.
 #[derive(Deserialize)]
 pub(super) struct ConfiguredTunnel {
-    /// A private key, never kept.
+    /// The private key.
     #[serde(default, rename = "private-key")]
-    private_key: Option<IgnoredAny>,
+    private_key: Option<KeyMember>,
     /// The peers.
     #[serde(default, deserialize_with = "lenient::lists::one_or_many")]
     peer: Vec<ConfiguredPeer>,
@@ -152,9 +199,9 @@ struct ConfiguredPeer {
     /// Keepalive.
     #[serde(default, rename = "keepalive-interval")]
     keepalive: Option<Keepalive>,
-    /// A preshared key, never kept.
+    /// The preshared key.
     #[serde(default, rename = "preshared-key")]
-    preshared_key: Option<IgnoredAny>,
+    preshared_key: Option<KeyMember>,
 }
 
 /// A configured endpoint.
@@ -218,31 +265,52 @@ pub(super) fn configured(router: &str, node: &Value) -> Result<BTreeMap<String, 
 /// in the order of its public key.
 ///
 /// A router that reports its public key holds the private key it derives from, so the
-/// private key counts as present then.
-pub(super) fn status(shown: ShownTunnel, configured: Option<ConfiguredTunnel>) -> WireGuardStatus {
+/// private key counts as present then. With [`Keys::Shown`] a key's text is kept when the
+/// router reported it as text; a peer the configuration lists twice keeps no preshared text.
+pub(super) fn status(
+    shown: ShownTunnel,
+    configured: Option<ConfiguredTunnel>,
+    keys: Keys,
+) -> WireGuardStatus {
+    let ShownTunnel {
+        public_key,
+        listen_port,
+        status,
+        private_key,
+        peer: reported,
+    } = shown;
+    let mut private = private_key;
     let mut peers = BTreeMap::new();
-    let mut private = shown.private_key.is_some() || shown.public_key.is_some();
+    let mut twice = BTreeSet::new();
     if let Some(settings) = configured {
-        private |= settings.private_key.is_some();
+        private = settings.private_key.or(private);
         for peer in settings.peer {
-            drop(peers.insert(peer.key.clone(), setting_row(peer)));
+            let key = peer.key.clone();
+            if peers.insert(key.clone(), setting_row(peer, keys)).is_some() {
+                let _new: bool = twice.insert(key);
+            }
         }
     }
-    for peer in shown.peer {
+    for key in twice {
+        if let Some(row) = peers.get_mut(&key) {
+            row.preshared_key = row.preshared_key.take().map(KeyState::concealed);
+        }
+    }
+    for peer in reported {
         let row = peers.entry(peer.public_key.clone()).or_default();
         status_row(row, peer);
     }
     WireGuardStatus {
-        public_key: shown.public_key,
-        listen_port: shown.listen_port,
-        private_key_present: Some(SecretPresence { present: private }),
+        private_key: Some(key_state(private, public_key.is_some(), keys)),
+        public_key,
+        listen_port,
         peers,
-        status: shown.status,
+        status,
     }
 }
 
 /// A peer's settings as its status record.
-fn setting_row(peer: ConfiguredPeer) -> WireGuardPeerStatus {
+fn setting_row(peer: ConfiguredPeer, keys: Keys) -> WireGuardPeerStatus {
     let allowed: Vec<String> = peer
         .allow_ips
         .into_iter()
@@ -260,9 +328,7 @@ fn setting_row(peer: ConfiguredPeer) -> WireGuardPeerStatus {
             .keepalive
             .and_then(|keepalive| keepalive.interval)
             .map(|seconds| vec![seconds]),
-        preshared_key_present: Some(SecretPresence {
-            present: peer.preshared_key.is_some(),
-        }),
+        preshared_key: Some(key_state(peer.preshared_key, false, keys)),
         ..WireGuardPeerStatus::default()
     }
 }

@@ -1,4 +1,4 @@
-//! Secret-free VPN status decoding.
+//! VPN status decoding: secret-free unless the read asks for WireGuard key values.
 
 use alloc::collections::BTreeMap;
 
@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::{
     VpnClientStatus, VpnClientType,
-    tunnels::{self, ConfiguredTunnel, ShownTunnel},
+    tunnels::{self, ConfiguredTunnel, Keys, ShownTunnel},
 };
 use crate::{Result, RouterCtx, rc_nodes, read_show};
 
@@ -26,7 +26,7 @@ type Tunnels = (
 /// ([`crate::DomainError::Rci`], [`crate::DomainError::UnreadableAnswer`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, two read requests; cancellation changes nothing on the router.
-pub(super) async fn clients(router: &RouterCtx) -> Result<Vec<VpnClientStatus>> {
+pub(super) async fn clients(router: &RouterCtx, keys: Keys) -> Result<Vec<VpnClientStatus>> {
     let value: Value = read_show(&router.client, &["show", "interface"]).await?;
     let root = value.pointer("/show/interface").unwrap_or(&value);
     let log_id = router.client.log_id();
@@ -43,25 +43,30 @@ pub(super) async fn clients(router: &RouterCtx) -> Result<Vec<VpnClientStatus>> 
         Some(tree) => tunnels::configured(log_id, &tree)?,
         None => BTreeMap::new(),
     };
-    Ok(decode_clients(root, (shown, configured)))
+    Ok(decode_clients(root, (shown, configured), keys))
 }
 
 /// Decodes supported VPN interfaces while dropping every unknown field.
-fn decode_clients(root: &Value, mut tunnels: Tunnels) -> Vec<VpnClientStatus> {
+fn decode_clients(root: &Value, mut tunnels: Tunnels, keys: Keys) -> Vec<VpnClientStatus> {
     root.as_object()
         .into_iter()
         .flat_map(serde_json::Map::iter)
-        .filter_map(|(name, item)| decode_client(name, item, &mut tunnels))
+        .filter_map(|(name, item)| decode_client(name, item, &mut tunnels, keys))
         .collect()
 }
 
 /// Selects the documented client type and its closed read model; a WireGuard connection
 /// reported in the 5.1.10 shape takes its status and peers from `tunnels`.
-fn decode_client(name: &str, value: &Value, tunnels: &mut Tunnels) -> Option<VpnClientStatus> {
+fn decode_client(
+    name: &str,
+    value: &Value,
+    tunnels: &mut Tunnels,
+    keys: Keys,
+) -> Option<VpnClientStatus> {
     let client_type = client_type(value.get("type")?.as_str()?)?;
     let wireguard = match tunnels.0.remove(name) {
         Some(shown) if client_type == VpnClientType::WireGuard => {
-            Some(tunnels::status(shown, tunnels.1.remove(name)))
+            Some(tunnels::status(shown, tunnels.1.remove(name), keys))
         }
         Some(_) | None => decode_for(client_type, VpnClientType::WireGuard, value),
     };

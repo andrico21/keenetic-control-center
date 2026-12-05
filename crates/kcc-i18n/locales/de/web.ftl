@@ -2626,3 +2626,7 @@ web-migrate-review-hardware-not-checked = nicht geprüft: { $count }
 web-migrate-review-hardware-other-bands = auf anderen Frequenzbändern: { $count }
 web-migrate-review-include-anyway = Trotzdem migrieren
 web-migrate-review-include-name = { $action } #{ $index }: { $setting }
+web-vpn-reveal = Schlüssel anzeigen
+web-vpn-reveal-title = Schlüssel von { $name }
+web-vpn-reveal-text = Der private Schlüssel dieser Verbindung und der Pre-Shared Key jedes Peers. kcc hat im Audit-Protokoll vermerkt, dass Sie sie angezeigt haben; schließen Sie den Dialog, wenn Sie fertig sind.
+web-vpn-reveal-unreported = Der Router meldet ihn nicht

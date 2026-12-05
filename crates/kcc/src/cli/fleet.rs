@@ -141,14 +141,17 @@ pub(crate) fn print_body(ctx: &Ctx, target: &Target, body: RciBody) -> Outcome {
     ctx.out().emit(&value, &human)
 }
 
+/// Whether the principal holds `RevealSecrets` on the router of `target`.
+pub(crate) fn may_reveal(ctx: &Ctx, target: &Target) -> bool {
+    ctx.principal()
+        .authorize(&[Permission::RevealSecrets], &[target.id()])
+        .is_ok()
+}
+
 /// Redacts every secret of `reply`, a router answer of `target` ([`mask_reply`]), unless
 /// the principal holds `RevealSecrets` on that router.
 pub(crate) fn mask_unless_revealed(ctx: &Ctx, target: &Target, reply: &mut Value) {
-    if ctx
-        .principal()
-        .authorize(&[Permission::RevealSecrets], &[target.id()])
-        .is_err()
-    {
+    if !may_reveal(ctx, target) {
         mask_reply(reply, "<redacted>");
     }
 }

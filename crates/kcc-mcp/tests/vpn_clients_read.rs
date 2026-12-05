@@ -23,7 +23,7 @@ mod tests {
     use kcc_testkit::{FakeRouter, model::Profile};
     use serde_json::{Value, json};
 
-    use super::lab::{Lab, TestResult, admin};
+    use super::lab::{Lab, TestResult};
 
     /// The real-shape `show interface` fixture.
     const INTERFACES: &str =
@@ -60,7 +60,8 @@ mod tests {
     ///
     /// Each peer is keyed by its whole public key and has its comment, state, endpoint,
     /// allowed addresses and counters, and a private or preshared key value planted in both
-    /// answers reaches no part of the reply.
+    /// answers reaches no part of the reply of a role without `RevealSecrets` (the role that
+    /// holds it gets the keys, see `vpn_reveal`).
     #[tokio::test]
     async fn the_read_lists_the_real_peers_and_returns_no_planted_key() -> TestResult {
         let secret = ["PLANTED", "WG", "MCP"].join("-");
@@ -85,7 +86,12 @@ mod tests {
             .show_fixture("interface", shown)
             .rc_fixture("/interface", configured)
             .build()?;
-        let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;
+        let reader = Role::new(
+            "reader".to_owned(),
+            [Permission::Read],
+            vec!["*".to_owned()],
+        );
+        let lab = Lab::start(vec![("lab-1", fake)], reader).await?;
 
         let reply = lab
             .call(

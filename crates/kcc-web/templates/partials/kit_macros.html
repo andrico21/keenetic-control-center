@@ -141,7 +141,7 @@
 {%- endif -%}
 {%- endmacro -%}
 
-{#- One action (`table::acts::Act`): a button opening a dialog, a form posting hidden fields or a button posting without one (the outcome lands in the page's outcome region), a form posting hidden fields that swaps nothing, a link or a download, a muted note in place of an action, or a button opening a menu; `described_by` names what it acts on, empty for none; `indent` starts the further lines of a quiet form or a menu. -#}
+{#- One action (`table::acts::Act`): a button opening a dialog, a form posting hidden fields or a button posting without one (the outcome lands in the page's outcome region), a button posting without one whose answer opens in the dialog, a form posting hidden fields that swaps nothing, a link or a download, a muted note in place of an action, or a button opening a menu; `described_by` names what it acts on, empty for none; `indent` starts the further lines of a quiet form or a menu. -#}
 {%- macro act(action, described_by, indent) -%}
 {%- if action.is_link() -%}
 <a class="button {{ action.style() }}" href="{{ action.href() }}"{% if action.is_download() %} download{% endif %}{% if !described_by.is_empty() %} aria-describedby="{{ described_by }}"{% endif %}>{{ action.label() }}</a>
@@ -161,6 +161,8 @@
 {{ indent }}</form>
 {%- else if action.is_send() -%}
 <button class="button {{ action.style() }}" type="button" hx-post="{{ action.href() }}" hx-target="#page-outcome"{% if !described_by.is_empty() %} aria-describedby="{{ described_by }}"{% endif %}>{{ action.label() }}</button>
+{%- else if action.is_reveal() -%}
+<button class="button {{ action.style() }}" type="button" hx-post="{{ action.href() }}" hx-target="#dialog-content"{% if !described_by.is_empty() %} aria-describedby="{{ described_by }}"{% endif %}>{{ action.label() }}</button>
 {%- else if action.is_note() -%}
 <span class="muted">{{ action.label() }}</span>
 {%- else if let Some((class, items)) = action.menu_items() -%}

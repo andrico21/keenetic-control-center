@@ -1,10 +1,14 @@
 //! The VPN connections through the process-level CLI surface on the answers a real router
 //! gives.
 
+use kcc_app::permissions::Permission;
 use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, model::Profile};
 use serde_json::{Value, json};
 
-use super::support::{Env, TestResult, router};
+use super::{
+    permission_gates::add_role,
+    support::{Env, TestResult, router},
+};
 
 /// The real-shape `show interface` fixture.
 const INTERFACES: &str =
@@ -95,7 +99,8 @@ async fn the_list_prints_the_public_keys_whole() -> TestResult {
 /// Key-like values planted as the public key of the router's own `wireguard` member and of
 /// its peer are printed whole, as text and with `--json`; secret values under `private-key`,
 /// `preshared-key`, `psk`, `secret`, `token` and `obfs-key` of both appear on neither stdout
-/// nor stderr of either command, and read as `<redacted>`.
+/// nor stderr of either command, and read as `<redacted>`, for a role without `RevealSecrets`
+/// (the one that holds it prints the WireGuard keys, see `vpn_reveal`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn interfaces_print_the_public_keys_and_no_secret_named_member() -> TestResult {
     let (peer_key, router_key) = (
@@ -135,7 +140,11 @@ async fn interfaces_print_the_public_keys_and_no_secret_named_member() -> TestRe
         .await?;
     let env = Env::new("")?;
     let password = env.write("router.password", DEFAULT_PASSWORD)?;
-    env.write_config(&router("lab-1", address, &password))?;
+    add_role(&env, "reader", &[Permission::Read])?;
+    env.write_config(&format!(
+        "[cli]\nrole = \"reader\"\n{}",
+        router("lab-1", address, &password)
+    ))?;
 
     let runs = [
         env.kcc(&["interfaces", "list"])?,

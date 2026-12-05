@@ -25,6 +25,7 @@ pub mod management;
 pub(crate) mod membership;
 /// Tolerant interface response models.
 pub mod models;
+mod revealed;
 
 /// Tolerant interface summary returned by `show interface`.
 pub type Interface = models::Interface;
@@ -137,6 +138,38 @@ pub async fn read_interface(router: &RouterCtx, name: &ObjectName) -> Result<Int
         .pointer("/show/interface")
         .ok_or(DomainError::InvalidResponse)?;
     decode::value(router.client.log_id(), "show interface", selected)
+}
+
+/// [`read_interfaces`] as JSON with each WireGuard connection's keys shown.
+///
+/// The private key and each peer's preshared key of
+/// [`crate::vpn_clients::read_clients_revealed`] are written next to the public keys the read
+/// already shows, and no other redacted member changes.
+///
+/// Call it only for a caller allowed to see key values; a key the router does not report, or
+/// reports for a peer it lists twice, stays as [`read_interfaces`] shows it.
+///
+/// # Errors
+///
+/// As [`read_interfaces`], and [`crate::vpn_clients::read_clients_revealed`].
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read requests only; cancellation changes nothing on the router.
+#[inline]
+pub async fn read_interfaces_revealed(router: &RouterCtx) -> Result<Value> {
+    revealed::interfaces(router).await
+}
+
+/// [`read_interface`] as JSON with the connection's keys shown as
+/// [`read_interfaces_revealed`] shows them.
+///
+/// # Errors
+///
+/// As [`read_interface`], and [`crate::vpn_clients::read_clients_revealed`].
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read requests only; cancellation changes nothing on the router.
+#[inline]
+pub async fn read_interface_revealed(router: &RouterCtx, name: &ObjectName) -> Result<Value> {
+    revealed::interface(router, name).await
 }
 
 /// Reads counters for all interfaces.

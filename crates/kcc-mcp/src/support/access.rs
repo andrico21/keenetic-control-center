@@ -255,10 +255,15 @@ impl KccMcp {
     }
 }
 
+/// Whether `identity` holds `RevealSecrets` on `host`.
+pub(crate) fn may_reveal(identity: &McpIdentity, host: &RouterId) -> bool {
+    authorize(&identity.role, Permission::RevealSecrets, host.as_str()).is_ok()
+}
+
 /// `reply`, a router answer from `host`, as `identity` may see it: as the router sent it
 /// with `RevealSecrets` on `host`, otherwise with every secret redacted ([`mask_reply`]).
 pub(crate) fn reply_for(identity: &McpIdentity, host: &RouterId, mut reply: Value) -> Value {
-    if authorize(&identity.role, Permission::RevealSecrets, host.as_str()).is_err() {
+    if !may_reveal(identity, host) {
         mask_reply(&mut reply, "<redacted>");
     }
     reply

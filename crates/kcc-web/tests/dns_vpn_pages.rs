@@ -156,3 +156,13 @@ mod vpn_peer_endpoint;
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 #[path = "dns_vpn_pages/vpn_peer_empty_list.rs"]
 mod vpn_peer_empty_list;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+#[path = "dns_vpn_pages/vpn_reveal.rs"]
+mod vpn_reveal;

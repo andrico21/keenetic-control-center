@@ -4,7 +4,7 @@
 use kcc_app::workflow::{CliChangeRequest, VerificationSpec};
 use serde_json::{Value, json};
 
-use super::{peer_readback, read};
+use super::{peer_readback, read, tunnels::Keys};
 use crate::{ChangeOp, DomainError, Result, RouterCtx, planning, rc_nodes, verification};
 
 /// What the router's `interface` configuration node holds for the peers of one interface.
@@ -71,7 +71,7 @@ pub(super) async fn verification(
     name: &str,
     public_key: &str,
 ) -> Result<Vec<VerificationSpec>> {
-    let clients = read::clients(router).await?;
+    let clients = read::clients(router, Keys::Hidden).await?;
     let listed = clients
         .iter()
         .filter(|client| client.id == name)
