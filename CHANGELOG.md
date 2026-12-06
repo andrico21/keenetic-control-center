@@ -401,12 +401,19 @@ All notable changes to this project are documented in this file. The format is b
   ended with exit 3 and nothing kept. A `show` answer keyed by a name that the configuration
   also lists as a map key (`show ip http proxy`: the proxies' names) now gets that name's alias
   as a key too, in any item and at any depth, and the fidelity check reads those keys alike on
-  both sides; a key that only contains a learned name, or a firmware field that a client happens
-  to be called, is still left alone and still refused by the self-check. A service's API URL
-  template (`show dyndns updaters`: `?hostname={hostname}&password=${password}`) keeps its
+  both sides. A name that is also a key of the firmware (a field of an answer, or a word of the
+  command catalog: a user, host, proxy or schedule called `state`, `printer` or `ssid`) is never
+  written as an alias, so the capture is refused with exit 3 instead of renaming that key in
+  every answer; a key that only contains a learned name is refused the same way. A service's API
+  URL template (`show dyndns updaters`: `?hostname={hostname}&password=${password}`) keeps its
   placeholders (`{name}`, `${name}`, `$name`) and a real value of a credential parameter is
-  still replaced; a test over thousands of generated strings pins that whatever the anonymizer
-  writes passes the self-check.
+  still replaced. The anonymizer applies its secret and name rules to every string again until
+  the text no longer changes (the address rules run once: they write documentation addresses),
+  so what it writes is what the self-check's rules leave alone; a text that never settles ends
+  the run with exit 3, nothing kept. A test over tens of thousands of generated strings pins
+  both. Not covered: a real secret that looks like a template placeholder (`password={Hunter2}`,
+  `key=$secret`, `token=${abc}`, forty letters in braces) is kept, and the self-check cannot tell
+  it from the template.
 - **Reading a router's saved configuration for a preset, a migration or an upload works on
   a real router.** A real KN-1811 on 5.1.10 sends `startup-config.txt` with CRLF line
   endings, six `! $$$ ` header lines and an `Md5 checksum` over the exact bytes after

@@ -1,6 +1,7 @@
-//! `kcc-capture` against a router whose `show` answer is keyed by a name that the whole
-//! configuration also names: the capture is delivered and the name is written as one alias.
+//! `kcc-capture` and the names that are also keys.
 //!
+//! A `show` answer keyed by a name that the whole configuration also names is delivered, the
+//! name written as one alias; a name that is also a firmware key refuses the capture.
 //! Planted names are built at run time; no message carries one.
 #![expect(
     clippy::missing_errors_doc,
@@ -85,4 +86,49 @@ async fn a_show_answer_keyed_by_a_name_of_the_configuration_is_delivered() -> Te
         "the names are listed"
     );
     Ok(())
+}
+
+/// Runs `kcc-capture` against a router that lists `name` under `pointer` and answers `show ip
+/// http proxy` with `name` as a key.
+///
+/// The run exits 3 and leaves no capture, because the name is in the answer.
+async fn refused(pointer: &str, name: &str) -> TestResult {
+    let builder = FakeRouter::builder(Profile::default())
+        .show_fixture("ip/http/proxy", json!({name: "up", "size": 1_u8}))
+        .faults(FaultInjection::default().rc_override(pointer, json!({name: {"x": 1_u8}})));
+    let (address, handle) = serve(builder).await?;
+    let scratch = TempDir::new()?;
+    let extra = paths_args(scratch.path(), "show ip http proxy\n")?;
+    let output = run_capture(address, scratch.path(), &extra).await?;
+    handle.shutdown().await?;
+    assert_eq!(output.status.code(), Some(3_i32), "{output:?}");
+    assert!(
+        !scratch.path().join("out").join(CAPTURE).exists(),
+        "the capture was kept"
+    );
+    Ok(())
+}
+
+/// A user called like a key that a `show` answer has is never written as an alias.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_user_named_like_a_firmware_key_refuses_the_capture() -> TestResult {
+    refused("/user", "state").await
+}
+
+/// A known host called like a key that a `show` answer has is never written as an alias.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_named_like_a_firmware_key_refuses_the_capture() -> TestResult {
+    refused("/known/host", "printer").await
+}
+
+/// A proxy called like a key that a `show` answer has is never written as an alias.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_proxy_named_like_a_firmware_key_refuses_the_capture() -> TestResult {
+    refused("/ip/http/proxy", "ssid").await
+}
+
+/// A schedule called like a key that a `show` answer has is never written as an alias.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_schedule_named_like_a_firmware_key_refuses_the_capture() -> TestResult {
+    refused("/schedule", "type").await
 }

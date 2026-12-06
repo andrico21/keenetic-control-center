@@ -94,8 +94,8 @@ fn a_real_value_of_a_credential_parameter_is_replaced() {
     }
 }
 
-/// A token inside a placeholder-looking value is still a token, and an empty value holds
-/// nothing to hide.
+/// A token inside a placeholder-looking value is a token, so the value is no placeholder
+/// any more and is replaced as a whole; an empty value holds nothing to hide.
 ///
 /// # Panics
 ///
@@ -108,7 +108,7 @@ fn other_rules_still_apply_to_a_placeholder_and_an_empty_value_is_kept() {
             &url(&format!("password={}&x=1", braced(&token))),
             Tokens::Redact
         ),
-        url(&format!("password={}&x=1", braced("<redacted>"))),
+        url("password=<redacted>&x=1"),
         "a token in braces"
     );
     assert_eq!(
@@ -151,7 +151,17 @@ fn replacing_twice_changes_nothing() {
             "https", "ssh"
         ),
     ];
-    for text in urls {
+    let long = format!("Zq7{}", "kF".repeat(20));
+    let digest = "0a1b2c3d4e5f6789".repeat(3);
+    let shifted = [
+        url(&format!("password={}", braced(&long))),
+        url(&format!("password=${long}&x=1")),
+        url(&format!("{long}==password=a")),
+        format!("{}://github.com/user/repo/blob/{digest}/README@v1", "https"),
+        format!("{}://example.org/api/v1/{long}@host", "https"),
+        format!("{}://pkg.example/path/{digest}/file@1.2.3", "https"),
+    ];
+    for text in urls.into_iter().chain(shifted) {
         let once = redact(&text, Tokens::Redact);
         assert!(once.contains(marker), "something was replaced: {once}");
         assert_eq!(

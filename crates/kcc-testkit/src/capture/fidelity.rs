@@ -9,8 +9,8 @@
 //! as it was fails too. Any other key reads as itself on both sides when it is a plain word
 //! (word-shaped, not of a replacement's shape, left alone by the text rules), else `*` (a
 //! MAC, an address, an interface id with a `/`, and on the raw side a learned name that some
-//! answer keys a map by, which the anonymizer aliases as a key): a field rewritten into an
-//! alias or with a learned value inside fails, however rare the field is. A redacted secret stands for a raw string; every
+//! answer keys a map by and no firmware key is spelled like, which the anonymizer aliases): a
+//! field rewritten into an alias or with a learned value inside fails, however rare the field is. A redacted secret stands for a raw string; every
 //! other kind must be written as the same kind. In a configuration text, the keywords of every line (its
 //! command path: the first word and the vocabulary words right after it) must be unchanged;
 //! the arguments after them are values (a learned comment may hold a vocabulary word).
@@ -306,7 +306,7 @@ fn keywords(text: &str, vocabulary: &Vocabulary) -> Option<Vec<(usize, Vec<Strin
 }
 
 pub(in crate::capture) mod holder;
-mod keyed;
+pub(in crate::capture) mod keyed;
 mod reading;
 
 #[cfg(test)]

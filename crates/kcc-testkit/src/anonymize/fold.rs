@@ -121,9 +121,10 @@ impl<'value> Learned<'value> {
 /// Replaces every match of `learned` except where it would alter a `protected` word.
 ///
 /// The values are tried in the given order at each position, in one left-to-right pass, so
-/// a replacement is never matched again. A match never cuts into a protected word (a run of
-/// word characters) nor replaces exactly one; a match that holds a protected word whole
-/// among other words (a learned value of several words) is replaced.
+/// a replacement is never matched again; a value whose first folded character differs from
+/// the one at the position is skipped without looking further. A match never cuts into a
+/// protected word (a run of word characters) nor replaces exactly one; a match that holds a
+/// protected word whole among other words (a learned value of several words) is replaced.
 pub(crate) fn replace_all_except(
     text: &str,
     learned: &[Learned<'_>],
@@ -132,7 +133,11 @@ pub(crate) fn replace_all_except(
     let mut output = String::with_capacity(text.len());
     let mut position = 0_usize;
     while let Some(next) = text.get(position..).and_then(|rest| rest.chars().next()) {
+        let lower = next.to_lowercase().next();
         let found = learned.iter().find_map(|value| {
+            if value.folded.first().copied() != lower {
+                return None;
+            }
             let end = value.match_at(text, position)?;
             (!alters(text, position, end, &protected)).then_some((end, value.replacement))
         });

@@ -9,7 +9,9 @@ use std::{fs, io, path::Path};
 use serde_json::Value;
 
 use self::hits::Explain;
-use super::{CaptureError, INTERFACE_STAT_PREFIX, MANIFEST, Rendered, detector::Detector, items};
+use super::{
+    CaptureError, INTERFACE_STAT_PREFIX, MANIFEST, Rendered, detector::Detector, items, unsettled,
+};
 
 /// Scans every file this run wrote into `directory` (`rendered`'s files and the manifest)
 /// for every identifier; on a hit or any error it deletes `directory`.
@@ -26,6 +28,8 @@ use super::{CaptureError, INTERFACE_STAT_PREFIX, MANIFEST, Rendered, detector::D
 /// Then every data file is read as the anonymizer's rules read it (see `survivors`): a
 /// credential or identity member that was not replaced, and any PEM block, URL userinfo or
 /// token that the shape rules would still replace, is a leak whether or not a run learned it.
+/// An item whose text never settled under those rules (the manifest lists it as
+/// `not-settled`) refuses the capture too.
 ///
 /// # Errors
 ///
@@ -34,7 +38,9 @@ use super::{CaptureError, INTERFACE_STAT_PREFIX, MANIFEST, Rendered, detector::D
 /// reading or deleting fails. Either way the directory is deleted first.
 #[inline]
 pub fn self_check(directory: &Path, rendered: &Rendered) -> Result<(), CaptureError> {
-    let outcome = scan(directory, rendered).and_then(|()| survivors::scan(directory, rendered));
+    let outcome = unsettled::refuse(rendered)
+        .and_then(|()| scan(directory, rendered))
+        .and_then(|()| survivors::scan(directory, rendered));
     if outcome.is_err() {
         fs::remove_dir_all(directory)?;
     }
@@ -149,7 +155,11 @@ fn router_words(manifest: &Value, fixed: &BTreeSet<String>) -> String {
 #[cfg(test)]
 mod agreement_tests;
 #[cfg(test)]
+mod collision_tests;
+#[cfg(test)]
 mod context_tests;
+#[cfg(test)]
+mod generated_tests;
 #[cfg(test)]
 mod hit_tests;
 #[cfg(test)]

@@ -103,7 +103,8 @@ fn two_names_never_collapse_to_one_alias() {
 /// A name that only a value taught (a client, an SSID) is not an alias as a key.
 ///
 /// A firmware field that a client happens to be called stays a field, and so does a key that
-/// only contains a name or spells it in another case, a firmware word, a secret or a serial.
+/// only contains a name or spells it in another case, a firmware word, and a secret or a
+/// serial even when the router also lists it as the name of a known host.
 ///
 /// # Panics
 ///
@@ -116,6 +117,7 @@ fn only_an_exact_name_of_a_map_key_is_aliased() {
         json!({"hostname": "planted-client-82"}),
         json!({"ssid": "planted-ssid-83"}),
         json!({"known": {"host": {"planted-word-80": {}}}}),
+        json!({"known": {"host": {"planted-secret-84": {}, "planted-serial-85": {}}}}),
         json!({"password": "planted-secret-84"}),
         json!({"serial": "planted-serial-85"}),
         json!({"known": {"host": {name: {}}}}),

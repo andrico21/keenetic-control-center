@@ -21,7 +21,7 @@ use crate::capture::{Captured, Item, Raw, RawBody, Rendered, Request, fidelity, 
 type TestResult = Result<(), Box<dyn Error>>;
 
 /// A captured JSON answer of the item `name` read by `request`.
-fn answered(name: &str, request: Request, value: Value) -> Captured {
+pub(super) fn answered(name: &str, request: Request, value: Value) -> Captured {
     (Item::new(name, request), Ok(RawBody(Raw::Json(value))))
 }
 

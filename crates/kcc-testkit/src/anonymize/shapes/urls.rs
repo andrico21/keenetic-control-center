@@ -2,7 +2,7 @@
 //!
 //! A URL runs to the first white space or quoting character that is not part of the
 //! [`PLACEHOLDER`] marker, so the marker this module writes never ends the URL it sits in and a
-//! second pass finds the same URLs and the same parameters: replacing is idempotent.
+//! second pass finds the same URLs and the same parameters.
 
 use crate::anonymize::{PLACEHOLDER, secret_key};
 

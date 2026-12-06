@@ -4,18 +4,20 @@
 //!
 //! - a PEM block, from `-----BEGIN` to its `-----END ...-----` line (or to the end of the
 //!   text when there is none);
+//! - a token: a run of Base64 characters of 32 or more that holds a letter and a digit, which
+//!   covers Base64 of any 24 or more bytes and hexadecimal digests and keys of 128 bits or
+//!   more. The router's own row and file ids (see [`super::names::is_published_id`]) are the one
+//!   place a token is kept. Tokens go first, so the URL rules read the text they leave;
 //! - the userinfo of a URL (`scheme://user:pass@host`: everything before the last `@` of the
 //!   authority) and the value of a URL query parameter whose name is a credential
 //!   (`?token=..`, `&password=..`), unless that value is empty or a template placeholder
 //!   (`{name}`, `${name}`, `$name`: a service's API template, its own text);
-//! - an `ns3` payload and a WireGuard-key-shaped string;
-//! - a token: a run of Base64 characters of 32 or more that holds a letter and a digit, which
-//!   covers Base64 of any 24 or more bytes and hexadecimal digests and keys of 128 bits or
-//!   more. The router's own row and file ids (see [`super::names::is_published_id`]) are the one
-//!   place a token is kept.
+//! - an `ns3` payload and a WireGuard-key-shaped string.
 //!
-//! Redacting is idempotent: text that [`redact`] leaves unchanged holds none of these, which
-//! is how the capture self-check finds a survivor.
+//! One call can leave text that a second call still changes: a token that sits inside a
+//! placeholder, or a replacement that ends a run. The anonymizer therefore applies these rules
+//! until they change nothing (see [`super::settle`]), and the capture self-check asks whether
+//! they would change what was written.
 
 use super::{PLACEHOLDER, is_wireguard_key_shape};
 
@@ -38,11 +40,12 @@ pub(crate) enum Tokens {
 
 /// `text` with every secret shape replaced.
 pub(crate) fn redact(text: &str, tokens: Tokens) -> String {
-    let shaped = payloads(&urls::redact(&pem_blocks(text)));
-    match tokens {
-        Tokens::Redact => token_runs(&shaped),
-        Tokens::Keep => shaped,
-    }
+    let blocks = pem_blocks(text);
+    let tokenless = match tokens {
+        Tokens::Redact => token_runs(&blocks),
+        Tokens::Keep => blocks,
+    };
+    payloads(&urls::redact(&tokenless))
 }
 
 /// Whether `run` (Base64 characters then its padding) is a token.

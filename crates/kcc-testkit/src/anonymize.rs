@@ -29,9 +29,13 @@
 //!   `user` or `users`, at any depth) become `user-N`, schedule names (objects under
 //!   `schedule`, and the `show schedule` root) `schedule-N`, and the names of `known host`,
 //!   `ip host`, `ip http proxy` and `object-group fqdn` entries `host-N`. Any other JSON key
-//!   that is exactly a learned name takes its alias; a longer key holding one only goes
-//!   through the shape rules (secrets, MACs, addresses), so it fails the self-check instead
-//!   of rewriting the router's schema.
+//!   that is exactly such a name takes its alias, unless it is also a key of the firmware (a
+//!   field somewhere, or a command word); a longer key holding a name, and a key that is a
+//!   firmware key, only go through the shape rules (secrets, MACs, addresses), so they fail
+//!   the self-check instead of rewriting the router's schema.
+//! - Every string is a fixed point of the shape and learned-name rules (the `settle` module): they
+//!   run again until nothing changes, so the self-check, which asks the same shape rules,
+//!   never refuses what was written; a text that does not settle is an error.
 //!
 //! Unspecified, broadcast, loopback, multicast, link-local IPv4 and netmask-shaped values
 //! are kept unchanged, as are unspecified, loopback and IPv6 multicast groups with groups
@@ -49,7 +53,6 @@
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use core::{
-    cmp::Reverse,
     error::Error,
     fmt,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
@@ -79,6 +82,7 @@ mod learned_text_tests;
 pub(crate) mod mac_forms;
 pub(crate) mod names;
 pub(crate) mod runs;
+mod settle;
 pub(crate) mod shapes;
 #[cfg(test)]
 mod spelling_tests;
@@ -176,6 +180,9 @@ pub enum AnonymizeError {
     AddressSpaceExhausted,
     /// A configuration text does not parse, so it cannot be anonymized structurally.
     ConfigParse,
+    /// A text was still changing after the last round of the rules, so nothing of it is
+    /// written.
+    NotSettled,
 }
 
 impl fmt::Display for AnonymizeError {
@@ -184,6 +191,7 @@ impl fmt::Display for AnonymizeError {
         f.write_str(match self {
             Self::AddressSpaceExhausted => "documentation address space exhausted",
             Self::ConfigParse => "configuration text does not parse",
+            Self::NotSettled => "text does not settle under the anonymizer's rules",
         })
     }
 }
@@ -386,6 +394,8 @@ pub struct Anonymizer {
     learned: BTreeMap<String, (String, Context)>,
     /// The names that were a key of a name-keyed map: only these are aliased as a key elsewhere.
     keyed: BTreeSet<String>,
+    /// Keys of the firmware: never aliased as a key, even when they are also a name.
+    firmware: BTreeSet<String>,
     /// Words of the firmware's schema: never learned, and never rewritten as a key.
     vocabulary: Vocabulary,
 }
@@ -439,6 +449,7 @@ impl Anonymizer {
             addresses: BTreeSet::new(),
             learned: BTreeMap::new(),
             keyed: BTreeSet::new(),
+            firmware: BTreeSet::new(),
             vocabulary: Vocabulary::empty(),
         }
     }
@@ -450,6 +461,12 @@ impl Anonymizer {
     pub fn with_vocabulary(mut self, vocabulary: Vocabulary) -> Self {
         self.vocabulary = vocabulary;
         self
+    }
+
+    /// Sets the keys of the firmware: a key equal to one is never aliased as a key, so the
+    /// self-check refuses the capture when it is also a learned name.
+    pub(crate) fn set_firmware_keys(&mut self, keys: BTreeSet<String>) {
+        self.firmware = keys;
     }
 
     /// Anonymizes a JSON document.
@@ -522,15 +539,16 @@ impl Anonymizer {
             .collect()
     }
 
-    /// Anonymizes free text: secrets, then addresses, then learned names and serials.
+    /// Anonymizes free text: secrets, then addresses, then learned names and serials, and the
+    /// secret and name rules again until the text no longer changes.
     ///
     /// # Errors
     ///
-    /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
+    /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out;
+    /// [`AnonymizeError::NotSettled`] when the text keeps changing.
     #[inline]
     pub fn text(&mut self, text: &str) -> Result<String, AnonymizeError> {
-        let shaped = self.shapes(text, Tokens::Redact)?;
-        Ok(self.replace_learned(&shaped))
+        settle::text(self, text, Tokens::Redact)
     }
 
     /// The shape rules of [`Anonymizer::text`] alone: secrets, MACs and addresses.
@@ -577,8 +595,7 @@ impl Anonymizer {
         for node in &mut ast.nodes {
             self.config_node(node)?;
         }
-        let printed = config_text::print(&ast);
-        Ok(self.replace_learned_except(&printed, |word| self.vocabulary.is_key(word)))
+        settle::config(self, &config_text::print(&ast))
     }
 
     /// Rewrites one configuration node and its children in place.
@@ -743,8 +760,7 @@ impl Anonymizer {
     ///
     /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
     fn published_id(&mut self, text: &str) -> Result<String, AnonymizeError> {
-        let shaped = self.shapes(text, Tokens::Keep)?;
-        Ok(self.replace_learned(&shaped))
+        settle::text(self, text, Tokens::Keep)
     }
 
     /// Anonymizes an object keyed by names: each key becomes an alias in `context`, each
@@ -807,22 +823,6 @@ impl Anonymizer {
             );
         }
         replacement
-    }
-
-    /// Replaces every learned original value under the rule of [`fold`], longest first.
-    fn replace_learned(&self, text: &str) -> String {
-        self.replace_learned_except(text, |_| false)
-    }
-
-    /// Replaces like [`Anonymizer::replace_learned`], never altering a `protected` word.
-    fn replace_learned_except(&self, text: &str, protected: impl Fn(&str) -> bool) -> String {
-        let mut learned: Vec<fold::Learned<'_>> = self
-            .learned
-            .iter()
-            .filter_map(|(original, (replacement, _))| fold::Learned::new(original, replacement))
-            .collect();
-        learned.sort_by_key(|value| Reverse(value.folded_len()));
-        fold::replace_all_except(text, &learned, protected)
     }
 
     /// Rewrites a run that is one MAC in dotted spelling, or a learned MAC in bare

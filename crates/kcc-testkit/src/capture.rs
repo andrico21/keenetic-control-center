@@ -9,9 +9,10 @@
 //!
 //! `manifest.json` lists every item with its file or with why it has none (`skipped`): a
 //! router error status (`not-found`, `Rci { ident, code }`, an error name), `anonymize: ..`
-//! for an answer the anonymizer could not scrub, or [`downloads::NOT_REQUESTED`] for an item
-//! the capture was told not to request ([`downloads::Downloads::Skip`]): not an error and not
-//! a refusal by the router.
+//! for an answer the anonymizer could not scrub, `not-settled` for one whose text
+//! never settled (the self-check then refuses the whole capture), or
+//! [`downloads::NOT_REQUESTED`] for an item the capture was told not to request
+//! ([`downloads::Downloads::Skip`]): not an error and not a refusal by the router.
 
 pub mod complete;
 mod continued;
@@ -24,8 +25,10 @@ pub mod identifiers_out;
 pub mod output;
 pub mod paths;
 pub mod replay;
+mod scrub;
 pub mod self_check;
 mod sources;
+mod unsettled;
 mod vocabulary;
 
 use alloc::collections::BTreeMap;
@@ -51,12 +54,12 @@ use zeroize::Zeroizing;
 use self::{
     downloads::{Downloads, NOT_REQUESTED},
     fixed::read_fixed,
+    scrub::anonymize,
     self_check::hits::LeakHit,
 };
 use crate::{
-    anonymize::{AnonymizeError, Anonymizer, Identifier, IdentifierKind, vocabulary::Vocabulary},
+    anonymize::{Anonymizer, Identifier, IdentifierKind, vocabulary::Vocabulary},
     outbound::lan_policy,
-    saved_config,
 };
 
 /// Largest accepted response per captured item, in bytes.
@@ -958,7 +961,8 @@ pub fn directory_name(hw_id: &str, title: &str) -> String {
     file_safe(&format!("{hw_id}-{title}"))
 }
 
-/// Anonymizes everything captured, in two passes over one fresh [`Anonymizer`].
+/// Anonymizes everything captured, in two passes over one fresh [`Anonymizer`]; between them
+/// it tells the anonymizer which keys of the answers are the firmware's.
 #[inline]
 #[must_use]
 pub fn render(captured: &[Captured], hw_id: &str, title: &str) -> Rendered {
@@ -975,15 +979,17 @@ pub fn render(captured: &[Captured], hw_id: &str, title: &str) -> Rendered {
             }
         }
     }
+    anonymizer.set_firmware_keys(fidelity::keyed::firmware(
+        captured,
+        &anonymizer.identifiers(),
+    ));
     let mut files = BTreeMap::new();
     let mut entries = Vec::new();
     for (item, result) in captured {
         let mut entry = Map::new();
         drop(entry.insert("name".to_owned(), Value::from(item.name.as_str())));
         let outcome = match result {
-            Ok(raw) => {
-                anonymize(&mut anonymizer, item, raw).map_err(|error| format!("anonymize: {error}"))
-            }
+            Ok(raw) => anonymize(&mut anonymizer, item, raw).map_err(unsettled::reason),
             Err(RciError::NotFound) => Err("not-found".to_owned()),
             Err(error) => Err(format!("{error:?}")),
         };
@@ -1007,51 +1013,6 @@ pub fn render(captured: &[Captured], hw_id: &str, title: &str) -> Rendered {
         sources: sources::describe(captured, &first, &identifiers),
         identifiers,
         vocabulary,
-    }
-}
-
-/// Anonymizes one raw body, returning the file extension and content.
-///
-/// # Errors
-///
-/// The anonymizer's error; nothing is produced for that body.
-fn anonymize(
-    anonymizer: &mut Anonymizer,
-    item: &Item,
-    raw: &RawBody,
-) -> Result<(&'static str, String), AnonymizeError> {
-    match &raw.0 {
-        Raw::Json(value) => {
-            let scrubbed = match &item.request {
-                Request::Show("show/schedule") => anonymizer.schedules(value)?,
-                Request::Show("show/components/status" | "show/components/pending")
-                | Request::Continued("components/list" | "components/preview", _, _) => {
-                    anonymizer.components(value)?
-                }
-                Request::Show(_)
-                | Request::Get(_)
-                | Request::Root
-                | Request::RunningConfig
-                | Request::StartupConfig
-                | Request::ShowRc(_)
-                | Request::ShowLog
-                | Request::Continued(..)
-                | Request::InterfaceStat(_)
-                | Request::Path(_) => anonymizer.json(value)?,
-            };
-            let mut text = serde_json::to_string_pretty(&scrubbed)
-                .unwrap_or_else(|_error| scrubbed.to_string());
-            text.push('\n');
-            Ok(("json", text))
-        }
-        Raw::Text(text) => Ok(("txt", anonymizer.text(text)?)),
-        Raw::Config(text) => {
-            let config = anonymizer.config(text)?;
-            if item.request == Request::StartupConfig {
-                return Ok(("txt", saved_config::reseal(&config)?));
-            }
-            Ok(("txt", config))
-        }
     }
 }
 
