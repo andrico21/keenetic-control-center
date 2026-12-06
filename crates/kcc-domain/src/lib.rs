@@ -43,6 +43,7 @@ pub mod segments;
 pub mod services;
 pub mod storage;
 pub mod system;
+pub mod traffic_shape;
 pub mod verification;
 pub mod vpn_clients;
 pub mod vpn_servers;

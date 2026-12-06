@@ -15,6 +15,7 @@ mod options;
 mod policy;
 mod remote;
 mod schedule;
+mod segment_options;
 mod service;
 mod system;
 mod vpn_server;
@@ -101,7 +102,37 @@ pub(super) fn configuration(ast: &Ast) -> Value {
         &["ip", "hotspot"],
         hotspot_policy::project(&command_lines),
     );
+    options(&mut root, &command_lines);
     Value::Object(root)
+}
+
+/// Adds the speed limit, multicast and IPv6 subnet nodes of `show rc`.
+fn options(root: &mut Map<String, Value>, command_lines: &[Vec<String>]) {
+    let nodes = [
+        (
+            &["ip", "traffic-shape"][..],
+            segment_options::traffic_shape(command_lines),
+        ),
+        (&["mdns"][..], segment_options::mdns(command_lines)),
+        (
+            &["igmp-proxy"][..],
+            segment_options::igmp_proxy(command_lines),
+        ),
+        (
+            &["ipv6", "subnet"][..],
+            segment_options::ipv6_subnets(command_lines),
+        ),
+    ];
+    for (path, node) in nodes {
+        if let Some(found) = node {
+            insert_path(root, path, found);
+        }
+    }
+    insert_path(
+        root,
+        &["pppoe", "pass"],
+        segment_options::pppoe_pass(command_lines),
+    );
 }
 
 /// Builds one dynamic ordinary show answer.

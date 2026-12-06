@@ -1,5 +1,9 @@
 //! Accepted simulator CLI grammar and replacement identities.
 
+mod maintenance;
+mod options;
+
+use self::options::{IGMP_PROXY_RULES, IPV6_SUBNET_RULES, MDNS_RULES};
 use super::{engine::Shape, tokens::starts_with};
 
 /// Accepted leaf grammar beneath a context.
@@ -50,6 +54,10 @@ const INTERFACE_RULES: &[LeafRule] = &[
     leaf(&["wireguard", "listen-port"], 3, Some(3), 2),
     leaf(&["wireguard", "peer"], 3, Some(3), 3),
     leaf(&["wireguard", "peer"], 4, None, 4),
+    leaf(&["igmp", "upstream"], 2, Some(2), 2),
+    leaf(&["igmp", "downstream"], 2, Some(2), 2),
+    leaf(&["igmp", "fork"], 2, Some(2), 2),
+    leaf(&["traffic-shape"], 1, Some(7), 1),
 ];
 
 /// DHCP pool context shapes.
@@ -144,7 +152,7 @@ type Context = (
 
 /// Classifies context commands through the local shape table.
 pub(super) fn classify(command: &[String]) -> Option<Shape> {
-    let context: [Context; 10] = [
+    let context: [Context; 13] = [
         (
             &["interface"],
             2,
@@ -157,6 +165,9 @@ pub(super) fn classify(command: &[String]) -> Option<Shape> {
         (&["ipv6", "access-list"], 3, &[ACCESS_LIST_RULES]),
         (&["user"], 2, &[USER_RULES]),
         (&["schedule"], 2, &[SCHEDULE_RULES]),
+        (&["mdns"], 1, &[MDNS_RULES]),
+        (&["igmp-proxy"], 1, &[IGMP_PROXY_RULES]),
+        (&["ipv6", "subnet"], 3, &[IPV6_SUBNET_RULES]),
         (&["crypto", "map"], 3, &[CRYPTO_MAP_RULES]),
         (&["crypto", "ipsec", "profile"], 4, &[IPSEC_PROFILE_RULES]),
     ];
@@ -198,55 +209,11 @@ fn is_allowed_ip(words: &[String]) -> bool {
 
 /// Classifies top-level command families.
 fn classify_top_level(command: &[String]) -> Option<Shape> {
-    additional_shape(command)
+    maintenance::shape(command)
         .or_else(|| ordinary_shape(command))
+        .or_else(|| options::shape(command))
         .or_else(|| super::opkg_rules::shape(command))
         .or_else(|| super::option_rules::shape(command))
-}
-
-/// Classifies stateful maintenance and server commands.
-fn additional_shape(command: &[String]) -> Option<Shape> {
-    if starts_with(command, &["mws", "acquire"]) && command.len() == 3 {
-        return Some(Shape {
-            context_words: 0,
-            identity_words: 3,
-            exact_removal: true,
-        });
-    }
-    if starts_with(command, &["ntp"]) && matches!(command.len(), 2 | 3) {
-        return Some(Shape {
-            context_words: 0,
-            identity_words: 2,
-            exact_removal: false,
-        });
-    }
-    if command.first().is_some_and(|word| {
-        matches!(
-            word.as_str(),
-            "vpn-server" | "sstp-server" | "oc-server" | "wireguard-server"
-        )
-    }) && command.len() >= 3
-    {
-        return Some(Shape {
-            context_words: 0,
-            identity_words: if starts_with(command, &["wireguard-server", "interface"])
-                || starts_with(command, &["oc-server", "route"])
-            {
-                command.len()
-            } else {
-                2
-            },
-            exact_removal: false,
-        });
-    }
-    if starts_with(command, &["crypto", "ike", "key"]) && matches!(command.len(), 6..=8) {
-        return Some(Shape {
-            context_words: 0,
-            identity_words: 4,
-            exact_removal: false,
-        });
-    }
-    None
 }
 
 /// Classifies the ordinary top-level configuration command families.

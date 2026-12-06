@@ -31,6 +31,7 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
         wan::extend(fields, command);
         link::extend(fields, command);
         radio::extend(fields, command);
+        super::segment_options::interface_line(fields, command);
         match command {
             [field, value]
                 if matches!(field.as_str(), "description" | "ssid" | "security-level") =>
@@ -109,9 +110,11 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
     Value::Object(result)
 }
 
-/// Projects configured interfaces as `show interface` reports them: without the radio's
-/// `country-code` and the `wireguard.peer` rows, which a 5.1.10 router keeps only in its
-/// configuration.
+/// Projects configured interfaces as `show interface` reports them.
+///
+/// The radio's `country-code`, the `wireguard.peer` rows and the `igmp` and `traffic-shape`
+/// members are left out: a 5.1.10 router keeps them only in its configuration.
+/// A port's flow control and link aggregation are reported as `link::shown` words them.
 pub(super) fn shown(command_lines: &[Vec<String>]) -> Value {
     let mut projected = interfaces(command_lines);
     for entry in projected
@@ -123,6 +126,8 @@ pub(super) fn shown(command_lines: &[Vec<String>]) -> Value {
             drop(fields.remove("country-code"));
             drop(fields.remove("wireguard"));
             link::shown(fields);
+            drop(fields.remove("igmp"));
+            drop(fields.remove("traffic-shape"));
         }
     }
     projected

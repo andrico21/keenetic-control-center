@@ -1,0 +1,12 @@
+{
+  "ipv6": {
+    "subnet": {
+      "Default": {
+        "bind": "Bridge0",
+        "mode": {"slaac": true},
+        "number": "0",
+        "prefix": {"length": 64}
+      }
+    }
+  }
+}

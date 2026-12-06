@@ -248,6 +248,38 @@ marked captured below follow the capture. It contains:
   `{domain, address}`, the catalog's argument names (**assumed**: no captured router had a
   static record). A fresh router has none of these members.
 
+- Speed limits, multicast and IPv6 subnets (**captured: KN-1811 5.1.10; assumed: other
+  models, 4.3, 5.0**; the members named as assumed below are the catalog's argument names,
+  not captured): `show rc ip traffic-shape` has `host[]` rows `{mac, rate}` with `rate` a
+  number (captured) and `unknown-host` `{rate}` once the limit is set (an empty object while
+  it is not: captured; `rate` assumed); `asymmetric` (the upload rate) and `schedule` are
+  members a row has only when its line gave them (assumed). `show rc interface` keeps a
+  segment's limit as `traffic-shape.rate` **text** (captured) with the same two members
+  (assumed) and its IGMP roles as `igmp.upstream|downstream|fork` set to `true` (captured:
+  `upstream`, `downstream`; `fork` assumed); `show interface` has neither. `show rc mdns` is
+  `{reflector: {disable: true}}` while the relay is off (captured) and `{reflector: {enforce:
+  true}}` while it is enforced (assumed); `show rc igmp-proxy` is `{}` (captured) with
+  `fast-leave: true` and `force: {igmp-v1|igmp-v2: true}` once set (assumed); `show rc pppoe
+  pass` is `{}` (captured) and `{through: {wan-iface, lan-iface}}` once a pair is set
+  (assumed: one pair, the catalog's `multiple_input` is false); `show rc ipv6 subnet` is a map
+  keyed by subnet name of `{bind, mode: {<mode>: true}, number (text), prefix: {length
+  (number), delegate (number, assumed)}, dns-server (assumed)}` (captured except the two
+  assumed members); `show ipv6 subnets` is `{subnet: {<name>: {interface, prefixes[{global,
+  interface, prefix, preferred-lifetime, valid-lifetime}]}}}` (captured, read by no kcc
+  domain). `show rc dns-proxy` lists `filter.assign.<host|interface>.<profile|preset>[]` rows
+  `{host|interface, profile|preset}` (captured for host presets; the interface rows are
+  **assumed** alike). The lines are `ip traffic-shape host <mac> rate <n> [asymmetric <n>]
+  [schedule <name>]` (replaces the row of the same MAC), `ip traffic-shape unknown-host rate
+  <n> [asymmetric <n>]`, `interface <name> traffic-shape rate <n> ...`, `mdns reflector
+  disable|enforce`, `igmp-proxy fast-leave|force <version>`, `interface <name> igmp <role>`,
+  `pppoe pass through <wan> <lan>` (replaces the pair), `ipv6 subnet <name> bind|mode|number|
+  prefix length|prefix delegate ...` and `dns-proxy filter assign <host|interface>
+  <profile|preset> <key> <name>` (replaces the assignment of the same key); each has the
+  `no` form the catalog names (`no ip traffic-shape unknown-host rate`, `no pppoe pass
+  through`, `no interface <name> traffic-shape`, `no ipv6 subnet <name>`). Whether a router
+  keeps an empty `mdns` or `igmp-proxy` context after its last line is **assumed** (it keeps
+  it). A rate of 0 is the router's "not limited" (assumed from the hotspot rows' `rx: 0`).
+
 `show interface bands` and `show system mode` remain absent and return 404. Dynamic AST
 projections for hotspot, DHCP bindings, routes, DNS proxy and interfaces layer over these
 fixtures; fixture values remain the baseline for unmodified rows and fields.

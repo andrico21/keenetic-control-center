@@ -224,6 +224,7 @@ ip telnet
  lockout-policy 5 15 3
 !
 ip traffic-shape host 02:00:00:00:31:01 rate 1000
+ip traffic-shape host 02:00:00:00:31:02 rate 2500
 ip policy Policy0
  description text-12
  permit global PPPoE0
@@ -257,6 +258,7 @@ ipv6 subnet Default
  bind Bridge0
  number 0
  mode slaac
+ prefix length 64
 !
 object-group fqdn group-1
  description text-13

@@ -34,6 +34,8 @@ DnsChange | RemoveFqdnGroup | Dns/fqdn_group | replayed
 DnsChange | RemoveFqdnInclude | Dns/fqdn_group | replayed
 DnsChange | RemoveFqdnExclude | Dns/fqdn_group | replayed
 DnsChange | RemoveRoute | Dns/route | replayed
+DnsChange | RemoveAssignInterfaceProfile | Dns/filter_profile | replayed
+DnsChange | RemoveAssignInterfacePreset | Dns/filter_profile | replayed
 VpnClientChange | Create | VpnClients/create | replayed
 VpnClientChange | Delete | VpnClients/delete | replayed
 VpnClientChange | Enabled | VpnClients/enabled | replayed
@@ -77,3 +79,12 @@ VpnServerChange | IpsecMap | VpnServers/ipsec_virtual_ip | replayed
 VpnServerChange | IpsecVirtualIp | VpnServers/ipsec_virtual_ip | replayed
 VpnServerChange | IpsecVirtualIpPool | VpnServers/ipsec_virtual_ip | replayed
 VpnServerChange | IpsecVirtualIpDns | VpnServers/ipsec_virtual_ip | replayed
+SegmentOption | MdnsRelay | Segments/mdns | replayed
+SegmentOption | MdnsEnforce | Segments/mdns | replayed
+SegmentOption | IgmpFastLeave | Segments/igmp_proxy | replayed
+SegmentOption | IgmpForce | Segments/igmp_proxy | replayed
+SegmentOption | IgmpRole | Segments/igmp_role | replayed
+SegmentOption | PppoePass | Segments/pppoe_pass | replayed
+SegmentOption | RemovePppoePass | Segments/pppoe_pass | replayed
+SegmentOption | Ipv6Subnet | Segments/ipv6_subnet | replayed
+SegmentOption | RemoveIpv6Subnet | Segments/ipv6_subnet | replayed

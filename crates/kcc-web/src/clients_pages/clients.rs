@@ -13,6 +13,7 @@ use kcc_i18n::keys;
 use super::{
     Tab, TabLink,
     client_view::{FilterQuery, Region, View},
+    speed::SpeedRegion,
 };
 use crate::{
     WebState,
@@ -41,6 +42,8 @@ struct Page {
     tabs: Vec<TabLink>,
     /// The filter form and the table, when the router answered.
     region: Option<Region>,
+    /// The speed limits under the table, when the router answered.
+    speed: Option<SpeedRegion>,
     /// Why the router could not be read.
     problem: Option<ReadProblem>,
 }
@@ -71,6 +74,7 @@ pub(crate) async fn page(
         tabs: Tab::Clients.links(&router),
         router: router.clone(),
         region: None,
+        speed: None,
         problem: None,
     };
     match target.context(&state).await {
@@ -78,6 +82,13 @@ pub(crate) async fn page(
             Ok(list) => {
                 let controls = Controls::new(user.role(), &router)
                     .with_operations(clients::DESCRIPTOR.write_ops, Some(facts.catalog()));
+                page.speed = SpeedRegion::read(&domain, &router, user.locale())
+                    .await
+                    .inspect_err(
+                        |error| tracing::warn!(%error, "clients page: speed limits not read"),
+                    )
+                    .ok()
+                    .map(|region| region.editable(controls.allows("speed_limit")));
                 let region = View::new(query, &filters).region(user.locale(), router, list);
                 page.region = Some(region.with_controls(controls));
             }

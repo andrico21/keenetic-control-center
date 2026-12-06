@@ -1,0 +1,5 @@
+{
+  "mdns": {
+    "reflector": {"disable": true}
+  }
+}

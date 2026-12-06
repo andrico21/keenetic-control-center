@@ -27,7 +27,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Clients,
         "kcc_clients_read",
         "core",
-        "Read connected and known clients",
+        "Read connected and known clients and their speed limits",
     ),
     (
         Area::Routing,
@@ -57,7 +57,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Segments,
         "kcc_segments_read",
         "network-write",
-        "Read network segments",
+        "Read network segments and their options",
     ),
     (
         Area::Policies,
@@ -157,7 +157,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Clients,
         "kcc_clients_write",
         "network-write",
-        "Register clients and change their access and policies",
+        "Register clients, change their access, policies and speed limits",
     ),
     (
         Area::Dhcp,
@@ -169,7 +169,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Segments,
         "kcc_segments_write",
         "network-write",
-        "Create or delete network segments",
+        "Create or delete network segments and change their options and speed limits",
     ),
     (
         Area::Routing,

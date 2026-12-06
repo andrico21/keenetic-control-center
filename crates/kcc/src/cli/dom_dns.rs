@@ -91,7 +91,8 @@ fn request(command: DnsCommand) -> Request {
             interface,
             preset,
             profile,
-        } => assignment((host, interface), (preset, profile)),
+            remove,
+        } => assignment((host, interface), (preset, profile), remove),
         DnsCommand::Intercept { state } => DnsChange::Intercept {
             enabled: state.enabled(),
         },
@@ -212,12 +213,26 @@ fn https(
     upstream
 }
 
-/// A filtering assignment of `(preset, profile)` to `(host, interface)`; clap requires
-/// exactly one of each pair.
+/// A filtering assignment of `(preset, profile)` to `(host, interface)`, or with `remove` the
+/// removal of the interface's own; clap requires exactly one of each pair, and `--remove`
+/// needs an interface.
 fn assignment(
     (host, interface): (Option<String>, Option<String>),
     (preset, profile): (Option<String>, Option<String>),
+    remove: bool,
 ) -> DnsChange {
+    if remove {
+        let assigned = interface.unwrap_or_default();
+        return if preset.is_some() {
+            DnsChange::RemoveAssignInterfacePreset {
+                interface: assigned,
+            }
+        } else {
+            DnsChange::RemoveAssignInterfaceProfile {
+                interface: assigned,
+            }
+        };
+    }
     match (host, preset) {
         (Some(mac), Some(name)) => DnsChange::AssignHostPreset {
             host: mac,

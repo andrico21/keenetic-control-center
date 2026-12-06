@@ -18,5 +18,8 @@
   {%- if let Some(list) = region %}
   {{ list }}
   {%- endif %}
+  {%- if let Some(more) = options %}
+  {{ more }}
+  {%- endif %}
 </div>
 {%- endblock %}

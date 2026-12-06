@@ -10,10 +10,12 @@ use serde_json::json;
 
 use super::{
     args_dom_lan::{DhcpCommand, SegmentsCommand},
+    args_dom_speed::SegmentOptionCommand,
     args_domains::Toggle,
     change::{Gate, applied},
     context::Ctx,
     dom_clients::typed_mac,
+    dom_segment_options,
     domains::Session,
     exit::{Exit, Failure, Outcome},
 };
@@ -26,25 +28,7 @@ use super::{
 /// Returns the command's failure with its exit code.
 // NOT cancel-safe: changes may apply before cancellation.
 pub(crate) async fn dhcp(ctx: &Ctx, command: DhcpCommand) -> Outcome {
-    let permission = match command {
-        DhcpCommand::Pools
-        | DhcpCommand::Leases
-        | DhcpCommand::Bindings
-        | DhcpCommand::Neighbours => Permission::Read,
-        DhcpCommand::StaticLease { mac: _, address: _ }
-        | DhcpCommand::RemoveStaticLease { mac: _ }
-        | DhcpCommand::RemovePool { name: _ }
-        | DhcpCommand::Pool {
-            name: _,
-            begin: _,
-            end: _,
-            interface: _,
-            gateway: _,
-            dns: _,
-            lease_seconds: _,
-            state: _,
-        } => Permission::Write,
-    };
+    let permission = dhcp_permission(&command);
     let session = Session::open(ctx, permission).await?;
     let router = session.router();
     let operation = match command {
@@ -127,15 +111,35 @@ async fn refuse_partial_replacement(
     Ok(())
 }
 
-/// Runs a `segments` command; a write runs through the stepwise segment executor.
-///
-/// # Errors
-///
-/// Returns the command's failure with its exit code.
-// NOT cancel-safe: steps may apply before cancellation; failed steps roll back.
-pub(crate) async fn segments(ctx: &Ctx, command: SegmentsCommand) -> Outcome {
-    let permission = match command {
-        SegmentsCommand::List => Permission::Read,
+/// The permission `command` needs: reads for the lists, `Write` for every change.
+const fn dhcp_permission(command: &DhcpCommand) -> Permission {
+    match command {
+        DhcpCommand::Pools
+        | DhcpCommand::Leases
+        | DhcpCommand::Bindings
+        | DhcpCommand::Neighbours => Permission::Read,
+        DhcpCommand::StaticLease { mac: _, address: _ }
+        | DhcpCommand::RemoveStaticLease { mac: _ }
+        | DhcpCommand::RemovePool { name: _ }
+        | DhcpCommand::Pool {
+            name: _,
+            begin: _,
+            end: _,
+            interface: _,
+            gateway: _,
+            dns: _,
+            lease_seconds: _,
+            state: _,
+        } => Permission::Write,
+    }
+}
+
+/// The permission `command` needs: reads for the lists, `Write` for every change.
+const fn segments_permission(command: &SegmentsCommand) -> Permission {
+    match command {
+        SegmentsCommand::List | SegmentsCommand::Option(SegmentOptionCommand::Options) => {
+            Permission::Read
+        }
         SegmentsCommand::Create {
             id: _,
             vlan: _,
@@ -147,11 +151,55 @@ pub(crate) async fn segments(ctx: &Ctx, command: SegmentsCommand) -> Outcome {
             access_point: _,
             policy: _,
         }
-        | SegmentsCommand::Delete { id: _ } => Permission::Write,
-    };
+        | SegmentsCommand::Delete { id: _ }
+        | SegmentsCommand::Option(
+            SegmentOptionCommand::Mdns {
+                relay: _,
+                enforce: _,
+            }
+            | SegmentOptionCommand::IgmpProxy {
+                fast_leave: _,
+                igmp_version: _,
+            }
+            | SegmentOptionCommand::IgmpRole {
+                interface: _,
+                role: _,
+                state: _,
+            }
+            | SegmentOptionCommand::PppoePass { wan: _, lan: _ }
+            | SegmentOptionCommand::RemovePppoePass
+            | SegmentOptionCommand::Ipv6Subnet {
+                name: _,
+                interface: _,
+                mode: _,
+                prefix_length: _,
+                delegate: _,
+                number: _,
+            }
+            | SegmentOptionCommand::RemoveIpv6Subnet { name: _ }
+            | SegmentOptionCommand::SpeedLimit {
+                interface: _,
+                rate: _,
+                upstream: _,
+                schedule: _,
+            }
+            | SegmentOptionCommand::RemoveSpeedLimit { interface: _ },
+        ) => Permission::Write,
+    }
+}
+
+/// Runs a `segments` command; a write runs through the stepwise segment executor.
+///
+/// # Errors
+///
+/// Returns the command's failure with its exit code.
+// NOT cancel-safe: steps may apply before cancellation; failed steps roll back.
+pub(crate) async fn segments(ctx: &Ctx, command: SegmentsCommand) -> Outcome {
+    let permission = segments_permission(&command);
     let session = Session::open(ctx, permission).await?;
     match command {
         SegmentsCommand::List => session.show(&segments::read_segments(session.router()).await?),
+        SegmentsCommand::Option(option) => dom_segment_options::run(&session, option).await,
         SegmentsCommand::Create {
             id,
             vlan,

@@ -10387,8 +10387,270 @@ pub const WEB_WIFI_NETWORK_PSK_HELP: MessageKey = MessageKey::new("web-wifi-netw
 /// `web-wifi-network-psk-rule` in `web.ftl`.
 pub const WEB_WIFI_NETWORK_PSK_RULE: MessageKey = MessageKey::new("web-wifi-network-psk-rule");
 
+/// `web-options-title` in `web.ftl`.
+pub const WEB_OPTIONS_TITLE: MessageKey = MessageKey::new("web-options-title");
+
+/// `web-options-intro` in `web.ftl`.
+pub const WEB_OPTIONS_INTRO: MessageKey = MessageKey::new("web-options-intro");
+
+/// `web-options-multicast` in `web.ftl`.
+pub const WEB_OPTIONS_MULTICAST: MessageKey = MessageKey::new("web-options-multicast");
+
+/// `web-options-mdns` in `web.ftl`.
+pub const WEB_OPTIONS_MDNS: MessageKey = MessageKey::new("web-options-mdns");
+
+/// `web-options-mdns-enforced` in `web.ftl`.
+pub const WEB_OPTIONS_MDNS_ENFORCED: MessageKey = MessageKey::new("web-options-mdns-enforced");
+
+/// `web-options-igmp` in `web.ftl`.
+pub const WEB_OPTIONS_IGMP: MessageKey = MessageKey::new("web-options-igmp");
+
+/// `web-options-fast-leave` in `web.ftl`.
+pub const WEB_OPTIONS_FAST_LEAVE: MessageKey = MessageKey::new("web-options-fast-leave");
+
+/// `web-options-version` in `web.ftl`.
+pub const WEB_OPTIONS_VERSION: MessageKey = MessageKey::new("web-options-version");
+
+/// `web-options-version-auto` in `web.ftl`.
+pub const WEB_OPTIONS_VERSION_AUTO: MessageKey = MessageKey::new("web-options-version-auto");
+
+/// `web-options-pppoe` in `web.ftl`.
+pub const WEB_OPTIONS_PPPOE: MessageKey = MessageKey::new("web-options-pppoe");
+
+/// `web-options-pppoe-none` in `web.ftl`.
+pub const WEB_OPTIONS_PPPOE_NONE: MessageKey = MessageKey::new("web-options-pppoe-none");
+
+/// `web-options-ipv6` in `web.ftl`.
+pub const WEB_OPTIONS_IPV6: MessageKey = MessageKey::new("web-options-ipv6");
+
+/// `web-options-ipv6-none` in `web.ftl`.
+pub const WEB_OPTIONS_IPV6_NONE: MessageKey = MessageKey::new("web-options-ipv6-none");
+
+/// `web-options-per-segment` in `web.ftl`.
+pub const WEB_OPTIONS_PER_SEGMENT: MessageKey = MessageKey::new("web-options-per-segment");
+
+/// `web-options-segments-none` in `web.ftl`.
+pub const WEB_OPTIONS_SEGMENTS_NONE: MessageKey = MessageKey::new("web-options-segments-none");
+
+/// `web-options-col-segment` in `web.ftl`.
+pub const WEB_OPTIONS_COL_SEGMENT: MessageKey = MessageKey::new("web-options-col-segment");
+
+/// `web-options-col-mode` in `web.ftl`.
+pub const WEB_OPTIONS_COL_MODE: MessageKey = MessageKey::new("web-options-col-mode");
+
+/// `web-options-col-prefix` in `web.ftl`.
+pub const WEB_OPTIONS_COL_PREFIX: MessageKey = MessageKey::new("web-options-col-prefix");
+
+/// `web-options-col-dns` in `web.ftl`.
+pub const WEB_OPTIONS_COL_DNS: MessageKey = MessageKey::new("web-options-col-dns");
+
+/// `web-options-col-roles` in `web.ftl`.
+pub const WEB_OPTIONS_COL_ROLES: MessageKey = MessageKey::new("web-options-col-roles");
+
+/// `web-options-col-limit` in `web.ftl`.
+pub const WEB_OPTIONS_COL_LIMIT: MessageKey = MessageKey::new("web-options-col-limit");
+
+/// `web-options-col-filter` in `web.ftl`.
+pub const WEB_OPTIONS_COL_FILTER: MessageKey = MessageKey::new("web-options-col-filter");
+
+/// `web-options-none` in `web.ftl`.
+pub const WEB_OPTIONS_NONE: MessageKey = MessageKey::new("web-options-none");
+
+/// `web-options-add` in `web.ftl`.
+pub const WEB_OPTIONS_ADD: MessageKey = MessageKey::new("web-options-add");
+
+/// `web-options-set` in `web.ftl`.
+pub const WEB_OPTIONS_SET: MessageKey = MessageKey::new("web-options-set");
+
+/// `web-options-role-upstream` in `web.ftl`.
+pub const WEB_OPTIONS_ROLE_UPSTREAM: MessageKey = MessageKey::new("web-options-role-upstream");
+
+/// `web-options-role-downstream` in `web.ftl`.
+pub const WEB_OPTIONS_ROLE_DOWNSTREAM: MessageKey = MessageKey::new("web-options-role-downstream");
+
+/// `web-options-role-fork` in `web.ftl`.
+pub const WEB_OPTIONS_ROLE_FORK: MessageKey = MessageKey::new("web-options-role-fork");
+
+/// `web-options-filter-profile` in `web.ftl`.
+pub const WEB_OPTIONS_FILTER_PROFILE: MessageKey = MessageKey::new("web-options-filter-profile");
+
+/// `web-options-filter-preset` in `web.ftl`.
+pub const WEB_OPTIONS_FILTER_PRESET: MessageKey = MessageKey::new("web-options-filter-preset");
+
+/// `web-options-limit-value` in `web.ftl`.
+pub const WEB_OPTIONS_LIMIT_VALUE: MessageKey = MessageKey::new("web-options-limit-value");
+
+/// `web-options-limit-split` in `web.ftl`.
+pub const WEB_OPTIONS_LIMIT_SPLIT: MessageKey = MessageKey::new("web-options-limit-split");
+
+/// `web-options-limit-scheduled` in `web.ftl`.
+pub const WEB_OPTIONS_LIMIT_SCHEDULED: MessageKey = MessageKey::new("web-options-limit-scheduled");
+
+/// `web-options-mdns-title` in `web.ftl`.
+pub const WEB_OPTIONS_MDNS_TITLE: MessageKey = MessageKey::new("web-options-mdns-title");
+
+/// `web-options-relay` in `web.ftl`.
+pub const WEB_OPTIONS_RELAY: MessageKey = MessageKey::new("web-options-relay");
+
+/// `web-options-enforce` in `web.ftl`.
+pub const WEB_OPTIONS_ENFORCE: MessageKey = MessageKey::new("web-options-enforce");
+
+/// `web-options-igmp-title` in `web.ftl`.
+pub const WEB_OPTIONS_IGMP_TITLE: MessageKey = MessageKey::new("web-options-igmp-title");
+
+/// `web-options-version-label` in `web.ftl`.
+pub const WEB_OPTIONS_VERSION_LABEL: MessageKey = MessageKey::new("web-options-version-label");
+
+/// `web-options-role-title` in `web.ftl`.
+pub const WEB_OPTIONS_ROLE_TITLE: MessageKey = MessageKey::new("web-options-role-title");
+
+/// `web-options-role-label` in `web.ftl`.
+pub const WEB_OPTIONS_ROLE_LABEL: MessageKey = MessageKey::new("web-options-role-label");
+
+/// `web-options-role-state` in `web.ftl`.
+pub const WEB_OPTIONS_ROLE_STATE: MessageKey = MessageKey::new("web-options-role-state");
+
+/// `web-options-pppoe-title` in `web.ftl`.
+pub const WEB_OPTIONS_PPPOE_TITLE: MessageKey = MessageKey::new("web-options-pppoe-title");
+
+/// `web-options-wan` in `web.ftl`.
+pub const WEB_OPTIONS_WAN: MessageKey = MessageKey::new("web-options-wan");
+
+/// `web-options-lan` in `web.ftl`.
+pub const WEB_OPTIONS_LAN: MessageKey = MessageKey::new("web-options-lan");
+
+/// `web-options-subnet-title` in `web.ftl`.
+pub const WEB_OPTIONS_SUBNET_TITLE: MessageKey = MessageKey::new("web-options-subnet-title");
+
+/// `web-options-subnet-name` in `web.ftl`.
+pub const WEB_OPTIONS_SUBNET_NAME: MessageKey = MessageKey::new("web-options-subnet-name");
+
+/// `web-options-mode-slaac` in `web.ftl`.
+pub const WEB_OPTIONS_MODE_SLAAC: MessageKey = MessageKey::new("web-options-mode-slaac");
+
+/// `web-options-mode-dhcp` in `web.ftl`.
+pub const WEB_OPTIONS_MODE_DHCP: MessageKey = MessageKey::new("web-options-mode-dhcp");
+
+/// `web-options-mode-auto` in `web.ftl`.
+pub const WEB_OPTIONS_MODE_AUTO: MessageKey = MessageKey::new("web-options-mode-auto");
+
+/// `web-options-prefix-length` in `web.ftl`.
+pub const WEB_OPTIONS_PREFIX_LENGTH: MessageKey = MessageKey::new("web-options-prefix-length");
+
+/// `web-options-delegate` in `web.ftl`.
+pub const WEB_OPTIONS_DELEGATE: MessageKey = MessageKey::new("web-options-delegate");
+
+/// `web-options-number` in `web.ftl`.
+pub const WEB_OPTIONS_NUMBER: MessageKey = MessageKey::new("web-options-number");
+
+/// `web-options-speed-title` in `web.ftl`.
+pub const WEB_OPTIONS_SPEED_TITLE: MessageKey = MessageKey::new("web-options-speed-title");
+
+/// `web-options-rate` in `web.ftl`.
+pub const WEB_OPTIONS_RATE: MessageKey = MessageKey::new("web-options-rate");
+
+/// `web-options-upstream` in `web.ftl`.
+pub const WEB_OPTIONS_UPSTREAM: MessageKey = MessageKey::new("web-options-upstream");
+
+/// `web-options-upstream-help` in `web.ftl`.
+pub const WEB_OPTIONS_UPSTREAM_HELP: MessageKey = MessageKey::new("web-options-upstream-help");
+
+/// `web-options-schedule` in `web.ftl`.
+pub const WEB_OPTIONS_SCHEDULE: MessageKey = MessageKey::new("web-options-schedule");
+
+/// `web-options-schedule-help` in `web.ftl`.
+pub const WEB_OPTIONS_SCHEDULE_HELP: MessageKey = MessageKey::new("web-options-schedule-help");
+
+/// `web-options-filter-title` in `web.ftl`.
+pub const WEB_OPTIONS_FILTER_TITLE: MessageKey = MessageKey::new("web-options-filter-title");
+
+/// `web-options-filter-kind` in `web.ftl`.
+pub const WEB_OPTIONS_FILTER_KIND: MessageKey = MessageKey::new("web-options-filter-kind");
+
+/// `web-options-filter-kind-profile` in `web.ftl`.
+pub const WEB_OPTIONS_FILTER_KIND_PROFILE: MessageKey =
+    MessageKey::new("web-options-filter-kind-profile");
+
+/// `web-options-filter-kind-preset` in `web.ftl`.
+pub const WEB_OPTIONS_FILTER_KIND_PRESET: MessageKey =
+    MessageKey::new("web-options-filter-kind-preset");
+
+/// `web-options-filter-name` in `web.ftl`.
+pub const WEB_OPTIONS_FILTER_NAME: MessageKey = MessageKey::new("web-options-filter-name");
+
+/// `web-options-error-rate` in `web.ftl`.
+pub const WEB_OPTIONS_ERROR_RATE: MessageKey = MessageKey::new("web-options-error-rate");
+
+/// `web-options-error-prefix` in `web.ftl`.
+pub const WEB_OPTIONS_ERROR_PREFIX: MessageKey = MessageKey::new("web-options-error-prefix");
+
+/// `web-options-error-number` in `web.ftl`.
+pub const WEB_OPTIONS_ERROR_NUMBER: MessageKey = MessageKey::new("web-options-error-number");
+
+/// `web-options-error-name` in `web.ftl`.
+pub const WEB_OPTIONS_ERROR_NAME: MessageKey = MessageKey::new("web-options-error-name");
+
+/// `web-options-remove` in `web.ftl`.
+pub const WEB_OPTIONS_REMOVE: MessageKey = MessageKey::new("web-options-remove");
+
+/// `web-options-remove-text` in `web.ftl`.
+pub const WEB_OPTIONS_REMOVE_TEXT: MessageKey = MessageKey::new("web-options-remove-text");
+
+/// `web-options-pppoe-remove-title` in `web.ftl`.
+pub const WEB_OPTIONS_PPPOE_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-options-pppoe-remove-title");
+
+/// `web-options-subnet-remove-title` in `web.ftl`.
+pub const WEB_OPTIONS_SUBNET_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-options-subnet-remove-title");
+
+/// `web-options-speed-remove-title` in `web.ftl`.
+pub const WEB_OPTIONS_SPEED_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-options-speed-remove-title");
+
+/// `web-options-filter-remove-title` in `web.ftl`.
+pub const WEB_OPTIONS_FILTER_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-options-filter-remove-title");
+
+/// `web-clients-action-speed` in `web.ftl`.
+pub const WEB_CLIENTS_ACTION_SPEED: MessageKey = MessageKey::new("web-clients-action-speed");
+
+/// `web-clients-speed-title` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_TITLE: MessageKey = MessageKey::new("web-clients-speed-title");
+
+/// `web-clients-speed-intro` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_INTRO: MessageKey = MessageKey::new("web-clients-speed-intro");
+
+/// `web-clients-speed-add` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_ADD: MessageKey = MessageKey::new("web-clients-speed-add");
+
+/// `web-clients-speed-edit-title` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_EDIT_TITLE: MessageKey =
+    MessageKey::new("web-clients-speed-edit-title");
+
+/// `web-clients-speed-mac` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_MAC: MessageKey = MessageKey::new("web-clients-speed-mac");
+
+/// `web-clients-speed-mac-error` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_MAC_ERROR: MessageKey = MessageKey::new("web-clients-speed-mac-error");
+
+/// `web-clients-speed-unregistered` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_UNREGISTERED: MessageKey =
+    MessageKey::new("web-clients-speed-unregistered");
+
+/// `web-clients-speed-unregistered-title` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_UNREGISTERED_TITLE: MessageKey =
+    MessageKey::new("web-clients-speed-unregistered-title");
+
+/// `web-clients-speed-none` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_NONE: MessageKey = MessageKey::new("web-clients-speed-none");
+
+/// `web-clients-speed-remove-title` in `web.ftl`.
+pub const WEB_CLIENTS_SPEED_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-clients-speed-remove-title");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3188] = [
+pub static ALL: [MessageKey; 3272] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13577,4 +13839,88 @@ pub static ALL: [MessageKey; 3188] = [
     WEB_WIFI_NETWORK_SSID_EXISTS,
     WEB_WIFI_NETWORK_PSK_HELP,
     WEB_WIFI_NETWORK_PSK_RULE,
+    WEB_OPTIONS_TITLE,
+    WEB_OPTIONS_INTRO,
+    WEB_OPTIONS_MULTICAST,
+    WEB_OPTIONS_MDNS,
+    WEB_OPTIONS_MDNS_ENFORCED,
+    WEB_OPTIONS_IGMP,
+    WEB_OPTIONS_FAST_LEAVE,
+    WEB_OPTIONS_VERSION,
+    WEB_OPTIONS_VERSION_AUTO,
+    WEB_OPTIONS_PPPOE,
+    WEB_OPTIONS_PPPOE_NONE,
+    WEB_OPTIONS_IPV6,
+    WEB_OPTIONS_IPV6_NONE,
+    WEB_OPTIONS_PER_SEGMENT,
+    WEB_OPTIONS_SEGMENTS_NONE,
+    WEB_OPTIONS_COL_SEGMENT,
+    WEB_OPTIONS_COL_MODE,
+    WEB_OPTIONS_COL_PREFIX,
+    WEB_OPTIONS_COL_DNS,
+    WEB_OPTIONS_COL_ROLES,
+    WEB_OPTIONS_COL_LIMIT,
+    WEB_OPTIONS_COL_FILTER,
+    WEB_OPTIONS_NONE,
+    WEB_OPTIONS_ADD,
+    WEB_OPTIONS_SET,
+    WEB_OPTIONS_ROLE_UPSTREAM,
+    WEB_OPTIONS_ROLE_DOWNSTREAM,
+    WEB_OPTIONS_ROLE_FORK,
+    WEB_OPTIONS_FILTER_PROFILE,
+    WEB_OPTIONS_FILTER_PRESET,
+    WEB_OPTIONS_LIMIT_VALUE,
+    WEB_OPTIONS_LIMIT_SPLIT,
+    WEB_OPTIONS_LIMIT_SCHEDULED,
+    WEB_OPTIONS_MDNS_TITLE,
+    WEB_OPTIONS_RELAY,
+    WEB_OPTIONS_ENFORCE,
+    WEB_OPTIONS_IGMP_TITLE,
+    WEB_OPTIONS_VERSION_LABEL,
+    WEB_OPTIONS_ROLE_TITLE,
+    WEB_OPTIONS_ROLE_LABEL,
+    WEB_OPTIONS_ROLE_STATE,
+    WEB_OPTIONS_PPPOE_TITLE,
+    WEB_OPTIONS_WAN,
+    WEB_OPTIONS_LAN,
+    WEB_OPTIONS_SUBNET_TITLE,
+    WEB_OPTIONS_SUBNET_NAME,
+    WEB_OPTIONS_MODE_SLAAC,
+    WEB_OPTIONS_MODE_DHCP,
+    WEB_OPTIONS_MODE_AUTO,
+    WEB_OPTIONS_PREFIX_LENGTH,
+    WEB_OPTIONS_DELEGATE,
+    WEB_OPTIONS_NUMBER,
+    WEB_OPTIONS_SPEED_TITLE,
+    WEB_OPTIONS_RATE,
+    WEB_OPTIONS_UPSTREAM,
+    WEB_OPTIONS_UPSTREAM_HELP,
+    WEB_OPTIONS_SCHEDULE,
+    WEB_OPTIONS_SCHEDULE_HELP,
+    WEB_OPTIONS_FILTER_TITLE,
+    WEB_OPTIONS_FILTER_KIND,
+    WEB_OPTIONS_FILTER_KIND_PROFILE,
+    WEB_OPTIONS_FILTER_KIND_PRESET,
+    WEB_OPTIONS_FILTER_NAME,
+    WEB_OPTIONS_ERROR_RATE,
+    WEB_OPTIONS_ERROR_PREFIX,
+    WEB_OPTIONS_ERROR_NUMBER,
+    WEB_OPTIONS_ERROR_NAME,
+    WEB_OPTIONS_REMOVE,
+    WEB_OPTIONS_REMOVE_TEXT,
+    WEB_OPTIONS_PPPOE_REMOVE_TITLE,
+    WEB_OPTIONS_SUBNET_REMOVE_TITLE,
+    WEB_OPTIONS_SPEED_REMOVE_TITLE,
+    WEB_OPTIONS_FILTER_REMOVE_TITLE,
+    WEB_CLIENTS_ACTION_SPEED,
+    WEB_CLIENTS_SPEED_TITLE,
+    WEB_CLIENTS_SPEED_INTRO,
+    WEB_CLIENTS_SPEED_ADD,
+    WEB_CLIENTS_SPEED_EDIT_TITLE,
+    WEB_CLIENTS_SPEED_MAC,
+    WEB_CLIENTS_SPEED_MAC_ERROR,
+    WEB_CLIENTS_SPEED_UNREGISTERED,
+    WEB_CLIENTS_SPEED_UNREGISTERED_TITLE,
+    WEB_CLIENTS_SPEED_NONE,
+    WEB_CLIENTS_SPEED_REMOVE_TITLE,
 ];

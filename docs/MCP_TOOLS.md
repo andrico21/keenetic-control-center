@@ -90,7 +90,7 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_system_read` | read | yes | no | `version`, `system`, `clock_date`, `ntp_status`, `system_mode`, `internet_status`, `ping_check`, `storage_media`, `storage_usb`, `schedules`, `caption`, `performance`, `conntrack`, `indicators`, `usb_options` | Read system identity, clock, NTP, mode, internet status, storage and schedules |
 | `kcc_interfaces_read` | read | yes | no | `list`, `get`, `statistics`, `traffic_history` | Read interfaces, one interface, statistics or traffic history |
 | `kcc_wifi_read` | read | yes | no | `access_point`, `radios`, `stations`, `networks` | Read Wi-Fi access points, radios, stations and networks |
-| `kcc_clients_read` | read | yes | no | `list` | Read connected and known clients |
+| `kcc_clients_read` | read | yes | no | `list`, `speed_limits` | Read connected and known clients and their speed limits |
 | `kcc_routing_read` | read | yes | no | `ipv4_routes`, `ipv6_routes` | Read the IPv4 and IPv6 routing tables |
 
 ## Toolset `network-write` (18 tools)
@@ -102,7 +102,7 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_wan_read` | read | yes | no | `connections` | Read internet connections |
 | `kcc_mesh_read` | read | yes | no | `members`, `associations` | Read mesh members and associations |
 | `kcc_dhcp_read` | read | yes | no | `pools`, `static_leases`, `bindings`, `neighbours` | Read DHCP pools, static leases, bindings and neighbours |
-| `kcc_segments_read` | read | yes | no | `read_segments` | Read network segments |
+| `kcc_segments_read` | read | yes | no | `read_segments`, `read_options` | Read network segments and their options |
 | `kcc_policies_read` | read | yes | no | `list` | Read connection policies |
 | `kcc_nat_read` | read | yes | no | `forwards`, `interfaces`, `sessions` | Read port forwards, NAT interfaces and sessions |
 | `kcc_firewall_read` | read | yes | no | `access_lists`, `upnp_redirects` | Read access lists and UPnP redirects |
@@ -110,9 +110,9 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_wan_write` | write | no | no | `create`, `delete`, `address_static`, `address_dhcp`, `identity`, `password`, `connect_via`, `priority`, `mtu`, `default_route` | Create, delete or change internet connections |
 | `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering`, `standard`, `tx_burst`, `beamforming_explicit`, `beamforming_implicit`, `downlink_mumimo`, `uplink_mumimo`, `downlink_ofdma`, `uplink_ofdma`, `target_waketime`, `spatial_reuse`, `network_add`, `network_remove`, `network_band_steering`, `network_ft`, `network_ft_mdid`, `network_ft_key`, `network_mlo`, `network_isolation`, `network_rrm`, `network_wps` | Change Wi-Fi access point, radio and network settings, and add or remove a network |
 | `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `update_check`, `update_start` | Acquire, update or reboot mesh members |
-| `kcc_clients_write` | write | no | no | `register`, `remove`, `access`, `schedule`, `policy`, `priority`, `default_policy`, `interface_policy`, `wake` | Register clients and change their access and policies |
+| `kcc_clients_write` | write | no | no | `register`, `remove`, `access`, `schedule`, `policy`, `priority`, `default_policy`, `interface_policy`, `wake`, `speed_limit`, `unregistered_speed_limit` | Register clients, change their access, policies and speed limits |
 | `kcc_dhcp_write` | write | no | no | `pool`, `static_lease` | Change or remove DHCP pools and static leases |
-| `kcc_segments_write` | write | no | no | `create`, `delete` | Create or delete network segments |
+| `kcc_segments_write` | write | no | no | `create`, `delete`, `mdns`, `igmp_proxy`, `igmp_role`, `pppoe_pass`, `ipv6_subnet`, `speed_limit` | Create or delete network segments and change their options and speed limits |
 | `kcc_routing_write` | write | no | no | `ipv4_route`, `ipv6_route` | Add or remove static routes |
 | `kcc_policies_write` | write | no | no | `policy`, `description`, `permit`, `multipath`, `route`, `rate_limit_input`, `rate_limit_output`, `standalone` | Change connection policies |
 | `kcc_nat_write` | write | no | no | `forward`, `interface` | Add or remove port forwards and NAT interfaces |

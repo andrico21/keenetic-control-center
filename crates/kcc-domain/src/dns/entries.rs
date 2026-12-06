@@ -21,7 +21,7 @@ use alloc::{format, vec};
 use kcc_app::workflow::VerificationSpec;
 use serde_json::{Map, Value, json};
 
-use super::{DnsChange, DnsRoute, configured, readback, rebind};
+use super::{DnsChange, DnsRoute, configured, configured::FilterKind, readback, rebind};
 use crate::{DomainError, Result, RouterCtx, cli_token};
 
 /// The line of a change written inside its context or with keywords the catalog body does
@@ -122,6 +122,8 @@ enum Need<'change> {
     Member(&'change str, bool, &'change str),
     /// A route by list and interface.
     Route(&'change str, Option<&'change str>),
+    /// The content filter assigned to an interface, a profile or a preset.
+    Filter(FilterKind, &'change str),
 }
 
 /// Refuses a removal whose row the router does not list and an addition of a domain list
@@ -148,6 +150,10 @@ pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<()>
         (Need::Route(group, Some(interface)), true)
     } else if let DnsChange::Route(route) = change {
         (Need::Route(&route.group, route.interface.as_deref()), false)
+    } else if let DnsChange::RemoveAssignInterfaceProfile { interface } = change {
+        (Need::Filter(FilterKind::Profile, interface), true)
+    } else if let DnsChange::RemoveAssignInterfacePreset { interface } = change {
+        (Need::Filter(FilterKind::Preset, interface), true)
     } else {
         return Ok(());
     };
@@ -174,6 +180,11 @@ pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<()>
         Need::Route(group, interface) => configured::routes(log, &configuration)?
             .iter()
             .any(|route| route.group == group && route.interface.as_deref() == interface),
+        Need::Filter(kind, interface) => {
+            configured::interface_filters(log, configuration.dns_proxy.as_ref())?
+                .iter()
+                .any(|row| row.kind == kind && row.interface == interface)
+        }
     };
     match (removal, found) {
         (true, false) => Err(DomainError::DnsEntryAbsent),

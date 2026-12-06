@@ -75,6 +75,99 @@ pub struct ListRoute {
     pub comment: Option<String>,
 }
 
+/// Whether a content filter is a profile or a preset.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub enum FilterKind {
+    /// A filter profile.
+    Profile,
+    /// A filter preset.
+    Preset,
+}
+
+impl FilterKind {
+    /// The router's word for the kind: `profile` or `preset`.
+    #[inline]
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Profile => "profile",
+            Self::Preset => "preset",
+        }
+    }
+
+    /// The kind the router word `word` names.
+    #[inline]
+    #[must_use]
+    pub fn from_word(word: &str) -> Option<Self> {
+        [Self::Profile, Self::Preset]
+            .into_iter()
+            .find(|kind| kind.word() == word)
+    }
+}
+
+/// The content filter assigned to one interface (`dns-proxy filter assign interface`).
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct FilterAssignment {
+    /// The interface.
+    pub interface: String,
+    /// Whether a profile or a preset is assigned.
+    pub kind: FilterKind,
+    /// The profile or preset name.
+    pub name: String,
+}
+
+/// One assignment row: the interface, and the profile or preset named under its own key
+/// (assumed from the captured host rows `{host, preset}`).
+#[derive(Deserialize)]
+struct AssignmentRow {
+    /// The interface.
+    #[serde(deserialize_with = "lenient::text")]
+    interface: String,
+    /// The profile or preset name.
+    #[serde(
+        alias = "profile",
+        alias = "preset",
+        deserialize_with = "lenient::text"
+    )]
+    name: String,
+}
+
+/// The content filters assigned to interfaces in the `dns-proxy` node of `show rc`, profiles
+/// first, read from the router logged as `router`; none when the node or the members are
+/// absent.
+///
+/// # Errors
+///
+/// Returns [`crate::DomainError::UnreadableAnswer`] naming the first member that does not
+/// fit, by path.
+#[inline]
+pub fn interface_filters(router: &str, dns_proxy: Option<&Value>) -> Result<Vec<FilterAssignment>> {
+    let assigned = dns_proxy
+        .and_then(|proxy| proxy.get("filter"))
+        .and_then(|filter| filter.get("assign"))
+        .and_then(|assign| assign.get("interface"));
+    let mut found = Vec::new();
+    for (member, kind) in [
+        ("profile", FilterKind::Profile),
+        ("preset", FilterKind::Preset),
+    ] {
+        let resource = format!("show rc dns-proxy filter assign interface {member}");
+        let listed: Vec<AssignmentRow> = rows(
+            router,
+            &resource,
+            assigned.and_then(|node| node.get(member)).cloned(),
+        )?;
+        found.extend(listed.into_iter().map(|row| FilterAssignment {
+            interface: row.interface,
+            kind,
+            name: row.name,
+        }));
+    }
+    Ok(found)
+}
+
 /// The domain lists of `configuration`, read from the router logged as `router`.
 ///
 /// # Errors

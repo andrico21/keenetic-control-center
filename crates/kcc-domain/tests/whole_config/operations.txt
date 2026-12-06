@@ -14,6 +14,8 @@ Clients | priority | replayed
 Clients | default_policy | replayed
 Clients | interface_policy | replayed
 Clients | wake | replayed
+Clients | speed_limit | replayed
+Clients | unregistered_speed_limit | replayed
 Components | check_update | replayed
 Components | install | replayed
 Components | remove | replayed
@@ -82,6 +84,7 @@ Schedules | description | replayed
 Schedules | action | replayed
 Segments | create | replayed
 Segments | delete | replayed
+Segments | speed_limit | replayed
 Services | set_service | replayed
 Services | management_port | replayed
 Services | management_security_level | replayed

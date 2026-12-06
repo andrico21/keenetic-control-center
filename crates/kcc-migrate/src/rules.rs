@@ -155,6 +155,9 @@ pub struct ClassificationTarget<'target> {
     source_radios: &'target [Radio],
     /// The target's radios with their bands.
     target_radios: &'target [Radio],
+    /// The MAC addresses (lower case) the `known host` lines of the source and of the target
+    /// register; the classifier fills it from the two configurations.
+    known_clients: &'target BTreeSet<String>,
 }
 
 impl<'target> ClassificationTarget<'target> {
@@ -177,6 +180,7 @@ impl<'target> ClassificationTarget<'target> {
             other_names: NO_NAMES,
             source_radios: &[],
             target_radios: &[],
+            known_clients: NO_NAMES,
         }
     }
 
@@ -205,6 +209,13 @@ impl<'target> ClassificationTarget<'target> {
     #[must_use]
     pub const fn with_source_radios(mut self, source_radios: &'target [Radio]) -> Self {
         self.source_radios = source_radios;
+        self
+    }
+
+    /// Adds the clients the source and the target register, which a client's limit is held
+    /// for when neither names it.
+    const fn with_known_clients(mut self, known_clients: &'target BTreeSet<String>) -> Self {
+        self.known_clients = known_clients;
         self
     }
 
@@ -380,6 +391,8 @@ pub(crate) fn classify_settled(
     let lines = flatten(source);
     let redacted_lines = flatten(&redact(source));
     let target_lines = flatten(target.running_config);
+    let known = known_clients(lines.iter().chain(&target_lines));
+    let target = target.with_known_clients(&known);
     let mappings = mappings(choices);
     // A saved configuration names its router only by the `Model` of its header, and that is
     // the realm its password hashes are bound to; a file without one has an unknown realm.
@@ -482,6 +495,9 @@ enum Condition {
     ContainsNs3,
     /// At least one exact token has an edited mapping.
     ReferencesMappedName,
+    /// The line names a client (its MAC address) that neither the target nor the source
+    /// registers as a known host, so the client would not exist after the migration.
+    ClientUnknown,
     /// The target contains a different scalar value.
     ScalarConflict,
 }
@@ -830,10 +846,23 @@ fn condition_matches(
             .tokens
             .iter()
             .any(|token| word(token).is_some_and(|value| mapped(mappings, value) != value)),
+        Some(Condition::ClientUnknown) => expanded_words(&line.tokens)
+            .get(3)
+            .is_some_and(|mac| !target.known_clients.contains(&mac.to_ascii_lowercase())),
         Some(Condition::ScalarConflict) => {
             scalar_conflict(line, line, target_lines, choices.overwrite_scalars)
         }
     }
+}
+
+/// The MAC addresses (lower case) the `known host <name> <mac>` lines of `lines` register.
+fn known_clients<'line>(lines: impl Iterator<Item = &'line CliLine>) -> BTreeSet<String> {
+    lines
+        .filter_map(|line| match expanded_words(&line.tokens).as_slice() {
+            ["known", "host", _name, mac] => Some(mac.to_ascii_lowercase()),
+            [_, ..] | [] => None,
+        })
+        .collect()
 }
 
 /// Collects edited mappings from all three mapping domains.

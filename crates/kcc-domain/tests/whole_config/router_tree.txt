@@ -26,15 +26,15 @@ dyndns | F25 | catalog-only | third-party dynamic DNS profiles have no kcc domai
 easyconfig | - | catalog-only | the initial-setup wizard state has no kcc domain
 erase | F29 | catalog-only | file erase: the file manager is not modelled
 eula | F47 | catalog-only | the licence acknowledgement has no kcc domain
-igmp-proxy | F13 | catalog-only | IGMP proxy and IPTV settings have no kcc domain
+igmp-proxy | F13 | modelled | Segments
 interface | F05 F08 F09 F12 F13 F26 F30 F31 | modelled | Segments Interfaces Wan Wifi VpnClients
 ip | F10 F11 F13 F21 F23 F24 F38 F41 | modelled | Dhcp Dns Clients Services Nat Policies Routing
 iperf3 | F39 | modelled | Diagnostics
-ipv6 | F18 F20 F22 F23 | modelled | Routing Dns (IPv6 firewall and pinholing are not modelled)
+ipv6 | F18 F20 F22 F23 | modelled | Routing Dns Segments (IPv6 firewall and pinholing are not modelled)
 isolate-private | - | catalog-only | private-network isolation has no kcc domain
 known | F11 F26 | modelled | Clients
 ls | F29 F35 | catalog-only | file listing: the file manager is not modelled
-mdns | F13 | catalog-only | multicast DNS relay has no kcc domain
+mdns | F13 | modelled | Segments
 media | F35 | modelled | Storage
 mkdir | F29 | catalog-only | make directory: the file manager is not modelled
 monitor | F40 | catalog-only | packet capture has no kcc domain; classified destructive until decided
@@ -48,7 +48,7 @@ nvox | F43 F44 F45 | catalog-only | telephony has no kcc domain
 object-group | F23 | modelled | Dns
 ping-check | F05 | catalog-only | connection checks have no kcc domain
 ppe | F28 | catalog-only | the hardware network accelerator setting has no kcc domain
-pppoe | F13 | catalog-only | PPPoE pass-through has no kcc domain
+pppoe | F13 | modelled | Segments
 printer | F35 | catalog-only | printers have no kcc domain
 schedule | F11 F12 | modelled | Schedules
 service | F38 | modelled | Services

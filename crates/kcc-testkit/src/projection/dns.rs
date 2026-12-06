@@ -53,7 +53,38 @@ pub(super) fn configured(lines: &[Vec<String>]) -> Value {
         let member = Map::from_iter([(mode.clone(), Value::Bool(true))]);
         drop(proxy.insert("rebind-protect".to_owned(), Value::Object(member)));
     }
+    if let Some(assign) = filter_assignments(lines) {
+        drop(proxy.insert("filter".to_owned(), json!({ "assign": assign })));
+    }
     Value::Object(proxy)
+}
+
+/// The `filter.assign` members of `show rc dns-proxy`: for a host or an interface, the rows
+/// `{host|interface, profile|preset}` of its profile and preset assignments; `None` while the
+/// router assigns nothing.
+fn filter_assignments(lines: &[Vec<String>]) -> Option<Value> {
+    let mut assign = Map::new();
+    for words in matching(lines, &["dns-proxy", "filter", "assign"]) {
+        let [target, kind, key, name] = words else {
+            continue;
+        };
+        if !matches!(target.as_str(), "host" | "interface")
+            || !matches!(kind.as_str(), "profile" | "preset")
+        {
+            continue;
+        }
+        let by_target = assign
+            .entry(target.clone())
+            .or_insert_with(|| Value::Object(Map::new()));
+        let rows = by_target
+            .as_object_mut()
+            .map(|members| members.entry(kind.clone()).or_insert_with(|| json!([])))
+            .and_then(Value::as_array_mut);
+        if let Some(list) = rows {
+            list.push(json!({ target.as_str(): key, kind.as_str(): name }));
+        }
+    }
+    (!assign.is_empty()).then_some(Value::Object(assign))
 }
 
 /// The `ip name-server` rows of `show rc`, or `None` when none is configured.

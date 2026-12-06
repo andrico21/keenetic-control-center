@@ -15,7 +15,7 @@ crypto | VpnServers | web vpn servers (IPsec); mcp vpn_servers.configuration | i
 dns-proxy | Dns | web dns; mcp dns.dns_proxy, dns.running_configuration | tls_upstream https_upstream filter_engine filter_profile intercept rebind_protect max_ttl route nextdns_assign
 dyndns | UNMODELLED | third-party dynamic DNS profiles have no kcc domain |
 easyconfig | UNMODELLED | the initial-setup wizard state has no kcc domain |
-interface Bridge | Segments | web network segments; mcp segments.read_segments | create delete
+interface Bridge | Segments | web network segments; mcp segments.read_segments, segments.read_options | create delete igmp_role speed_limit
 interface GigabitEthernet | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface GigabitEthernet/Vlan | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface GigabitEthernet/port | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level speed duplex flowcontrol link_group
@@ -36,11 +36,12 @@ ip route | Routing | web routing; mcp routing.ipv4_routes | ipv4_route
 ip ssh | Services | web system services; mcp services.list | management_port management_security_level
 ip static | Nat | web nat forwards; mcp nat.forwards | forward
 ip telnet | Services | web system services; mcp services.list | management_port management_security_level
-ip traffic-shape | UNMODELLED | per-host rate limits have no kcc domain |
+ip traffic-shape | Clients | web clients speed limits; mcp clients.speed_limits | speed_limit unregistered_speed_limit
+igmp-proxy | Segments | web segments options; mcp segments.read_options | igmp_proxy
 iperf3 | UNMODELLED | the iperf3 server port has no kcc domain (its service toggles) |
-ipv6 subnet | UNMODELLED | IPv6 LAN subnets have no kcc domain |
+ipv6 subnet | Segments | web segments options; mcp segments.read_options | ipv6_subnet
 known | Clients | web clients; mcp clients.list | register remove
-mdns | UNMODELLED | the mDNS reflector has no kcc domain |
+mdns | Segments | web segments options; mcp segments.read_options | mdns
 monitor | UNMODELLED | packet capture sessions have no kcc domain |
 mws | Mesh | web mesh; mcp mesh.members | acquire member_reboot update_check update_start
 nextdns | Dns | web dns filtering; mcp dns.running_configuration | nextdns_assign
@@ -49,6 +50,7 @@ nvox | UNMODELLED | telephony (FXS, SIP, DECT) has no kcc domain |
 object-group fqdn | Dns | web dns domain lists; mcp dns.running_configuration | fqdn_group
 oc-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | openconnect_service openconnect_interface openconnect_pool
 ppe | System | web system general; mcp system.performance | accelerator
+pppoe | Segments | web segments options; mcp segments.read_options | pppoe_pass
 schedule | Schedules | web system schedules; mcp system.schedules | create description action
 service dhcp | Services | web system services; mcp services.list | set_service
 service dns-proxy | Services | web system services; mcp services.list | set_service

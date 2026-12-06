@@ -13,8 +13,13 @@ use crate::{capture::TestResult, table};
 const VARIANTS: &str = include_str!("variants.txt");
 
 /// Each change enum with its domain and its source text.
-const ENUMS: [(&str, DomainId, &str); 3] = [
+const ENUMS: [(&str, DomainId, &str); 4] = [
     ("DnsChange", DomainId::Dns, include_str!("../../src/dns.rs")),
+    (
+        "SegmentOption",
+        DomainId::Segments,
+        include_str!("../../src/segments/options/model.rs"),
+    ),
     (
         "VpnClientChange",
         DomainId::VpnClients,

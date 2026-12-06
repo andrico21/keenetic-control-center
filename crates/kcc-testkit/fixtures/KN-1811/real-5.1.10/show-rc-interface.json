@@ -248,7 +248,7 @@
         "protected": true
       },
       "traffic-shape": {
-        "rate": "text"
+        "rate": "5000"
       },
       "up": true
     },

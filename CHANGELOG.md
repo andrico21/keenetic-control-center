@@ -329,6 +329,43 @@ All notable changes to this project are documented in this file. The format is b
   the target lacks it, its password line as a router prints it (`wpa psk ns3 ...`, whatever
   characters the password holds) is copied as a secret, and its `enable` line is held when the
   password line is not sent, so a network is never applied enabled without its password.
+- **Segment options: the multicast DNS relay, the IGMP proxy and IPTV roles, the PPPoE
+  pass-through, IPv6 subnets and a content filter per segment.** The router's Segments
+  page has these settings and kcc had none of them. Under the segments list,
+  `/ui/r/<router>/segments` now shows and changes the multicast DNS relay (on or off,
+  enforced), the IGMP proxy (fast leave, a forced version) and each interface's IGMP role
+  (upstream, downstream, fork), the one PPPoE pass-through pair, each IPv6 subnet (the segment
+  it is bound to, SLAAC or DHCPv6, prefix length, delegated prefix, number) and each
+  segment's content filter, with Set and Remove where the item can be added (the pass-through,
+  a subnet, a filter, a segment's speed limit). The same is `kcc segments options | mdns |
+  igmp-proxy | igmp-role | pppoe-pass | remove-pppoe-pass | ipv6-subnet | remove-ipv6-subnet`,
+  `kcc dns filter-assign --remove --interface <name>`, and over MCP `kcc_segments_read` with
+  `read_options` and `kcc_segments_write` with the ops `mdns`, `igmp_proxy`, `igmp_role`,
+  `pppoe_pass`, `ipv6_subnet` (the last two with `remove: true`) and `kcc_dns_write`
+  `filter_profile` with `remove: true`; all need Write like every segment change. Every line is
+  read back from the running configuration, and a subnet or an IGMP role also from its own row
+  of `show rc` by the subnet's name or the interface; a removal names a row the router lists or
+  nothing is sent. The router's `ipv6 subnet ... dns-server` is not offered: the catalog types
+  its addresses as a keyword, so no address validates; the servers a router lists are shown. A
+  migration copies `mdns`, `igmp-proxy` and `pppoe pass` and sends an `ipv6 subnet` with the
+  segment interface the operator mapped.
+- **Speed limits: per client, for every unregistered client and per segment.** kcc could not
+  set the limits the router's client and segment pages have. The Clients page now lists the
+  limits under its table (a client by MAC address, with its name, rate, upload rate and
+  schedule) and offers Limit speed in each client's menu, Set and Remove for the limit of every
+  unregistered client, and the Segments page the limit of each segment. A rate is a whole
+  number of kilobits per second from 1 to 100,000,000 (the catalog types it with no bound, so
+  kcc refuses anything else before a request), an upload rate makes the limit asymmetric, a
+  schedule makes it hold only then. The same is `kcc clients speed-limits | speed-limit |
+  remove-speed-limit | speed-limit-unregistered | remove-speed-limit-unregistered`, `kcc
+  segments speed-limit | remove-speed-limit`, and over MCP `kcc_clients_read` `speed_limits`,
+  `kcc_clients_write` `speed_limit` and `unregistered_speed_limit` and `kcc_segments_write`
+  `speed_limit`, each with `remove: true` to remove. A change is read back from the running
+  configuration and a client's limit also from its row of `show rc ip traffic-shape` keyed by
+  the MAC address, so a neighbour's row with the same rate never verifies it; a removal names
+  the one row the router lists and refuses an unlisted one unsent. A segment kcc reaches the
+  router through is planned at management risk like any change to it. A migration copies the
+  limits and holds a client's limit whose client neither the target nor the source registers.
 
 ### Changed
 

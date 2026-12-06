@@ -330,6 +330,18 @@ pub enum DnsChange {
         /// Excluded domain pattern.
         address: String,
     },
+    /// Remove the content-filter profile assigned to an interface
+    /// (`no dns-proxy filter assign interface profile <interface>`).
+    RemoveAssignInterfaceProfile {
+        /// Interface name, the assignment's key.
+        interface: String,
+    },
+    /// Remove the content-filter preset assigned to an interface
+    /// (`no dns-proxy filter assign interface preset <interface>`).
+    RemoveAssignInterfacePreset {
+        /// Interface name, the assignment's key.
+        interface: String,
+    },
     /// Remove the route of an FQDN object group through an interface
     /// (`no dns-proxy route object-group <group> <interface>`).
     RemoveRoute {

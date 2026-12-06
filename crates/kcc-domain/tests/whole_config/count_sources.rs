@@ -40,6 +40,11 @@ pub(crate) const READS: &[(&str, &str, Expected)] = &[
         "",
         Expected::Item("show-ip-hotspot", "/host"),
     ),
+    (
+        "Clients/speed_limits",
+        "/hosts",
+        Expected::Rc("/ip/traffic-shape/host"),
+    ),
     ("Policies/list", "", Expected::Rc("/ip/policy")),
     ("Nat/forwards", "", Expected::Rc("/ip/static")),
     ("Nat/interfaces", "", Expected::Rc("/ip/nat")),

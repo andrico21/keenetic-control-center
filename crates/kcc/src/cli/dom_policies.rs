@@ -8,7 +8,7 @@ use kcc_domain::policies::{
 };
 
 use super::{
-    args_dom_lan::{DirectionChoice, PoliciesCommand},
+    args_dom_policies::{DirectionChoice, PoliciesCommand},
     change::{Gate, applied},
     context::Ctx,
     domains::Session,

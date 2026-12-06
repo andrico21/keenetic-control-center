@@ -1,0 +1,60 @@
+{#- The options of the router's multicast and IPv6 services and of its segments; a change sends the region again out of band. -#}
+<div class="lan-region" id="segment-options"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <h2 class="page__subtitle">{{ t(keys::WEB_OPTIONS_TITLE) }}</h2>
+  <p class="page__text">{{ t(keys::WEB_OPTIONS_INTRO) }}</p>
+  <section class="panel" aria-labelledby="options-multicast">
+    <div class="panel__head"><h3 class="panel__title" id="options-multicast">{{ t(keys::WEB_OPTIONS_MULTICAST) }}</h3></div>
+    <dl class="facts">
+      <div class="facts__row"><dt>{{ t(keys::WEB_OPTIONS_MDNS) }}</dt>
+        <dd>{% if mdns.0 %}{{ t(keys::COMMON_ENABLED) }}{% else %}<span class="muted">{{ t(keys::COMMON_DISABLED) }}</span>{% endif %}{% if mdns.1 %}, {{ t(keys::WEB_OPTIONS_MDNS_ENFORCED) }}{% endif %}
+          {%- if edit %} <button class="button button--ghost" type="button" hx-get="{{ self.open("mdns", "") }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>{% endif %}</dd></div>
+      <div class="facts__row"><dt>{{ t(keys::WEB_OPTIONS_IGMP) }}</dt>
+        <dd>{{ t(keys::WEB_OPTIONS_FAST_LEAVE) }}: {% if igmp.0 %}{{ t(keys::COMMON_ENABLED) }}{% else %}{{ t(keys::COMMON_DISABLED) }}{% endif %}; {{ t(keys::WEB_OPTIONS_VERSION) }}: {{ igmp.1 }}
+          {%- if edit %} <button class="button button--ghost" type="button" hx-get="{{ self.open("igmp-proxy", "") }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>{% endif %}</dd></div>
+      <div class="facts__row"><dt>{{ t(keys::WEB_OPTIONS_PPPOE) }}</dt>
+        <dd class="mono">{% if let Some(pair) = pppoe %}{{ pair }}{% else %}<span class="muted">{{ t(keys::WEB_OPTIONS_PPPOE_NONE) }}</span>{% endif %}
+          {%- if edit %} <button class="button button--ghost" type="button" hx-get="{{ self.open("pppoe-pass", "") }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_SET) }}</button>
+          {%- if pppoe.is_some() %} <button class="button button--danger-ghost" type="button" hx-get="{{ self.open("pppoe-pass-remove", "") }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>{% endif %}{% endif %}</dd></div>
+    </dl>
+  </section>
+  <section class="panel" aria-labelledby="options-ipv6">
+    <div class="panel__head"><h3 class="panel__title" id="options-ipv6">{{ t(keys::WEB_OPTIONS_IPV6) }}</h3>
+      {%- if edit %}<button class="button button--secondary" type="button" hx-get="{{ self.open("ipv6-subnet", "") }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_ADD) }}</button>{% endif %}</div>
+    {%- if subnets.is_empty() %}
+    <p class="page__text">{{ t(keys::WEB_OPTIONS_IPV6_NONE) }}</p>
+    {%- else %}
+    <dl class="facts">
+      {%- for row in subnets %}
+      <div class="facts__row"><dt class="mono">{{ row.name }}</dt>
+        <dd>{{ t(keys::WEB_OPTIONS_COL_SEGMENT) }}: <span class="mono">{{ row.bind }}</span>; {{ t(keys::WEB_OPTIONS_COL_MODE) }}: {{ row.mode }}; {{ t(keys::WEB_OPTIONS_COL_PREFIX) }}: {{ row.prefix }}{% if !row.dns.is_empty() %}; {{ t(keys::WEB_OPTIONS_COL_DNS) }}: <span class="mono">{{ row.dns }}</span>{% endif %}
+          {%- if edit %} <button class="button button--ghost" type="button" hx-get="{{ self.open("ipv6-subnet", row.name) }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>
+          <button class="button button--danger-ghost" type="button" hx-get="{{ self.open("ipv6-subnet-remove", row.name) }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>{% endif %}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+  </section>
+  <section class="panel" aria-labelledby="options-segments">
+    <div class="panel__head"><h3 class="panel__title" id="options-segments">{{ t(keys::WEB_OPTIONS_PER_SEGMENT) }}</h3></div>
+    {%- if segments.is_empty() %}
+    <p class="page__text">{{ t(keys::WEB_OPTIONS_SEGMENTS_NONE) }}</p>
+    {%- else %}
+    <div class="segments-list">
+      {%- for row in segments %}
+      <section class="panel" aria-labelledby="options-segment-{{ loop.index }}">
+        <div class="panel__head"><h4 class="panel__title mono" id="options-segment-{{ loop.index }}">{{ row.name }}</h4></div>
+        <dl class="facts">
+          <div class="facts__row"><dt>{{ t(keys::WEB_OPTIONS_COL_ROLES) }}</dt><dd>{% if row.roles.is_empty() %}<span class="muted">{{ t(keys::WEB_OPTIONS_NONE) }}</span>{% else %}{{ row.roles }}{% endif %}
+            {%- if edit %} <button class="button button--ghost" type="button" hx-get="{{ self.open("igmp-role", row.name) }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>{% endif %}</dd></div>
+          <div class="facts__row"><dt>{{ t(keys::WEB_OPTIONS_COL_LIMIT) }}</dt><dd>{% if let Some(text) = row.limit %}{{ text }}{% else %}<span class="muted">{{ t(keys::WEB_OPTIONS_NONE) }}</span>{% endif %}
+            {%- if edit %} <button class="button button--ghost" type="button" hx-get="{{ self.open("speed", row.name) }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_SET) }}</button>
+            {%- if row.limit.is_some() %} <button class="button button--danger-ghost" type="button" hx-get="{{ self.open("speed-remove", row.name) }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>{% endif %}{% endif %}</dd></div>
+          <div class="facts__row"><dt>{{ t(keys::WEB_OPTIONS_COL_FILTER) }}</dt><dd>{% if let Some(text) = row.filter %}{{ text }}{% else %}<span class="muted">{{ t(keys::WEB_OPTIONS_NONE) }}</span>{% endif %}
+            {%- if edit %} <button class="button button--ghost" type="button" hx-get="{{ self.open_kind("filter", row.name, row.kind) }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_SET) }}</button>
+            {%- if row.filter.is_some() %} <button class="button button--danger-ghost" type="button" hx-get="{{ self.open_kind("filter-remove", row.name, row.kind) }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>{% endif %}{% endif %}</dd></div>
+        </dl>
+      </section>
+      {%- endfor %}
+    </div>
+    {%- endif %}
+  </section>
+</div>

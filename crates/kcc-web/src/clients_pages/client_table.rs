@@ -165,6 +165,10 @@ fn menu(row: &ClientRow, (router, controls, locale): Viewer<'_>) -> Vec<MenuItem
             items.push(MenuItem::open(said(locale, label), url(name)));
         }
     }
+    if controls.allows("speed_limit") {
+        let label = said(locale, keys::WEB_CLIENTS_ACTION_SPEED);
+        items.push(MenuItem::open(label, url("speed")));
+    }
     if controls.allows("wake") {
         let label = said(locale, keys::WEB_CLIENTS_ACTION_WAKE);
         items.push(MenuItem::form(label, (url("wake"), Vec::new())));

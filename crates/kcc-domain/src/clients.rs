@@ -98,7 +98,10 @@ pub enum PolicySelection<'value> {
 const NAME_CHARS: usize = 64;
 
 /// Client read inventory.
-const READS: &[OperationDescriptor] = &[descriptor::by_risk("list", "show ip hotspot", Risk::Read)];
+const READS: &[OperationDescriptor] = &[
+    descriptor::by_risk("list", "show ip hotspot", Risk::Read),
+    descriptor::by_risk("speed_limits", "show rc", Risk::Read),
+];
 
 /// Client write inventory.
 const WRITES: &[OperationDescriptor] = &[
@@ -111,6 +114,12 @@ const WRITES: &[OperationDescriptor] = &[
     descriptor::by_risk("default_policy", "ip hotspot default-policy", Risk::Write),
     descriptor::by_risk("interface_policy", "ip hotspot policy", Risk::Write),
     descriptor::by_risk("wake", "ip hotspot wake", Risk::Write),
+    descriptor::by_risk("speed_limit", "ip traffic-shape host", Risk::Write),
+    descriptor::by_risk(
+        "unregistered_speed_limit",
+        "ip traffic-shape unknown-host",
+        Risk::Write,
+    ),
 ];
 
 /// Clients domain metadata.

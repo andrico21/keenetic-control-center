@@ -1,0 +1,16 @@
+{
+  "subnet": {
+    "Default": {
+      "interface": "Bridge0",
+      "prefixes": [
+        {
+          "global": true,
+          "interface": "PPPoE0",
+          "preferred-lifetime": "3600",
+          "prefix": "2001:db8:0:1::/64",
+          "valid-lifetime": "7200"
+        }
+      ]
+    }
+  }
+}

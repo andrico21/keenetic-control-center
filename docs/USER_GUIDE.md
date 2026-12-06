@@ -141,7 +141,21 @@ its polls); until then it says "Not checked".
 
 `/ui/r/<router>/clients` lists connected and registered clients with filters for
 online/offline and wired/wireless. Row actions: register or rename, allow or deny
-access, assign a connection policy or schedule, set priority, wake-on-LAN, remove.
+access, assign a connection policy or schedule, set priority, limit speed, wake-on-LAN, remove.
+
+Under the table, Speed limits lists the limit of each limited client (by MAC address, with
+its name, rate, upload rate and schedule) and the one limit every client the router has not
+registered shares. A rate is a whole number of kilobits per second from 1 to 100,000,000; an
+upload rate makes the limit asymmetric and a schedule makes it hold only then. Limit a client
+(or Limit speed in a row's menu) sets or changes a client's limit, Edit and Remove change or
+remove one; a removal reads the router again and refuses an address it lists no limit for,
+so no other client's limit is ever removed. Each client's limit is verified in the running
+configuration and in its own row of the router's configuration, found by the MAC address. On
+the command line: `kcc clients speed-limits`, `speed-limit --mac <mac> --rate <kbit/s>
+[--upstream <kbit/s>] [--schedule <name>]`, `remove-speed-limit --mac <mac>`,
+`speed-limit-unregistered --rate <kbit/s>` and `remove-speed-limit-unregistered`; over MCP,
+`kcc_clients_read` with `speed_limits` and `kcc_clients_write` with `speed_limit` or
+`unregistered_speed_limit` (`remove: true` removes). All of them need Write.
 
 ## DHCP
 
@@ -185,6 +199,26 @@ objects that go and the ports that stay (only the segment's VLAN leaves them), a
 you to type the router's ID. It deletes nothing if the segment changed after the
 dialog opened. Incomplete segments delete what is left. Deleting needs the same Write
 permission as creating.
+
+Below the list, Segment options covers every segment of the router, not only the ones kcc
+created. It shows and changes the multicast DNS relay (on or off, enforced), the IGMP proxy
+(fast leave, a forced version) and, per segment, the IGMP role of its interface (upstream
+faces the multicast source, downstream the viewers, fork also its own listeners), a speed
+limit and a content filter (a profile or a preset); it also sets and removes the one PPPoE
+pass-through pair and the IPv6 subnets (name, the segment's interface it is bound to, SLAAC or
+DHCPv6, prefix length, delegated prefix, number). The name servers a subnet lists are shown,
+but kcc does not set them: the command catalog types the addresses as a keyword. A change is
+applied on the router now and is saved to the startup configuration only when you save the
+configuration. A segment limit on the segment kcc reaches the router through asks for the same
+confirmation, inside the router's recovery timer, as any change that can cut kcc off. A removal
+(a limit, a filter, a subnet, the pass-through) names a row the router lists, or nothing is
+sent. On the command line: `kcc segments options`, `mdns`, `igmp-proxy`, `igmp-role`,
+`pppoe-pass` / `remove-pppoe-pass`, `ipv6-subnet` / `remove-ipv6-subnet`, `speed-limit` /
+`remove-speed-limit`, and `kcc dns filter-assign --interface <name> --profile <name>` (with
+`--remove` to take it off); over MCP, `kcc_segments_read` with `read_options` and
+`kcc_segments_write` with `mdns`, `igmp_proxy`, `igmp_role`, `pppoe_pass`, `ipv6_subnet` and
+`speed_limit` (`remove: true` removes the last three and the pass-through), and `kcc_dns_write`
+`filter_profile`.
 
 ## Network
 

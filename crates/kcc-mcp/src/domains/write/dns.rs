@@ -79,7 +79,9 @@ pub(super) struct DnsInput {
     /// Removes the entry instead of adding it (`name_server`, `tls_upstream`,
     /// `https_upstream`, `static_host`, `route`; `fqdn_group` removes the group, which then
     /// takes no `enabled`, `description` or `value`, or with `address` the included domain,
-    /// or the excluded one with `enabled: false`), named as `running_configuration` lists it.
+    /// or the excluded one with `enabled: false`; `filter_profile` removes the content filter
+    /// of `interface`, the profile one when `profile` is given and the preset one when `preset`
+    /// is), named as `running_configuration` lists it.
     #[serde(default)]
     remove: bool,
     /// Adds the `auto` keyword to a `route`.

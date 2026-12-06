@@ -5,7 +5,7 @@ use core::fmt::Write as _;
 
 use kcc_domain::{
     RouterCtx, clients, dhcp, dns, firewall, interfaces, mesh, nat, policies, router_users,
-    routing, schedules, services, storage, vpn_clients, wan, wifi,
+    routing, schedules, services, storage, traffic_shape, vpn_clients, wan, wifi,
 };
 use kcc_testkit::capture::replay::Replay;
 use serde::Serialize;
@@ -48,6 +48,7 @@ async fn read_lan(router: &RouterCtx, key: &str) -> Result<Value, String> {
         "Dhcp/bindings" => json(dhcp::read_bindings(router).await),
         "Dhcp/neighbours" => json(dhcp::read_neighbours(router).await),
         "Clients/list" => json(clients::read_clients(router).await),
+        "Clients/speed_limits" => json(traffic_shape::read_shapes(router).await),
         "Services/list" => json(services::read_services(router).await),
         _ => json(policies::read::policies(router).await),
     }

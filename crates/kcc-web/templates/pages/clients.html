@@ -15,5 +15,8 @@
   {%- if let Some(table) = region %}
   {{ table }}
   {%- endif %}
+  {%- if let Some(limits) = speed %}
+  {{ limits }}
+  {%- endif %}
 </div>
 {%- endblock %}

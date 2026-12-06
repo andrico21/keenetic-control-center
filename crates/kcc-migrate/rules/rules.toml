@@ -234,6 +234,13 @@ disposition = "needs-input"
 reason_key = "migration-reason-review-required"
 
 [[rule]]
+id = "review-traffic-shape-host"
+match = "ip traffic-shape host * **"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+condition = "client-unknown"
+
+[[rule]]
 id = "action-update-acknowledge"
 match = "system update acknowledge **"
 disposition = "skip-identity"

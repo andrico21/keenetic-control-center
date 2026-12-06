@@ -28,6 +28,12 @@ pub(super) fn validated(validated: &ValidatedRequest) -> Result<String> {
         )),
         "dns-proxy filter assign host preset" => line_2(&validated.path, value, "host", "preset"),
         "dns-proxy filter assign host profile" => line_2(&validated.path, value, "host", "profile"),
+        "dns-proxy filter assign interface preset"
+        | "dns-proxy filter assign interface profile"
+            if value.get("no").and_then(Value::as_bool) == Some(true) =>
+        {
+            Ok(negated(value, line_1(&validated.path, value, "interface")?))
+        }
         "dns-proxy filter assign interface preset" => {
             line_2(&validated.path, value, "interface", "preset")
         }

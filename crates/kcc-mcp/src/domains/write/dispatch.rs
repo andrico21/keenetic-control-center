@@ -6,8 +6,8 @@ use rmcp::model::JsonObject;
 use serde_json::Value;
 
 use super::{
-    clients, dns, filtering, housekeeping, interfaces, jobs, routing, services, system, vpn,
-    vpn_servers, wifi,
+    clients, dns, filtering, housekeeping, interfaces, jobs, routing, segments, services, system,
+    vpn, vpn_servers, wifi,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -23,7 +23,7 @@ pub(crate) const fn write_ops(area: Area) -> &'static [&'static str] {
         Area::Components => jobs::COMPONENT_OPS,
         Area::Clients => clients::CLIENT_OPS,
         Area::Dhcp => clients::DHCP_OPS,
-        Area::Segments => clients::SEGMENT_OPS,
+        Area::Segments => segments::SEGMENT_OPS,
         Area::RouterUsers => services::USER_OPS,
         Area::Services => services::SERVICE_OPS,
         Area::KeenDns => services::KEENDNS_OPS,
@@ -52,7 +52,7 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         Area::Diagnostics | Area::Components => schema_with_ops::<jobs::JobInput>(ops),
         Area::Clients => schema_with_ops::<clients::ClientInput>(ops),
         Area::Dhcp => schema_with_ops::<clients::DhcpInput>(ops),
-        Area::Segments => schema_with_ops::<clients::SegmentInput>(ops),
+        Area::Segments => schema_with_ops::<segments::SegmentInput>(ops),
         Area::RouterUsers | Area::Services | Area::KeenDns => {
             schema_with_ops::<services::AdminInput>(ops)
         }
@@ -92,7 +92,7 @@ pub(crate) async fn write(
         Area::Components => jobs::components(server, arguments, progress).await,
         Area::Clients => clients::clients(server, arguments).await,
         Area::Dhcp => clients::dhcp(server, arguments).await,
-        Area::Segments => clients::segments(server, arguments).await,
+        Area::Segments => segments::segments(server, arguments).await,
         Area::RouterUsers => services::router_users(server, arguments).await,
         Area::Services | Area::KeenDns => {
             services::services_or_keendns(server, area, arguments).await

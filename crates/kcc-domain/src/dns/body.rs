@@ -91,6 +91,10 @@ pub(super) fn catalog_input(change: &DnsChange) -> (&'static str, Value) {
         DnsChange::RemoveFqdnGroup { name } => group(name, true),
         DnsChange::RemoveFqdnInclude { name: _, address } => member(INCLUDE, address, true),
         DnsChange::RemoveFqdnExclude { name: _, address } => member(EXCLUDE, address, true),
+        DnsChange::RemoveAssignInterfaceProfile { interface } => {
+            unassign(ASSIGN_PROFILE, interface)
+        }
+        DnsChange::RemoveAssignInterfacePreset { interface } => unassign(ASSIGN_PRESET, interface),
         DnsChange::RemoveRoute { group, interface } => (
             "dns-proxy route object-group",
             json!({"no":true,"group":group,"interface":interface}),
@@ -100,6 +104,17 @@ pub(super) fn catalog_input(change: &DnsChange) -> (&'static str, Value) {
         fields.retain(|_key, value| !value.is_null());
     }
     (path, body)
+}
+
+/// The catalog path of the content-filter profile of an interface.
+const ASSIGN_PROFILE: &str = "dns-proxy filter assign interface profile";
+
+/// The catalog path of the content-filter preset of an interface.
+const ASSIGN_PRESET: &str = "dns-proxy filter assign interface preset";
+
+/// The removal of the content filter of `interface` at the catalog path `path`.
+fn unassign(path: &'static str, interface: &str) -> (&'static str, Value) {
+    (path, json!({"no":true,"interface":interface}))
 }
 
 /// The catalog path of an included domain of a list.

@@ -1,0 +1,34 @@
+{#- The speed limits under the clients table: the limit of every unregistered client and one per limited client; a change sends the region again out of band. -#}
+<section class="panel" id="clients-speed" aria-labelledby="clients-speed-title"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="panel__head">
+    <h2 class="panel__title" id="clients-speed-title">{{ t(keys::WEB_CLIENTS_SPEED_TITLE) }}</h2>
+    {%- if edit %}
+    <button class="button button--secondary" type="button" hx-get="/ui/r/{{ router }}/clients/speed" hx-target="#dialog-content">{{ t(keys::WEB_CLIENTS_SPEED_ADD) }}</button>
+    {%- endif %}
+  </div>
+  <p class="page__text">{{ t(keys::WEB_CLIENTS_SPEED_INTRO) }}</p>
+  <dl class="facts">
+    <div class="facts__row">
+      <dt>{{ t(keys::WEB_CLIENTS_SPEED_UNREGISTERED) }}</dt>
+      <dd>{% if let Some(text) = unregistered %}{{ text }}{% else %}<span class="muted">{{ t(keys::WEB_CLIENTS_SPEED_NONE) }}</span>{% endif %}
+        {%- if edit %}
+        <button class="button button--ghost" type="button" hx-get="/ui/r/{{ router }}/clients/unregistered-limit" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>
+        {%- if unregistered.is_some() %}
+        <button class="button button--danger-ghost" type="button" hx-get="/ui/r/{{ router }}/clients/unregistered-limit-remove" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>
+        {%- endif %}
+        {%- endif %}
+      </dd>
+    </div>
+    {%- for (mac, name, text) in rows %}
+    <div class="facts__row">
+      <dt>{% if let Some(name) = name %}{{ name }} <span class="mono muted">{{ mac }}</span>{% else %}<span class="mono">{{ mac }}</span>{% endif %}</dt>
+      <dd>{{ text }}
+        {%- if edit %}
+        <button class="button button--ghost" type="button" hx-get="{{ self.address("speed", mac) }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>
+        <button class="button button--danger-ghost" type="button" hx-get="{{ self.address("speed-remove", mac) }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>
+        {%- endif %}
+      </dd>
+    </div>
+    {%- endfor %}
+  </dl>
+</section>

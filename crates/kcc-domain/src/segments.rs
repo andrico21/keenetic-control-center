@@ -5,6 +5,7 @@
 )]
 
 pub mod discovery;
+pub mod options;
 mod ownership;
 mod rollback;
 mod step;
@@ -158,18 +159,33 @@ pub struct CreatedSegment {
 const WRITES: &[OperationDescriptor] = &[
     descriptor::write("create", "interface"),
     descriptor::write("delete", "interface"),
+    descriptor::write("mdns", "mdns reflector disable"),
+    descriptor::write("igmp_proxy", "igmp-proxy fast-leave"),
+    descriptor::write("igmp_role", "interface igmp downstream"),
+    descriptor::write("pppoe_pass", "pppoe pass"),
+    descriptor::write("ipv6_subnet", "ipv6 subnet"),
+    descriptor::write("speed_limit", "interface traffic-shape"),
 ];
 
 /// Segments domain metadata.
 pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     id: DomainId::Segments,
-    read_ops: &[OperationDescriptor {
-        name: "read_segments",
-        catalog_path: "show rc",
-        risk: Risk::Read,
-        permission: Permission::Read,
-        persists_immediately: false,
-    }],
+    read_ops: &[
+        OperationDescriptor {
+            name: "read_segments",
+            catalog_path: "show rc",
+            risk: Risk::Read,
+            permission: Permission::Read,
+            persists_immediately: false,
+        },
+        OperationDescriptor {
+            name: "read_options",
+            catalog_path: "show rc",
+            risk: Risk::Read,
+            permission: Permission::Read,
+            persists_immediately: false,
+        },
+    ],
     write_ops: WRITES,
     required_components: &[],
 };

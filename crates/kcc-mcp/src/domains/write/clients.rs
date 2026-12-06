@@ -1,17 +1,17 @@
-//! `kcc_clients_write`, `kcc_dhcp_write`, and `kcc_segments_write`.
+//! `kcc_clients_write` and `kcc_dhcp_write`.
 
 use kcc_domain::{
     ChangeOp, DomainError, RouterCtx,
     clients::{self, Access, PolicySelection},
     dhcp::{self, model::PoolConfig},
-    segments::{self, SegmentError, SegmentSpec},
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use super::common::{
-    Opened, applied, apply, check_op, ipv4, mac, needed, noting_queued, open, text,
+use super::{
+    common::{Opened, applied, apply, check_op, check_remove, ipv4, mac, needed, open, text},
+    speed,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -33,13 +33,12 @@ pub(super) const CLIENT_OPS: &[&str] = &[
     "default_policy",
     "interface_policy",
     "wake",
+    "speed_limit",
+    "unregistered_speed_limit",
 ];
 
 /// DHCP write operations.
 pub(super) const DHCP_OPS: &[&str] = &["pool", "static_lease"];
-
-/// Segment write operations.
-pub(super) const SEGMENT_OPS: &[&str] = &["create", "delete"];
 
 /// Arguments of `kcc_clients_write`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -67,6 +66,19 @@ pub(super) struct ClientInput {
     /// Client priority.
     #[serde(default)]
     priority: Option<u8>,
+    /// Speed limit in kilobits per second for `speed_limit` and `unregistered_speed_limit`.
+    #[serde(default)]
+    rate: Option<u32>,
+    /// Upload rate in kilobits per second of an asymmetric speed limit.
+    #[serde(default)]
+    upstream: Option<u32>,
+    /// Schedule during which a client's speed limit holds.
+    #[serde(default)]
+    schedule: Option<String>,
+    /// Removes the speed limit of `mac` (`speed_limit`) or of every unregistered client
+    /// (`unregistered_speed_limit`) instead of setting it; the router must list it.
+    #[serde(default)]
+    remove: bool,
 }
 
 /// Arguments of `kcc_dhcp_write`.
@@ -102,42 +114,6 @@ pub(super) struct DhcpInput {
     /// adding it; the router must list it.
     #[serde(default)]
     remove: bool,
-}
-
-/// Arguments of `kcc_segments_write`.
-#[derive(Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(super) struct SegmentInput {
-    /// Router profile id.
-    host: String,
-    /// Write operation.
-    op: String,
-    /// Confirms a management change.
-    #[serde(default)]
-    confirm: bool,
-    /// Segment id.
-    id: u16,
-    /// VLAN id for `create`.
-    #[serde(default)]
-    vlan_id: Option<u16>,
-    /// Segment IPv4 address for `create`.
-    #[serde(default)]
-    address: Option<String>,
-    /// Segment IPv4 mask for `create`.
-    #[serde(default)]
-    mask: Option<String>,
-    /// First DHCP address for `create`.
-    #[serde(default)]
-    dhcp_begin: Option<String>,
-    /// Last DHCP address for `create`.
-    #[serde(default)]
-    dhcp_end: Option<String>,
-    /// Switch ports joined to the segment.
-    #[serde(default)]
-    switch_ports: Vec<String>,
-    /// Access point joined to the segment.
-    #[serde(default)]
-    access_point: Option<String>,
 }
 
 /// Plans one client change.
@@ -236,12 +212,35 @@ async fn apply_planned(
 pub(super) async fn clients(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
     let input: ClientInput = parse(arguments)?;
     check_op(CLIENT_OPS, &input.op)?;
+    check_remove(
+        &["speed_limit", "unregistered_speed_limit"],
+        &input.op,
+        input.remove,
+    )?;
     let opened = open(
         server,
         Area::Clients,
         (input.host.clone(), &input.op, input.confirm),
     )
     .await?;
+    if matches!(
+        input.op.as_str(),
+        "speed_limit" | "unregistered_speed_limit"
+    ) {
+        let limit = speed::Limit {
+            whose: if input.op == "speed_limit" {
+                speed::Whose::Client(input.mac.as_deref())
+            } else {
+                speed::Whose::Unregistered
+            },
+            rate: input.rate,
+            upstream: input.upstream,
+            schedule: input.schedule.as_deref(),
+            remove: input.remove,
+            confirm: input.confirm,
+        };
+        return speed::run(server, &opened, &limit).await;
+    }
     let operation = plan_client(&opened.2, &input).await?.map_err(map_domain)?;
     apply_planned(server, &opened, (operation, input.confirm, Area::Clients)).await
 }
@@ -288,96 +287,4 @@ pub(super) async fn dhcp(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
     }
     .map_err(map_domain)?;
     apply_planned(server, &opened, (operation, input.confirm, Area::Dhcp)).await
-}
-
-/// Maps a multi-step segment failure.
-fn map_segment(error: SegmentError) -> McpFailure {
-    match error {
-        SegmentError::Domain(domain) => map_domain(domain),
-        SegmentError::StepFailed { step, source } => {
-            tracing::warn!(step, error = ?source, "MCP segment step failed and was rolled back");
-            map_workflow(*source)
-        }
-        SegmentError::RollbackFailed {
-            step: _,
-            rollback_step: _,
-            source: _,
-        }
-        | _ => {
-            tracing::error!(error = ?error, "MCP segment rollback failed");
-            McpFailure::Internal
-        }
-    }
-}
-
-/// Runs one segment write through the stepwise segment executor.
-///
-/// # Errors
-///
-/// Returns an `McpFailure` naming the refusal or failure to report to the client.
-// NOT cancel-safe: transmitted work may precede verification or recovery cleanup.
-pub(super) async fn segments(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
-    let input: SegmentInput = parse(arguments)?;
-    check_op(SEGMENT_OPS, &input.op)?;
-    let opened = open(
-        server,
-        Area::Segments,
-        (input.host.clone(), &input.op, input.confirm),
-    )
-    .await?;
-    let ctx = &opened.2;
-    if input.op == "create" {
-        let mut spec = SegmentSpec::new(
-            input.id,
-            needed(input.vlan_id)?,
-            ipv4(input.address.as_deref())?,
-            ipv4(input.mask.as_deref())?,
-            ipv4(input.dhcp_begin.as_deref())?,
-            ipv4(input.dhcp_end.as_deref())?,
-            input.switch_ports.clone(),
-        );
-        if let Some(access_point) = input.access_point.clone() {
-            spec = spec.with_access_point(access_point);
-        }
-        let operation = segments::plan_create(ctx, &spec)
-            .await
-            .map_err(map_domain)?;
-        let queued = apply(
-            server,
-            &opened,
-            (&operation, input.confirm, async |changes| {
-                drop(
-                    segments::create(changes, ctx, &spec)
-                        .await
-                        .map_err(map_segment)?,
-                );
-                Ok(changes.queued_audit())
-            }),
-        )
-        .await?;
-        let reply = json!({ "applied": true, "unsaved": true, "id": input.id });
-        return Ok(noting_queued(reply, queued));
-    }
-    let view = segments::read_segments(ctx)
-        .await
-        .map_err(map_domain)?
-        .into_iter()
-        .find(|segment| segment.id == input.id)
-        .ok_or(McpFailure::InvalidArguments)?;
-    let operation = view.deletion_plan(ctx).await.map_err(map_domain)?;
-    let queued = apply(
-        server,
-        &opened,
-        (&operation, input.confirm, async |changes| {
-            drop(
-                segments::delete_discovered(changes, ctx, &view)
-                    .await
-                    .map_err(map_segment)?,
-            );
-            Ok(changes.queued_audit())
-        }),
-    )
-    .await?;
-    let reply = json!({ "applied": true, "unsaved": true, "id": input.id });
-    Ok(noting_queued(reply, queued))
 }

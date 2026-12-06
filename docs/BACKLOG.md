@@ -468,3 +468,27 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - The public-CA TLS path to Telegram is exercised only by the owner-run live suite.
 - A router in `ScheduledReboot` safety mode mutes its down alerts for 15 minutes after any bracket step.
 - Adding a Wi-Fi network sends the group, name, password, security, segment and bands as one change, reads it back, then sends `enable` as a second change, and sends `no mws wlan <id>` when either fails; it assumes the router runs the lines of a batch after a refused one (the repo's batch contract, the fake does) and that the removal of a half-made group succeeds. Unverified on hardware: what a real router does with a refused `wpa psk` in a batch, that it accepts 8 to 63 printable ASCII characters or 64 hexadecimal digits for `wpa psk` as the manual says, that it keeps a name unique among its networks, whether it folds the case or the leading zeros of a network id, and that the Wi-Fi system component is named `mws` in `components list` on every model that has it (a migration waits for it). A removal after a failure is a plain write: it is not a management change, because the group is new and nothing but kcc's own request has bound it. The removal runs only for a network that holds the name, segment and security the addition set (a foreign network of that id with other values is left alone, a router that cannot be read gets no removal); a foreign network that holds exactly those values, or an empty group, cannot be told from ours, and an edit of an option the addition did not set is not noticed. A change set whose connection dropped cannot read or remove afterwards (the client refuses every later request, and `ChangeSet::reconnect` needs the router's URL and credentials and the `Migrate` permission, which a domain change does not hold): the half-built network stays and the outcome says to look at the router. A new group is assumed to stay disabled until `enable` (the manual of `mws wlan enable` states no default); the outcome texts "kcc did not enable it" rest on that. The migration rule that holds a `mws wlan` group until the target has the Wi-Fi system component uses the engine's install consent (not "includable by number"); the CLI has no consent option for a component, as for the WireGuard rule before it. The component name `mws` is confirmed by the run-9 capture of one KN-1811 only: one read-only `components list` on a test router would settle it (UNVERIFIED).
+
+## Speed limits and segment options (unverified on hardware)
+
+- The removal of the last row of a client's speed limit is read back from `show rc ip
+  traffic-shape host`; whether a router answers that node when no row is left (an empty list, or
+  the node absent) is not captured, so on a real router the read-back of that last removal is
+  UNVERIFIED (the running-configuration check of the same line does not depend on it).
+- The shapes of the `asymmetric` and `schedule` members of a limit, `ip traffic-shape
+  unknown-host.rate`, `igmp-proxy.fast-leave` and `igmp-proxy.force`, `mdns.reflector.enforce`,
+  the single `pppoe.pass.through` pair, `ipv6.subnet.<name>.prefix.delegate` and the interface
+  rows of `dns-proxy.filter.assign.interface.*` are taken from the catalog's argument names, not
+  from a capture (the owner's router sets none of them); the lines kcc sends for them are
+  verified in the running configuration, whose spelling is the catalog's.
+- `no ip traffic-shape unknown-host rate` (the manual's no form) and `no pppoe pass through`
+  (which names neither interface) are sent as the manual gives them; the router's behaviour for
+  them, and whether a second `pppoe pass through` replaces the first, is not captured.
+- The catalog types the addresses of `ipv6 subnet dns-server` as the keyword `IPv6-address` and has
+  no member for its `disable` form, so kcc cannot set the IPv6 name servers a subnet announces;
+  the catalog data needs a correction before it can.
+- A segment's per-segment speed limit is classed management when the interface carries kcc's own
+  connection (or the router cannot say): a very low limit on that segment can still stall kcc.
+- The mutation proof of the migration rule that holds the speed limit of a client neither the
+  target nor the source registers rests on the target's `known host` lines; a router that keeps
+  a client only in `ip hotspot host` lines reads as lacking it.

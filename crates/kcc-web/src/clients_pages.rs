@@ -8,10 +8,16 @@
 //! - `GET /ui/r/{router}/clients`: connected and remembered clients, filtered by state,
 //!   connection and text, sorted and paged; `GET|POST .../clients/{action}?mac=` runs a
 //!   row action (`name`, `access`, `policy`, `schedule`, `priority`, `wake`, `remove`).
+//! - `GET|POST /ui/r/{router}/clients/speed[?mac=]` and `.../speed-remove?mac=` set and remove
+//!   a client's speed limit; `.../unregistered-limit` and `.../unregistered-limit-remove` the
+//!   limit of every unregistered client.
 //! - `GET /ui/r/{router}/dhcp` (pools) and `.../dhcp/{leases|bindings|arp}`;
 //!   `GET|POST .../dhcp/pools/edit[?name=]` adds or changes a pool and
 //!   `GET|POST .../dhcp/leases/new` adds a static lease.
-//! - `GET /ui/r/{router}/segments`: the segments kcc created; `GET|POST .../segments/new`,
+//! - `GET|POST /ui/r/{router}/segments/options/{setting}[?name=&kind=]`: the dialogs and changes
+//!   of the segment options (`mdns`, `igmp-proxy`, `igmp-role`, `pppoe-pass`, `ipv6-subnet`,
+//!   `speed`, `filter`, and the `-remove` form of the last four and `pppoe-pass`).
+//! - `GET /ui/r/{router}/segments`: the segments kcc created, and the options below them; `GET|POST .../segments/new`,
 //!   `POST .../segments/review` and `POST .../segments/create` are the creation wizard, and
 //!   `GET|POST .../segments/delete?id=` the typed-name delete.
 
@@ -29,13 +35,20 @@ mod dhcp_remove;
 mod dhcp_rows;
 mod dhcp_table;
 mod landing;
+mod option_checks;
+mod option_dialogs;
+mod option_fields;
+mod option_forms;
+mod option_plan;
 mod segment_create;
 mod segment_delete;
 mod segment_form;
 mod segment_known;
 mod segment_list;
+mod segment_options;
 mod segment_review;
 mod segments;
+mod speed;
 
 use askama::Template;
 use axum::{
@@ -59,6 +72,22 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/clients/{action}",
             get(client_actions::dialog).post(client_actions::act),
+        )
+        .route(
+            "/ui/r/{router}/clients/speed",
+            get(speed::client::open).post(speed::client::set),
+        )
+        .route(
+            "/ui/r/{router}/clients/speed-remove",
+            get(speed::client::remove_dialog).post(speed::client::remove),
+        )
+        .route(
+            "/ui/r/{router}/clients/unregistered-limit",
+            get(speed::unregistered::open).post(speed::unregistered::set),
+        )
+        .route(
+            "/ui/r/{router}/clients/unregistered-limit-remove",
+            get(speed::unregistered::remove_dialog).post(speed::unregistered::remove),
         )
         .route("/ui/r/{router}/dhcp", get(dhcp_page::pools))
         .route("/ui/r/{router}/dhcp/{view}", get(dhcp_page::view))
@@ -87,6 +116,10 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/segments/create",
             post(segment_create::create),
+        )
+        .route(
+            "/ui/r/{router}/segments/options/{setting}",
+            get(option_dialogs::dialog).post(option_dialogs::change),
         )
         .route(
             "/ui/r/{router}/segments/delete",

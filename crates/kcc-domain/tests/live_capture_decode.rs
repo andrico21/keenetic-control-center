@@ -34,6 +34,8 @@ mod planned;
 mod reads;
 #[path = "live_capture_decode/shape.rs"]
 mod shape;
+#[path = "live_capture_decode/shapes_options.rs"]
+mod shapes_options;
 mod support;
 #[path = "live_capture_decode/users.rs"]
 mod users;

@@ -25,6 +25,7 @@ use super::{
     segment_form::{Details, Problems, SegmentForm},
     segment_known::Known,
     segment_list::Region,
+    segment_options::OptionsRegion,
     segment_review::Review,
 };
 use crate::{
@@ -64,6 +65,8 @@ struct Page {
     create: bool,
     /// The segments, when the router answered.
     region: Option<Region>,
+    /// The options below them, when the router answered.
+    options: Option<OptionsRegion>,
     /// Why the router could not be read.
     problem: Option<ReadProblem>,
 }
@@ -94,6 +97,7 @@ pub(crate) async fn page(
         router: router.clone(),
         create: false,
         region: None,
+        options: None,
         problem: None,
     };
     let (facts, domain) = match target.context(&state).await {
@@ -106,6 +110,11 @@ pub(crate) async fn page(
     let controls = Controls::new(user.role(), &router)
         .with_operations(segments::DESCRIPTOR.write_ops, Some(facts.catalog()));
     page.create = controls.allows("create");
+    page.options = OptionsRegion::read(&domain, &router, user.locale())
+        .await
+        .inspect_err(|error| tracing::warn!(%error, "segments page: options not read"))
+        .ok()
+        .map(|region| region.editable(controls.allows("mdns")));
     match Region::read(&domain, &router, user.locale()).await {
         Ok(region) => page.region = Some(region.deletable(controls.allows("delete"))),
         Err(error) => {

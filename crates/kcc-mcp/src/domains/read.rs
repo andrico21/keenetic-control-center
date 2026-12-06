@@ -4,7 +4,7 @@ use kcc_app::permissions::Permission;
 use kcc_domain::{
     DomainError, RouterCtx, clients, components, dhcp, diagnostics, dns, firewall, interfaces,
     internet, keendns, mesh, nat, policies, router_users, routing, schedules, segments, services,
-    storage, system, vpn_clients, vpn_servers, wan, wifi,
+    storage, system, traffic_shape, vpn_clients, vpn_servers, wan, wifi,
 };
 use kcc_rci::ObjectName;
 use schemars::JsonSchema;
@@ -73,9 +73,10 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
             "usb_options",
         ],
         Area::Diagnostics => &["system_log"],
-        Area::Clients | Area::RouterUsers | Area::Policies | Area::Services => &["list"],
+        Area::Clients => &["list", "speed_limits"],
+        Area::RouterUsers | Area::Policies | Area::Services => &["list"],
         Area::Dhcp => &["pools", "static_leases", "bindings", "neighbours"],
-        Area::Segments => &["read_segments"],
+        Area::Segments => &["read_segments", "read_options"],
         Area::Routing => &["ipv4_routes", "ipv6_routes"],
         Area::Nat => &["forwards", "interfaces", "sessions"],
         Area::Firewall => &["access_lists", "upnp_redirects"],
@@ -206,6 +207,7 @@ async fn dispatch(
         Area::Diagnostics => {
             json(diagnostics::read_log(&ctx.client, input.max_lines.unwrap_or(100)).await)
         }
+        Area::Clients if input.op == "speed_limits" => json(traffic_shape::read_shapes(ctx).await),
         Area::Clients => json(clients::read_clients(ctx).await),
         Area::RouterUsers => json(router_users::read_users(ctx).await),
         Area::Policies => json(policies::read::policies(ctx).await),
@@ -302,6 +304,7 @@ async fn network_read(
         (Area::Dhcp, "static_leases") => json(dhcp::read_static_leases(ctx).await),
         (Area::Dhcp, "bindings") => json(dhcp::read_bindings(ctx).await),
         (Area::Dhcp, _) => json(dhcp::read_neighbours(ctx).await),
+        (Area::Segments, "read_options") => json(segments::options::read_options(ctx).await),
         (Area::Segments, _) => json(segments::read_segments(ctx).await),
         (Area::Routing, "ipv4_routes") => json(routing::read::ipv4_table(ctx).await),
         (Area::Routing, _) => json(routing::read::ipv6_table(ctx).await),
