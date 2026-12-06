@@ -1,0 +1,21 @@
+{
+  "control": {
+    "BackupWan": {
+      "index": 0,
+      "owner": "module-1",
+      "short_description": "Synthetic control description.",
+      "user_configurable": true
+    },
+    "SystemStatus": {
+      "index": 1,
+      "owner": "module-2",
+      "short_description": "Synthetic control description.",
+      "user_configurable": false
+    }
+  },
+  "shutdown": [
+    "all",
+    "back",
+    "front"
+  ]
+}

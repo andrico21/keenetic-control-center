@@ -57,8 +57,30 @@ pub(crate) fn directory() -> TestResult<Option<PathBuf>> {
 ///
 /// Fixture, bind, connection or detection errors.
 pub(crate) async fn spawn(replay: &Replay) -> TestResult<(RouterCtx, Handle)> {
+    spawn_shown(replay, &[]).await
+}
+
+/// As [`spawn`], and serves the `show` reads a paths file captured.
+///
+/// The replay serves only the fixed items by itself; each `(item, path)` is the capture item
+/// `item` served as the `show` answer at `path`.
+///
+/// # Errors
+///
+/// As [`spawn`], and an item the capture does not hold.
+pub(crate) async fn spawn_shown(
+    replay: &Replay,
+    shown: &[(&str, &str)],
+) -> TestResult<(RouterCtx, Handle)> {
     let catalog = catalog().await?;
-    let fake = replay.builder()?.build()?;
+    let mut builder = replay.builder()?;
+    for (item, path) in shown {
+        let answer = replay
+            .json(item)
+            .ok_or_else(|| format!("the capture holds no {item}"))?;
+        builder = builder.show_fixture(*path, answer.clone());
+    }
+    let fake = builder.build()?;
     let (address, handle) = fake.serve(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
     let client = RciClient::connect_with(
         origin(address)?,

@@ -1,0 +1,17 @@
+{
+  "ip": {
+    "conntrack": {
+      "lockout": {
+        "disable": false,
+        "duration": 60,
+        "threshold": {
+          "public": 300
+        }
+      },
+      "max-entries": 16384,
+      "sweep": {
+        "threshold": 8192
+      }
+    }
+  }
+}

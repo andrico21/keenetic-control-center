@@ -18,13 +18,13 @@ easyconfig | UNMODELLED | the initial-setup wizard state has no kcc domain |
 interface Bridge | Segments | web network segments; mcp segments.read_segments | create delete
 interface GigabitEthernet | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface GigabitEthernet/Vlan | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
-interface GigabitEthernet/port | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
+interface GigabitEthernet/port | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level speed duplex flowcontrol link_group
 interface PPPoE | Wan | web internet; mcp wan.connections | create delete identity password connect_via priority mtu default_route
 interface WifiMaster | Wifi | web wifi radios; mcp wifi.radios | channel channel_width power country_code band_steering
 interface WifiMaster/AccessPoint | Wifi | web wifi; mcp wifi.access_point | ssid wpa_psk encryption_enable encryption_wpa2 encryption_wpa3 hide_ssid up schedule
 interface WifiMaster/WifiStation | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface Wireguard | VpnClients | web vpn; mcp vpn_clients.interfaces | create delete enabled wireguard_generate_key wireguard_import wireguard_peer_psk wireguard_listen_port wireguard_peer wireguard_endpoint wireguard_allowed_ip wireguard_keepalive wireguard_asc
-ip conntrack | UNMODELLED | connection tracking limits have no kcc domain |
+ip conntrack | System | web system general; mcp system.conntrack | conntrack_max_entries conntrack_lockout_disable conntrack_lockout_duration conntrack_lockout_threshold conntrack_sweep_threshold
 ip dhcp | Dhcp | web network DHCP; mcp dhcp.pools, dhcp.static_leases | pool static_lease
 ip host | Dns | web dns static records; mcp dns.running_configuration | static_host
 ip hotspot | Clients | web clients; mcp clients.list | access schedule policy priority default_policy interface_policy
@@ -48,7 +48,7 @@ ntce | UNMODELLED | traffic classification (QoS categories, statistics) has no k
 nvox | UNMODELLED | telephony (FXS, SIP, DECT) has no kcc domain |
 object-group fqdn | Dns | web dns domain lists; mcp dns.running_configuration | fqdn_group
 oc-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | openconnect_service openconnect_interface openconnect_pool
-ppe | UNMODELLED | packet processing engine switches have no kcc domain |
+ppe | System | web system general; mcp system.performance | accelerator
 schedule | Schedules | web system schedules; mcp system.schedules | create description action
 service dhcp | Services | web system services; mcp services.list | set_service
 service dns-proxy | Services | web system services; mcp services.list | set_service
@@ -62,7 +62,7 @@ service sstp-server | Services | web system services; mcp services.list | set_se
 service telnet | Services | web system services; mcp services.list | set_service
 service upnp | Services | web system services; mcp services.list | set_service
 sstp-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | sstp_service sstp_interface sstp_pool
-system | System | web system general; mcp system.system | hostname domainname description timezone ntp_server ntp_master ntp_sync_period
+system | System | web system general, web system device; mcp system.system, system.caption, system.indicators, system.usb_options | hostname domainname description timezone ntp_server ntp_master ntp_sync_period caption zram led led_power button button_destructive usb_mode
 upnp | Firewall | web firewall UPnP; mcp firewall.upnp_redirects | 
 user | RouterUsers | web system users; mcp router_users.list | create set_tag set_password delete
 vpn-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | vpn_service vpn_interface vpn_pool

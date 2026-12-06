@@ -2,7 +2,10 @@
 
 use kcc_domain::{
     ChangeOp, DomainError, RouterCtx,
-    interfaces::{self, SecurityLevel},
+    interfaces::{
+        self, SecurityLevel,
+        port_link::{self, Duplex, Kind, Setting, Speed},
+    },
     wan::{self, StaticAddress},
 };
 use kcc_rci::ObjectName;
@@ -12,7 +15,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::common::{
-    Opened, applied, apply, apply_cli, check_op, ipv4, needed, object, open, secret, text,
+    Opened, applied, apply, apply_cli, check_op, check_remove, ipv4, needed, object, open, secret,
+    text,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -21,7 +25,19 @@ use crate::{
 };
 
 /// Interface write operations.
-pub(super) const INTERFACE_OPS: &[&str] = &["up", "down", "description", "security_level"];
+pub(super) const INTERFACE_OPS: &[&str] = &[
+    "up",
+    "down",
+    "description",
+    "security_level",
+    "speed",
+    "duplex",
+    "flowcontrol",
+    "link_group",
+];
+
+/// The interface operations that can return to the router's default.
+const LINK_OPS: &[&str] = &["speed", "duplex", "flowcontrol", "link_group"];
 
 /// WAN write operations.
 pub(super) const WAN_OPS: &[&str] = &[
@@ -68,6 +84,13 @@ pub(super) struct InterfaceInput {
     /// Zone for `security_level`.
     #[serde(default)]
     level: Option<Level>,
+    /// For `speed` (`auto`, `10`, `100`, `1000`) and `duplex` (`auto`, `full`, `half`).
+    #[serde(default)]
+    value: Option<String>,
+    /// Returns the port's `speed`, `duplex`, `flowcontrol` or `link_group` setting to the
+    /// router's default (switches flow control or link aggregation off).
+    #[serde(default)]
+    reset: bool,
 }
 
 /// Arguments of `kcc_wan_write`.
@@ -111,6 +134,7 @@ pub(super) struct WanInput {
 pub(super) async fn interfaces(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
     let input: InterfaceInput = parse(arguments)?;
     check_op(INTERFACE_OPS, &input.op)?;
+    check_remove(LINK_OPS, &input.op, input.reset)?;
     let opened = open(
         server,
         Area::Interfaces,
@@ -130,6 +154,7 @@ pub(super) async fn interfaces(server: &KccMcp, arguments: Value) -> Result<Valu
         "description" => {
             interfaces::plan_description(ctx, &name, text(input.description.as_deref())?)
         }
+        "speed" | "duplex" | "flowcontrol" | "link_group" => link(ctx, &name, &input).await?,
         _ => {
             let verdict = interfaces::detect_management(ctx, &name)
                 .await
@@ -154,6 +179,47 @@ pub(super) async fn interfaces(server: &KccMcp, arguments: Value) -> Result<Valu
     )
     .await?;
     Ok(applied(result.unsaved, &result.audit))
+}
+
+/// Plans a port link setting: its value, its switch on, or its return to the router's default.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` for a missing or unknown value.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
+// router session. Apart from that, read requests; cancellation changes nothing on the router.
+async fn link(
+    ctx: &RouterCtx,
+    name: &ObjectName,
+    input: &InterfaceInput,
+) -> Result<Result<ChangeOp, DomainError>, McpFailure> {
+    let (kind, setting) = match input.op.as_str() {
+        "speed" => (
+            Kind::Speed,
+            (!input.reset).then(|| {
+                Speed::from_word(input.value.as_deref().unwrap_or_default()).map(Setting::Speed)
+            }),
+        ),
+        "duplex" => (
+            Kind::Duplex,
+            (!input.reset).then(|| {
+                Duplex::from_word(input.value.as_deref().unwrap_or_default()).map(Setting::Duplex)
+            }),
+        ),
+        "flowcontrol" => (
+            Kind::FlowControl,
+            (!input.reset).then_some(Some(Setting::FlowControl)),
+        ),
+        _ => (
+            Kind::Aggregation,
+            (!input.reset).then_some(Some(Setting::Aggregation)),
+        ),
+    };
+    Ok(match setting {
+        None => port_link::plan_reset(ctx, name, kind).await,
+        Some(Some(chosen)) => port_link::plan(ctx, name, chosen).await,
+        Some(None) => return Err(McpFailure::InvalidArguments),
+    })
 }
 
 /// Plans one WAN change.

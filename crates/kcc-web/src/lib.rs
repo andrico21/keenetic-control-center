@@ -185,6 +185,7 @@ mod net_internet_settings;
 mod net_mesh;
 mod net_mesh_table;
 mod net_pages;
+mod net_port_link;
 mod net_settings;
 mod net_tables;
 mod net_wan;
@@ -212,7 +213,9 @@ mod save;
 mod secret_pages;
 mod stream_session;
 mod sync;
+mod system_device;
 mod system_general;
+mod system_options;
 mod system_pages;
 mod telemetry;
 mod traffic;
@@ -713,6 +716,8 @@ pub fn web_router(state: WebState) -> Router {
         .merge(admin_routes())
         .merge(advanced::routes())
         .merge(system_general::routes())
+        .merge(system_options::routes())
+        .merge(system_device::routes())
         .merge(clients_pages::routes())
         .merge(net_pages::routes())
         .merge(dns_vpn::routes())

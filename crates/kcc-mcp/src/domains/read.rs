@@ -66,6 +66,11 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
             "storage_media",
             "storage_usb",
             "schedules",
+            "caption",
+            "performance",
+            "conntrack",
+            "indicators",
+            "usb_options",
         ],
         Area::Diagnostics => &["system_log"],
         Area::Clients | Area::RouterUsers | Area::Policies | Area::Services => &["list"],
@@ -246,6 +251,11 @@ async fn system_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpFailure> {
         "ping_check" => json(internet::read_ping_check(ctx).await),
         "storage_media" => json(storage::read_media(ctx).await),
         "storage_usb" => json(storage::read_usb(ctx).await),
+        "caption" => json(system::caption::read(ctx).await),
+        "performance" => json(system::performance::read(ctx).await),
+        "conntrack" => json(system::conntrack::read(ctx).await),
+        "indicators" => json(system::indicators::read(ctx).await),
+        "usb_options" => json(system::usb::read(ctx).await),
         _ => json(schedules::read_schedules(ctx).await),
     }
 }

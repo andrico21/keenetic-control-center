@@ -1,0 +1,7 @@
+{
+  "active": "router",
+  "hw_controlled": false,
+  "hw_locked": false,
+  "selected": "router",
+  "supported": "router,extender"
+}

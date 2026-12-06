@@ -1,0 +1,54 @@
+{#- The indicator power mode, the LEDs, the buttons and the USB settings, with Edit and Reset where the role may change them; a change sends the region again out of band. -#}
+<div class="panels" id="device-region"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <section class="panel" aria-labelledby="device-power-title">
+    <h2 class="panel__title" id="device-power-title">{{ t(keys::WEB_SYSTEM_DEVICE_POWER) }}</h2>
+    <dl class="settings">
+      <div class="settings__row">
+        <dt class="settings__label" id="device-power">{{ t(keys::WEB_SYSTEM_DEVICE_POWER) }}</dt>
+        <dd class="settings__value"><span class="muted">{{ t(keys::WEB_KIT_NOT_REPORTED) }}</span></dd>
+        {%- if let Some(href) = power_edit %}
+        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="device-power">{{ t(keys::COMMON_EDIT) }}</button></dd>
+        {%- endif %}
+        {%- if let Some(href) = power_reset %}
+        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="device-power">{{ t(keys::WEB_SYSTEM_OPTIONS_RESET) }}</button></dd>
+        {%- endif %}
+      </div>
+    </dl>
+  </section>
+  {%- for table in tables %}
+  <section class="panel" aria-labelledby="{{ table.id }}-title">
+    <h2 class="panel__title" id="{{ table.id }}-title">{{ table.title }}</h2>
+    {%- if table.lines.is_empty() %}
+    <p class="panel__note">{{ table.empty }}</p>
+    {%- else %}
+    <table class="table" id="{{ table.id }}">
+      <thead>
+        <tr>
+          {%- for header in table.headers %}
+          <th scope="col">{{ header }}</th>
+          {%- endfor %}
+          <th scope="col"><span class="visually-hidden">{{ t(keys::WEB_CLIENTS_ACTIONS) }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for line in table.lines %}
+        <tr>
+          {%- for cell in line.cells %}
+          <td>{{ cell }}</td>
+          {%- endfor %}
+          <td>
+            {%- if let Some(href) = line.edit %}
+            <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>
+            {%- endif %}
+            {%- if let Some(href) = line.reset %}
+            <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_SYSTEM_OPTIONS_RESET) }}</button>
+            {%- endif %}
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+    {%- endif %}
+  </section>
+  {%- endfor %}
+</div>

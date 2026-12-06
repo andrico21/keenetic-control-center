@@ -1,7 +1,12 @@
 {
   "system": {
     "name": "host-2",
-    "description": "fixture router"
+    "description": "fixture router",
+    "set": {
+      "usb.synthetic_3": {
+        "value": "0"
+      }
+    }
   },
   "interface": {
     "GigabitEthernet0/0": {

@@ -18,8 +18,15 @@ use crate::{
     read_show,
 };
 
+pub mod buttons;
+pub mod caption;
+pub mod conntrack;
 mod descriptor;
+pub mod indicators;
 pub mod models;
+pub mod performance;
+pub mod setting;
+pub mod usb;
 /// Tolerant firmware identity.
 pub type Version = models::Version;
 /// Tolerant system state.

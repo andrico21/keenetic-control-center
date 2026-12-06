@@ -15,6 +15,9 @@
   {%- if let Some(region) = facts %}
   {{ region }}
   {%- endif %}
+  {%- if let Some(region) = options %}
+  {{ region }}
+  {%- endif %}
   {%- if restart || reset %}
   <div class="panels">
     {%- if restart %}

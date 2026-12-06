@@ -26,11 +26,13 @@ pub(crate) enum Tab {
     Logs,
     /// Network diagnostics.
     Diagnostics,
+    /// Indicators, buttons and USB settings.
+    Device,
 }
 
 impl Tab {
     /// Every system page, in tab order.
-    const ALL: [Self; 10] = [
+    const ALL: [Self; 11] = [
         Self::General,
         Self::Users,
         Self::Services,
@@ -41,6 +43,7 @@ impl Tab {
         Self::KeenDns,
         Self::Logs,
         Self::Diagnostics,
+        Self::Device,
     ];
 
     /// The path segment after `/system/`.
@@ -56,6 +59,7 @@ impl Tab {
             Self::KeenDns => "keendns",
             Self::Logs => "logs",
             Self::Diagnostics => "diagnostics",
+            Self::Device => "device",
         }
     }
 
@@ -72,6 +76,7 @@ impl Tab {
             Self::KeenDns => keys::WEB_SYSTEM_KEENDNS_TITLE,
             Self::Logs => keys::WEB_SYSTEM_LOGS_TITLE,
             Self::Diagnostics => keys::WEB_SYSTEM_DIAGNOSTICS_TITLE,
+            Self::Device => keys::WEB_SYSTEM_DEVICE_TITLE,
         }
     }
 }

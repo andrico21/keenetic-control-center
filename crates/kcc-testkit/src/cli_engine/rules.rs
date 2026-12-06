@@ -41,6 +41,9 @@ const INTERFACE_RULES: &[LeafRule] = &[
     leaf(&["include"], 2, None, 2),
     leaf(&["inherit"], 2, None, 2),
     leaf(&["switchport"], 2, None, 2),
+    leaf(&["speed"], 1, Some(3), 1),
+    leaf(&["duplex"], 1, Some(2), 1),
+    leaf(&["flowcontrol"], 1, Some(2), 1),
     leaf(&["wireguard", "private-key"], 2, Some(3), 2),
     leaf(&["wireguard", "private-key", "ns3"], 4, Some(4), 2),
     leaf(&["wireguard", "obfs-key"], 3, Some(4), 2),
@@ -187,6 +190,7 @@ fn classify_top_level(command: &[String]) -> Option<Shape> {
     additional_shape(command)
         .or_else(|| ordinary_shape(command))
         .or_else(|| super::opkg_rules::shape(command))
+        .or_else(|| super::option_rules::shape(command))
 }
 
 /// Classifies stateful maintenance and server commands.

@@ -25,6 +25,12 @@ disposition = "skip-identity"
 reason_key = "migration-reason-identity-ndns"
 
 [[rule]]
+id = "copy-cloud-webui-cdn"
+match = "cloud webui cdn **"
+disposition = "copy"
+reason_key = "migration-reason-default-copy"
+
+[[rule]]
 id = "identity-cloud"
 match = "cloud **"
 disposition = "skip-identity"

@@ -57,3 +57,5 @@ mod support;
 mod surface_adds;
 #[path = "cli_domain_writes/system.rs"]
 mod system;
+#[path = "cli_domain_writes/system_options.rs"]
+mod system_options;

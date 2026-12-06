@@ -310,6 +310,9 @@ mod tests {
             "rule",
             "setting",
             "parts",
+            "size",
+            "active",
+            "selected",
         ] {
             args.set(name, "x");
         }

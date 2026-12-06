@@ -65,3 +65,6 @@ VPN server | UNMODELED: a server is switched on or off | UNMODELED: a server is 
 Mesh member | UNMODELED: a member joins on the router | UNMODELED: a member joins on the router, kcc does not remove it | - | - | - | - | - | -
 Service | UNMODELED: a service is switched on or off | UNMODELED: a service is switched on or off, not removed | - | - | - | - | - | -
 Storage volume | UNMODELED: a volume is prepared by its own flow | UNMODELED: a volume is mounted or ejected, not removed | - | - | - | - | - | -
+LED binding | op:System/led | op:System/led | r/system/device/led | r/system/device/led/reset | system led | system led --reset | kcc_system_write:led | kcc_system_write:led+reset
+USB setting | op:System/usb_mode | op:System/usb_mode | r/system/device/usb | r/system/device/usb/reset | system usb-mode | system usb-mode --reset | kcc_system_write:usb_mode | kcc_system_write:usb_mode+reset
+Button press | op:System/button | op:System/button | r/system/device/button | r/system/device/button/reset | system button | system button --reset | kcc_system_write:button | kcc_system_write:button+reset

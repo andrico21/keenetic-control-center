@@ -33,6 +33,14 @@ mod execution;
     reason = "test helpers assert the real planner contract"
 )]
 mod network;
+#[path = "verification_coverage/tests/options.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "async test helpers assert the real planner contract"
+)]
+mod options;
 #[path = "verification_coverage/tests/vpn.rs"]
 #[cfg(test)]
 #[expect(
@@ -58,7 +66,7 @@ mod tests {
     use kcc_domain::{DomainError, DomainId, registry, services, verification};
 
     use crate::{
-        administration, entware, execution, network,
+        administration, entware, execution, network, options,
         support::{Fixture, PROFILES, TestResult, toggle_service},
         vpn,
     };
@@ -122,6 +130,9 @@ mod tests {
                         continue;
                     }
                     let result = match domain.id {
+                        DomainId::System if options::covers(operation.name) => {
+                            options::check(fixture.context(), operation.name).await
+                        }
                         DomainId::System
                         | DomainId::Services
                         | DomainId::KeenDns

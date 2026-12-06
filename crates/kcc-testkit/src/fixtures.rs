@@ -3,6 +3,7 @@
 //! Each model has a 5.1 seed. Older profiles remove documented JSON pointers, then all
 //! profiles receive deterministic synthetic domain fixtures.
 
+mod options;
 mod synthetic;
 
 use serde_json::{Map, Value, json};
@@ -96,6 +97,9 @@ pub(crate) fn load(
         drop(version.insert("release".to_owned(), Value::from(release)));
     }
     synthetic::enrich(&mut show, profile.model());
+    if let Some(root) = show.as_object_mut() {
+        options::enrich(root);
+    }
     let show_map = match show {
         Value::Object(map) => map,
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => {

@@ -1,0 +1,20 @@
+{
+  "binding": [
+    {
+      "action": "click",
+      "active_handler": "WifiToggle",
+      "button": "FN1",
+      "default_handler": "WifiToggle",
+      "index": 0,
+      "protected": false
+    },
+    {
+      "action": "hold",
+      "active_handler": "FactoryReset",
+      "button": "RESET",
+      "default_handler": "FactoryReset",
+      "index": 1,
+      "protected": true
+    }
+  ]
+}

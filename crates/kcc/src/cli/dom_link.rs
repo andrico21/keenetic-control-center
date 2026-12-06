@@ -3,6 +3,7 @@
 use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::{
+    DomainError,
     interfaces::{self, SecurityLevel},
     mesh::{self, RebootError},
     wan::{self, StaticAddress},
@@ -16,6 +17,7 @@ use super::{
     change::{Gate, applied},
     context::Ctx,
     dom_net::new_secret,
+    dom_options,
     dom_wire::object,
     domains::Session,
     exit::{Exit, Failure, Outcome},
@@ -28,6 +30,9 @@ use super::{
 /// Returns the command's failure with its exit code.
 // NOT cancel-safe: changes may apply before cancellation.
 pub(crate) async fn interfaces(ctx: &Ctx, command: InterfacesCommand) -> Outcome {
+    if let InterfacesCommand::Link(link) = command {
+        return dom_options::link(ctx, link).await;
+    }
     let permission = match command {
         InterfacesCommand::List
         | InterfacesCommand::Show { name: _ }
@@ -36,6 +41,7 @@ pub(crate) async fn interfaces(ctx: &Ctx, command: InterfacesCommand) -> Outcome
         | InterfacesCommand::Down { name: _ }
         | InterfacesCommand::Description { name: _, text: _ }
         | InterfacesCommand::SecurityLevel { name: _, level: _ } => Permission::Write,
+        InterfacesCommand::Link(_) => return Err(Failure::from(DomainError::InvalidResponse)),
     };
     let session = Session::open(ctx, permission).await?;
     let router = session.router();
@@ -72,6 +78,7 @@ pub(crate) async fn interfaces(ctx: &Ctx, command: InterfacesCommand) -> Outcome
             let operation = interfaces::plan_description(router, &object_name, &text)?;
             (object_name, operation)
         }
+        InterfacesCommand::Link(_) => return Err(Failure::from(DomainError::InvalidResponse)),
         InterfacesCommand::SecurityLevel { name, level } => {
             let object_name = object(&name)?;
             let zone = match level {

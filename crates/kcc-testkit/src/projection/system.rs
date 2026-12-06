@@ -2,7 +2,7 @@
 
 use serde_json::{Map, Value, json};
 
-use super::{empty_object, matching};
+use super::{empty_object, matching, options};
 
 /// Projects mutable system settings into the `show rc` shape.
 pub(super) fn system(command_lines: &[Vec<String>]) -> Value {
@@ -23,6 +23,7 @@ pub(super) fn system(command_lines: &[Vec<String>]) -> Value {
         }
     }
     drop(fields.insert("log".to_owned(), logging(command_lines)));
+    options::system_fields(&mut fields, command_lines);
     Value::Object(fields)
 }
 

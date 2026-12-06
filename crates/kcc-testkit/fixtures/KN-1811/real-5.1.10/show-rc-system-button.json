@@ -1,0 +1,16 @@
+{
+  "system": {
+    "button": [
+      {
+        "action": "click",
+        "button": "FN1",
+        "handler": "WifiToggle"
+      },
+      {
+        "action": "hold",
+        "button": "WLAN",
+        "no": true
+      }
+    ]
+  }
+}

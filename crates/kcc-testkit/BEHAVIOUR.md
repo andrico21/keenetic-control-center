@@ -494,6 +494,37 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
 
 ndw4, token and digest auth, and full `show log` streams.
 
+## System options (captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0)
+
+The system option lines of the CLI engine (`cli_engine/option_rules.rs`: `system caption`,
+`system zram [size]`, `cloud webui cdn`, `ppe <engine>`, `ip conntrack ...`, `system led`,
+`system button`, `system set` and `system usb`, and `speed`, `duplex` and `flowcontrol` under
+an interface) replace the earlier line of the same setting and are removed by their `no` form.
+Their projections (`projection/options.rs`, `projection/interface.rs`) are:
+
+| Resource | Shape | Status |
+| --- | --- | --- |
+| `show rc system caption` | `{template}` | captured |
+| `show system caption` | `{template, value}` (a synthetic caption text) | captured |
+| `show rc system zram` | `{}`; a sized zRAM adds `size` | `{}` captured, `size` assumed |
+| `show system zram` | `{enabled}` | captured |
+| `show rc cloud webui cdn` | `{mode}` | captured |
+| `show rc ppe` | `[{engine}]` | captured |
+| `show rc ip conntrack` | `{max-entries, lockout: {disable, duration, threshold: {public}}, sweep: {threshold}}` | captured |
+| `show ip conntrack lockout` | `{active, enabled, max-size, time-left, usage: {public}}` | captured; `enabled` follows `lockout disable`, `max-size` follows `max-entries` (assumed) |
+| `show system mode` | `{active, selected, supported, hw_controlled, hw_locked}` | captured; not seeded (a router that reports no mode is what the fail-safe choice is tested against), a test supplies it |
+| `show led bindings`, `show led controls`, `show button bindings`, `show button handlers` | the LED and button maps with a `shutdown` list of power modes; `active_control` and `active_handler` follow the configured lines | captured shapes; the rows are synthetic and model-bound on a real router |
+| `show rc system button` | `[{button, action, handler}]` | captured; a removed press (`no: true`) is not simulated |
+| `show rc system usb` | `[{port}]`; a cut port adds `power: {shutdown: true}` | `[{port}]` captured, `power` assumed |
+| `show rc system set` | `{<name>: {value}}` | captured |
+| `show interface` of an Ethernet port | the link state as text (`speed`, `duplex`, `flow-control`, `auto-negotiation`, `eee`) and `link-group: {supported, enabled, group-id, master}` | the member names captured (a real router keys the port rows by their number and holds the name in `id`; the fake keys them by name); a forced `speed` and `duplex` of the fake are assumed |
+| `show rc interface` of a port | `speed`, `duplex` as text, `flowcontrol: true`, `switchport: {link-group: true}` | assumed |
+
+The default fixtures give every model the same synthetic maps (three LEDs, three button
+presses, two Ethernet ports that can join one link group, one `system set` USB row named
+`usb.synthetic_3`); a real router's maps are its own. `show interface ethernet capabilities`
+is not simulated: the router refused it in the capture and its answer is unknown.
+
 ## Migration scenarios (assumed)
 
 An explicitly empty admin password (`builder.user("admin", "", ...)`) models factory

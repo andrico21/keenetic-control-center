@@ -227,6 +227,36 @@ All notable changes to this project are documented in this file. The format is b
   most 4 MiB as well as 512 answers. The router's keywords, descriptions and hints are
   redacted like every router answer unless the role holds RevealSecrets on the router, on
   the Web, on the command line and over MCP.
+- **kcc shows and changes the router's system options.** The router's own interface has a
+  caption (header and title), a CDN mode, zRAM, a hardware network accelerator, connection
+  tracking limits, per-port speed, duplex, flow control and link aggregation, USB settings,
+  and what each LED and button does; kcc had none of them. They are now on the System >
+  General page (caption, CDN mode, zRAM, the accelerator engines, the conntrack limits and
+  the operating mode, which is read only), on the interface drawer of an Ethernet port
+  (speed, duplex, flow control, link aggregation) and on the new System > Indicators and
+  USB page (indicator power mode, LED controls, button handlers, the USB settings the router
+  lists), with `kcc system ...`, `kcc interfaces speed|duplex|flow-control|link-group`, the
+  `kcc_system_write` / `kcc_system_read` operations and `kcc_interfaces_write` for the same.
+  Every change is one parser line checked against the router's catalog before anything is
+  sent and read back from the running configuration by its own words, so a port setting is
+  proven by that port's line and a change that took a neighbour (the other port, the other
+  engine, another limit) fails its read-back; each option the router can reset goes back to
+  its default through a removal of the same permission, and removing what is not set is
+  refused. A link change is a management change on the port that carries kcc's connection
+  (confirmation and the fail-safe timer); the CDN mode, zRAM and the accelerator say they
+  apply after a restart, which kcc never does by itself; a button handler that restarts or
+  resets the router needs the destructive permission; a USB setting is changed only by a
+  name the router lists. The operating mode read now reads the mode in effect, the mode
+  selected for the next start, the supported modes and the hardware switch (`mode` was a
+  member the router never sends; `kcc system mode` and `kcc_system_read` `system_mode` now
+  show `active`, `selected`, `supported`, `hw_controlled` and `hw_locked`). A migration
+  copies `ppe`, `system zram`, the caption, the CDN mode and the conntrack limits, leaves
+  the LED and button maps, the USB settings and a port's link settings to the hardware
+  rules (a port line follows its port by name and is left out when the target lacks it),
+  and the fake router answers these reads and lines in the captured shapes. Not offered:
+  the operating mode change (it is a management change that restarts the router role), USB
+  port power (the catalog's own synopsis spells `system port`), the LED power schedule, and
+  a reset of the connection limit (the router documents no `no` form for it).
 
 ### Changed
 

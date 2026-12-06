@@ -1,5 +1,7 @@
 //! `kcc_system_write`.
 
+mod options;
+
 use kcc_domain::system;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -38,9 +40,56 @@ enum Op {
     Reboot,
     /// Resets the router to factory defaults.
     FactoryReset,
+    /// Sets the caption template; `reset` returns it to the default.
+    Caption,
+    /// Sets the CDN mode of the web interface.
+    Cdn,
+    /// Switches zRAM on, with an optional `count` size; `reset` switches it off.
+    Zram,
+    /// Switches the accelerator engine `name` on; `reset` switches it off.
+    Accelerator,
+    /// Sets the connection limit `count`; it has no reset.
+    ConntrackMaxEntries,
+    /// Switches the conntrack lockout off; `reset` switches it back on.
+    ConntrackLockoutDisable,
+    /// Sets the lockout duration `count`; `reset` returns the default.
+    ConntrackLockoutDuration,
+    /// Sets the lockout threshold `count` for public clients; `reset` returns the default.
+    ConntrackLockoutThreshold,
+    /// Sets the sweep threshold `count`; `reset` returns the default.
+    ConntrackSweepThreshold,
+    /// Shows the control `value` on the LED `name`; `reset` returns the default.
+    Led,
+    /// Sets the indicator power mode `value`; `reset` returns the default.
+    LedPower,
+    /// Runs the handler `value` on the press `action` of the button `name`; `reset` removes it.
+    Button,
+    /// Gives the router's USB setting `name` the value `enabled`; `reset` returns the default.
+    UsbMode,
 }
 
 impl Op {
+    /// Whether the operation binds a button.
+    const fn is_button(self) -> bool {
+        matches!(self, Self::Button)
+    }
+
+    /// Whether the operation is one of the system options.
+    const fn is_option(self) -> bool {
+        !matches!(
+            self,
+            Self::Hostname
+                | Self::Domainname
+                | Self::Description
+                | Self::Timezone
+                | Self::NtpServer
+                | Self::NtpMaster
+                | Self::NtpSyncPeriod
+                | Self::Reboot
+                | Self::FactoryReset
+        )
+    }
+
     /// The operation's wire name.
     const fn name(self) -> &'static str {
         match self {
@@ -53,6 +102,19 @@ impl Op {
             Self::NtpSyncPeriod => "ntp_sync_period",
             Self::Reboot => "reboot",
             Self::FactoryReset => "factory_reset",
+            Self::Caption => "caption",
+            Self::Cdn => "cdn",
+            Self::Zram => "zram",
+            Self::Accelerator => "accelerator",
+            Self::ConntrackMaxEntries => "conntrack_max_entries",
+            Self::ConntrackLockoutDisable => "conntrack_lockout_disable",
+            Self::ConntrackLockoutDuration => "conntrack_lockout_duration",
+            Self::ConntrackLockoutThreshold => "conntrack_lockout_threshold",
+            Self::ConntrackSweepThreshold => "conntrack_sweep_threshold",
+            Self::Led => "led",
+            Self::LedPower => "led_power",
+            Self::Button => "button",
+            Self::UsbMode => "usb_mode",
         }
     }
 }
@@ -68,6 +130,19 @@ pub(super) const OPS: &[&str] = &[
     Op::NtpSyncPeriod.name(),
     Op::Reboot.name(),
     Op::FactoryReset.name(),
+    Op::Caption.name(),
+    Op::Cdn.name(),
+    Op::Zram.name(),
+    Op::Accelerator.name(),
+    Op::ConntrackMaxEntries.name(),
+    Op::ConntrackLockoutDisable.name(),
+    Op::ConntrackLockoutDuration.name(),
+    Op::ConntrackLockoutThreshold.name(),
+    Op::ConntrackSweepThreshold.name(),
+    Op::Led.name(),
+    Op::LedPower.name(),
+    Op::Button.name(),
+    Op::UsbMode.name(),
 ];
 
 /// Arguments of `kcc_system_write`.
@@ -82,10 +157,13 @@ pub(super) struct Input {
     /// Confirms a management or destructive operation.
     #[serde(default)]
     confirm: bool,
-    /// New value: hostname, domain, description, timezone locality, or NTP server.
+    /// New value: hostname, domain, description, timezone locality, NTP server, caption
+    /// template (`default`, `hostname`, `hwid`, `product`), CDN mode (`auto`, `disable`,
+    /// `non-local`), LED control, indicator power mode (`all`, `back`, `front`) or button
+    /// handler.
     #[serde(default)]
     value: Option<String>,
-    /// Enables `ntp_master`.
+    /// Enables `ntp_master`, or gives a USB setting the value on (`true`) or off.
     #[serde(default)]
     enabled: Option<bool>,
     /// NTP sync period in seconds.
@@ -94,6 +172,20 @@ pub(super) struct Input {
     /// The router profile id typed again to confirm `factory_reset`.
     #[serde(default)]
     confirm_name: Option<String>,
+    /// The item a system option names: an accelerator engine (`hardware`, `software`), a
+    /// LED, a button, a USB setting the router lists or a USB port.
+    #[serde(default)]
+    name: Option<String>,
+    /// The press of a button: `click`, `double-click` or `hold`.
+    #[serde(default)]
+    action: Option<String>,
+    /// A zRAM size or a conntrack limit.
+    #[serde(default)]
+    count: Option<u32>,
+    /// Returns a system option to the router's default (removes it); refused for an
+    /// operation that has no reset.
+    #[serde(default)]
+    reset: bool,
 }
 
 /// Runs one system write.
@@ -104,6 +196,9 @@ pub(super) struct Input {
 // NOT cancel-safe: transmitted work may precede verification or recovery cleanup.
 pub(super) async fn write(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
     let input: Input = parse(arguments)?;
+    if input.op.is_option() {
+        return options::write(server, input).await;
+    }
     let op = input.op.name();
     let opened = open(
         server,
@@ -150,6 +245,19 @@ pub(super) async fn write(server: &KccMcp, arguments: Value) -> Result<Value, Mc
         Op::NtpServer => system::plan_ntp_server(ctx, value()?),
         Op::NtpMaster => system::plan_ntp_master(ctx, needed(input.enabled)?),
         Op::NtpSyncPeriod => system::plan_ntp_sync_period(ctx, needed(input.seconds)?),
+        Op::Caption
+        | Op::Cdn
+        | Op::Zram
+        | Op::Accelerator
+        | Op::ConntrackMaxEntries
+        | Op::ConntrackLockoutDisable
+        | Op::ConntrackLockoutDuration
+        | Op::ConntrackLockoutThreshold
+        | Op::ConntrackSweepThreshold
+        | Op::Led
+        | Op::LedPower
+        | Op::Button
+        | Op::UsbMode => return Err(McpFailure::InvalidArguments),
     };
     let operation = planned.map_err(map_domain)?;
     let request = system::change_request(&operation).map_err(map_domain)?;

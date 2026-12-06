@@ -1,0 +1,23 @@
+{#- The router options: caption, CDN, zRAM, accelerator, conntrack limits and the operating mode, with Edit and Reset where the role may change them; a change sends the region again out of band. -#}
+<div class="panels" id="router-options"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <section class="panel" aria-labelledby="options-title">
+    <h2 class="panel__title" id="options-title">{{ t(keys::WEB_SYSTEM_OPTIONS_TITLE) }}</h2>
+    {%- if restart_notice %}
+    <p class="notice" data-tone="warning" id="options-restart-notice">{{ t(keys::WEB_SYSTEM_OPTIONS_RESTART_NOTICE) }}</p>
+    {%- endif %}
+    <dl class="settings">
+      {%- for row in rows %}
+      <div class="settings__row">
+        <dt class="settings__label" id="{{ row.id }}">{{ row.label }}{% if row.restart %} <span class="muted">{{ t(keys::WEB_SYSTEM_OPTIONS_RESTART_NEEDED) }}</span>{% endif %}</dt>
+        <dd class="settings__value">{{ row.value }}</dd>
+        {%- if let Some(href) = row.edit %}
+        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="{{ row.id }}">{{ t(keys::COMMON_EDIT) }}</button></dd>
+        {%- endif %}
+        {%- if let Some(href) = row.reset %}
+        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="{{ row.id }}">{{ t(keys::WEB_SYSTEM_OPTIONS_RESET) }}</button></dd>
+        {%- endif %}
+      </div>
+      {%- endfor %}
+    </dl>
+  </section>
+</div>

@@ -51,6 +51,7 @@ use crate::{
         respond::Answer,
         submit::{Formless, Invalid, Planned, Submission},
     },
+    system_options::Region as Options,
     system_pages::tabs::{Tab, TabBar},
 };
 
@@ -81,6 +82,8 @@ struct Page {
     router: String,
     /// The settings, when the router answered.
     facts: Option<Facts>,
+    /// The router options, when the router answered.
+    options: Option<Options>,
     /// Why the router could not be read.
     problem: Option<ReadProblem>,
     /// Whether the role may restart the router.
@@ -116,6 +119,7 @@ pub(crate) async fn page(
         reset: false,
         router: router.clone(),
         facts: None,
+        options: None,
         problem: None,
     };
     match target.context(&state).await {
@@ -125,6 +129,7 @@ pub(crate) async fn page(
             page.restart = allowed.allows("reboot");
             page.reset = allowed.allows("factory_reset");
             let general = General::read(&domain).await;
+            page.options = Some(Options::read(&domain, user.locale(), &router, &allowed).await);
             page.facts = Some(Facts::new(user.locale(), router, general).with_controls(allowed));
         }
         Err(error) => page.problem = Some(error.problem(Family::Changes)),

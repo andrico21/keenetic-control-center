@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{%- import "partials/kit_macros.html" as kit -%}
+{%- block title %}{{ t(keys::WEB_SYSTEM_DEVICE_TITLE) }}{% endblock %}
+{%- block content %}
+<div class="page settings-page">
+  <div class="page-head">
+    <h1 class="page__title">{{ t(keys::WEB_SYSTEM_DEVICE_TITLE) }}</h1>
+  </div>
+  <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
+  {%- include "partials/system_tabs.html" %}
+  {{ kit::outcome_region() }}
+  {%- if let Some(message) = problem %}
+  {{ kit::read_problem(message) }}
+  {%- endif %}
+  <p class="panel__note">{{ t(keys::WEB_SYSTEM_DEVICE_NOTE) }}</p>
+  {%- if let Some(region) = region %}
+  {{ region }}
+  {%- endif %}
+</div>
+{%- endblock %}

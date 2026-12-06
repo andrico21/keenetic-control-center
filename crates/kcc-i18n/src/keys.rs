@@ -9888,8 +9888,309 @@ pub const WEB_VPN_REVEAL_TEXT: MessageKey = MessageKey::new("web-vpn-reveal-text
 /// `web-vpn-reveal-unreported` in `web.ftl`.
 pub const WEB_VPN_REVEAL_UNREPORTED: MessageKey = MessageKey::new("web-vpn-reveal-unreported");
 
+/// `web-system-options-title` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_TITLE: MessageKey = MessageKey::new("web-system-options-title");
+
+/// `web-system-options-caption` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CAPTION: MessageKey = MessageKey::new("web-system-options-caption");
+
+/// `web-system-options-caption-title` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CAPTION_TITLE: MessageKey =
+    MessageKey::new("web-system-options-caption-title");
+
+/// `web-system-options-caption-help` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CAPTION_HELP: MessageKey =
+    MessageKey::new("web-system-options-caption-help");
+
+/// `web-system-options-template-default` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_TEMPLATE_DEFAULT: MessageKey =
+    MessageKey::new("web-system-options-template-default");
+
+/// `web-system-options-template-hostname` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_TEMPLATE_HOSTNAME: MessageKey =
+    MessageKey::new("web-system-options-template-hostname");
+
+/// `web-system-options-template-hwid` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_TEMPLATE_HWID: MessageKey =
+    MessageKey::new("web-system-options-template-hwid");
+
+/// `web-system-options-template-product` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_TEMPLATE_PRODUCT: MessageKey =
+    MessageKey::new("web-system-options-template-product");
+
+/// `web-system-options-cdn` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CDN: MessageKey = MessageKey::new("web-system-options-cdn");
+
+/// `web-system-options-cdn-title` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CDN_TITLE: MessageKey =
+    MessageKey::new("web-system-options-cdn-title");
+
+/// `web-system-options-cdn-help` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CDN_HELP: MessageKey = MessageKey::new("web-system-options-cdn-help");
+
+/// `web-system-options-cdn-auto` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CDN_AUTO: MessageKey = MessageKey::new("web-system-options-cdn-auto");
+
+/// `web-system-options-cdn-disable` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CDN_DISABLE: MessageKey =
+    MessageKey::new("web-system-options-cdn-disable");
+
+/// `web-system-options-cdn-non-local` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CDN_NON_LOCAL: MessageKey =
+    MessageKey::new("web-system-options-cdn-non-local");
+
+/// `web-system-options-zram` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_ZRAM: MessageKey = MessageKey::new("web-system-options-zram");
+
+/// `web-system-options-zram-title` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_ZRAM_TITLE: MessageKey =
+    MessageKey::new("web-system-options-zram-title");
+
+/// `web-system-options-zram-size` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_ZRAM_SIZE: MessageKey =
+    MessageKey::new("web-system-options-zram-size");
+
+/// `web-system-options-zram-on` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_ZRAM_ON: MessageKey = MessageKey::new("web-system-options-zram-on");
+
+/// `web-system-options-zram-sized` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_ZRAM_SIZED: MessageKey =
+    MessageKey::new("web-system-options-zram-sized");
+
+/// `web-system-options-ppe-hardware` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_PPE_HARDWARE: MessageKey =
+    MessageKey::new("web-system-options-ppe-hardware");
+
+/// `web-system-options-ppe-software` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_PPE_SOFTWARE: MessageKey =
+    MessageKey::new("web-system-options-ppe-software");
+
+/// `web-system-options-ppe-title` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_PPE_TITLE: MessageKey =
+    MessageKey::new("web-system-options-ppe-title");
+
+/// `web-system-options-ppe-on` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_PPE_ON: MessageKey = MessageKey::new("web-system-options-ppe-on");
+
+/// `web-system-options-max-entries` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_MAX_ENTRIES: MessageKey =
+    MessageKey::new("web-system-options-max-entries");
+
+/// `web-system-options-lockout-disable` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_LOCKOUT_DISABLE: MessageKey =
+    MessageKey::new("web-system-options-lockout-disable");
+
+/// `web-system-options-lockout-duration` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_LOCKOUT_DURATION: MessageKey =
+    MessageKey::new("web-system-options-lockout-duration");
+
+/// `web-system-options-lockout-threshold` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_LOCKOUT_THRESHOLD: MessageKey =
+    MessageKey::new("web-system-options-lockout-threshold");
+
+/// `web-system-options-sweep-threshold` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_SWEEP_THRESHOLD: MessageKey =
+    MessageKey::new("web-system-options-sweep-threshold");
+
+/// `web-system-options-conntrack-title` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CONNTRACK_TITLE: MessageKey =
+    MessageKey::new("web-system-options-conntrack-title");
+
+/// `web-system-options-conntrack-value` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CONNTRACK_VALUE: MessageKey =
+    MessageKey::new("web-system-options-conntrack-value");
+
+/// `web-system-options-conntrack-lockout-on` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_CONNTRACK_LOCKOUT_ON: MessageKey =
+    MessageKey::new("web-system-options-conntrack-lockout-on");
+
+/// `web-system-options-number-error` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_NUMBER_ERROR: MessageKey =
+    MessageKey::new("web-system-options-number-error");
+
+/// `web-system-options-mode` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_MODE: MessageKey = MessageKey::new("web-system-options-mode");
+
+/// `web-system-options-mode-next` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_MODE_NEXT: MessageKey =
+    MessageKey::new("web-system-options-mode-next");
+
+/// `web-system-options-on` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_ON: MessageKey = MessageKey::new("web-system-options-on");
+
+/// `web-system-options-off` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_OFF: MessageKey = MessageKey::new("web-system-options-off");
+
+/// `web-system-options-default` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_DEFAULT: MessageKey = MessageKey::new("web-system-options-default");
+
+/// `web-system-options-reset` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_RESET: MessageKey = MessageKey::new("web-system-options-reset");
+
+/// `web-system-options-reset-text` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_RESET_TEXT: MessageKey =
+    MessageKey::new("web-system-options-reset-text");
+
+/// `web-system-options-restart-needed` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_RESTART_NEEDED: MessageKey =
+    MessageKey::new("web-system-options-restart-needed");
+
+/// `web-system-options-restart-notice` in `web.ftl`.
+pub const WEB_SYSTEM_OPTIONS_RESTART_NOTICE: MessageKey =
+    MessageKey::new("web-system-options-restart-notice");
+
+/// `web-network-link-speed` in `web.ftl`.
+pub const WEB_NETWORK_LINK_SPEED: MessageKey = MessageKey::new("web-network-link-speed");
+
+/// `web-network-link-speed-title` in `web.ftl`.
+pub const WEB_NETWORK_LINK_SPEED_TITLE: MessageKey =
+    MessageKey::new("web-network-link-speed-title");
+
+/// `web-network-link-duplex` in `web.ftl`.
+pub const WEB_NETWORK_LINK_DUPLEX: MessageKey = MessageKey::new("web-network-link-duplex");
+
+/// `web-network-link-duplex-title` in `web.ftl`.
+pub const WEB_NETWORK_LINK_DUPLEX_TITLE: MessageKey =
+    MessageKey::new("web-network-link-duplex-title");
+
+/// `web-network-link-flowcontrol` in `web.ftl`.
+pub const WEB_NETWORK_LINK_FLOWCONTROL: MessageKey =
+    MessageKey::new("web-network-link-flowcontrol");
+
+/// `web-network-link-flowcontrol-title` in `web.ftl`.
+pub const WEB_NETWORK_LINK_FLOWCONTROL_TITLE: MessageKey =
+    MessageKey::new("web-network-link-flowcontrol-title");
+
+/// `web-network-link-group` in `web.ftl`.
+pub const WEB_NETWORK_LINK_GROUP: MessageKey = MessageKey::new("web-network-link-group");
+
+/// `web-network-link-group-title` in `web.ftl`.
+pub const WEB_NETWORK_LINK_GROUP_TITLE: MessageKey =
+    MessageKey::new("web-network-link-group-title");
+
+/// `web-network-link-help` in `web.ftl`.
+pub const WEB_NETWORK_LINK_HELP: MessageKey = MessageKey::new("web-network-link-help");
+
+/// `web-network-link-auto` in `web.ftl`.
+pub const WEB_NETWORK_LINK_AUTO: MessageKey = MessageKey::new("web-network-link-auto");
+
+/// `web-network-link-speed-10` in `web.ftl`.
+pub const WEB_NETWORK_LINK_SPEED_10: MessageKey = MessageKey::new("web-network-link-speed-10");
+
+/// `web-network-link-speed-100` in `web.ftl`.
+pub const WEB_NETWORK_LINK_SPEED_100: MessageKey = MessageKey::new("web-network-link-speed-100");
+
+/// `web-network-link-speed-1000` in `web.ftl`.
+pub const WEB_NETWORK_LINK_SPEED_1000: MessageKey = MessageKey::new("web-network-link-speed-1000");
+
+/// `web-network-link-duplex-full` in `web.ftl`.
+pub const WEB_NETWORK_LINK_DUPLEX_FULL: MessageKey =
+    MessageKey::new("web-network-link-duplex-full");
+
+/// `web-network-link-duplex-half` in `web.ftl`.
+pub const WEB_NETWORK_LINK_DUPLEX_HALF: MessageKey =
+    MessageKey::new("web-network-link-duplex-half");
+
+/// `web-network-link-flowcontrol-on` in `web.ftl`.
+pub const WEB_NETWORK_LINK_FLOWCONTROL_ON: MessageKey =
+    MessageKey::new("web-network-link-flowcontrol-on");
+
+/// `web-network-link-group-on` in `web.ftl`.
+pub const WEB_NETWORK_LINK_GROUP_ON: MessageKey = MessageKey::new("web-network-link-group-on");
+
+/// `web-network-link-error` in `web.ftl`.
+pub const WEB_NETWORK_LINK_ERROR: MessageKey = MessageKey::new("web-network-link-error");
+
+/// `web-system-device-title` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_TITLE: MessageKey = MessageKey::new("web-system-device-title");
+
+/// `web-system-device-note` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_NOTE: MessageKey = MessageKey::new("web-system-device-note");
+
+/// `web-system-device-power` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_POWER: MessageKey = MessageKey::new("web-system-device-power");
+
+/// `web-system-device-power-all` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_POWER_ALL: MessageKey = MessageKey::new("web-system-device-power-all");
+
+/// `web-system-device-power-back` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_POWER_BACK: MessageKey =
+    MessageKey::new("web-system-device-power-back");
+
+/// `web-system-device-power-front` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_POWER_FRONT: MessageKey =
+    MessageKey::new("web-system-device-power-front");
+
+/// `web-system-device-power-title` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_POWER_TITLE: MessageKey =
+    MessageKey::new("web-system-device-power-title");
+
+/// `web-system-device-leds` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_LEDS: MessageKey = MessageKey::new("web-system-device-leds");
+
+/// `web-system-device-led-col` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_LED_COL: MessageKey = MessageKey::new("web-system-device-led-col");
+
+/// `web-system-device-shows-col` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_SHOWS_COL: MessageKey = MessageKey::new("web-system-device-shows-col");
+
+/// `web-system-device-default-col` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_DEFAULT_COL: MessageKey =
+    MessageKey::new("web-system-device-default-col");
+
+/// `web-system-device-led-title` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_LED_TITLE: MessageKey = MessageKey::new("web-system-device-led-title");
+
+/// `web-system-device-led-control` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_LED_CONTROL: MessageKey =
+    MessageKey::new("web-system-device-led-control");
+
+/// `web-system-device-buttons` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_BUTTONS: MessageKey = MessageKey::new("web-system-device-buttons");
+
+/// `web-system-device-button-col` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_BUTTON_COL: MessageKey =
+    MessageKey::new("web-system-device-button-col");
+
+/// `web-system-device-press-col` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_PRESS_COL: MessageKey = MessageKey::new("web-system-device-press-col");
+
+/// `web-system-device-handler-col` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_HANDLER_COL: MessageKey =
+    MessageKey::new("web-system-device-handler-col");
+
+/// `web-system-device-button-title` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_BUTTON_TITLE: MessageKey =
+    MessageKey::new("web-system-device-button-title");
+
+/// `web-system-device-handler` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_HANDLER: MessageKey = MessageKey::new("web-system-device-handler");
+
+/// `web-system-device-handler-destructive` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_HANDLER_DESTRUCTIVE: MessageKey =
+    MessageKey::new("web-system-device-handler-destructive");
+
+/// `web-system-device-usb` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_USB: MessageKey = MessageKey::new("web-system-device-usb");
+
+/// `web-system-device-usb-col` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_USB_COL: MessageKey = MessageKey::new("web-system-device-usb-col");
+
+/// `web-system-device-usb-value-col` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_USB_VALUE_COL: MessageKey =
+    MessageKey::new("web-system-device-usb-value-col");
+
+/// `web-system-device-usb-title` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_USB_TITLE: MessageKey = MessageKey::new("web-system-device-usb-title");
+
+/// `web-system-device-usb-help` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_USB_HELP: MessageKey = MessageKey::new("web-system-device-usb-help");
+
+/// `web-system-device-none` in `web.ftl`.
+pub const WEB_SYSTEM_DEVICE_NONE: MessageKey = MessageKey::new("web-system-device-none");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3045] = [
+pub static ALL: [MessageKey; 3130] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12935,4 +13236,89 @@ pub static ALL: [MessageKey; 3045] = [
     WEB_VPN_REVEAL_TITLE,
     WEB_VPN_REVEAL_TEXT,
     WEB_VPN_REVEAL_UNREPORTED,
+    WEB_SYSTEM_OPTIONS_TITLE,
+    WEB_SYSTEM_OPTIONS_CAPTION,
+    WEB_SYSTEM_OPTIONS_CAPTION_TITLE,
+    WEB_SYSTEM_OPTIONS_CAPTION_HELP,
+    WEB_SYSTEM_OPTIONS_TEMPLATE_DEFAULT,
+    WEB_SYSTEM_OPTIONS_TEMPLATE_HOSTNAME,
+    WEB_SYSTEM_OPTIONS_TEMPLATE_HWID,
+    WEB_SYSTEM_OPTIONS_TEMPLATE_PRODUCT,
+    WEB_SYSTEM_OPTIONS_CDN,
+    WEB_SYSTEM_OPTIONS_CDN_TITLE,
+    WEB_SYSTEM_OPTIONS_CDN_HELP,
+    WEB_SYSTEM_OPTIONS_CDN_AUTO,
+    WEB_SYSTEM_OPTIONS_CDN_DISABLE,
+    WEB_SYSTEM_OPTIONS_CDN_NON_LOCAL,
+    WEB_SYSTEM_OPTIONS_ZRAM,
+    WEB_SYSTEM_OPTIONS_ZRAM_TITLE,
+    WEB_SYSTEM_OPTIONS_ZRAM_SIZE,
+    WEB_SYSTEM_OPTIONS_ZRAM_ON,
+    WEB_SYSTEM_OPTIONS_ZRAM_SIZED,
+    WEB_SYSTEM_OPTIONS_PPE_HARDWARE,
+    WEB_SYSTEM_OPTIONS_PPE_SOFTWARE,
+    WEB_SYSTEM_OPTIONS_PPE_TITLE,
+    WEB_SYSTEM_OPTIONS_PPE_ON,
+    WEB_SYSTEM_OPTIONS_MAX_ENTRIES,
+    WEB_SYSTEM_OPTIONS_LOCKOUT_DISABLE,
+    WEB_SYSTEM_OPTIONS_LOCKOUT_DURATION,
+    WEB_SYSTEM_OPTIONS_LOCKOUT_THRESHOLD,
+    WEB_SYSTEM_OPTIONS_SWEEP_THRESHOLD,
+    WEB_SYSTEM_OPTIONS_CONNTRACK_TITLE,
+    WEB_SYSTEM_OPTIONS_CONNTRACK_VALUE,
+    WEB_SYSTEM_OPTIONS_CONNTRACK_LOCKOUT_ON,
+    WEB_SYSTEM_OPTIONS_NUMBER_ERROR,
+    WEB_SYSTEM_OPTIONS_MODE,
+    WEB_SYSTEM_OPTIONS_MODE_NEXT,
+    WEB_SYSTEM_OPTIONS_ON,
+    WEB_SYSTEM_OPTIONS_OFF,
+    WEB_SYSTEM_OPTIONS_DEFAULT,
+    WEB_SYSTEM_OPTIONS_RESET,
+    WEB_SYSTEM_OPTIONS_RESET_TEXT,
+    WEB_SYSTEM_OPTIONS_RESTART_NEEDED,
+    WEB_SYSTEM_OPTIONS_RESTART_NOTICE,
+    WEB_NETWORK_LINK_SPEED,
+    WEB_NETWORK_LINK_SPEED_TITLE,
+    WEB_NETWORK_LINK_DUPLEX,
+    WEB_NETWORK_LINK_DUPLEX_TITLE,
+    WEB_NETWORK_LINK_FLOWCONTROL,
+    WEB_NETWORK_LINK_FLOWCONTROL_TITLE,
+    WEB_NETWORK_LINK_GROUP,
+    WEB_NETWORK_LINK_GROUP_TITLE,
+    WEB_NETWORK_LINK_HELP,
+    WEB_NETWORK_LINK_AUTO,
+    WEB_NETWORK_LINK_SPEED_10,
+    WEB_NETWORK_LINK_SPEED_100,
+    WEB_NETWORK_LINK_SPEED_1000,
+    WEB_NETWORK_LINK_DUPLEX_FULL,
+    WEB_NETWORK_LINK_DUPLEX_HALF,
+    WEB_NETWORK_LINK_FLOWCONTROL_ON,
+    WEB_NETWORK_LINK_GROUP_ON,
+    WEB_NETWORK_LINK_ERROR,
+    WEB_SYSTEM_DEVICE_TITLE,
+    WEB_SYSTEM_DEVICE_NOTE,
+    WEB_SYSTEM_DEVICE_POWER,
+    WEB_SYSTEM_DEVICE_POWER_ALL,
+    WEB_SYSTEM_DEVICE_POWER_BACK,
+    WEB_SYSTEM_DEVICE_POWER_FRONT,
+    WEB_SYSTEM_DEVICE_POWER_TITLE,
+    WEB_SYSTEM_DEVICE_LEDS,
+    WEB_SYSTEM_DEVICE_LED_COL,
+    WEB_SYSTEM_DEVICE_SHOWS_COL,
+    WEB_SYSTEM_DEVICE_DEFAULT_COL,
+    WEB_SYSTEM_DEVICE_LED_TITLE,
+    WEB_SYSTEM_DEVICE_LED_CONTROL,
+    WEB_SYSTEM_DEVICE_BUTTONS,
+    WEB_SYSTEM_DEVICE_BUTTON_COL,
+    WEB_SYSTEM_DEVICE_PRESS_COL,
+    WEB_SYSTEM_DEVICE_HANDLER_COL,
+    WEB_SYSTEM_DEVICE_BUTTON_TITLE,
+    WEB_SYSTEM_DEVICE_HANDLER,
+    WEB_SYSTEM_DEVICE_HANDLER_DESTRUCTIVE,
+    WEB_SYSTEM_DEVICE_USB,
+    WEB_SYSTEM_DEVICE_USB_COL,
+    WEB_SYSTEM_DEVICE_USB_VALUE_COL,
+    WEB_SYSTEM_DEVICE_USB_TITLE,
+    WEB_SYSTEM_DEVICE_USB_HELP,
+    WEB_SYSTEM_DEVICE_NONE,
 ];

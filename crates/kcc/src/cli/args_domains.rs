@@ -9,6 +9,7 @@ use super::{
     args_dom_jobs::{ComponentsCommand, DiagnosticsCommand},
     args_dom_lan::{ClientsCommand, DhcpCommand, PoliciesCommand, SegmentsCommand},
     args_dom_link::{InterfacesCommand, MeshCommand, WanCommand, WifiCommand},
+    args_dom_options::OptionCommand,
     args_dom_vpn::VpnCommand,
     args_dom_vpn_server::VpnServerCommand,
     args_domains_net::{NatCommand, RouterUsersCommand, RoutesCommand, StorageCommand},
@@ -164,6 +165,9 @@ pub enum SystemCommand {
         /// Seconds.
         seconds: u32,
     },
+    /// The caption, CDN, zRAM, accelerator, conntrack, indicator, button and USB options.
+    #[command(flatten)]
+    Option(OptionCommand),
     /// Reboot the router (destructive).
     Reboot,
     /// Reset the router to factory defaults (destructive).

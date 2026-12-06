@@ -194,7 +194,15 @@ The network area has tabs:
 
 - **Interfaces** (`/network`): every interface with state, address and traffic; a
   drawer shows details and a live traffic chart. Bring up or down, set the description
-  or security level. Taking down the management interface is a risky change.
+  or security level. Taking down the management interface is a risky change. The drawer
+  of an Ethernet port also has Speed, Duplex, Flow control and Link aggregation: each
+  names that one port, is read back from that port's own line and leaves every other
+  port's settings as they are, and a port's setting returns to the router's default
+  through the same dialog. A link change renegotiates the port, so it is a management
+  change on the port that carries kcc's connection (confirmation and the fail-safe timer)
+  and on a router that cannot tell. `kcc interfaces speed|duplex|flow-control|link-group`
+  and `kcc_interfaces_write` with `speed`, `duplex`, `flowcontrol` or `link_group` do the
+  same.
 - **Internet** (`/internet`): WAN connections with priority order, default route,
   address mode (DHCP or static), MTU, identity and "connect via"; create and delete
   connections. A PPP connection's (PPPoE, L2TP, PPTP) password is set from its settings
@@ -366,6 +374,17 @@ rows, First address and Number of addresses.
 - **General**: host name, description, time zone, NTP server, restart, factory reset.
   Host-name, description and time-zone changes are verified by a fresh read. Their
   simulator projection is documentation-derived; the real firmware shape is unconfirmed.
+  The router options panel below them has the caption template, the CDN mode, zRAM, the
+  hardware and software accelerator engines, the connection tracking limits and the
+  operating mode (read only). Each option has an Edit dialog; the caption and the limits
+  that have a value of their own also have a Reset that returns them to the router's
+  default after a confirmation, and zRAM, an engine and the lockout are switched off in
+  their own dialog. The CDN mode, zRAM and the accelerator apply when the router
+  restarts: the page says so after the change, and kcc never restarts the router by
+  itself. The maximum number of tracked connections has no reset (the router documents no
+  `no` form for it), and the CDN mode returns to its default by choosing Automatic.
+  `kcc system options|caption|cdn|zram|accelerator|conntrack` and `kcc_system_write` /
+  `kcc_system_read` do the same.
 - **Router users**: router accounts and their tags; add (with an optional password),
   set a password, and delete. These are risky changes run under the fail-safe timer.
   kcc refuses to delete the accounts it logs in with (the profile's login and its
@@ -403,6 +422,13 @@ rows, First address and Number of addresses.
   and stops when the last viewer leaves. Each line reads `<time> <level> <process>:
   <message>`, built from the router's log records (a part the router doesn't give is left
   out).
+- **Indicators and USB** (`/system/device`): what each LED shows, what each button press
+  runs, the indicator power mode and the router's own USB settings (a USB setting is
+  changed only by a name the router lists, between 0 and 1, and is a management change).
+  These maps belong to this router's hardware: another model has other LEDs, buttons and
+  handlers, and a migration never copies them unasked. A handler that restarts or resets
+  the router needs the destructive permission. `kcc system indicators|usb|led|led-power|
+  button|usb-mode` and `kcc_system_write` do the same.
 - **Diagnostics**: ping and traceroute as background jobs with live output and Stop; a
   running diagnostic asks the router for its progress every half second. Firmware 5.1
   continues such a command in the same session instead of handing out a process id; kcc

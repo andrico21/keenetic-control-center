@@ -1,0 +1,14 @@
+{
+  "handler": {
+    "WifiToggle": {
+      "protected": false,
+      "short_description": "Synthetic handler description.",
+      "switch_related": false
+    },
+    "FactoryReset": {
+      "protected": true,
+      "short_description": "Synthetic handler description.",
+      "switch_related": false
+    }
+  }
+}

@@ -4,7 +4,7 @@ use core::net::Ipv4Addr;
 
 use clap::{Subcommand, ValueEnum};
 
-use super::{args_dom_admin::LevelChoice, args_domains::Toggle};
+use super::{args_dom_admin::LevelChoice, args_dom_options::LinkCommand, args_domains::Toggle};
 
 /// Interface commands.
 #[derive(Debug, Subcommand)]
@@ -44,6 +44,9 @@ pub enum InterfacesCommand {
         #[arg(value_enum)]
         level: LevelChoice,
     },
+    /// Link settings of an Ethernet port: speed, duplex, flow control, link aggregation.
+    #[command(flatten)]
+    Link(LinkCommand),
 }
 
 /// Internet connection commands.

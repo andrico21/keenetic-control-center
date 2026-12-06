@@ -26,6 +26,8 @@ mod firewall;
 mod interfaces;
 #[path = "live_capture_decode/item_removals.rs"]
 mod item_removals;
+#[path = "live_capture_decode/options.rs"]
+mod options;
 #[path = "live_capture_decode/planned.rs"]
 mod planned;
 #[path = "live_capture_decode/reads.rs"]
@@ -63,10 +65,23 @@ where
     F: AsyncFnOnce(&RouterCtx) -> Result<T, E>,
     E: Display,
 {
+    decodes_shown(&[], read).await
+}
+
+/// As [`decodes`], with the captured items `shown` served as `show` answers.
+///
+/// # Errors
+///
+/// As [`decodes`], and a captured item the capture does not hold.
+pub(crate) async fn decodes_shown<T, E, F>(shown: &[(&str, &str)], read: F) -> TestResult
+where
+    F: AsyncFnOnce(&RouterCtx) -> Result<T, E>,
+    E: Display,
+{
     let Some(directory) = capture::directory()? else {
         return Ok(());
     };
-    let (router, handle) = capture::spawn(&Replay::load(&directory)?).await?;
+    let (router, handle) = capture::spawn_shown(&Replay::load(&directory)?, shown).await?;
     let outcome = read(&router).await;
     handle.shutdown().await?;
     outcome
@@ -93,6 +108,9 @@ fn keyed_maps(item: &str) -> &'static [&'static str] {
     match item {
         "components-list" => &["$[].component", "$[].group"],
         "show-rc-object-group" => &["$.object-group.fqdn"],
+        "show-rc-system-set" => &["$.system.set"],
+        "show-led-controls" => &["$.control"],
+        "show-button-handlers" => &["$.handler"],
         _ => &[],
     }
 }

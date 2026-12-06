@@ -2,7 +2,7 @@
 
 use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
-use kcc_domain::{internet, system};
+use kcc_domain::{DomainError, internet, system};
 use kcc_i18n::keys;
 use serde_json::json;
 
@@ -10,6 +10,7 @@ use super::{
     args_domains::{InternetCommand, SystemCommand},
     change::{Gate, applied},
     context::Ctx,
+    dom_options,
     domains::Session,
     exit::{Exit, Failure, Outcome},
 };
@@ -21,6 +22,9 @@ use super::{
 /// Returns the command's failure with its exit code.
 // NOT cancel-safe: changes may apply before cancellation.
 pub(crate) async fn system(ctx: &Ctx, command: SystemCommand) -> Outcome {
+    if let SystemCommand::Option(option) = command {
+        return dom_options::run(ctx, option).await;
+    }
     let permission = match command {
         SystemCommand::Version
         | SystemCommand::State
@@ -35,6 +39,7 @@ pub(crate) async fn system(ctx: &Ctx, command: SystemCommand) -> Outcome {
         | SystemCommand::SetNtpServer { value: _ }
         | SystemCommand::NtpMaster { state: _ }
         | SystemCommand::NtpSyncPeriod { seconds: _ } => Permission::Write,
+        SystemCommand::Option(_) => return Err(Failure::from(DomainError::InvalidResponse)),
     };
     let session = Session::open(ctx, permission).await?;
     let router = session.router();
@@ -74,6 +79,7 @@ pub(crate) async fn system(ctx: &Ctx, command: SystemCommand) -> Outcome {
         SystemCommand::SetDescription { value } => system::plan_description(router, &value)?,
         SystemCommand::SetTimezone { value } => system::plan_timezone(router, &value)?,
         SystemCommand::SetNtpServer { value } => system::plan_ntp_server(router, &value)?,
+        SystemCommand::Option(_) => return Err(Failure::from(DomainError::InvalidResponse)),
         SystemCommand::NtpMaster { state } => system::plan_ntp_master(router, state.enabled())?,
         SystemCommand::NtpSyncPeriod { seconds } => system::plan_ntp_sync_period(router, seconds)?,
     };

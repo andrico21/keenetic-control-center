@@ -6,7 +6,10 @@ use core::fmt;
 use kcc_app::workflow::{ChangeRequest, CliChangeRequest};
 use kcc_domain::{
     DomainError, DomainId,
-    interfaces::{self, SecurityLevel},
+    interfaces::{
+        self, SecurityLevel,
+        port_link::{self, Duplex, Setting, Speed},
+    },
     wan, wifi,
 };
 use kcc_rci::ObjectName;
@@ -162,6 +165,15 @@ async fn interfaces_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> Te
             "description",
             apply(described).await?,
         ));
+        for (op, setting) in [
+            ("speed", Setting::Speed(Speed::Auto)),
+            ("duplex", Setting::Duplex(Duplex::Auto)),
+            ("flowcontrol", Setting::FlowControl),
+            ("link_group", Setting::Aggregation),
+        ] {
+            let planned = port_link::plan(router, &object, setting).await;
+            out.push(Replayed::new(domain, op, apply(planned).await?));
+        }
         match interfaces::detect_management(router, &object).await {
             Ok(verdict) => {
                 let down = interfaces::plan_down(router, &object, verdict);

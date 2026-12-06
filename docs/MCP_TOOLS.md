@@ -87,7 +87,7 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_job_cancel` | write | no | no | - | Cancel a running background job; Entware jobs need the destructive permission on the router |
 | `kcc_config_state` | read | yes | no | - | Read whether changes are applied on the router but not saved to the startup configuration (unsaved), the fail-safe state, and the last change |
 | `kcc_config_save` | save | no | no | - | Explicitly save the running configuration to the startup configuration, so applied changes survive a reboot |
-| `kcc_system_read` | read | yes | no | `version`, `system`, `clock_date`, `ntp_status`, `system_mode`, `internet_status`, `ping_check`, `storage_media`, `storage_usb`, `schedules` | Read system identity, clock, NTP, mode, internet status, storage and schedules |
+| `kcc_system_read` | read | yes | no | `version`, `system`, `clock_date`, `ntp_status`, `system_mode`, `internet_status`, `ping_check`, `storage_media`, `storage_usb`, `schedules`, `caption`, `performance`, `conntrack`, `indicators`, `usb_options` | Read system identity, clock, NTP, mode, internet status, storage and schedules |
 | `kcc_interfaces_read` | read | yes | no | `list`, `get`, `statistics`, `traffic_history` | Read interfaces, one interface, statistics or traffic history |
 | `kcc_wifi_read` | read | yes | no | `access_point`, `radios`, `stations` | Read Wi-Fi access points, radios and stations |
 | `kcc_clients_read` | read | yes | no | `list` | Read connected and known clients |
@@ -106,7 +106,7 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_policies_read` | read | yes | no | `list` | Read connection policies |
 | `kcc_nat_read` | read | yes | no | `forwards`, `interfaces`, `sessions` | Read port forwards, NAT interfaces and sessions |
 | `kcc_firewall_read` | read | yes | no | `access_lists`, `upnp_redirects` | Read access lists and UPnP redirects |
-| `kcc_interfaces_write` | write | no | no | `up`, `down`, `description`, `security_level` | Change interface state, description or security level |
+| `kcc_interfaces_write` | write | no | no | `up`, `down`, `description`, `security_level`, `speed`, `duplex`, `flowcontrol`, `link_group` | Change interface state, description or security level |
 | `kcc_wan_write` | write | no | no | `create`, `delete`, `address_static`, `address_dhcp`, `identity`, `password`, `connect_via`, `priority`, `mtu`, `default_route` | Create, delete or change internet connections |
 | `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering` | Change Wi-Fi access point and radio settings |
 | `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `update_check`, `update_start` | Acquire, update or reboot mesh members |
@@ -153,7 +153,7 @@ System changes, diagnostics, router users, services, components, storage, schedu
 | `kcc_router_users_read` | read | yes | no | `list` | Read router login accounts |
 | `kcc_services_read` | read | yes | no | `list` | Read router services |
 | `kcc_components_read` | read | yes | no | `list`, `pending` | Read installed and pending components |
-| `kcc_system_write` | write | no | yes | `hostname`, `domainname`, `description`, `timezone`, `ntp_server`, `ntp_master`, `ntp_sync_period`, `reboot`, `factory_reset` | Change system identity, clock and NTP; reboot or factory reset |
+| `kcc_system_write` | write | no | yes | `hostname`, `domainname`, `description`, `timezone`, `ntp_server`, `ntp_master`, `ntp_sync_period`, `reboot`, `factory_reset`, `caption`, `cdn`, `zram`, `accelerator`, `conntrack_max_entries`, `conntrack_lockout_disable`, `conntrack_lockout_duration`, `conntrack_lockout_threshold`, `conntrack_sweep_threshold`, `led`, `led_power`, `button`, `usb_mode` | Change system identity, clock and NTP; reboot or factory reset |
 | `kcc_diagnostics_write` | read | yes | no | `ping`, `ping6`, `traceroute`, `arping`, `iperf3` | Start a diagnostic job (ping, traceroute, arping, iperf3) |
 | `kcc_router_users_write` | manage_users | no | no | `create`, `set_tag`, `set_password`, `delete` | Create, tag, set the password of or delete router accounts |
 | `kcc_services_write` | write | no | no | `set_service`, `management_port`, `management_security_level`, `http_ssl` | Change router services and management listeners |

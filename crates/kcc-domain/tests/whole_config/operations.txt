@@ -44,6 +44,10 @@ Interfaces | up | replayed
 Interfaces | down | replayed
 Interfaces | description | replayed
 Interfaces | security_level | replayed
+Interfaces | speed | replayed
+Interfaces | duplex | replayed
+Interfaces | flowcontrol | replayed
+Interfaces | link_group | replayed
 KeenDns | book_name | replayed
 KeenDns | drop_name | replayed
 KeenDns | proxy | replayed
@@ -91,6 +95,20 @@ System | timezone | replayed
 System | ntp_server | replayed
 System | ntp_master | replayed
 System | ntp_sync_period | replayed
+System | caption | replayed
+System | cdn | replayed
+System | zram | replayed
+System | accelerator | replayed
+System | conntrack_max_entries | replayed
+System | conntrack_lockout_disable | replayed
+System | conntrack_lockout_duration | replayed
+System | conntrack_lockout_threshold | replayed
+System | conntrack_sweep_threshold | replayed
+System | led | replayed
+System | led_power | replayed
+System | button | replayed
+System | button_destructive | replayed
+System | usb_mode | replayed
 System | reboot | not driven: an action without readable state (reboots the router)
 System | factory_reset | not driven: an action without readable state (erases the configuration)
 VpnClients | wireguard_import | replayed

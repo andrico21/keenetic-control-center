@@ -40,8 +40,8 @@ use crate::{
     nav::Section,
     net_interface_actions, net_interface_detail, net_interface_edits, net_interface_traffic,
     net_interfaces, net_internet, net_internet_address, net_internet_create, net_internet_delete,
-    net_internet_edit, net_internet_order, net_internet_settings, net_mesh, net_wifi,
-    net_wifi_edit, net_wifi_settings,
+    net_internet_edit, net_internet_order, net_internet_settings, net_mesh, net_port_link,
+    net_wifi, net_wifi_edit, net_wifi_settings,
     page_kit::{gate::Controls, request},
     table::rows::TableQuery,
 };
@@ -65,6 +65,10 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/network/security-level",
             get(net_interface_edits::security_dialog).post(net_interface_edits::security),
+        )
+        .route(
+            "/ui/r/{router}/network/link/{setting}",
+            get(net_port_link::dialog).post(net_port_link::change),
         )
         .merge(internet_routes())
         .merge(wifi_routes())

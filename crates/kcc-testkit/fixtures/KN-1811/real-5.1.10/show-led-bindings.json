@@ -1,0 +1,18 @@
+{
+  "binding": [
+    {
+      "active_control": "SelectedWan",
+      "default_control": "SelectedWan",
+      "index": 0,
+      "led": "FN_1",
+      "user_configurable": true
+    },
+    {
+      "active_control": "SystemStatus",
+      "default_control": "SystemStatus",
+      "index": 1,
+      "led": "SYS",
+      "user_configurable": false
+    }
+  ]
+}

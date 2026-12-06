@@ -11,6 +11,7 @@ mod management;
 mod mesh;
 mod net_rows;
 mod ntp;
+mod options;
 mod policy;
 mod remote;
 mod schedule;
@@ -84,6 +85,7 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     remote::extend(&mut root, &command_lines);
     vpn_server::extend(&mut root, &command_lines);
     insert_path(&mut root, &["ntp"], ntp::project(&command_lines));
+    options::extend(&mut root, &command_lines);
     insert_path(
         &mut root,
         &["schedule"],
@@ -100,6 +102,9 @@ pub(super) fn configuration(ast: &Ast) -> Value {
 /// Builds one dynamic ordinary show answer.
 pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Value> {
     let command_lines = lines(ast);
+    if let Some(answer) = options::show(&command_lines, path, fixture) {
+        return Some(answer);
+    }
     match path {
         "mws/member" => Some(mesh::members(&command_lines, fixture)),
         "schedule" => Some(schedule::shown(fixture, &command_lines)),

@@ -1,0 +1,9 @@
+{
+  "active": false,
+  "enabled": true,
+  "max-size": 16384,
+  "time-left": 0,
+  "usage": {
+    "public": 0
+  }
+}

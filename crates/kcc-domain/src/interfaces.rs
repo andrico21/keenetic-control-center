@@ -25,6 +25,8 @@ pub mod management;
 pub(crate) mod membership;
 /// Tolerant interface response models.
 pub mod models;
+/// Ethernet port link settings: speed, duplex, flow control, link aggregation.
+pub mod port_link;
 mod revealed;
 
 /// Tolerant interface summary returned by `show interface`.
@@ -77,6 +79,30 @@ const WRITES: &[OperationDescriptor] = &[
     descriptor::operation(
         "security_level",
         "interface security-level",
+        Risk::Management,
+        Permission::Write,
+    ),
+    descriptor::operation(
+        "speed",
+        "interface speed",
+        Risk::Management,
+        Permission::Write,
+    ),
+    descriptor::operation(
+        "duplex",
+        "interface duplex",
+        Risk::Management,
+        Permission::Write,
+    ),
+    descriptor::operation(
+        "flowcontrol",
+        "interface flowcontrol",
+        Risk::Management,
+        Permission::Write,
+    ),
+    descriptor::operation(
+        "link_group",
+        "interface switchport link-group",
         Risk::Management,
         Permission::Write,
     ),
@@ -391,6 +417,10 @@ pub fn change_request(name: &ObjectName, operation: &ChangeOp) -> Result<CliChan
                 .ok_or(DomainError::InvalidResponse)?;
             format!("interface {name} security-level {level}")
         }
+        "interface speed"
+        | "interface duplex"
+        | "interface flowcontrol"
+        | "interface switchport link-group" => return port_link::request(name, operation),
         _ => return Err(DomainError::InvalidResponse),
     };
     Ok(CliChangeRequest::new(

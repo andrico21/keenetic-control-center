@@ -1,0 +1,134 @@
+//! The device page (`/system/device`) against the fake router: the maps it lists, a LED
+//! changed and returned, the destructive permission of a button handler and the management
+//! confirmation of a USB change.
+
+#[expect(
+    dead_code,
+    reason = "the shared Web UI test support; this suite needs part of it"
+)]
+#[path = "support/mod.rs"]
+mod support;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "test assertions deliberately panic and are not rendered API documentation"
+)]
+mod tests {
+    use axum::http::StatusCode;
+    use kcc_i18n::keys;
+
+    use crate::support::{
+        asked::{asks_first, commands_since, runs_in_timer},
+        outcome::TestResult,
+        page::{en, form, text},
+        web::Fixture,
+    };
+
+    /// The commands the router was sent since `before` that name `word`.
+    fn sent(fixture: &Fixture, before: usize, word: &str) -> Vec<String> {
+        commands_since(fixture, before)
+            .into_iter()
+            .filter(|command| command.contains(word))
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn the_device_page_lists_the_maps_and_a_led_is_changed_and_returned() -> TestResult {
+        let fixture = Fixture::new().await?;
+        let operator = fixture.login("operator").await?;
+        let page = text(fixture.get("/ui/r/home/system/device", &operator).await?).await?;
+        for shown in [
+            en(keys::WEB_SYSTEM_DEVICE_TITLE),
+            en(keys::WEB_SYSTEM_DEVICE_NOTE),
+            "FN_1".to_owned(),
+            "WifiToggle".to_owned(),
+            "usb.synthetic_3".to_owned(),
+        ] {
+            assert!(page.contains(&shown), "misses {shown}");
+        }
+        assert!(
+            !page.contains("hx-get=\"/ui/r/home/system/device/led?name=SYS\""),
+            "a LED the router does not let the user change has no Edit"
+        );
+
+        let led = "/ui/r/home/system/device/led";
+        let before = fixture.handle().request_log().len();
+        let response = fixture
+            .post(
+                led,
+                &operator,
+                &form(&[("name", "FN_1"), ("value", "BackupWan")]),
+            )
+            .await?;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            sent(&fixture, before, "led"),
+            ["system led FN_1 indicate BackupWan"]
+        );
+        let shown = text(fixture.get("/ui/r/home/system/device", &operator).await?).await?;
+        assert!(shown.contains("BackupWan"), "the row shows the new control");
+
+        let reset = format!("{led}/reset?name=FN_1");
+        let first = fixture.handle().request_log().len();
+        drop(fixture.post(&reset, &operator, "").await?);
+        assert_eq!(
+            sent(&fixture, first, "led"),
+            ["no system led FN_1 indicate"]
+        );
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn a_handler_that_restarts_the_router_needs_the_destructive_permission() -> TestResult {
+        let fixture = Fixture::new().await?;
+        let operator = fixture.login("operator").await?;
+        let admin = fixture.login("admin").await?;
+        let button = "/ui/r/home/system/device/button";
+        let pairs = [("name", "FN1"), ("action", "hold"), ("value", "Reboot")];
+        let before = fixture.handle().request_log().len();
+
+        let refused = fixture.post(button, &operator, &form(&pairs)).await?;
+
+        assert_eq!(
+            refused.status(),
+            StatusCode::FORBIDDEN,
+            "an operator may not"
+        );
+        assert_eq!(
+            sent(&fixture, before, "system button"),
+            Vec::<String>::new()
+        );
+        let plain = [("name", "FN1"), ("action", "hold"), ("value", "WifiToggle")];
+        let allowed = fixture.post(button, &operator, &form(&plain)).await?;
+        assert_eq!(
+            allowed.status(),
+            StatusCode::OK,
+            "a plain handler is a plain write"
+        );
+        drop(admin);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn a_usb_change_asks_first_and_runs_after_the_confirmation() -> TestResult {
+        let fixture = Fixture::new().await?;
+        let admin = fixture.login("admin").await?;
+        let usb = "/ui/r/home/system/device/usb";
+        let pairs = [("name", "usb.synthetic_3"), ("enabled", "on")];
+
+        drop(asks_first(&fixture, &admin, (usb, &pairs)).await?);
+
+        runs_in_timer(&fixture, &admin, (usb, &pairs), "router").await?;
+        assert!(
+            fixture
+                .handle()
+                .running_config_text()
+                .contains("system set usb.synthetic_3 1"),
+            "the router has the setting"
+        );
+        Ok(())
+    }
+}

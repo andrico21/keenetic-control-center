@@ -57,7 +57,14 @@ mod tests {
     const SERVICES: &str = "/ui/r/home/system/services";
 
     /// The address pieces of a row's remove control.
-    const REMOVE_MARKERS: &[&str] = &["/remove", "/delete", "/drop", "/unbind", "action=remove"];
+    const REMOVE_MARKERS: &[&str] = &[
+        "/remove",
+        "/delete",
+        "/drop",
+        "/unbind",
+        "/reset",
+        "action=remove",
+    ];
 
     /// `Ok` when `problems` is empty, else the failure naming them under `what`.
     fn none(problems: &[String], what: &str) -> TestResult {
@@ -304,7 +311,7 @@ mod tests {
     /// every row.
     ///
     /// A page marked `cell` in `pages.txt` holds, in each body row, a link or form to a
-    /// `/remove`, `/delete`, `/drop` or `/unbind` path (or queues an `action=remove`); one marked
+    /// `/remove`, `/delete`, `/drop`, `/unbind` or `/reset` path (or queues an `action=remove`); one marked
     /// `cell except: <reason>` says why some rows have none and needs one row that does. A kind the
     /// domain removes but whose rows do not all offer it is a finding, listed with `no remove:
     /// <reason>` there until it is built.

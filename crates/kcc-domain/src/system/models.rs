@@ -77,13 +77,26 @@ pub struct NtpStatus {
     pub extra: BTreeMap<String, Value>,
 }
 
-/// Tolerant operating mode.
+/// Operating mode as `show system mode` answers it on a real router.
+///
+/// The mode in effect, the mode selected for the next boot, the modes the hardware supports
+/// and whether a hardware switch picks or locks the mode.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 #[non_exhaustive]
 pub struct SystemMode {
-    /// Router mode name.
-    pub mode: Option<String>,
+    /// The mode in effect.
+    pub active: Option<String>,
+    /// The mode selected for the next boot.
+    pub selected: Option<String>,
+    /// The modes the hardware supports, as the router lists them.
+    pub supported: Option<String>,
+    /// Whether a hardware switch controls the mode.
+    #[serde(deserialize_with = "crate::lenient::opt_boolean")]
+    pub hw_controlled: Option<bool>,
+    /// Whether the hardware switch locks the mode.
+    #[serde(deserialize_with = "crate::lenient::opt_boolean")]
+    pub hw_locked: Option<bool>,
     /// Unmodelled router fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,

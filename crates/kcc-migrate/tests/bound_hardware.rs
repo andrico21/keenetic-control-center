@@ -117,6 +117,33 @@ mod tests {
         Ok(collected)
     }
 
+    /// A port's link settings follow their port by name.
+    ///
+    /// Speed, duplex, flow control and link aggregation go to a target that has the port and
+    /// not to one that lacks it, and the line says why it was left out.
+    #[test]
+    fn a_ports_link_settings_follow_the_port_the_target_has() -> Result<(), Box<dyn Error>> {
+        let source = "interface GigabitEthernet0/4\n speed 100\n duplex full\n flowcontrol on\n switchport link-group\n!\ninterface GigabitEthernet0/3\n speed 10\n!\n";
+        let items = run(source, Some(&["GigabitEthernet0/4"]), &[], &BTreeSet::new())?;
+
+        for setting in [
+            "speed 100",
+            "duplex full",
+            "flowcontrol on",
+            "switchport link-group",
+        ] {
+            let has = line(&items, &format!("GigabitEthernet0/4 {setting}"))?;
+            assert_eq!(has.disposition, Disposition::Copy, "{setting}");
+            assert_eq!(has.reason, Reason::HardwareOnTarget, "{setting}");
+        }
+        let lacks = line(&items, "GigabitEthernet0/3 speed")?;
+        assert_eq!(lacks.disposition, Disposition::SkipHardware);
+        assert_eq!(lacks.evidence, Some(Evidence::TargetLacks));
+        assert_eq!(lacks.reason, Reason::HardwareMissingOnTarget);
+        assert!(lacks.output.is_none());
+        Ok(())
+    }
+
     /// Todo 47: a target that lacks a port is never sent its lines.
     ///
     /// The old classification copied every port line by name, so the line of a port the

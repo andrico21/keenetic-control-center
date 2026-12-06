@@ -1,0 +1,15 @@
+{
+  "system": {
+    "set": {
+      "net.synthetic_1": {
+        "value": "1"
+      },
+      "vm.synthetic_2": {
+        "value": "60"
+      },
+      "usb.synthetic_3": {
+        "value": "0"
+      }
+    }
+  }
+}
