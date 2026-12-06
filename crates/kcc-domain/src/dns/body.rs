@@ -5,6 +5,10 @@ use serde_json::{Value, json};
 use super::{DnsChange, FilterEngine, HttpsUpstream, TlsUpstream, readback, rebind};
 
 /// The catalog path and body of one DNS change.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per DNS change, each a catalog path and its body"
+)]
 pub(super) fn catalog_input(change: &DnsChange) -> (&'static str, Value) {
     let (path, mut body) = match change {
         DnsChange::TlsUpstream(value) => ("dns-proxy tls upstream", tls_body(value)),
@@ -91,10 +95,14 @@ pub(super) fn catalog_input(change: &DnsChange) -> (&'static str, Value) {
         DnsChange::RemoveFqdnGroup { name } => group(name, true),
         DnsChange::RemoveFqdnInclude { name: _, address } => member(INCLUDE, address, true),
         DnsChange::RemoveFqdnExclude { name: _, address } => member(EXCLUDE, address, true),
-        DnsChange::RemoveAssignInterfaceProfile { interface } => {
-            unassign(ASSIGN_PROFILE, interface)
-        }
-        DnsChange::RemoveAssignInterfacePreset { interface } => unassign(ASSIGN_PRESET, interface),
+        DnsChange::RemoveAssignInterfaceProfile {
+            interface,
+            profile: _,
+        } => unassign(ASSIGN_PROFILE, interface),
+        DnsChange::RemoveAssignInterfacePreset {
+            interface,
+            preset: _,
+        } => unassign(ASSIGN_PRESET, interface),
         DnsChange::RemoveRoute { group, interface } => (
             "dns-proxy route object-group",
             json!({"no":true,"group":group,"interface":interface}),

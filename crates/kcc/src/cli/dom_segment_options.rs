@@ -141,7 +141,7 @@ async fn plan_speed(session: &Session<'_>, command: SegmentOptionCommand) -> Out
                 shape = shape.with_schedule(name(&schedule_name)?);
             }
             let verdict = interfaces::detect_management(router, &segment).await?;
-            traffic_shape::plan_segment(router, &SegmentLimit::new(segment, shape), verdict)?
+            traffic_shape::plan_segment(router, &SegmentLimit::new(segment, shape), verdict).await?
         }
         SegmentOptionCommand::RemoveSpeedLimit { interface } => {
             let segment = name(&interface)?;

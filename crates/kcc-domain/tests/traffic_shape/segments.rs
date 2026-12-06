@@ -92,7 +92,8 @@ async fn a_segment_limit_is_set_and_removed_on_its_interface() -> TestResult {
             limit(4000)?.with_upstream(SpeedLimit::new(500)?),
         );
 
-        let plan = traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement)?;
+        let plan =
+            traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement).await?;
         drop(traffic_shape::apply(&mut changes, &plan).await?);
 
         assert_eq!(
@@ -137,9 +138,11 @@ async fn a_segment_limit_takes_the_management_risk_of_its_interface() -> TestRes
     let router = fixture.context();
     let segment = SegmentLimit::new("Bridge0".parse()?, limit(4000)?);
 
-    let ordinary = traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement)?;
-    let reaching = traffic_shape::plan_segment(router, &segment, ManagementVerdict::Management)?;
-    let unknown = traffic_shape::plan_segment(router, &segment, ManagementVerdict::Unknown)?;
+    let ordinary =
+        traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement).await?;
+    let reaching =
+        traffic_shape::plan_segment(router, &segment, ManagementVerdict::Management).await?;
+    let unknown = traffic_shape::plan_segment(router, &segment, ManagementVerdict::Unknown).await?;
     let client = traffic_shape::plan_client(router, "02:00:00:00:44:01".parse()?, &limit(4000)?)?;
     let unregistered = traffic_shape::plan_unregistered(router, &limit(4000)?)?;
 

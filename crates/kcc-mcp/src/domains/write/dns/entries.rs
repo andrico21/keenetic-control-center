@@ -13,7 +13,7 @@ use crate::McpFailure;
 /// for an excluded one); a `route` the group (`name`), and for its removal the
 /// `interface` the router lists it with; a `filter_profile` removal takes the content filter
 /// of an `interface` off, a profile when the call carries `profile` and a preset when it
-/// carries `preset` (the name only says which kind).
+/// carries `preset`; the router must list that name for the interface.
 ///
 /// # Errors
 ///
@@ -58,11 +58,13 @@ pub(super) fn entry(input: &DnsInput) -> Result<Option<DnsChange>, McpFailure> {
         ("filter_profile", true) if input.client.is_none() && input.preset.is_some() => {
             DnsChange::RemoveAssignInterfacePreset {
                 interface: owned(input.interface.as_deref())?,
+                preset: optional(input.preset.as_deref())?,
             }
         }
         ("filter_profile", true) if input.client.is_none() && input.profile.is_some() => {
             DnsChange::RemoveAssignInterfaceProfile {
                 interface: owned(input.interface.as_deref())?,
+                profile: optional(input.profile.as_deref())?,
             }
         }
         _ => return Ok(None),

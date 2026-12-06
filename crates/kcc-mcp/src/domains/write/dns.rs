@@ -81,7 +81,7 @@ pub(super) struct DnsInput {
     /// takes no `enabled`, `description` or `value`, or with `address` the included domain,
     /// or the excluded one with `enabled: false`; `filter_profile` removes the content filter
     /// of `interface`, the profile one when `profile` is given and the preset one when `preset`
-    /// is), named as `running_configuration` lists it.
+    /// is, which must be the one assigned), named as `running_configuration` lists it.
     #[serde(default)]
     remove: bool,
     /// Adds the `auto` keyword to a `route`.

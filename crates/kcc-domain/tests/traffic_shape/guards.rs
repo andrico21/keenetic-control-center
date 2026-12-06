@@ -1,0 +1,134 @@
+//! The guards of the speed-limit planners.
+//!
+//! A removal matches the row it names exactly, a limit is set only for a unicast client and a
+//! listed segment, and a refusal sends nothing.
+
+use kcc_catalog::ValidationIssue;
+use kcc_domain::{
+    DomainError,
+    interfaces::ManagementVerdict,
+    traffic_shape::{self, model::SegmentLimit},
+};
+use kcc_rci::ObjectName;
+use kcc_testkit::FaultInjection;
+use serde_json::json;
+
+use crate::{
+    limit,
+    support::{Fixture, PROFILES, TestResult},
+};
+
+/// Todo 44 (B4): a limit row whose address merely contains the typed one, or only starts with
+/// it, is another client's: the removal is refused and sends nothing.
+#[tokio::test]
+async fn a_row_that_only_looks_like_the_typed_address_is_not_that_clients_limit() -> TestResult {
+    for listed in ["02:00:00:00:44:01:ff", "x02:00:00:00:44:01"] {
+        let rows = json!({"host": [{"mac": listed, "rate": 5000_u32}]});
+        let faults = FaultInjection::default().rc_override("/ip/traffic-shape", rows);
+        let fixture = Fixture::spawn_with_faults(PROFILES[1], faults).await?;
+
+        let refused =
+            traffic_shape::plan_remove_client(fixture.context(), "02:00:00:00:44:01".parse()?)
+                .await;
+
+        assert!(
+            matches!(refused, Err(DomainError::ItemAbsent)),
+            "{listed}: {refused:?}"
+        );
+        assert_eq!(fixture.commands_sent(), Vec::<String>::new());
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// Todo 44 (B4): a segment's limit is removed by the interface's exact name: a prefix of it, a
+/// piece of it and its other spelling name no limit, and nothing is sent.
+#[tokio::test]
+async fn a_segment_limit_is_removed_only_by_the_exact_interface_name() -> TestResult {
+    let fixture = Fixture::spawn(PROFILES[1]).await?;
+    assert!(
+        fixture
+            .handle()
+            .configure("interface Bridge10 traffic-shape rate 4000")
+    );
+    let router = fixture.context();
+
+    for typed in ["Bridge1", "ridge10", "bridge10", "BRIDGE10"] {
+        let name: ObjectName = typed.parse()?;
+        let refused =
+            traffic_shape::plan_remove_segment(router, &name, ManagementVerdict::NotManagement)
+                .await;
+        assert!(
+            matches!(refused, Err(DomainError::ItemAbsent)),
+            "{typed}: {refused:?}"
+        );
+    }
+
+    let exact: ObjectName = "Bridge10".parse()?;
+    let removal =
+        traffic_shape::plan_remove_segment(router, &exact, ManagementVerdict::NotManagement).await;
+    assert!(removal.is_ok(), "{removal:?}");
+    assert_eq!(fixture.commands_sent(), Vec::<String>::new());
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// Todo 44 (B4): a limit is refused, as a typed error before any request, for a broadcast, a
+/// multicast or an all-zero address, which no client has; a unicast address is accepted.
+#[tokio::test]
+async fn a_limit_for_an_address_no_client_has_is_refused_before_any_request() -> TestResult {
+    let fixture = Fixture::spawn(PROFILES[1]).await?;
+    for mac in [
+        "ff:ff:ff:ff:ff:ff",
+        "01:00:5e:00:00:01",
+        "33:33:00:00:00:01",
+        "00:00:00:00:00:00",
+    ] {
+        let refused = traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(5000)?);
+        assert!(
+            matches!(&refused, Err(DomainError::Validation { issues })
+                if issues == &[ValidationIssue::InvalidValue { field: "mac".to_owned() }]),
+            "{mac}: {refused:?}"
+        );
+    }
+    for mac in ["02:00:00:00:44:01", "fc:aa:14:00:00:01"] {
+        let accepted = traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(5000)?);
+        assert!(accepted.is_ok(), "{mac}: {accepted:?}");
+    }
+    assert_eq!(fixture.commands_sent(), Vec::<String>::new());
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// Todo 44 (B4): a segment's limit names an interface the router lists, in its own spelling.
+///
+/// A case variant, a prefix, a piece and an unknown name are refused before any request, and
+/// the listed names are accepted.
+#[tokio::test]
+async fn a_segment_limit_is_set_only_on_an_interface_the_router_lists() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        let router = fixture.context();
+        for typed in ["bridge0", "BRIDGE0", "Bridge", "ridge0", "Bridge99"] {
+            let segment = SegmentLimit::new(typed.parse()?, limit(4000)?);
+            let refused =
+                traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement)
+                    .await;
+            assert!(
+                matches!(refused, Err(DomainError::ItemAbsent)),
+                "{firmware:?} {typed}: {refused:?}"
+            );
+        }
+        assert_eq!(fixture.commands_sent(), Vec::<String>::new());
+
+        for listed in ["Bridge0", "ISP"] {
+            let segment = SegmentLimit::new(listed.parse()?, limit(4000)?);
+            let accepted =
+                traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement)
+                    .await;
+            assert!(accepted.is_ok(), "{firmware:?} {listed}: {accepted:?}");
+        }
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}

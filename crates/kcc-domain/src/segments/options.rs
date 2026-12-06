@@ -4,7 +4,8 @@
 //! Every option is one [`model::SegmentOption`], planned and applied the same way: each line
 //! is verified in the running configuration, and an IPv6 subnet or an IGMP role is also read
 //! back from its own row of `show rc` by the subnet's name or the interface's id. A removal
-//! (the PPPoE pass-through, an IPv6 subnet) names a row the router lists, or nothing is sent.
+//! (the PPPoE pass-through, an IPv6 subnet) names a row the router lists, and an option that
+//! names an interface names one the router lists in exactly that spelling, or nothing is sent.
 
 pub mod model;
 mod plan;
@@ -41,9 +42,11 @@ pub async fn read_options(router: &RouterCtx) -> Result<Options> {
 /// # Errors
 ///
 /// Returns [`crate::DomainError::ItemAbsent`] when a removal names a PPPoE pass-through or an
-/// IPv6 subnet the router does not list, [`crate::DomainError::ItemAmbiguous`] when it lists
-/// the subnet twice, [`crate::DomainError::Validation`] when the catalog refuses a step or a
-/// prefix length is outside 1 to 128, and the read's errors for a removal.
+/// IPv6 subnet the router does not list, or an option names an interface the router does not
+/// list under exactly that name, [`crate::DomainError::ItemAmbiguous`] when it lists the
+/// subnet twice, [`crate::DomainError::Validation`] when the catalog refuses a step, a prefix
+/// length is outside 1 to 128 or a pass-through joins an interface to itself, and the read's
+/// errors for a removal or an option that names an interface.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, only reads; cancellation changes nothing on the router.
 #[inline]

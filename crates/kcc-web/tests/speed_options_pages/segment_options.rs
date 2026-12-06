@@ -36,7 +36,7 @@ async fn the_segment_options_are_written_listed_and_removed() -> TestResult {
         ),
         (
             "pppoe-pass",
-            vec![("wan", "GigabitEthernet1"), ("lan", "Bridge0")],
+            vec![("wan", "GigabitEthernet0/1"), ("lan", "Bridge0")],
         ),
         (
             "ipv6-subnet",
@@ -72,7 +72,7 @@ async fn the_segment_options_are_written_listed_and_removed() -> TestResult {
         "fast-leave",
         "force igmp-v2",
         "igmp downstream",
-        "pppoe pass through GigabitEthernet1 Bridge0",
+        "pppoe pass through GigabitEthernet0/1 Bridge0",
         "ipv6 subnet Home",
         "dns-proxy filter assign interface profile Bridge0 profile-1",
     ] {
@@ -80,7 +80,7 @@ async fn the_segment_options_are_written_listed_and_removed() -> TestResult {
     }
     let page = text(fixture.get("/ui/r/home/segments", &admin).await?).await?;
     assert!(page.contains("id=\"segment-options\""), "{page}");
-    for shown in ["Home", "GigabitEthernet1", "igmp-v2", "profile-1"] {
+    for shown in ["Home", "GigabitEthernet0/1", "igmp-v2", "profile-1"] {
         assert!(page.contains(shown), "{shown}: {page}");
     }
 

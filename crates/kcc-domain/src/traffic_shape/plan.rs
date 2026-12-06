@@ -12,7 +12,10 @@ use super::{
     read,
 };
 use crate::{
-    ChangeOp, Result, RouterCtx, interfaces::ManagementVerdict, planning, planning::validate,
+    ChangeOp, Result, RouterCtx,
+    interfaces::{ManagementVerdict, listed},
+    planning,
+    planning::validate,
 };
 
 /// The catalog body of `shape`: its rate, upload rate and schedule.
@@ -54,8 +57,13 @@ fn planned(
 ///
 /// # Errors
 ///
-/// Returns [`crate::DomainError::Validation`] when the catalog refuses the request.
+/// Returns [`crate::DomainError::Validation`] for an address no client has (a broadcast, a
+/// multicast or an all-zero address) and when the catalog refuses the request.
 pub(super) fn host(router: &RouterCtx, mac: Mac, shape: &Shape) -> Result<ChangeOp> {
+    let octets = mac.octets();
+    if octets.first().is_some_and(|first| first & 1 == 1) || octets == [0; 6] {
+        return Err(invalid("mac"));
+    }
     let mut members = body(shape);
     drop(members.insert("mac".to_owned(), json!(mac.to_string())));
     planned(router, HOST, &Value::Object(members), None, Risk::Write)
@@ -84,12 +92,17 @@ pub(super) fn unregistered(router: &RouterCtx, shape: &Shape) -> Result<ChangeOp
 ///
 /// # Errors
 ///
-/// Returns [`crate::DomainError::Validation`] when the catalog refuses the request.
-pub(super) fn interface(
+/// Returns [`crate::DomainError::ItemAbsent`] when the router does not list the interface
+/// under exactly that name, [`crate::DomainError::Validation`] when the catalog refuses the
+/// request, and the read's errors.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+pub(super) async fn interface(
     router: &RouterCtx,
     limit: &SegmentLimit,
     verdict: ManagementVerdict,
 ) -> Result<ChangeOp> {
+    listed::require(router, &[limit.interface.as_str()]).await?;
     planned(
         router,
         INTERFACE,

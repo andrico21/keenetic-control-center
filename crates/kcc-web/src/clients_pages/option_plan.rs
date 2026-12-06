@@ -47,7 +47,7 @@ impl Checked {
             Self::Speed(limit) => {
                 let verdict = interfaces::detect_management(domain, &limit.interface).await?;
                 Ok(working(
-                    vec![traffic_shape::plan_segment(domain, &limit, verdict)?],
+                    vec![traffic_shape::plan_segment(domain, &limit, verdict).await?],
                     Runs::Speed,
                 ))
             }

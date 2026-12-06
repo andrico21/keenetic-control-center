@@ -471,10 +471,27 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 
 ## Speed limits and segment options (unverified on hardware)
 
-- The removal of the last row of a client's speed limit is read back from `show rc ip
-  traffic-shape host`; whether a router answers that node when no row is left (an empty list, or
-  the node absent) is not captured, so on a real router the read-back of that last removal is
-  UNVERIFIED (the running-configuration check of the same line does not depend on it).
+- The removal of a client's speed limit is read back from the whole `ip` node of `show rc`
+  (member `traffic-shape/host`), and it verifies the row gone whatever the router leaves of
+  that node. Proven against the fake router: the `ip` node without `traffic-shape` (what the
+  fake answers once the sole row is gone), an empty `traffic-shape` node, an empty list, a list
+  of other clients' rows and only the unregistered limit all verify the removal, and it fails
+  while the row is listed, alone or beside another client's. NOT proven on hardware: what a real
+  KN-1811 answers after its last row goes (the whole-node request is made so that the router
+  answers its real content and not an empty skeleton of the asked path; an empty `host` object
+  where a list was, or one remaining row written as an object and not as a one-element list, is
+  not accepted and would read as not applied). The other removals (the unregistered limit, a
+  segment's limit, the PPPoE pass-through, an IPv6 subnet, an IGMP role, the multicast DNS
+  switches, a content filter) are verified in the running configuration text only, which does
+  not depend on what `show rc` answers for the emptied node, and the last item of each passes
+  against the fake.
+- The router may resolve an interface name in another letter case: kcc therefore refuses every
+  setting that names a segment (a limit, an IGMP role, a pass-through pair, an IPv6 subnet's
+  segment, a content filter) unless `show interface` lists that name in exactly that spelling.
+  Whether a router would have accepted the other spelling, and whether a line naming an
+  unlisted interface creates a context or fails, is not captured. The catalog types
+  `pppoe pass through <wan> <lan>` as two interfaces and does not say which side is the WAN, so
+  a swapped pair is not refused; only the same interface twice is.
 - The shapes of the `asymmetric` and `schedule` members of a limit, `ip traffic-shape
   unknown-host.rate`, `igmp-proxy.fast-leave` and `igmp-proxy.force`, `mdns.reflector.enforce`,
   the single `pppoe.pass.through` pair, `ipv6.subnet.<name>.prefix.delegate` and the interface

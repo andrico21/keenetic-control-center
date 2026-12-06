@@ -20,6 +20,7 @@ use crate::{
 
 /// Interface change execution and its read-back.
 pub mod guard;
+pub(crate) mod listed;
 /// Management-connection detection from router and client topology.
 pub mod management;
 pub(crate) mod membership;

@@ -53,6 +53,8 @@ mod secrets;
 mod segment_options;
 #[path = "support/spawning.rs"]
 mod spawning;
+#[path = "cli_domain_writes/speed_guards.rs"]
+mod speed_guards;
 #[path = "cli_domain_writes/speed_options.rs"]
 mod speed_options;
 #[path = "cli/support.rs"]

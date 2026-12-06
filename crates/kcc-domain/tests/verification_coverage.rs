@@ -41,6 +41,14 @@ mod network;
     reason = "async test helpers assert the real planner contract"
 )]
 mod options;
+#[path = "verification_coverage/tests/speed.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test helpers assert the real execution contract"
+)]
+mod speed;
 #[path = "verification_coverage/tests/vpn.rs"]
 #[cfg(test)]
 #[expect(

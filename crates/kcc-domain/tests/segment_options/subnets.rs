@@ -175,7 +175,7 @@ async fn every_option_is_a_write_class_change_in_the_registry_and_in_its_plan() 
             enabled: true,
         },
         SegmentOption::PppoePass {
-            wan: name("GigabitEthernet1")?,
+            wan: name("GigabitEthernet0/1")?,
             lan: name("Bridge0")?,
         },
         SegmentOption::Ipv6Subnet(subnet(Ipv6Mode::Slaac)?),

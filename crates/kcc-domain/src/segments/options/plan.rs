@@ -5,7 +5,7 @@ use kcc_app::{
     permissions::Permission,
     workflow::{CliChangeRequest, CliCommand},
 };
-use kcc_catalog::Risk;
+use kcc_catalog::{Risk, ValidationIssue};
 use serde_json::{Value, json};
 
 use super::{
@@ -13,7 +13,10 @@ use super::{
     read,
     rows::rows,
 };
-use crate::{ChangeOp, DomainError, Result, RouterCtx, planning, planning::validate, verification};
+use crate::{
+    ChangeOp, DomainError, Result, RouterCtx, interfaces::listed, planning, planning::validate,
+    verification,
+};
 
 /// One step of a plan: the catalog path, its body and the CLI line that renders it.
 struct Step {
@@ -160,15 +163,20 @@ fn steps(option: &SegmentOption) -> Vec<Step> {
     }
 }
 
-/// Refuses a removal of an item the router does not keep, and an IPv6 subnet whose members
-/// are out of range, before anything is sent.
+/// Refuses an option the router's listing or its own values contradict, before anything is
+/// sent.
+///
+/// That is a removal of an item the router does not keep, an option that names an interface
+/// the router does not list, and an IPv6 subnet whose members are out of range.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::ItemAbsent`] when the PPPoE pass-through or the IPv6 subnet a
-/// removal names is not listed, [`DomainError::ItemAmbiguous`] when the subnet is listed
-/// twice, [`DomainError::Validation`] for a prefix length outside 1 to 128, and the read's
-/// errors ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`]).
+/// removal names is not listed, or an interface an option names is not listed under exactly
+/// that name, [`DomainError::ItemAmbiguous`] when the subnet is listed twice,
+/// [`DomainError::Validation`] for a prefix length outside 1 to 128 and for a pass-through
+/// that joins an interface to itself, and the read's errors ([`DomainError::Rci`],
+/// [`DomainError::UnreadableAnswer`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
 async fn require(router: &RouterCtx, option: &SegmentOption) -> Result<()> {
@@ -188,17 +196,29 @@ async fn require(router: &RouterCtx, option: &SegmentOption) -> Result<()> {
             )?;
             Ok(())
         }
-        SegmentOption::Ipv6Subnet(subnet) => subnet.check(),
+        SegmentOption::Ipv6Subnet(subnet) => {
+            subnet.check()?;
+            listed::require(router, &[subnet.bind.as_str()]).await
+        }
+        SegmentOption::IgmpRole {
+            interface,
+            role: _,
+            enabled: _,
+        } => listed::require(router, &[interface.as_str()]).await,
+        SegmentOption::PppoePass { wan, lan } => {
+            if wan == lan {
+                return Err(DomainError::Validation {
+                    issues: vec![ValidationIssue::InvalidValue {
+                        field: "lan-iface".to_owned(),
+                    }],
+                });
+            }
+            listed::require(router, &[wan.as_str(), lan.as_str()]).await
+        }
         SegmentOption::MdnsRelay { enabled: _ }
         | SegmentOption::MdnsEnforce { enabled: _ }
         | SegmentOption::IgmpFastLeave { enabled: _ }
-        | SegmentOption::IgmpForce(_)
-        | SegmentOption::IgmpRole {
-            interface: _,
-            role: _,
-            enabled: _,
-        }
-        | SegmentOption::PppoePass { wan: _, lan: _ } => Ok(()),
+        | SegmentOption::IgmpForce(_) => Ok(()),
     }
 }
 

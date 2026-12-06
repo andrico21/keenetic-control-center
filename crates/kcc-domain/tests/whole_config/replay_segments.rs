@@ -100,7 +100,8 @@ async fn shapes(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult
                 router,
                 &SegmentLimit::new(interface.clone(), limit(4_000)?),
                 verdict,
-            ),
+            )
+            .await,
             out,
         )
         .await?;

@@ -359,9 +359,11 @@ pub enum DomainError {
     /// interface, with the key an addition names; nothing was sent.
     #[error("the router already lists this DNS entry")]
     DnsEntryExists,
-    /// The router lists no static lease, DHCP pool, schedule, schedule action or WireGuard
-    /// peer with the key a removal names; nothing was sent.
-    #[error("the router lists no such item to remove")]
+    /// The router lists no item with the key a removal or a setting names; nothing was sent.
+    ///
+    /// The item is a static lease, DHCP pool, schedule, schedule action, WireGuard peer, speed
+    /// limit, segment option or interface.
+    #[error("the router lists no such item")]
     ItemAbsent,
     /// More than one row the router keeps has the key a removal names; nothing was sent.
     #[error("the key names more than one row the router keeps")]

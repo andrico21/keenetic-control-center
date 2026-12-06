@@ -24,6 +24,16 @@ pub(super) fn filter_kind(params: &Params) -> Option<FilterKind> {
     FilterKind::from_word(params.text("kind"))
 }
 
+/// The kind of content filter the request names, or the finding at its field: a kind that is
+/// neither `profile` nor `preset` is refused, never taken for a profile.
+///
+/// # Errors
+///
+/// Returns the finding for a `kind` that names neither.
+pub(super) fn required_kind(params: &Params) -> Result<FilterKind, Invalid> {
+    filter_kind(params).ok_or_else(|| Invalid::at("kind", keys::WEB_ROUTING_ERROR_CHOICE))
+}
+
 /// The typed IPv6 subnet, or each finding at its field.
 ///
 /// # Errors

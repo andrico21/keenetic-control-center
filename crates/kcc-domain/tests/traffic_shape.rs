@@ -8,6 +8,10 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "traffic_shape/guards.rs"]
+mod guards;
+#[path = "traffic_shape/last_row.rs"]
+mod last_row;
 #[path = "traffic_shape/rows.rs"]
 mod rows;
 #[path = "traffic_shape/segments.rs"]

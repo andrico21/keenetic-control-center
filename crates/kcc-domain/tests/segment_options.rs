@@ -8,6 +8,8 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "segment_options/guards.rs"]
+mod guards;
 #[path = "segment_options/subnets.rs"]
 mod subnets;
 mod support;
@@ -255,7 +257,7 @@ async fn the_pppoe_pass_through_is_set_read_and_removed() -> TestResult {
         assert_eq!(removals(&fixture), Vec::<String>::new(), "nothing sent");
 
         let set = SegmentOption::PppoePass {
-            wan: name("GigabitEthernet1")?,
+            wan: name("GigabitEthernet0/1")?,
             lan: name("Bridge0")?,
         };
         let plan = options::plan_option(router, &set).await?;
@@ -265,14 +267,14 @@ async fn the_pppoe_pass_through_is_set_read_and_removed() -> TestResult {
         assert_eq!(
             pass.map(|pair| (pair.wan, pair.lan)),
             Some((
-                Some("GigabitEthernet1".to_owned()),
+                Some("GigabitEthernet0/1".to_owned()),
                 Some("Bridge0".to_owned())
             )),
             "{firmware:?}"
         );
         assert_eq!(
             lines_of(&fixture.handle().running_config_text(), &["pppoe"]),
-            ["pppoe pass through GigabitEthernet1 Bridge0"]
+            ["pppoe pass through GigabitEthernet0/1 Bridge0"]
         );
 
         let removal = options::plan_option(router, &SegmentOption::RemovePppoePass).await?;

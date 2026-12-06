@@ -82,6 +82,7 @@ async fn plan(opened: &Opened, limit: &Limit<'_>) -> Result<ChangeOp, McpFailure
                 traffic_shape::plan_remove_segment(ctx, &name, verdict).await
             } else {
                 traffic_shape::plan_segment(ctx, &SegmentLimit::new(name, shape(limit)?), verdict)
+                    .await
             }
         }
     };

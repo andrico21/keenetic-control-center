@@ -348,7 +348,11 @@ All notable changes to this project are documented in this file. The format is b
   nothing is sent. The router's `ipv6 subnet ... dns-server` is not offered: the catalog types
   its addresses as a keyword, so no address validates; the servers a router lists are shown. A
   migration copies `mdns`, `igmp-proxy` and `pppoe pass` and sends an `ipv6 subnet` with the
-  segment interface the operator mapped.
+  segment interface the operator mapped. A setting names only an interface the router lists,
+  spelled exactly as it lists it (`bridge0` is refused where the router lists `Bridge0`, and
+  nothing is sent), a pass-through joins two different interfaces, a filter is taken off only by
+  the exact interface name, and the Web dialog refuses a filter kind that is neither profile nor
+  preset.
 - **Speed limits: per client, for every unregistered client and per segment.** kcc could not
   set the limits the router's client and segment pages have. The Clients page now lists the
   limits under its table (a client by MAC address, with its name, rate, upload rate and
@@ -366,6 +370,9 @@ All notable changes to this project are documented in this file. The format is b
   the one row the router lists and refuses an unlisted one unsent. A segment kcc reaches the
   router through is planned at management risk like any change to it. A migration copies the
   limits and holds a client's limit whose client neither the target nor the source registers.
+  Removing the last client limit is verified and reported as applied (the router leaves the
+  `traffic-shape` node out with its last row, which was reported as not applied), and a limit
+  for a broadcast, multicast or all-zero address is refused before a request.
 
 ### Changed
 

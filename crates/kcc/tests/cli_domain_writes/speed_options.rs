@@ -22,7 +22,7 @@ pub(crate) fn lines(router: &Handle, word: &str) -> Vec<String> {
 }
 
 /// The parser lines `router` was sent, reads excluded.
-fn written(router: &Handle) -> Vec<String> {
+pub(crate) fn written(router: &Handle) -> Vec<String> {
     router
         .request_log()
         .iter()

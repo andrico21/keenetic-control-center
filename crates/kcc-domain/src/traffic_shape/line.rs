@@ -67,9 +67,14 @@ pub(super) fn render(request: &ValidatedRequest, interface: Option<&ObjectName>)
     }
 }
 
-/// The `show rc ip traffic-shape host` row of the client a request names: its MAC address
-/// and rate after a set, no row of its MAC address after a removal. No other client's row
-/// satisfies either.
+/// The `show rc ip traffic-shape host` row of the client a request names.
+///
+/// Its MAC address and rate after a set, no row of its MAC address after a removal. No other
+/// client's row satisfies either.
+///
+/// A removal is read from the `ip` node down to the list, because the router may leave the
+/// `traffic-shape` node, or the list, out with the last row; a read that starts at the list
+/// would take that for a row that is still there.
 ///
 /// # Errors
 ///
@@ -78,20 +83,32 @@ fn host_row(request: &ValidatedRequest) -> Result<Option<VerificationSpec>> {
     if request.path != HOST {
         return Ok(None);
     }
-    let resource = ["show", "rc", "ip", "traffic-shape", "host"]
-        .map(str::to_owned)
-        .to_vec();
     let mac = text(request, "mac")?;
+    let resource = |nodes: &[&str]| -> Vec<String> {
+        ["show", "rc"]
+            .iter()
+            .chain(nodes)
+            .map(|word| (*word).to_owned())
+            .collect()
+    };
     Ok(Some(if removes(request) {
-        VerificationSpec::lacking(resource, String::new(), json!({"mac": mac}))
-            .keyed(vec!["mac".to_owned()])
+        VerificationSpec::lacking(
+            resource(&["ip"]),
+            "/traffic-shape/host".to_owned(),
+            json!({"mac": mac}),
+        )
+        .keyed(vec!["mac".to_owned()])
     } else {
         let rate = request
             .value()
             .get("rate")
             .cloned()
             .ok_or(DomainError::InvalidResponse)?;
-        VerificationSpec::holding(resource, String::new(), json!({"mac": mac, "rate": rate}))
+        VerificationSpec::holding(
+            resource(&["ip", "traffic-shape", "host"]),
+            String::new(),
+            json!({"mac": mac, "rate": rate}),
+        )
     }))
 }
 

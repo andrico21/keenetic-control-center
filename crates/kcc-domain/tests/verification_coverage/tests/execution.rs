@@ -14,7 +14,7 @@ use kcc_testkit::{FaultInjection, bracket::Recovery, model::Firmware};
 use serde_json::json;
 
 use crate::{
-    options,
+    options, speed,
     support::{Fixture, TestResult},
     tests::checked,
 };
@@ -33,6 +33,9 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
     let router = fixture.context();
     let mut changes = fixture.changes().await?;
     match domain {
+        DomainId::Clients if matches!(op, "speed_limit" | "unregistered_speed_limit") => {
+            speed::client_limit(&mut changes, router, op).await?;
+        }
         DomainId::Clients => {
             client_write(&mut changes, router, op).await?;
         }
@@ -76,10 +79,13 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
                 "coverage67",
             )?)?)?;
         }
-        DomainId::Segments => {
+        DomainId::Segments if matches!(op, "create" | "delete") => {
             drop(changes);
             fixture.shutdown().await?;
             return segment(firmware, op).await;
+        }
+        DomainId::Segments => {
+            speed::segment_option(&mut changes, router, op).await?;
         }
         DomainId::System
         | DomainId::Internet

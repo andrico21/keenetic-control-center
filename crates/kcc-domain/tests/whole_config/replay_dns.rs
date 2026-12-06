@@ -107,9 +107,11 @@ fn synthetic() -> Vec<DnsChange> {
         },
         DnsChange::RemoveAssignInterfaceProfile {
             interface: named("Bridge0"),
+            profile: None,
         },
         DnsChange::RemoveAssignInterfacePreset {
             interface: named("Bridge0"),
+            preset: None,
         },
         DnsChange::Route(full_route("group-31", "Bridge0")),
     ]

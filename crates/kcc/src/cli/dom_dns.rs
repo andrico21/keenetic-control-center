@@ -226,10 +226,12 @@ fn assignment(
         return if preset.is_some() {
             DnsChange::RemoveAssignInterfacePreset {
                 interface: assigned,
+                preset,
             }
         } else {
             DnsChange::RemoveAssignInterfaceProfile {
                 interface: assigned,
+                profile,
             }
         };
     }

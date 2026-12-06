@@ -22,7 +22,7 @@ use kcc_app::workflow::VerificationSpec;
 use serde_json::{Map, Value, json};
 
 use super::{DnsChange, DnsRoute, configured, configured::FilterKind, readback, rebind};
-use crate::{DomainError, Result, RouterCtx, cli_token};
+use crate::{DomainError, Result, RouterCtx, cli_token, interfaces};
 
 /// The line of a change written inside its context or with keywords the catalog body does
 /// not carry; `None` for a change the catalog renderer writes.
@@ -122,20 +122,36 @@ enum Need<'change> {
     Member(&'change str, bool, &'change str),
     /// A route by list and interface.
     Route(&'change str, Option<&'change str>),
-    /// The content filter assigned to an interface, a profile or a preset.
-    Filter(FilterKind, &'change str),
+    /// The content filter assigned to an interface, a profile or a preset, and the name the
+    /// caller expects it to have.
+    Filter(FilterKind, &'change str, Option<&'change str>),
 }
 
-/// Refuses a removal whose row the router does not list and an addition of a domain list
-/// or route it already lists; any other change passes unread.
+/// Refuses a change the router's listing contradicts; any other change passes unread.
+///
+/// That is a removal whose row the router does not list, an addition of a domain list or
+/// route it already lists, and the assignment of a content filter to an interface the router
+/// does not list.
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::DnsEntryAbsent`], [`DomainError::DnsEntryExists`], and the
-/// read's error when the router cannot be read or its rows do not decode.
+/// Returns [`DomainError::DnsEntryAbsent`], [`DomainError::DnsEntryExists`],
+/// [`DomainError::ItemAbsent`] for an interface the router does not list under exactly that
+/// name, and the read's error when the router cannot be read or its rows do not decode.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<()> {
+    if let DnsChange::AssignInterfaceProfile {
+        interface,
+        profile: _,
+    }
+    | DnsChange::AssignInterfacePreset {
+        interface,
+        preset: _,
+    } = change
+    {
+        return interfaces::listed::require(router, &[interface.as_str()]).await;
+    }
     let (need, removal) = if let DnsChange::RemoveStaticHost { domain, address } = change {
         (Need::Record(domain, address), true)
     } else if let DnsChange::RemoveFqdnGroup { name } = change {
@@ -150,10 +166,16 @@ pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<()>
         (Need::Route(group, Some(interface)), true)
     } else if let DnsChange::Route(route) = change {
         (Need::Route(&route.group, route.interface.as_deref()), false)
-    } else if let DnsChange::RemoveAssignInterfaceProfile { interface } = change {
-        (Need::Filter(FilterKind::Profile, interface), true)
-    } else if let DnsChange::RemoveAssignInterfacePreset { interface } = change {
-        (Need::Filter(FilterKind::Preset, interface), true)
+    } else if let DnsChange::RemoveAssignInterfaceProfile { interface, profile } = change {
+        (
+            Need::Filter(FilterKind::Profile, interface, profile.as_deref()),
+            true,
+        )
+    } else if let DnsChange::RemoveAssignInterfacePreset { interface, preset } = change {
+        (
+            Need::Filter(FilterKind::Preset, interface, preset.as_deref()),
+            true,
+        )
     } else {
         return Ok(());
     };
@@ -180,10 +202,14 @@ pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<()>
         Need::Route(group, interface) => configured::routes(log, &configuration)?
             .iter()
             .any(|route| route.group == group && route.interface.as_deref() == interface),
-        Need::Filter(kind, interface) => {
+        Need::Filter(kind, interface, name) => {
             configured::interface_filters(log, configuration.dns_proxy.as_ref())?
                 .iter()
-                .any(|row| row.kind == kind && row.interface == interface)
+                .any(|row| {
+                    row.kind == kind
+                        && row.interface == interface
+                        && name.is_none_or(|wanted| row.name == wanted)
+                })
         }
     };
     match (removal, found) {

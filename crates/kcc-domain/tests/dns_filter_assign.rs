@@ -8,6 +8,8 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "dns_filter_assign/guards.rs"]
+mod guards;
 mod support;
 
 use kcc_app::workflow::WorkflowError;
@@ -67,6 +69,7 @@ async fn an_assignment_is_removed_by_its_interface_and_a_neighbour_stays() -> Te
         let router = fixture.context();
         let change = DnsChange::RemoveAssignInterfaceProfile {
             interface: "Bridge0".to_owned(),
+            profile: None,
         };
         let mut changes = fixture.changes().await?;
 
@@ -107,9 +110,11 @@ async fn removing_an_assignment_that_is_not_there_is_refused_before_anything_is_
         for change in [
             DnsChange::RemoveAssignInterfaceProfile {
                 interface: "Bridge0".to_owned(),
+                profile: None,
             },
             DnsChange::RemoveAssignInterfacePreset {
                 interface: "Bridge1".to_owned(),
+                preset: None,
             },
         ] {
             let refused = dns::require_listed(fixture.context(), &change).await;
@@ -146,6 +151,7 @@ async fn an_assignment_the_router_keeps_fails_its_removal() -> TestResult {
         );
         let change = DnsChange::RemoveAssignInterfaceProfile {
             interface: "Bridge0".to_owned(),
+            profile: None,
         };
         let mut changes = fixture.changes().await?;
         let request = dns::change_request(&dns::plan_change(fixture.context(), &change)?)?;

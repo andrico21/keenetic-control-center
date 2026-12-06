@@ -108,8 +108,8 @@ pub enum DnsCommand {
         /// Profile name.
         #[arg(long, group = "what")]
         profile: Option<String>,
-        /// Take the interface's profile or preset off instead of assigning it; the name
-        /// only says which kind, and the router must list the assignment.
+        /// Take the interface's profile or preset off instead of assigning it; the router
+        /// must list that profile or preset for the interface.
         #[arg(long, requires = "interface", conflicts_with = "host")]
         remove: bool,
     },

@@ -16,7 +16,7 @@ use kcc_domain::{
 use kcc_i18n::{bundle::MessageKey, keys};
 
 use super::{
-    option_checks::{filter_kind, ipv6_subnet, object},
+    option_checks::{filter_kind, ipv6_subnet, object, required_kind},
     option_plan::Checked,
     speed::checked_shape,
 };
@@ -255,7 +255,7 @@ impl Setting {
                 if object(&filter).is_none() {
                     return Err(Invalid::at("filter", keys::WEB_OPTIONS_ERROR_NAME));
                 }
-                Checked::Filter(if filter_kind(params) == Some(FilterKind::Preset) {
+                Checked::Filter(if required_kind(params)? == FilterKind::Preset {
                     DnsChange::AssignInterfacePreset {
                         interface,
                         preset: filter,
@@ -269,10 +269,16 @@ impl Setting {
             }
             Self::FilterRemove => {
                 let interface = params.text("name").to_owned();
-                Checked::Filter(if filter_kind(params) == Some(FilterKind::Preset) {
-                    DnsChange::RemoveAssignInterfacePreset { interface }
+                Checked::Filter(if required_kind(params)? == FilterKind::Preset {
+                    DnsChange::RemoveAssignInterfacePreset {
+                        interface,
+                        preset: None,
+                    }
                 } else {
-                    DnsChange::RemoveAssignInterfaceProfile { interface }
+                    DnsChange::RemoveAssignInterfaceProfile {
+                        interface,
+                        profile: None,
+                    }
                 })
             }
         })

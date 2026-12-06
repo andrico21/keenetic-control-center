@@ -40,7 +40,7 @@ async fn the_segment_options_are_set_read_and_removed() -> Result<(), Box<dyn Er
             "segments",
             "pppoe-pass",
             "--wan",
-            "GigabitEthernet1",
+            "GigabitEthernet0/1",
             "--lan",
             "Bridge0",
         ],
@@ -66,7 +66,7 @@ async fn the_segment_options_are_set_read_and_removed() -> Result<(), Box<dyn Er
         "fast-leave",
         "force igmp-v2",
         "igmp downstream",
-        "pppoe pass through GigabitEthernet1 Bridge0",
+        "pppoe pass through GigabitEthernet0/1 Bridge0",
         "ipv6 subnet Home",
         "prefix length 64",
     ] {

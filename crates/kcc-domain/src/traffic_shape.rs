@@ -91,14 +91,18 @@ pub async fn plan_remove_unregistered(router: &RouterCtx) -> Result<ChangeOp> {
 ///
 /// # Errors
 ///
-/// Returns [`crate::DomainError::Validation`] when the catalog refuses the request.
+/// Returns [`crate::DomainError::ItemAbsent`] when the router does not list the interface
+/// under exactly that name, [`crate::DomainError::Validation`] when the catalog refuses the
+/// request, and the read's errors.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a single read request; cancellation changes nothing on the router.
 #[inline]
-pub fn plan_segment(
+pub async fn plan_segment(
     router: &RouterCtx,
     limit: &SegmentLimit,
     verdict: ManagementVerdict,
 ) -> Result<ChangeOp> {
-    plan::interface(router, limit, verdict)
+    plan::interface(router, limit, verdict).await
 }
 
 /// Plans removing the limit of the segment `interface`, at the risk `verdict`.

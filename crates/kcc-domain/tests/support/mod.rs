@@ -421,6 +421,15 @@ impl Fixture {
         &self.handle
     }
 
+    /// Every CLI line the router was sent, in order.
+    pub(crate) fn commands_sent(&self) -> Vec<String> {
+        self.handle
+            .request_log()
+            .iter()
+            .flat_map(|record| record.commands().flatten().map(str::to_owned))
+            .collect()
+    }
+
     /// Returns the isolated state directory for audit-boundary assertions.
     pub(crate) fn state_dir(&self) -> PathBuf {
         self.directory.path().join("state")

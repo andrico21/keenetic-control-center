@@ -30,7 +30,7 @@ async fn the_segment_options_are_set_read_and_removed() -> TestResult {
         ),
         (
             "pppoe_pass",
-            json!({"wan": "GigabitEthernet1", "lan": "Bridge0"}),
+            json!({"wan": "GigabitEthernet0/1", "lan": "Bridge0"}),
         ),
         (
             "ipv6_subnet",
@@ -66,7 +66,7 @@ async fn the_segment_options_are_set_read_and_removed() -> TestResult {
     );
     assert_eq!(
         options.pointer("/value/pppoe_pass/wan"),
-        Some(&json!("GigabitEthernet1"))
+        Some(&json!("GigabitEthernet0/1"))
     );
     assert_eq!(
         options.pointer("/value/ipv6_subnets/0/name"),
