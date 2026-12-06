@@ -24,8 +24,9 @@ use kcc_domain::{
     DomainError, interfaces,
     wifi::{
         self, MobilityDomain, NetworkSwitch,
+        network_add::NetworkAddError,
         network_plan::{
-            plan_network_add, plan_network_ft_key, plan_network_mobility_domain,
+            apply_network_add, plan_network_add, plan_network_ft_key, plan_network_mobility_domain,
             plan_network_remove, plan_network_switch,
         },
         network_spec::{NetworkEncryption, NetworkSpec},
@@ -400,7 +401,7 @@ fn spec(number: u8, password: &str) -> TestResult<NetworkSpec> {
     ))
 }
 
-/// Todo 44: a new network is sent as its lines in one change and its password stays secret.
+/// Todo 44: a new network is sent as its lines and its password stays secret.
 ///
 /// The lines are its group, name, password, security, segment, bands and enabling, each read
 /// back; the password reaches no kcc sink; an id the router lists is refused with nothing sent.
@@ -418,11 +419,10 @@ async fn a_network_is_added_with_every_line_and_its_password_stays_secret() -> T
         }
         let plan = planned?;
         assert!(!contains_secret(&format!("{plan:?}"), &password));
-        let request = wifi::change_request(&id(5)?, &plan)?;
-        assert!(!contains_secret(&format!("{request:?}"), &password));
         let mut changes = fixture.changes().await?;
 
-        let result = changes.apply_cli(request).await?;
+        let result =
+            apply_network_add(&mut changes, fixture.context(), &spec(5, &password)?).await?;
         let networks = wifi::networks::read(fixture.context()).await?;
 
         let [added] = networks.as_slice() else {
@@ -541,20 +541,28 @@ async fn a_router_that_ignores_the_lines_of_a_network_is_not_reported_as_applied
         Some(SecretString::from(marker("new-key"))),
     )
     .await?;
-    let added = plan_network_add(fixture.context(), &spec(5, &marker("new-password"))?).await?;
     let removed = plan_network_remove(fixture.context(), &id(2)?).await?;
-    for (name, plan) in [
-        (id(1)?, switch),
-        (id(1)?, key),
-        (id(5)?, added),
-        (id(2)?, removed),
-    ] {
+    for (name, plan) in [(id(1)?, switch), (id(1)?, key), (id(2)?, removed)] {
         let ignored = changes.apply_cli(wifi::change_request(&name, &plan)?).await;
         assert!(
             matches!(ignored, Err(WorkflowError::VerificationFailed { field: _ })),
             "{name}: {ignored:?}"
         );
     }
+    let added = apply_network_add(
+        &mut changes,
+        fixture.context(),
+        &spec(5, &marker("new-password"))?,
+    )
+    .await;
+    assert!(
+        matches!(
+            &added,
+            Err(NetworkAddError::NotCreated { source })
+                if matches!(**source, WorkflowError::VerificationFailed { field: _ })
+        ),
+        "{added:?}"
+    );
     drop(changes);
     fixture.shutdown().await?;
     Ok(())

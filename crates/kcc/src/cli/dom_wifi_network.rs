@@ -1,10 +1,12 @@
 //! Wi-Fi network commands: the groups of the router's Wi-Fi system.
 
+use kcc_app::workflow::WorkflowError;
 use kcc_domain::wifi::{
     self, MobilityDomain,
+    network_add::NetworkAddError,
     network_plan::{
-        plan_network_add, plan_network_ft_key, plan_network_mobility_domain, plan_network_remove,
-        plan_network_switch,
+        apply_network_add, plan_network_add, plan_network_ft_key, plan_network_mobility_domain,
+        plan_network_remove, plan_network_switch,
     },
     network_spec::NetworkSpec,
     networks::read,
@@ -13,12 +15,24 @@ use kcc_i18n::keys;
 
 use super::{
     args_dom_wifi::WifiNetworkCommand,
+    change::{Gate, applied},
     context::Ctx,
     dom_net::new_secret,
     dom_wire::object,
     domains::Session,
     exit::{Exit, Failure, Outcome},
 };
+
+/// The failure of a network addition: the error that stopped it, under its exit code, and
+/// what it left on the router.
+fn add_failure(id: &str, error: NetworkAddError) -> Failure {
+    let left = error.left();
+    let failure = Failure::from(WorkflowError::from(error));
+    match left {
+        Some(key) => Failure::message(failure.exit(), key, &[("name", id)]),
+        None => failure,
+    }
+}
 
 /// Runs a `wifi network` command on the router of `session`.
 ///
@@ -82,16 +96,22 @@ pub(crate) async fn network(
             segment,
             encryption,
         } => {
-            let id = object(&network)?;
             let spec = NetworkSpec::new(
-                id.clone(),
+                object(&network)?,
                 ssid,
                 new_secret(ctx, &network)?,
                 object(&segment)?,
                 encryption.encryption(),
             );
             let operation = plan_network_add(router, &spec).await?;
-            (id, operation)
+            return session
+                .change(Gate::of(&operation), async |changes, context| {
+                    let result = apply_network_add(changes, context, &spec)
+                        .await
+                        .map_err(|error| add_failure(&network, error))?;
+                    Ok(applied(result.unsaved))
+                })
+                .await;
         }
         WifiNetworkCommand::Remove { network } => {
             let id = object(&network)?;

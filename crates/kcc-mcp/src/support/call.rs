@@ -4,7 +4,11 @@
 use core::cell::Cell;
 
 use kcc_app::audit::request_id;
-use kcc_i18n::{bundle::tr, keys, locale::Locale};
+use kcc_i18n::{
+    bundle::{tr, tr_named},
+    keys,
+    locale::Locale,
+};
 use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::{Value, json};
 use tracing::Instrument as _;
@@ -68,6 +72,20 @@ where
         .await
 }
 
+/// The sentence that says what a failed Wi-Fi network addition left on the router.
+fn network_message(error: &McpFailure) -> Option<String> {
+    if let McpFailure::NetworkAdd {
+        left,
+        name,
+        cause: _,
+    } = error
+    {
+        Some(tr_named(Locale::En, *left, name))
+    } else {
+        None
+    }
+}
+
 /// The protocol result of one tool outcome; a failure is logged, audited and answered
 /// with `request_id`.
 // NOT cancel-safe: a queued audit append may complete after cancellation.
@@ -82,7 +100,13 @@ async fn answer(
         Err(error) => {
             tracing::warn!(request_id, code = error.code(), "MCP tool request failed");
             super::audit::failure(server, context, &error, request_id).await;
-            let cause = if let McpFailure::NotApplied { cause } = &error {
+            let cause = if let McpFailure::NotApplied { cause }
+            | McpFailure::NetworkAdd {
+                left: _,
+                name: _,
+                cause,
+            } = &error
+            {
                 cause.as_ref()
             } else {
                 &error
@@ -123,7 +147,12 @@ async fn answer(
                 McpFailure::ManagementNotCommittedFailSafeArmed => {
                     Some(keys::MIGRATE_COMMIT_NOT_SENT_ARMED)
                 }
-                McpFailure::InvalidArguments
+                McpFailure::NetworkAdd {
+                    left: _,
+                    name: _,
+                    cause: _,
+                }
+                | McpFailure::InvalidArguments
                 | McpFailure::Forbidden
                 | McpFailure::ConfirmRequired
                 | McpFailure::DestructiveDisabled
@@ -141,6 +170,9 @@ async fn answer(
                 && let Value::Object(object) = &mut reply
             {
                 drop(object.insert("message".to_owned(), json!(tr(Locale::En, key, None))));
+            }
+            if let (Some(message), Value::Object(object)) = (network_message(&error), &mut reply) {
+                drop(object.insert("message".to_owned(), json!(message)));
             }
             if let (McpFailure::VerificationFailed { field }, Value::Object(object)) =
                 (cause, &mut reply)

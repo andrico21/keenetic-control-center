@@ -158,6 +158,9 @@ pub(super) async fn wifi(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
     )
     .await?;
     let name = object(Some(&input.name))?;
+    if input.op == "network_add" {
+        return options::add(server, &opened, &name, input).await;
+    }
     let confirm = input.confirm;
     let planned = match input.op.as_str() {
         "up" => wifi::plan_up(&opened.2, &name, needed(input.enabled)?).await,

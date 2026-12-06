@@ -2775,3 +2775,4 @@ web-secret-ft-title = 802.11r key: { $name }
 web-secret-ft-intro = The access points of the network use this key to hand clients over to each other. Every access point of the network needs the same one.
 web-secret-ft-help = 8 to 64 characters. Leave both fields empty to keep the current key.
 web-secret-ft-rule = Use 8 to 64 characters.
+web-wifi-network-ssid-exists = The router already has a network with this name.

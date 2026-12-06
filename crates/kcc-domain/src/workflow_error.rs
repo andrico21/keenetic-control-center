@@ -2,7 +2,10 @@
 
 use kcc_app::workflow::{WorkflowError, refusal::Refusal};
 
-use crate::{DomainError, mesh::RebootError, segments::SegmentError, system::FactoryResetError};
+use crate::{
+    DomainError, mesh::RebootError, segments::SegmentError, system::FactoryResetError,
+    wifi::network_add::NetworkAddError,
+};
 
 /// The read-back field a firewall rule verification names.
 const FIREWALL_RULE_FIELD: &str = "/interface/ip/access-group";
@@ -68,6 +71,20 @@ impl From<RebootError> for WorkflowError {
             RebootError::ConfirmationMismatch => Self::Refused(Refusal::ConfirmationMismatch),
             RebootError::Domain(domain) => domain.into(),
             RebootError::Workflow(workflow) => workflow,
+        }
+    }
+}
+
+impl From<NetworkAddError> for WorkflowError {
+    /// The workflow's words for a failed Wi-Fi network addition: the error that stopped it,
+    /// or the planning failure through the domain's one mapping.
+    #[inline]
+    fn from(error: NetworkAddError) -> Self {
+        match error {
+            NetworkAddError::Domain(domain) => domain.into(),
+            NetworkAddError::NotCreated { source }
+            | NetworkAddError::Removed { source }
+            | NetworkAddError::NotRemoved { source, removal: _ } => *source,
         }
     }
 }

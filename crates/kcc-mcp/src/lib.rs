@@ -34,6 +34,7 @@ use kcc_app::{
     workflow::ChangeWorkflow,
 };
 use kcc_domain::entware::ssh::SshServices;
+use kcc_i18n::bundle::MessageKey;
 use rmcp::handler::server::tool::ToolRouter;
 
 use crate::{
@@ -146,6 +147,16 @@ pub enum McpFailure {
         /// Why the arm was refused.
         cause: Box<Self>,
     },
+    /// A Wi-Fi network addition failed; what it left on the router is in the message. The
+    /// wire code is the cause's.
+    NetworkAdd {
+        /// The message that says what the router holds.
+        left: MessageKey,
+        /// The network's id, the message's `name`.
+        name: String,
+        /// Why the addition failed.
+        cause: Box<Self>,
+    },
     /// The live configuration was committed, but startup configuration was not saved.
     ManagementAppliedNotSaved,
     /// Commit was refused locally; nothing was sent and recovery remains armed.
@@ -181,7 +192,12 @@ impl McpFailure {
     /// Stable wire code.
     fn code(&self) -> &'static str {
         match self {
-            Self::NotApplied { cause } => cause.code(),
+            Self::NotApplied { cause }
+            | Self::NetworkAdd {
+                left: _,
+                name: _,
+                cause,
+            } => cause.code(),
             Self::InvalidArguments => "invalid_arguments",
             Self::Forbidden => "forbidden",
             Self::ConfirmRequired => "confirm_required",

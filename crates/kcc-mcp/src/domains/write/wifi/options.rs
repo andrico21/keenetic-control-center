@@ -1,23 +1,29 @@
 //! The radio options and Wi-Fi network operations of `kcc_wifi_write`.
 
+use kcc_app::workflow::WorkflowError;
 use kcc_domain::{
     ChangeOp, DomainError, RouterCtx,
     wifi::{
         self, MobilityDomain, NetworkSwitch, RadioSwitch,
+        network_add::NetworkAddError,
         network_plan::{
-            plan_network_add, plan_network_ft_key, plan_network_mobility_domain,
+            apply_network_add, plan_network_add, plan_network_ft_key, plan_network_mobility_domain,
             plan_network_remove, plan_network_switch,
         },
         network_spec::{NetworkEncryption, NetworkSpec},
     },
 };
 use kcc_rci::ObjectName;
+use serde_json::Value;
 
 use super::{
-    super::common::{needed, object, secret, text},
+    super::common::{Opened, applied, apply, needed, object, secret, text},
     WifiInput,
 };
-use crate::McpFailure;
+use crate::{
+    McpFailure,
+    support::errors::{map_domain, map_workflow},
+};
 
 /// Whether `op` is one of the radio option or network operations.
 pub(super) fn handles(op: &str) -> bool {
@@ -90,17 +96,61 @@ pub(super) async fn plan(
             };
             plan_network_ft_key(ctx, name, key).await
         }
-        "network_add" => {
-            let spec = NetworkSpec::new(
-                name.clone(),
-                text(input.value.as_deref())?.to_owned(),
-                secret(input.secret)?,
-                object(input.segment.as_deref())?,
-                encryption(input.mode.as_deref())?,
-            );
-            plan_network_add(ctx, &spec).await
-        }
         "network_remove" => plan_network_remove(ctx, name).await,
         _ => return Err(McpFailure::InvalidArguments),
     })
+}
+
+/// The failure of a network addition: the error that stopped it, and what it left on the
+/// router.
+fn add_failure(name: &ObjectName, error: NetworkAddError) -> McpFailure {
+    let left = error.left();
+    let cause = map_workflow(WorkflowError::from(error));
+    match left {
+        Some(message) => McpFailure::NetworkAdd {
+            left: message,
+            name: name.as_str().to_owned(),
+            cause: Box::new(cause),
+        },
+        None => cause,
+    }
+}
+
+/// Adds the network `name`: the plan decides the permission and confirmation, and the
+/// change builds the network, verifies it and enables it, removing it again when that fails.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming a missing or malformed argument, the refusal or the failure
+/// to report to the client.
+// NOT cancel-safe: dropped between the changes, the router keeps what was sent and the
+// removal never runs.
+pub(super) async fn add(
+    server: &crate::KccMcp,
+    opened: &Opened,
+    name: &ObjectName,
+    input: WifiInput,
+) -> Result<Value, McpFailure> {
+    let confirm = input.confirm;
+    let spec = NetworkSpec::new(
+        name.clone(),
+        text(input.value.as_deref())?.to_owned(),
+        secret(input.secret)?,
+        object(input.segment.as_deref())?,
+        encryption(input.mode.as_deref())?,
+    );
+    let operation = plan_network_add(&opened.2, &spec)
+        .await
+        .map_err(map_domain)?;
+    let result = apply(
+        server,
+        opened,
+        (&operation, confirm, async |changes| {
+            apply_network_add(changes, &opened.2, &spec)
+                .await
+                .map_err(|error| add_failure(name, error))
+        }),
+    )
+    .await?;
+    Ok(applied(result.unsaved, &result.audit))
 }

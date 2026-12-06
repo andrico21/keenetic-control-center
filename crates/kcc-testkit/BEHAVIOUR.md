@@ -194,6 +194,11 @@ marked captured below follow the capture. It contains:
   **captured: KN-1811 5.1.10 (run 8 and 9); assumed: other models, 4.3, 5.0**; `downlink-ofdma`,
   `uplink-ofdma` and `beamforming implicit` are in the catalog but in no capture (**assumed**
   shape, the same as the captured switches)
+- The radio options are gated by the catalog's `models` list only for the models the catalog
+  lists (KN-1811, KN-3810 and the other models of the manuals); the fake `KN-1010` and
+  `NC-3013` are not catalog models, so they get the union view and every option plans (a router
+  that lacks one would refuse the line and its read-back would fail). `interface compatibility`
+  has no `no` form in the catalog: the Wi-Fi standard cannot be returned to the router default.
 - Wi-Fi networks, the `mws wlan <id>` groups, are the `wlan` object of `show rc mws`
   (`enable`, `ssid.name`, `encryption`, `bind.interface`, `band`, `band-steering.enable`,
   `ft.{enable,mdid,iapp.key}`, `mlo.enable`, `peer-isolation`, `rrm.enable`, `wps.enable`,

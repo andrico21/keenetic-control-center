@@ -194,6 +194,7 @@ mod net_wifi_edit;
 mod net_wifi_fields;
 mod net_wifi_mdid;
 mod net_wifi_network_add;
+mod net_wifi_network_draft;
 mod net_wifi_network_remove;
 mod net_wifi_networks;
 mod net_wifi_option;

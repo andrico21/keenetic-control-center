@@ -19,6 +19,7 @@ mod tests {
 
     use kcc_migrate::{
         inventory::{InventoryClient, RadioBand, TargetInventory, source_version},
+        maps::MapEntry,
         planner::{Choices, MigrationMaps, Planner},
         rules::{ClassifiedItem, Disposition, evidence::Evidence},
         source::SourceConfig,
@@ -140,6 +141,56 @@ mod tests {
         Ok(())
     }
 
+    /// Todo 44: an option of a radio the maps send onto a radio of other frequency bands is left
+    /// out, with the target's answer as evidence, while the option of a radio on the same bands
+    /// is copied.
+    #[tokio::test]
+    async fn an_option_of_a_radio_mapped_onto_other_bands_is_left_out() -> Result<(), Box<dyn Error>>
+    {
+        let target = inventory().await?;
+        let mut source = SourceConfig::from_bytes(
+            "! $$$ Model: Keenetic Giga\n! $$$ Version: 5.1.3\ninterface WifiMaster0\n tx-burst\n!\ninterface WifiMaster1\n target-waketime\n!\n"
+                .as_bytes(),
+        )?;
+        let mut info = target.info.clone();
+        for radio in info
+            .interfaces
+            .iter_mut()
+            .flat_map(|found| found.radios.iter_mut())
+        {
+            radio.bands = Some(vec![
+                if radio.id == "WifiMaster0" {
+                    "2.4"
+                } else {
+                    "5"
+                }
+                .to_owned(),
+            ]);
+        }
+        source.info = Some(info);
+        let mut maps = MigrationMaps::default();
+        maps.radios = [
+            MapEntry::new("WifiMaster0".to_owned(), Some("WifiMaster0".to_owned())),
+            MapEntry::new("WifiMaster1".to_owned(), Some("WifiMaster0".to_owned())),
+        ]
+        .into_iter()
+        .collect();
+
+        let items = Planner::classify(&source, &target, &maps, &Choices::default())?;
+
+        let same = line(&items, "interface WifiMaster0 tx-burst")?;
+        assert_eq!(
+            (same.disposition, same.evidence),
+            (Disposition::Copy, Some(Evidence::Matches))
+        );
+        let other = line(&items, "interface WifiMaster1 target-waketime")?;
+        assert_eq!(
+            (other.disposition, other.evidence, other.reason.key()),
+            (Disposition::SkipHardware, Some(Evidence::Differs), MISSING)
+        );
+        Ok(())
+    }
+
     /// Todo 44: the operator may include an option of a radio the target lacks, by its number.
     #[tokio::test]
     async fn an_option_of_a_missing_radio_can_be_included() -> Result<(), Box<dyn Error>> {
@@ -174,7 +225,8 @@ mod tests {
     #[tokio::test]
     async fn a_wifi_network_is_copied_and_its_key_stays_out_of_the_plan_text()
     -> Result<(), Box<dyn Error>> {
-        let target = inventory().await?;
+        let mut target = inventory().await?;
+        let _new: bool = target.installed_components.insert("mws".to_owned());
         let planted = key();
         let source = SourceConfig::from_bytes(body(&planted).as_bytes())?;
 

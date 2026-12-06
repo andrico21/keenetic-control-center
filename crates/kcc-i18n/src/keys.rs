@@ -1384,6 +1384,18 @@ pub const DOMAINS_CLIENTS: MessageKey = MessageKey::new("domains-clients");
 pub const DOMAINS_ENTWARE_DRIVE_IN_USE: MessageKey =
     MessageKey::new("domains-entware-drive-in-use");
 
+/// `domains-wifi-network-not-created` in `domains.ftl`.
+pub const DOMAINS_WIFI_NETWORK_NOT_CREATED: MessageKey =
+    MessageKey::new("domains-wifi-network-not-created");
+
+/// `domains-wifi-network-removed` in `domains.ftl`.
+pub const DOMAINS_WIFI_NETWORK_REMOVED: MessageKey =
+    MessageKey::new("domains-wifi-network-removed");
+
+/// `domains-wifi-network-not-removed` in `domains.ftl`.
+pub const DOMAINS_WIFI_NETWORK_NOT_REMOVED: MessageKey =
+    MessageKey::new("domains-wifi-network-not-removed");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -1568,6 +1580,10 @@ pub const MIGRATE_EVIDENCE_NOT_ASKED: MessageKey = MessageKey::new("migrate-evid
 /// `migrate-reason-hardware-on-target-by-name` in `migrate.ftl`.
 pub const MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME: MessageKey =
     MessageKey::new("migrate-reason-hardware-on-target-by-name");
+
+/// `migrate-reason-wifi-password-held` in `migrate.ftl`.
+pub const MIGRATE_REASON_WIFI_PASSWORD_HELD: MessageKey =
+    MessageKey::new("migrate-reason-wifi-password-held");
 
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
@@ -10192,6 +10208,10 @@ pub const WEB_SYSTEM_DEVICE_USB_HELP: MessageKey = MessageKey::new("web-system-d
 /// `web-system-device-none` in `web.ftl`.
 pub const WEB_SYSTEM_DEVICE_NONE: MessageKey = MessageKey::new("web-system-device-none");
 
+/// `web-wifi-network-ssid-exists` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_SSID_EXISTS: MessageKey =
+    MessageKey::new("web-wifi-network-ssid-exists");
+
 /// Every message key, in catalog order.
 pub static ALL: [MessageKey; 3130] = [
     CLI_ROUTER_ADDED,
@@ -10630,6 +10650,9 @@ pub static ALL: [MessageKey; 3130] = [
     DOMAINS_WIFI_SSID,
     DOMAINS_CLIENTS,
     DOMAINS_ENTWARE_DRIVE_IN_USE,
+    DOMAINS_WIFI_NETWORK_NOT_CREATED,
+    DOMAINS_WIFI_NETWORK_REMOVED,
+    DOMAINS_WIFI_NETWORK_NOT_REMOVED,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -10687,6 +10710,7 @@ pub static ALL: [MessageKey; 3130] = [
     MIGRATE_EVIDENCE_TARGET_LACKS,
     MIGRATE_EVIDENCE_NOT_ASKED,
     MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME,
+    MIGRATE_REASON_WIFI_PASSWORD_HELD,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,

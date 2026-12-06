@@ -1618,6 +1618,25 @@ impl ChangeSet {
         read_last_change(&self.client).await
     }
 
+    /// Takes the router's state as it is now as the one later writes of this set are checked
+    /// against.
+    ///
+    /// A caller whose own change failed after part of it had been applied uses it before the
+    /// lines that undo that change: the part applied moved the state the conflict check
+    /// compares, and the check would refuse the undoing as a foreign change. It is no way past
+    /// a foreign change: the caller rules one out before it sends its own.
+    ///
+    /// # Errors
+    ///
+    /// Returns router request or response-shape errors.
+    // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
+    // router session. Apart from that, the router operation is a read.
+    #[inline]
+    pub async fn adopt_current_state(&mut self) -> Result<(), WorkflowError> {
+        self.expected = read_last_change(&self.client).await?;
+        Ok(())
+    }
+
     /// Runs a write's preflight without sending a change: authorization of `permission`
     /// and the router scope, the conflict check, and the automatic backup. A caller that
     /// must know whether a refused step sent anything runs it first.

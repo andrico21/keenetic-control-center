@@ -238,6 +238,15 @@ pub fn tr(locale: Locale, key: MessageKey, args: Option<&FluentArgs<'_>>) -> Str
     )
 }
 
+/// Formats the message `key` in `locale` for a message whose one argument is `name`.
+#[inline]
+#[must_use]
+pub fn tr_named(locale: Locale, key: MessageKey, name: &str) -> String {
+    let mut args = FluentArgs::new();
+    args.set("name", name.to_owned());
+    tr(locale, key, Some(&args))
+}
+
 #[cfg(test)]
 #[expect(
     clippy::missing_errors_doc,
@@ -250,11 +259,22 @@ mod tests {
 
     use fluent_bundle::FluentArgs;
 
-    use super::{CATALOGS, Catalogs, EMBEDDED, LoadError, MessageKey, init, tr};
+    use super::{CATALOGS, Catalogs, EMBEDDED, LoadError, MessageKey, init, tr, tr_named};
     use crate::{keys, locale::Locale};
 
     /// Fallible test result.
     type TestResult = Result<(), Box<dyn Error>>;
+
+    /// A message with one argument `name` formats as the general function does.
+    #[test]
+    fn a_message_named_by_one_argument_formats_like_the_general_function() {
+        let mut args = FluentArgs::new();
+        args.set("name", "host-7".to_owned());
+        let key = keys::WEB_WIFI_NETWORK_REMOVE_TITLE;
+        let named = tr_named(Locale::En, key, "host-7");
+        assert_eq!(named, tr(Locale::En, key, Some(&args)));
+        assert!(named.contains("host-7"));
+    }
 
     /// Arguments covering every variable used by any message.
     fn all_arguments() -> FluentArgs<'static> {

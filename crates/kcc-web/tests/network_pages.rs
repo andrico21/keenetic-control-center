@@ -156,3 +156,13 @@ mod wifi_real_shape;
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 #[path = "network_pages/wifi_networks.rs"]
 mod wifi_networks;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+#[path = "network_pages/wifi_network_add.rs"]
+mod wifi_network_add;

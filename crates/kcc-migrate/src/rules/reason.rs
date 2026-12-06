@@ -113,6 +113,10 @@ pub enum Reason {
     /// A setting the operator included although it would have been left out.
     #[serde(rename = "migration-reason-operator-included")]
     OperatorIncluded,
+    /// The `enable` line of a Wi-Fi network whose password line is not sent: held, so the
+    /// network is never enabled without its password.
+    #[serde(rename = "migration-reason-wifi-password-held")]
+    WifiPasswordHeld,
 }
 
 impl Reason {
@@ -152,6 +156,7 @@ impl Reason {
             Self::HardwareOnTargetByName => "migration-reason-hardware-on-target-by-name",
             Self::HardwareMissingOnTarget => "migration-reason-hardware-missing-on-target",
             Self::OperatorIncluded => "migration-reason-operator-included",
+            Self::WifiPasswordHeld => "migration-reason-wifi-password-held",
         }
     }
 }

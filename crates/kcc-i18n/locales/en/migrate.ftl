@@ -42,3 +42,4 @@ migrate-evidence-differs = The target has it, but it is not the same (other freq
 migrate-evidence-target-lacks = The target does not have the hardware this setting belongs to.
 migrate-evidence-not-asked = The target was not asked: no read tells whether it has this hardware.
 migrate-reason-hardware-on-target-by-name = Copied because the target has a radio of this name; its frequency bands were not compared.
+migrate-reason-wifi-password-held = Held because the password line of this Wi-Fi network is not sent: a network is never enabled without its password.

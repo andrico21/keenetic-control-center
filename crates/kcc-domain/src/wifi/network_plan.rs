@@ -7,23 +7,26 @@
 //! which keeps a group as a context: the exact line under its exact id.
 
 use alloc::{format, vec};
+use core::result::Result as CoreResult;
 
 use kcc_app::{
     permissions::Permission,
-    workflow::{CliChangeRequest, CliCommand as ValidatedCli, VerificationSpec},
+    workflow::{ChangeSet, CliChangeResult, CliCommand as ValidatedCli, VerificationSpec},
 };
-use kcc_catalog::{Risk, ValidationIssue};
+use kcc_catalog::Risk;
 use kcc_rci::ObjectName;
 use secrecy::SecretString;
 use serde_json::{Value, json};
 
 use super::{
-    MobilityDomain, Network, NetworkSwitch, network_spec::NetworkSpec, networks::read, plan::bound,
+    MobilityDomain, Network, NetworkSwitch,
+    network_add::{self, NetworkAddError},
+    network_add_plan,
+    network_spec::NetworkSpec,
+    networks::read,
+    plan::bound,
 };
-use crate::{
-    ChangeOp, DomainError, Result, RouterCtx, cli_token, interfaces, planning, planning::validate,
-    verification,
-};
+use crate::{ChangeOp, DomainError, Result, RouterCtx, interfaces, planning, planning::validate};
 
 /// The network `id`, as the router lists it.
 ///
@@ -144,100 +147,61 @@ pub async fn plan_network_ft_key(
     Ok(operation)
 }
 
-/// Plans a new network: its group, name, password, security, segment, bands and enabling, as
-/// one change.
+/// Plans a new network: its group, name, password, security, segment, bands and enabling.
+///
+/// The plan is what [`apply_network_add`] sends, as two changes: the risk and permission of
+/// the addition and the lines of both.
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::Validation`] when the router already lists a network of that id,
-/// the segment is not a bridge the router lists or the catalog refuses a line,
-/// [`DomainError::InvalidCliToken`] for a name that is not one safe CLI word, and the read's
-/// error.
+/// Returns [`DomainError::Validation`] when a field breaks a rule (an id of letters, digits,
+/// `-` and `_`; a name of 1 to 32 bytes; a password of 8 to 63 printable ASCII characters or
+/// 64 hexadecimal digits), the router already lists a network the id (up to letter case and
+/// leading zeros) or the name clashes with, the segment is not a bridge the router lists or
+/// the catalog refuses a line, [`DomainError::InvalidCliToken`] for a name that is not one
+/// safe CLI word, and the read's error.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, one read request; cancellation changes nothing on the router.
+// session. Apart from that, read requests; cancellation changes nothing on the router.
 #[inline]
 pub async fn plan_network_add(router: &RouterCtx, spec: &NetworkSpec) -> Result<ChangeOp> {
-    let id = &spec.id;
-    if read(router)
-        .await?
-        .iter()
-        .any(|network| network.id == id.as_str())
-    {
-        return Err(DomainError::Validation {
-            issues: vec![ValidationIssue::InvalidValue {
-                field: "id".to_owned(),
-            }],
-        });
-    }
-    let bound_to_a_bridge = interfaces::read_interfaces(router)
-        .await?
-        .get(spec.segment.as_str())
-        .is_some_and(|interface| interface.kind.as_deref() == Some("Bridge"));
-    if !bound_to_a_bridge {
-        return Err(DomainError::Validation {
-            issues: vec![ValidationIssue::InvalidValue {
-                field: "segment".to_owned(),
-            }],
-        });
-    }
-    let line = |request: &str, body: Value, tail: String| -> Result<ValidatedCli> {
-        let validated = validate(router, request, &body)?;
-        Ok(ValidatedCli::new(
-            format!("mws wlan {id}{tail}"),
-            validated,
-        )?)
-    };
-    let password = router
-        .catalog
-        .validate_secret("mws wlan wpa psk", "psk", spec.password.clone())
-        .map_err(|issues| DomainError::Validation { issues })?;
-    let steps = vec![
-        line("mws wlan", json!({"id": id.as_str()}), String::new())?,
-        line(
-            "mws wlan ssid name",
-            json!({"name": spec.ssid}),
-            format!(" ssid name {}", cli_token::quoted(&spec.ssid)?),
-        )?,
-        ValidatedCli::from_template(password, &format!("mws wlan {id} wpa psk {{/psk}}"))
-            .map_err(|_error| DomainError::InvalidCliToken)?,
-        line(
-            "mws wlan encryption",
-            json!({"encryption": spec.encryption.word()}),
-            format!(" encryption {}", spec.encryption.word()),
-        )?,
-        line(
-            "mws wlan bind",
-            json!({"interface": spec.segment.as_str()}),
-            format!(" bind {}", spec.segment),
-        )?,
-        line(
-            "mws wlan band",
-            json!({"band": "all"}),
-            " band all".to_owned(),
-        )?,
-        line("mws wlan enable", json!({}), " enable".to_owned())?,
-    ];
-    let (secret, plain): (Vec<_>, Vec<_>) = steps
-        .iter()
-        .cloned()
-        .partition(|command| command.validated().has_secrets());
-    let mut checks = verification::complete(CliChangeRequest::new(
-        plain,
-        Vec::new(),
-        Permission::Write,
-        json!({}),
-    ))?
-    .verify;
-    checks.extend(
-        secret
-            .iter()
-            .map(|_command| VerificationSpec::replaced(format!("mws wlan {id} wpa psk"))),
-    );
-    let mut operation = ChangeOp::new(Vec::new(), checks, Risk::Write, Permission::Write, false);
-    for command in steps {
-        operation.push(command);
-    }
-    Ok(operation)
+    Ok(network_add_plan::plan(router, spec).await?.whole())
+}
+
+/// Adds the network `spec` describes, as the plan of [`plan_network_add`] and the removal of
+/// a network that fails to be made.
+///
+/// The group, name, password, security, segment and bands are one change, read back; the
+/// network is enabled, as a second change, only once that is verified. A change that fails,
+/// by the router's refusal or a read-back that does not show the lines, is followed by the
+/// removal of the network.
+///
+/// # Errors
+///
+/// Returns [`NetworkAddError::Domain`] for what [`plan_network_add`] refuses, and otherwise
+/// the error that says what is left on the router: [`NetworkAddError::NotCreated`],
+/// [`NetworkAddError::Removed`] or [`NetworkAddError::NotRemoved`].
+// NOT cancel-safe: dropped between the changes, the router keeps what was sent and the
+// removal never runs.
+#[inline]
+pub async fn apply_network_add(
+    changes: &mut ChangeSet,
+    router: &RouterCtx,
+    spec: &NetworkSpec,
+) -> CoreResult<CliChangeResult, NetworkAddError> {
+    network_add::apply(changes, router, spec).await
+}
+
+/// The plan of the removal of the network `id`, whatever its risk.
+///
+/// # Errors
+///
+/// Returns [`DomainError::Validation`] when the router's catalog lacks the command.
+pub(super) fn removal(router: &RouterCtx, id: &ObjectName) -> Result<ChangeOp> {
+    let validated = validate(router, "mws wlan", &json!({"id": id.as_str(), "no": true}))?;
+    Ok(bound(ValidatedCli::new(
+        format!("no mws wlan {id}"),
+        validated,
+    )?))
 }
 
 /// Plans removing the network `id`.
@@ -266,8 +230,7 @@ pub async fn plan_network_remove(router: &RouterCtx, id: &ObjectName) -> Result<
             .risk(),
         None => Risk::Management,
     };
-    let validated = validate(router, "mws wlan", &json!({"id": id.as_str(), "no": true}))?;
-    let mut operation = bound(ValidatedCli::new(format!("no mws wlan {id}"), validated)?);
+    let mut operation = removal(router, id)?;
     operation.risk = risk;
     Ok(operation)
 }

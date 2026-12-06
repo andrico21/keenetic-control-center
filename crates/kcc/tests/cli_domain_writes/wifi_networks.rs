@@ -225,6 +225,8 @@ async fn a_read_only_role_reads_networks_and_changes_nothing() -> TestResult {
     let lab = Lab::spawn("role = \"viewer\"").await?;
     seed(&lab, &marker("key"), &marker("password"));
     let before = lab.fake.running_config_text();
+    let password = lab.env.write("network-password", &marker("new-password"))?;
+    let password_path = password.to_str().ok_or("non-UTF-8 path")?;
 
     for command in [
         &[
@@ -236,6 +238,18 @@ async fn a_read_only_role_reads_networks_and_changes_nothing() -> TestResult {
             "on",
         ][..],
         &["wifi", "network", "mobility-domain", "network-1", "1a2b"],
+        &["wifi", "network", "ft-key", "network-1", "--clear"],
+        &[
+            "--password-file",
+            password_path,
+            "wifi",
+            "network",
+            "add",
+            "network-7",
+            "ssid-7",
+            "--segment",
+            "Bridge0",
+        ],
         &["wifi", "network", "remove", "network-2"],
         &[
             "wifi",

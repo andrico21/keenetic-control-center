@@ -42,3 +42,4 @@ migrate-evidence-differs = Die Hardware ist vorhanden, aber nicht dieselbe (ande
 migrate-evidence-target-lacks = Der Zielrouter hat die Hardware nicht, zu der die Einstellung gehört.
 migrate-evidence-not-asked = Der Zielrouter wurde nicht gefragt: Keine Abfrage zeigt, ob er diese Hardware hat.
 migrate-reason-hardware-on-target-by-name = Kopiert: Der Zielrouter hat ein Funkmodul mit diesem Namen; die Frequenzbänder wurden nicht verglichen.
+migrate-reason-wifi-password-held = Zurückgehalten: Die Passwortzeile dieses WLAN-Netzwerks wird nicht gesendet, und ein Netzwerk wird nie ohne Passwort aktiviert.

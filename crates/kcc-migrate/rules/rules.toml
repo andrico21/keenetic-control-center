@@ -279,6 +279,17 @@ disposition = "copy"
 reason_key = "migration-reason-copy-secret"
 requires_component = "wireguard"
 
+# A Wi-Fi network (`mws wlan` group) needs the Wi-Fi system component: a target without it holds
+# every line of the group until the component is installed; one with it leaves the lines to
+# the rules below.
+[[rule]]
+id = "wifi-network-needs-component"
+match = "mws wlan **"
+disposition = "copy"
+reason_key = "migration-reason-install-component"
+requires_component = "mws"
+condition = "component-missing"
+
 [[rule]]
 id = "copy-ns3-secret"
 match = "**"

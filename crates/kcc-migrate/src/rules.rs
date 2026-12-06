@@ -37,6 +37,7 @@ const NO_NAMES: &BTreeSet<String> = &BTreeSet::new();
 mod bound;
 pub mod evidence;
 mod glob;
+mod network;
 pub mod reason;
 
 /// Resulting treatment of one flattened source command.
@@ -410,7 +411,7 @@ pub(crate) fn classify_settled(
         .flatten()
         .for_each(settle);
     let planned_interfaces = planned_interfaces(&lines, &classified_non_memberships, &mappings);
-    Ok(lines
+    let mut classified = lines
         .iter()
         .zip(redacted_lines.iter())
         .zip(classified_non_memberships)
@@ -431,7 +432,9 @@ pub(crate) fn classify_settled(
                 )
             })
         })
-        .collect())
+        .collect::<Vec<_>>();
+    network::hold_without_password(&lines, &mut classified);
+    Ok(classified)
 }
 
 /// Deserialized rule document.
@@ -472,6 +475,9 @@ enum Condition {
     /// the realm's bytes), or a password was typed for the line's router user: that password
     /// wins over copying a same-realm hash.
     RealmDiffers,
+    /// The rule's required component is not installed on the target: the rule holds the line
+    /// until it is, and a target that has it leaves the line to the rules after this one.
+    ComponentMissing,
     /// The line contains a typed NS3 payload.
     ContainsNs3,
     /// At least one exact token has an edited mapping.
@@ -538,10 +544,10 @@ fn classify_line(
             None => None,
         };
         if !condition_matches(
-            rule.condition,
+            rule,
             line,
             source_realm,
-            target.realm,
+            target,
             target_lines,
             choices,
             mappings,
@@ -792,26 +798,30 @@ fn item(
 
 /// Evaluates one rule predicate.
 fn condition_matches(
-    condition: Option<Condition>,
+    rule: &Rule,
     line: &CliLine,
     source_realm: Option<&str>,
-    target_realm: Option<&str>,
+    target: &ClassificationTarget<'_>,
     target_lines: &[CliLine],
     choices: &ClassificationChoices<'_>,
     mappings: &BTreeMap<&str, &str>,
 ) -> bool {
-    match condition {
+    match rule.condition {
         None => true,
         Some(Condition::RealmDiffers) => {
             line.tokens
                 .get(1)
                 .and_then(word)
                 .is_some_and(|user| choices.new_passwords.contains_key(user))
-                || match (source_realm, target_realm) {
-                    (Some(source), Some(target)) => source != target,
+                || match (source_realm, target.realm) {
+                    (Some(source), Some(advertised)) => source != advertised,
                     (Some(_) | None, Some(_) | None) => true,
                 }
         }
+        Some(Condition::ComponentMissing) => rule
+            .requires_component
+            .as_deref()
+            .is_some_and(|component| !target.installed_components.contains(component)),
         Some(Condition::ContainsNs3) => line
             .tokens
             .iter()

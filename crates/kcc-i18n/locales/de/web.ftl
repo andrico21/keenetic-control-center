@@ -2763,3 +2763,4 @@ web-secret-ft-title = 802.11r-Schlüssel: { $name }
 web-secret-ft-intro = Die Zugangspunkte des Netzwerks nutzen diesen Schlüssel, um Clients aneinander zu übergeben. Alle Zugangspunkte des Netzwerks brauchen denselben.
 web-secret-ft-help = 8 bis 64 Zeichen. Lassen Sie beide Felder leer, um den aktuellen Schlüssel zu behalten.
 web-secret-ft-rule = Verwenden Sie 8 bis 64 Zeichen.
+web-wifi-network-ssid-exists = Der Router hat bereits ein Netzwerk mit diesem Namen.

@@ -117,7 +117,13 @@ pub(crate) async fn failure(
     let Some(audit) = &server.audit else {
         return;
     };
-    let error = if let McpFailure::NotApplied { cause } = reported {
+    let error = if let McpFailure::NotApplied { cause }
+    | McpFailure::NetworkAdd {
+        left: _,
+        name: _,
+        cause,
+    } = reported
+    {
         cause.as_ref()
     } else {
         reported
@@ -184,7 +190,12 @@ pub(crate) async fn failure(
         | McpFailure::JobUnavailable
         | McpFailure::Internal
         | McpFailure::MigrationRollbackRestarting
-        | McpFailure::NotApplied { cause: _ } => return,
+        | McpFailure::NotApplied { cause: _ }
+        | McpFailure::NetworkAdd {
+            left: _,
+            name: _,
+            cause: _,
+        } => return,
     };
     let event = AuditEvent::attempt(
         timestamp(),

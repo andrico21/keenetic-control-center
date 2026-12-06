@@ -33,6 +33,9 @@ use tempfile::TempDir;
 use tokio::sync::oneshot;
 use url::Url;
 
+#[path = "workflow/adopted_state.rs"]
+mod adopted_state;
+
 #[path = "workflow/batch_interrupted.rs"]
 mod batch_interrupted;
 

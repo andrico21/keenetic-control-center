@@ -63,6 +63,11 @@ fn allowed(class: Class, error: &McpFailure) -> bool {
         | McpFailure::ManagementNotSentFailSafeArmed
         | McpFailure::MigrationRollbackRestarting
         | McpFailure::NotApplied { cause: _ }
+        | McpFailure::NetworkAdd {
+            left: _,
+            name: _,
+            cause: _,
+        }
         | McpFailure::ManagementAppliedNotSaved
         | McpFailure::ManagementNotCommittedFailSafeArmed
         | McpFailure::VerificationFailed { field: _ } => change,

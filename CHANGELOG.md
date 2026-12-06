@@ -274,8 +274,8 @@ All notable changes to this project are documented in this file. The format is b
   operation could not be changed and a network could neither be added nor deleted. The page now
   lists them (`kcc wifi network list`, MCP `kcc_wifi_read` op `networks`) with each option's
   state (on, off, or the router's default) and an Edit for each option the role may change, an
-  Add a network dialog (id, name, password typed twice, security and segment, applied as one
-  change) and a Delete that asks for the network's id; `kcc wifi network option|mobility-domain|
+  Add a network dialog (id, name, password typed twice, security and segment) and a Delete that
+  asks for the network's id; `kcc wifi network option|mobility-domain|
   ft-key|add|remove` and the `kcc_wifi_write` ops `network_*` do the same. A line for a network
   the router does not list is refused before anything is sent (it would create the group), the
   deletion takes only that group and is a management change, with the recovery timer, when the
@@ -288,7 +288,17 @@ All notable changes to this project are documented in this file. The format is b
   bound to its request: the catalog and `catalog/synopsis-errata.json` now spell it (an erratum
   may name the firmware lines it applies to), and `mws wlan wpa psk` is a secret argument. 802.11v and
   per-band skip lists have no catalog command or are not offered; the switches on a router that
-  lacks the Wi-Fi system component are hidden. Hardware verification of the written lines is
+  lacks the Wi-Fi system component are hidden. An added network is never left half made: a
+  password the router would refuse (8 to 63 printable ASCII characters, or exactly 64
+  hexadecimal digits), a name of 0 or more than 32 bytes, an id outside letters, digits, `-` and
+  `_`, an id that differs from a listed one only by letter case or leading zeros and a name the
+  router lists already are refused on every surface before anything is sent; the group, name,
+  password, security, segment and bands then go as one change that is read back, and the
+  network is enabled by a second change only when that is verified. A change the router refuses
+  (it runs the other lines of a batch anyway) or whose read-back fails is followed by the removal
+  of the network, and the error says whether the network was not created, was created and
+  removed again, or was created and could not be removed (then it is not enabled yet, unless the
+  enabling itself was refused: remove it by hand). Hardware verification of the written lines is
   pending (docs/BACKLOG.md).
 - **Radio options: Wi-Fi standard, TX burst, beamforming, MU-MIMO, OFDMA, target wake time and
   spatial reuse.** A radio's settings dialog showed its band, channel, width, power and country
@@ -305,7 +315,13 @@ All notable changes to this project are documented in this file. The format is b
   that turns it off. Airtime fairness has no command in the catalog and is not offered. A
   migration copies a radio option with the radio's other lines when the target has the
   radio, and leaves it out, for the operator to include, when the target lacks it or its bands
-  differ.
+  differ. The options are offered per model only for the models the catalog lists (a model it
+  does not list is shown every option and the router itself refuses one it lacks), and the Wi-Fi
+  standard has no `no` form, so it cannot be put back to the router's default from kcc. In a
+  migration a Wi-Fi network (an `mws wlan` group) waits for the Wi-Fi system component when
+  the target lacks it, its password line as a router prints it (`wpa psk ns3 ...`, whatever
+  characters the password holds) is copied as a secret, and its `enable` line is held when the
+  password line is not sent, so a network is never applied enabled without its password.
 
 ### Changed
 

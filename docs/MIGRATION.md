@@ -354,6 +354,11 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
 - **Actions**: `system update acknowledge`, `easyconfig components` and `easyconfig pppoe`
   lines do something on the source rather than set something the target keeps; they are
   skipped.
+- **Wi-Fi networks**: the lines of an `mws wlan` group need the Wi-Fi system component. A
+  target without it holds every line of the group as `needs-input` (install the component);
+  with it the group is copied, its password line as a router prints it (`wpa psk ns3 ...`)
+  as a secret, and its `enable` line is held when the password line is not sent, so a network
+  is never applied enabled without its password.
 - **Embedded save commands**: the plan never contains a save; finishing is your choice.
 
 ### Lines that wait for you

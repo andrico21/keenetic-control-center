@@ -14,9 +14,12 @@ use crate::{
 };
 
 mod inventory;
+mod network_add_plan;
 
 /// Tolerant, secret-free Wi-Fi response models.
 pub mod models;
+/// Adding a Wi-Fi network: how a failed addition ended.
+pub mod network_add;
 /// Plans for Wi-Fi networks, the `mws wlan` groups.
 pub mod network_plan;
 /// What a new Wi-Fi network is made of.

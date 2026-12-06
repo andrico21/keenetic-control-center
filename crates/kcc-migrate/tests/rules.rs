@@ -359,7 +359,7 @@ mod tests {
             "",
             None,
             None,
-            &[],
+            &["mws"],
             &[("GigabitEthernet0/1", "GigabitEthernet0/2")],
             &[("WifiMaster0", "WifiMaster1")],
             &[("Bridge0", "Bridge2")],
