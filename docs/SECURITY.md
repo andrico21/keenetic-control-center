@@ -872,7 +872,9 @@ note instead of a completed-change note. MCP retains each item's `ok` result and
 derives its persistence notice from successful items only.
 
 Every change, handler-level refusal, login and secret reveal appends an entry to
-`audit.jsonl`. MCP records successful changes, failed changes as `failed` with an error
+`audit.jsonl`; the one reveal of WireGuard keys that has its own entry is the Web UI's
+Reveal keys POST (`web.wireguard_reveal`), and the CLI and MCP key reads of a role holding
+`RevealSecrets` are not audited one by one. MCP records successful changes, failed changes as `failed` with an error
 kind, and each refusal that reaches a kcc handler as `forbidden` or `refused` with a
 reason. Actions outside the change workflow (backup creation, preset capture and
 deletion, job cancellation, a diagnostic start) record their success as `success` under

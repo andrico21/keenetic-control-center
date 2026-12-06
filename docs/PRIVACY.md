@@ -70,8 +70,8 @@ MCP client is written anywhere.
 - Secrets in the audit log, in application logs, in error messages, or in redacted
   reports and downloads.
 - WireGuard private and preshared keys, and any other secret-named member of a router
-  answer. The VPN pages show the two keys as set or not set, `kcc_vpn_clients_read` and
-  `kcc vpn list` show each as present or absent, and the generic interface reads (`kcc
+  answer. The VPN pages show the two keys as set or not set, `kcc vpn list` shows each as
+  present or absent, `kcc_vpn_clients_read` shows `<redacted>` under both key members, and the generic interface reads (`kcc
   interfaces list|show`, `kcc_interfaces_read`, the interface pages) show a secret-named
   member as `<redacted>`. A role holding RevealSecrets on that router is the one
   exception, for a WireGuard connection's private key and its peers' preshared keys:
@@ -79,7 +79,8 @@ MCP client is written anywhere.
   `kcc_interfaces_read` return them to it, read from the router at that moment and never
   kept, and the Web UI's Reveal keys action shows them to it in a dialog that is never
   cached and is audited (the entry names the router and the connection, never a key).
-  Every other role gets present or absent, or `<redacted>`, and no other secret becomes
+  The CLI and MCP key reads of a role holding the permission are not audited one by one.
+  Every other role gets present or absent (the CLI) or `<redacted>` (MCP), and no other secret becomes
   readable that way. A WireGuard public key, a peer's or the router's own, is not a secret: kcc
   shows it whole on the VPN pages, in `kcc_vpn_clients_read`, in `kcc vpn list` and in the
   interface reads, because you need it to configure the other end of the tunnel. The new

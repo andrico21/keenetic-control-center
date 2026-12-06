@@ -296,8 +296,9 @@ described in [docs/PRIVACY.md](docs/PRIVACY.md).
   startup configuration, a separate, explicit step. Operations the router saves itself
   say "Applied and saved to the startup configuration at once".
 - **Secrets stay out of output.** Reports, logs, audit entries and MCP results carry
-  redacted values; revealing a secret needs the `RevealSecrets` permission and is
-  audited. Router answers shown by `kcc show`, `kcc rci`, the MCP raw read tools and the
+  redacted values; revealing a secret needs the `RevealSecrets` permission. The Web
+  UI's WireGuard Reveal keys action is audited (`web.wireguard_reveal`); the CLI and MCP
+  key reads of a role holding the permission are not audited one by one. Router answers shown by `kcc show`, `kcc rci`, the MCP raw read tools and the
   Web command explorer are redacted the same way unless the role holds `RevealSecrets` on
   that router.
 - **Managed router credentials are sealed.** Every router password, login token and

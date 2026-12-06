@@ -3,8 +3,10 @@
 //!
 //! The suites of the four front ends that reveal WireGuard keys include this file to check
 //! that every key ends up under its own connection and its own peer. The four public keys
-//! share their first 38 characters, so a lookup by prefix or by position finds the wrong
-//! peer, and every private and preshared key is different. A connection's private key is
+//! share their first 38 characters, and each connection's rows are planted in the REVERSE of
+//! the order of their public keys (the later key first), so a lookup by prefix or by position
+//! finds the wrong peer where a lookup by public key does not. Every private and preshared
+//! key is different. A connection's private key is
 //! planted in the configuration answer and another in the status answer, which a read must
 //! never show.
 
@@ -73,15 +75,16 @@ pub(crate) struct Connection {
 }
 
 impl Connection {
-    /// A connection `name` whose peers are numbered from `first`.
+    /// A connection `name` whose peers are numbered from `first`; the row of the later
+    /// public key comes first, so the rows are not in the order of the sorted keys.
     fn new(name: &'static str, prefix: &str, first: u8) -> Self {
         Self {
             name,
             private: random_key(),
             status_private: random_key(),
             peers: [
-                Peer::new(prefix, first),
                 Peer::new(prefix, first.saturating_add(1)),
+                Peer::new(prefix, first),
             ],
         }
     }

@@ -555,14 +555,13 @@ All notable changes to this project are documented in this file. The format is b
   under `wireguard.peer[]` in `show interface` and `show rc interface`: the Web peers page,
   `kcc_vpn_clients_read` and `kcc vpn list` now list each peer with its comment and
   description, state, endpoint, allowed addresses, keepalive, last handshake and traffic
-  (new keys only). Private and preshared keys are shown as set or not set, never as
-  values (except to a role holding `RevealSecrets`, see Added). A preset that regenerates a WireGuard key also finds the new public key where
+  (new keys only). Private and preshared keys are never shown as values (the CLI says present or absent, MCP `<redacted>`; except to a role holding `RevealSecrets`, see Added). A preset that regenerates a WireGuard key also finds the new public key where
   5.1.10 reports it.
 
   WireGuard public keys are shown whole. The peers table and the "This router" panel of the
   Web UI, `kcc_vpn_clients_read`, `kcc vpn list` and the interface reads list the router's
   own key and each peer's key in full, because a public key is not a secret and the other
-  end of the tunnel needs it; private and preshared keys stay shown as set or not set (a
+  end of the tunnel needs it; private and preshared keys stay hidden (the CLI says present or absent, MCP `<redacted>`; a
   role holding `RevealSecrets` can reveal them, see Added). A
   peer is addressed by its whole key: a change finds the peer on the router again and
   refuses a key the router does not list, before anything is sent. `peers` of
