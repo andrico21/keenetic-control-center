@@ -21,7 +21,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Wifi,
         "kcc_wifi_read",
         "core",
-        "Read Wi-Fi access points, radios and stations",
+        "Read Wi-Fi access points, radios, stations and networks",
     ),
     (
         Area::Clients,
@@ -145,7 +145,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Wifi,
         "kcc_wifi_write",
         "network-write",
-        "Change Wi-Fi access point and radio settings",
+        "Change Wi-Fi access point, radio and network settings, and add or remove a network",
     ),
     (
         Area::Mesh,

@@ -341,3 +341,4 @@ cli-plan-held = радок крыніцы { $line } (элемент { $index }) 
 cli-plan-index-both = элемент { $index } указаны і ў --include, і ў --exclude
 cli-plan-index-unknown = у крыніцы няма элемента { $index }
 cli-plan-include-refused = элемент { $index } не з'яўляецца прапушчаным радком, звязаным з абсталяваннем, таму яго нельга ўключыць
+cli-wifi-mdid-invalid = Дамен мабільнасці — чатыры шаснаццатковыя лічбы, напрыклад 1a2b.

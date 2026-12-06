@@ -116,6 +116,10 @@ mod tests {
             .collect();
         for firmware in PROFILES {
             let fixture = Fixture::spawn(firmware).await?;
+            assert!(
+                fixture.handle().configure("mws wlan Coverage67"),
+                "the Wi-Fi network operations need a network to act on"
+            );
             for domain in registry() {
                 for operation in domain.write_ops {
                     if operation.risk == Risk::Read

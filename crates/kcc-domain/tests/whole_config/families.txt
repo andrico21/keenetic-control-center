@@ -20,7 +20,7 @@ interface GigabitEthernet | Interfaces | web network interfaces; mcp interfaces.
 interface GigabitEthernet/Vlan | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface GigabitEthernet/port | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level speed duplex flowcontrol link_group
 interface PPPoE | Wan | web internet; mcp wan.connections | create delete identity password connect_via priority mtu default_route
-interface WifiMaster | Wifi | web wifi radios; mcp wifi.radios | channel channel_width power country_code band_steering
+interface WifiMaster | Wifi | web wifi radios; mcp wifi.radios | channel channel_width power country_code band_steering standard tx_burst beamforming_explicit beamforming_implicit downlink_mumimo uplink_mumimo downlink_ofdma uplink_ofdma target_waketime spatial_reuse
 interface WifiMaster/AccessPoint | Wifi | web wifi; mcp wifi.access_point | ssid wpa_psk encryption_enable encryption_wpa2 encryption_wpa3 hide_ssid up schedule
 interface WifiMaster/WifiStation | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface Wireguard | VpnClients | web vpn; mcp vpn_clients.interfaces | create delete enabled wireguard_generate_key wireguard_import wireguard_peer_psk wireguard_listen_port wireguard_peer wireguard_endpoint wireguard_allowed_ip wireguard_keepalive wireguard_asc

@@ -22,6 +22,10 @@ reason = "RCI-layer nodes: the router answers them over RCI but its help does no
 paths = ["interface wireguard private-key", "interface wireguard peer preshared-key", "user password", "nvox dect base pin"]
 reason = "These arguments carry credentials even where the manual's structural Value column says String. The router's own command tree added the DECT base PIN, which the generator types as a password from its name."
 
+[[secret]]
+paths = ["mws wlan wpa psk", "mws wlan ft iapp key"]
+reason = "The Wi-Fi network (`mws wlan`) password and its 802.11r inter-AP key are credentials the manual types String; the router prints the key in clear in its configuration and its `show rc` answer, so kcc holds neither in a plan, a log line, an audit entry or a page."
+
 [[post_only_show]]
 paths = ["show log"]
 reason = "The live RCI surface starts this polling operation with POST."

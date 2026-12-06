@@ -7,7 +7,7 @@ use super::{Shared, lock};
 use crate::RequestRecord;
 
 /// Command fields whose value is a secret; a parser line holding one is logged as `None`.
-const SECRET_MARKERS: [&str; 7] = [
+const SECRET_MARKERS: [&str; 9] = [
     " password ",
     "private-key",
     "preshared-key",
@@ -15,6 +15,8 @@ const SECRET_MARKERS: [&str; 7] = [
     "xauth-password",
     "obfs-key",
     "ike key",
+    " wpa psk ",
+    " iapp key ",
 ];
 
 /// Position of a request's record in the log, carried as a request extension so the

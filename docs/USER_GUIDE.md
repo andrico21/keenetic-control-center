@@ -210,9 +210,26 @@ The network area has tabs:
   (Edit beside Password). On the connection kcc reaches the router through these are
   risky changes; the password dialog then explains the fail-safe timer and its Apply
   confirms it.
-- **Wi-Fi** (`/wifi`): access points and radios; turn an access point on or off, hide
-  the SSID, edit settings. The Wi-Fi password is set from an access point's settings
-  (Edit beside Wi-Fi password): 8 to 63 characters, checked before anything is sent.
+- **Wi-Fi** (`/wifi`): radios, Wi-Fi networks, access points and connected devices; turn an
+  access point on or off, hide the SSID, edit settings. The Wi-Fi password is set from an
+  access point's settings (Edit beside Wi-Fi password): 8 to 63 characters, checked before
+  anything is sent. A radio's settings also list its Wi-Fi standard and the options the router
+  keeps in its configuration (transmit burst, explicit and implicit beamforming, uplink and
+  downlink MU-MIMO and OFDMA, target wake time, spatial reuse) as On, Off or Router default,
+  with an Edit for each option the router's firmware and your role allow; 256-QAM is shown
+  only. The Wi-Fi networks table lists the networks of the router's Wi-Fi system (a router
+  without that component has none and the table is not shown): Settings shows the name,
+  security, segment, bands and whether a password and an 802.11r key are set, and an Edit for
+  band steering, fast roaming (802.11r), multi-link operation, client isolation, radio
+  measurements (802.11k), WPS and the 802.11r mobility domain (four hexadecimal digits, empty
+  removes it); the 802.11r key is a write-only dialog like the Wi-Fi password, with a button
+  that removes it. Add a network asks for an id, a name, a password (typed twice), the
+  security and the segment, and sends the group, name, password, security, segment, bands and
+  enabling as one change; Delete asks for the network's id and, when the network is bound to
+  the segment that carries kcc's own connection, arms the router's fail-safe timer.
+  `kcc wifi network ...` and `kcc wifi radio-option` / `radio-standard` and the MCP tool
+  `kcc_wifi_write` (`network_*` ops) do the same. The router's 802.11v setting and airtime
+  fairness have no command kcc can validate and are not offered.
 
 A new password of a router account, a PPP connection or a Wi-Fi access point (Web, MCP
 and CLI alike) is verified without reading it: kcc reads the stored, encoded value before

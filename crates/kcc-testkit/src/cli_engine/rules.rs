@@ -4,7 +4,7 @@ use super::{engine::Shape, tokens::starts_with};
 
 /// Accepted leaf grammar beneath a context.
 #[derive(Clone, Copy)]
-struct LeafRule {
+pub(super) struct LeafRule {
     /// Literal leaf prefix.
     prefix: &'static [&'static str],
     /// Minimum leaf length.
@@ -121,7 +121,7 @@ const SCHEDULE_RULES: &[LeafRule] = &[
 ];
 
 /// Builds one constant leaf rule.
-const fn leaf(
+pub(super) const fn leaf(
     prefix: &'static [&'static str],
     minimum: usize,
     maximum: Option<usize>,
@@ -135,22 +135,30 @@ const fn leaf(
     }
 }
 
+/// A context command's literal words, their count and the leaf rules beneath it.
+type Context = (
+    &'static [&'static str],
+    usize,
+    &'static [&'static [LeafRule]],
+);
+
 /// Classifies context commands through the local shape table.
 pub(super) fn classify(command: &[String]) -> Option<Shape> {
-    let context = [
-        (&["interface"][..], 2_usize, INTERFACE_RULES),
-        (&["ip", "dhcp", "pool"][..], 4_usize, DHCP_POOL_RULES),
-        (&["ip", "policy"][..], 3_usize, POLICY_RULES),
-        (&["access-list"][..], 2_usize, ACCESS_LIST_RULES),
-        (&["ipv6", "access-list"][..], 3_usize, ACCESS_LIST_RULES),
-        (&["user"][..], 2_usize, USER_RULES),
-        (&["schedule"][..], 2_usize, SCHEDULE_RULES),
-        (&["crypto", "map"][..], 3_usize, CRYPTO_MAP_RULES),
+    let context: [Context; 10] = [
         (
-            &["crypto", "ipsec", "profile"][..],
-            4_usize,
-            IPSEC_PROFILE_RULES,
+            &["interface"],
+            2,
+            &[INTERFACE_RULES, super::wifi_rules::RADIO_RULES],
         ),
+        (&["mws", "wlan"], 3, &[super::wifi_rules::WLAN_RULES]),
+        (&["ip", "dhcp", "pool"], 4, &[DHCP_POOL_RULES]),
+        (&["ip", "policy"], 3, &[POLICY_RULES]),
+        (&["access-list"], 2, &[ACCESS_LIST_RULES]),
+        (&["ipv6", "access-list"], 3, &[ACCESS_LIST_RULES]),
+        (&["user"], 2, &[USER_RULES]),
+        (&["schedule"], 2, &[SCHEDULE_RULES]),
+        (&["crypto", "map"], 3, &[CRYPTO_MAP_RULES]),
+        (&["crypto", "ipsec", "profile"], 4, &[IPSEC_PROFILE_RULES]),
     ];
     for (prefix, context_words, rules) in context {
         if starts_with(command, prefix) && command.len() >= context_words {
@@ -162,7 +170,10 @@ pub(super) fn classify(command: &[String]) -> Option<Shape> {
                 });
             }
             let leaf_words = command.get(context_words..)?;
-            let rule = rules.iter().find(|rule| matches_rule(leaf_words, rule))?;
+            let rule = rules
+                .iter()
+                .flat_map(|table| table.iter())
+                .find(|rule| matches_rule(leaf_words, rule))?;
             // A peer keeps several `allow-ips` lines, each replaced and removed by itself.
             let identity_words = if is_allowed_ip(leaf_words) {
                 usize::MAX

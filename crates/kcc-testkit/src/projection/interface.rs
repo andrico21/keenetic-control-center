@@ -9,6 +9,7 @@ use super::matching;
 
 pub(super) mod keyed;
 mod link;
+mod radio;
 mod wan;
 
 /// Synthetic encoded marker with plausible NS3 length and no recoverable secret material.
@@ -29,6 +30,7 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
         };
         wan::extend(fields, command);
         link::extend(fields, command);
+        radio::extend(fields, command);
         match command {
             [field, value]
                 if matches!(field.as_str(), "description" | "ssid" | "security-level") =>

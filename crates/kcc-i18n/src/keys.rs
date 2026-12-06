@@ -1058,6 +1058,9 @@ pub const CLI_PLAN_INDEX_UNKNOWN: MessageKey = MessageKey::new("cli-plan-index-u
 /// `cli-plan-include-refused` in `cli.ftl`.
 pub const CLI_PLAN_INCLUDE_REFUSED: MessageKey = MessageKey::new("cli-plan-include-refused");
 
+/// `cli-wifi-mdid-invalid` in `cli.ftl`.
+pub const CLI_WIFI_MDID_INVALID: MessageKey = MessageKey::new("cli-wifi-mdid-invalid");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -10527,6 +10530,7 @@ pub static ALL: [MessageKey; 3130] = [
     CLI_PLAN_INDEX_BOTH,
     CLI_PLAN_INDEX_UNKNOWN,
     CLI_PLAN_INCLUDE_REFUSED,
+    CLI_WIFI_MDID_INVALID,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,

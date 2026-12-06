@@ -32,6 +32,10 @@ struct Erratum {
     /// Argument types of a command the manuals omit; absent for a corrected synopsis.
     #[serde(default)]
     arguments: Option<BTreeMap<String, ValueType>>,
+    /// The firmware lines whose manuals document the command; every line when absent. The
+    /// build of another line does not look for the command.
+    #[serde(default)]
+    versions: Option<Vec<String>>,
 }
 
 impl Corrections {
@@ -61,7 +65,12 @@ impl Corrections {
         version: &str,
         models: &BTreeSet<String>,
     ) -> Result<(), GateError> {
-        for erratum in self.errata.values() {
+        for erratum in self.errata.values().filter(|erratum| {
+            erratum
+                .versions
+                .as_ref()
+                .is_none_or(|lines| lines.iter().any(|line| line == version))
+        }) {
             let documented = union.contains_key(&erratum.path);
             let Some(arguments) = &erratum.arguments else {
                 if documented {
@@ -213,5 +222,48 @@ fn promote(grammar: Grammar, promoted: &BTreeSet<String>) -> Grammar {
         ),
         Grammar::Group(inner) => Grammar::Group(Box::new(promote(*inner, promoted))),
         leaf @ (Grammar::Argument(_) | Grammar::Keyword(_)) => leaf,
+    }
+}
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "a test fails by panicking and is not rendered API documentation"
+)]
+mod tests {
+    use alloc::collections::{BTreeMap, BTreeSet};
+
+    use super::{Corrections, Erratum};
+
+    /// Corrections holding the one erratum `json`.
+    fn holding(json: &str) -> Result<Corrections, serde_json::Error> {
+        let erratum: Erratum = serde_json::from_str(json)?;
+        Ok(Corrections {
+            untyped: BTreeSet::new(),
+            errata: BTreeMap::from([(erratum.path.clone(), erratum)]),
+        })
+    }
+
+    /// An erratum that names the firmware lines whose manuals document the command is looked
+    /// for in those builds only; one that names none is looked for in every build.
+    #[test]
+    fn an_erratum_is_looked_for_in_the_builds_of_its_firmware_lines() -> Result<(), serde_json::Error>
+    {
+        let scoped = holding(r#"{"path":"mws wlan ft iapp key","synopsis":"s","versions":["5.1"]}"#)?;
+        let unscoped = holding(r#"{"path":"mws wlan ft iapp key","synopsis":"s"}"#)?;
+        let models = BTreeSet::from(["KN-1811".to_owned()]);
+        for (corrections, version, found) in [
+            (&scoped, "4.3", true),
+            (&scoped, "5.0", true),
+            (&scoped, "5.1", false),
+            (&unscoped, "4.3", false),
+            (&unscoped, "5.1", false),
+        ] {
+            let outcome = corrections.complete(&mut BTreeMap::new(), version, &models);
+            assert_eq!(outcome.is_ok(), found, "{version}");
+        }
+        Ok(())
     }
 }

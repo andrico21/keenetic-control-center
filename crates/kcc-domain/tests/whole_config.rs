@@ -62,6 +62,8 @@ mod replay_servers;
 mod replay_system;
 #[path = "whole_config/replay_vpn.rs"]
 mod replay_vpn;
+#[path = "whole_config/replay_wifi.rs"]
+mod replay_wifi;
 #[path = "whole_config/report.rs"]
 mod report;
 #[path = "whole_config/router_tree.rs"]

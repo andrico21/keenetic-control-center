@@ -130,3 +130,43 @@ fn equality_compares_retained_scrubbers() {
     assert_ne!(scrubbed, other, "the scrubber text makes a difference");
     assert_eq!(scrubbed, same);
 }
+
+/// The Wi-Fi network password and its 802.11r key are protected arguments, and the line
+/// that sets the key binds to its request now that its synopsis spells `ft`.
+#[test]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "test assertions define the ownership contract"
+)]
+fn the_wlan_password_and_the_ft_key_are_redacted_and_their_lines_bind() -> Result<(), Box<dyn Error>>
+{
+    let catalog =
+        Catalog::for_firmware_and_model(FirmwareVersion::from_str("5.1.0")?, Some("KN-1811"))?;
+    for (path, name, prefix) in [
+        ("mws wlan wpa psk", "psk", "mws wlan network-1 wpa psk"),
+        (
+            "mws wlan ft iapp key",
+            "key",
+            "mws wlan network-1 ft iapp key",
+        ),
+    ] {
+        let planted = format!("planted-{name}-{}", prefix.len());
+        let request = catalog
+            .validate(path, HttpMethod::Post, &json!({ name: planted }))
+            .map_err(|_issues| "fixture refused")?;
+        assert_eq!(*request.value(), json!({ name: "<redacted>" }));
+        assert!(!format!("{request:?}").contains(&planted));
+        assert_eq!(
+            request
+                .protected_value()
+                .scrub_text(&format!("echo {planted}")),
+            "echo <redacted>"
+        );
+        let mut words = prefix.split_whitespace().collect::<Vec<_>>();
+        words.push(&planted);
+        assert!(request.renders_cli(&words), "{path}: the line renders it");
+    }
+    Ok(())
+}

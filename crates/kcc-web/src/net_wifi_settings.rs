@@ -13,7 +13,10 @@ use axum::{
     http::HeaderMap,
     response::Response,
 };
-use kcc_domain::{DomainError, wifi};
+use kcc_domain::{
+    DomainError,
+    wifi::{self, RadioSwitch},
+};
 use kcc_i18n::keys;
 
 use crate::{
@@ -22,6 +25,8 @@ use crate::{
     net_change::{Subject, reader, refreshed, unusable},
     net_pages::{Call, Tab},
     net_settings::{Button, Fact, SettingsDialog},
+    net_wifi_networks::state_text,
+    net_wifi_option::WifiOption,
     net_wifi_rows::{ApRow, RadioRow, access_points, radios},
     page_kit::{
         action::Operation,
@@ -88,20 +93,55 @@ fn radio_dialog(subject: Subject<'_>, radio: &RadioRow, controls: &Controls) -> 
     };
     let fact =
         |id, key, value: Option<&str>| Fact::new(id, subject.text(key), value.map(str::to_owned));
+    let locale = subject.locale();
+    let mut facts = vec![
+        fact("radio-band", keys::WEB_WIFI_BAND, radio.band()),
+        fact("radio-channel", keys::WEB_WIFI_CHANNEL, radio.channel())
+            .editable(edit("channel", "channel")),
+        fact("radio-width", keys::WEB_WIFI_WIDTH, radio.width())
+            .editable(edit("channel_width", "width")),
+        fact("radio-power", keys::WEB_WIFI_POWER, radio.power()).editable(edit("power", "power")),
+        fact("radio-country", keys::WEB_WIFI_COUNTRY, radio.country())
+            .editable(edit("country_code", "country")),
+        fact(
+            "radio-standard",
+            keys::WEB_WIFI_STANDARD,
+            radio.options().standard.as_deref(),
+        )
+        .editable(
+            controls
+                .allows("standard")
+                .then(|| subject.url("wifi/standard", &[])),
+        ),
+    ];
+    for switch in RadioSwitch::ALL {
+        let option = WifiOption::Radio(switch);
+        let shown = state_text(locale, radio.options().switches.get(&switch).copied());
+        facts.push(
+            Fact::new(
+                &format!("radio-{}", switch.slug()),
+                subject.text(option.label()),
+                Some(shown),
+            )
+            .editable(
+                controls
+                    .allows(switch.operation())
+                    .then(|| subject.url(option.route(), &[("option", switch.slug())])),
+            ),
+        );
+    }
+    facts.push(Fact::new(
+        "radio-qam256",
+        subject.text(keys::WEB_WIFI_OPTION_QAM256),
+        radio
+            .options()
+            .qam256
+            .map(|on| state_text(locale, Some(on))),
+    ));
     SettingsDialog::new(
-        fragment_shell(subject.locale()),
+        fragment_shell(locale),
         subject.title(keys::WEB_WIFI_RADIO_TITLE),
-        vec![
-            fact("radio-band", keys::WEB_WIFI_BAND, radio.band()),
-            fact("radio-channel", keys::WEB_WIFI_CHANNEL, radio.channel())
-                .editable(edit("channel", "channel")),
-            fact("radio-width", keys::WEB_WIFI_WIDTH, radio.width())
-                .editable(edit("channel_width", "width")),
-            fact("radio-power", keys::WEB_WIFI_POWER, radio.power())
-                .editable(edit("power", "power")),
-            fact("radio-country", keys::WEB_WIFI_COUNTRY, radio.country())
-                .editable(edit("country_code", "country")),
-        ],
+        facts,
     )
 }
 

@@ -101,7 +101,25 @@ pub(super) fn plan_secret(
     ))
 }
 
+/// The plan of the one planned command `command`, a write that carries no read-back of its
+/// own: [`change_request`] gives it the one of its line.
+pub(super) fn bound(command: ValidatedCli) -> ChangeOp {
+    let mut operation = ChangeOp::new(
+        Vec::new(),
+        Vec::new(),
+        Risk::Write,
+        Permission::Write,
+        false,
+    );
+    operation.push(command);
+    operation
+}
+
 /// Converts a Wi-Fi plan into a protected parser request.
+///
+/// A plan that carries its commands (a radio option, a network) sends them as planned, with
+/// the read-backs it holds or, where it holds none, the running-configuration check of each
+/// line.
 ///
 /// # Errors
 ///
@@ -111,6 +129,14 @@ pub(super) fn plan_secret(
 /// ([`DomainError::InvalidCliToken`]), or when the rendered line does not bind to its
 /// request ([`DomainError::Workflow`]).
 pub(super) fn change_request(name: &ObjectName, operation: &ChangeOp) -> Result<CliChangeRequest> {
+    if let Some(first) = operation.commands.first() {
+        return verification::complete(CliChangeRequest::new(
+            operation.commands.clone(),
+            operation.verify.clone(),
+            operation.permission,
+            json!({"operation": first.validated().path, "name": name.as_str()}),
+        ));
+    }
     let validated = operation
         .requests
         .first()

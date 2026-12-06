@@ -86,7 +86,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::VpnServers => &["configuration"],
         Area::Interfaces => &["list", "get", "statistics", "traffic_history"],
         Area::Wan => &["connections"],
-        Area::Wifi => &["access_point", "radios", "stations"],
+        Area::Wifi => &["access_point", "radios", "stations", "networks"],
         Area::Mesh => &["members", "associations"],
         Area::Storage | Area::Schedules | Area::Logging => &[],
     }
@@ -319,6 +319,7 @@ async fn network_read(
         (Area::Wan, _) => json(wan::read_connections(ctx).await),
         (Area::Wifi, "access_point") => json(wifi::read_access_point(ctx, &name(input)?).await),
         (Area::Wifi, "radios") => json(wifi::read_radios(ctx).await),
+        (Area::Wifi, "networks") => json(wifi::networks::read(ctx).await),
         (Area::Wifi, _) => json(wifi::read_stations(ctx).await),
         (Area::Mesh, "members") => json(mesh::read_members(ctx).await),
         (Area::Mesh, _) => json(mesh::read_associations(ctx).await),

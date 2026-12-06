@@ -6,6 +6,9 @@
   {%- include "partials/net_tabs.html" %}
   <div class="page-head">
     <h1 class="page__title">{{ t(keys::WEB_WIFI_TITLE) }}</h1>
+    {%- if can_add_network %}
+    <button class="button button--primary" type="button" hx-get="/ui/r/{{ router }}/wifi/network-add" hx-target="#dialog-content">{{ t(keys::WEB_WIFI_NETWORK_ADD) }}</button>
+    {%- endif %}
   </div>
   <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
   {{ kit::outcome_region() }}

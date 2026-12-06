@@ -57,7 +57,14 @@ mod tests {
     const SERVICES: &str = "/ui/r/home/system/services";
 
     /// The address pieces of a row's remove control.
-    const REMOVE_MARKERS: &[&str] = &["/remove", "/delete", "/drop", "/unbind", "action=remove"];
+    const REMOVE_MARKERS: &[&str] = &[
+        "/remove",
+        "/delete",
+        "/drop",
+        "/unbind",
+        "action=remove",
+        "network-remove",
+    ];
 
     /// The page whose rows return an item to the router's default through a `/reset` path:
     /// there, and nowhere else, that path is a row's remove control.

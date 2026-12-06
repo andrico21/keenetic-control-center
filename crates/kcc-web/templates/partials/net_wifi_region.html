@@ -10,6 +10,17 @@
     {%- include "partials/kit_table.html" %}
   </section>
   {%- endif %}
+  {%- if let Some(networks) = networks %}
+  <section class="net-section" aria-labelledby="networks-title">
+    <h2 class="net-section__title" id="networks-title">{{ t(keys::WEB_WIFI_NETWORKS) }}</h2>
+    {%- if networks.rows().is_empty() %}
+    <p class="panel__note">{{ t(keys::WEB_WIFI_NETWORKS_NONE) }}</p>
+    {%- else %}
+    {%- let table = networks %}
+    {%- include "partials/kit_table.html" %}
+    {%- endif %}
+  </section>
+  {%- endif %}
   {%- if !points.rows().is_empty() %}
   <section class="net-section" aria-labelledby="points-title">
     <h2 class="net-section__title" id="points-title">{{ t(keys::WEB_WIFI_ACCESS_POINTS) }}</h2>

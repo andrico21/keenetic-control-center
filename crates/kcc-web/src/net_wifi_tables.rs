@@ -1,6 +1,7 @@
 //! The views of the Wi-Fi tables: the radios and the access points with their actions,
 //! and the connected devices, filtered, sorted and cut into pages.
 
+use kcc_domain::wifi::Network;
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     keys,
@@ -134,6 +135,72 @@ pub(crate) fn points_view(
             Cell::reported(locale, point.state_text(locale)),
             reported(locale, point.schedule()),
             segment,
+            Cell::acts(Layout::Wrapped("admin-actions"), acts, id),
+        ]);
+    }
+    view
+}
+
+/// The Wi-Fi networks on `router` with Settings and, where `controls` allow it, Remove.
+pub(crate) fn networks_view(
+    router: &str,
+    networks: &[Network],
+    (controls, locale): (&Controls, Locale),
+) -> TableView {
+    let mut view = TableView::new(CLASS).nested();
+    for key in [
+        keys::WEB_WIFI_NETWORK,
+        keys::WEB_WIFI_SECURITY,
+        keys::WEB_WIFI_SEGMENT,
+        keys::WEB_WIFI_BANDS,
+        keys::WEB_WIFI_STATE,
+    ] {
+        view = view.head(Head::plain(said(locale, key)));
+    }
+    view = view.head(Head::hidden(said(locale, keys::WEB_ADMIN_ACTIONS)));
+    for (index, network) in networks.iter().enumerate() {
+        let id = format!("network-{}", index.saturating_add(1));
+        let ssid = network.ssid.as_deref().map_or_else(
+            || Piece::span("muted", said(locale, keys::WEB_KIT_NOT_REPORTED)),
+            |text| Piece::text(text.to_owned()),
+        );
+        let name = Piece::span("net-table__note mono", network.id.clone());
+        let bands = (!network.bands.is_empty()).then(|| network.bands.join(", "));
+        let state = network.enabled.map(|enabled| {
+            said(
+                locale,
+                if enabled {
+                    keys::COMMON_ENABLED
+                } else {
+                    keys::COMMON_DISABLED
+                },
+            )
+        });
+        let mut acts = vec![Act::opens(
+            said(locale, keys::WEB_INTERNET_SETTINGS),
+            with_query(
+                &format!("/ui/r/{router}/wifi/network"),
+                &[("name", network.id.as_str())],
+            ),
+        )];
+        if controls.allows("network_remove") {
+            acts.push(Act::opens(
+                said(locale, keys::COMMON_DELETE),
+                with_query(
+                    &format!("/ui/r/{router}/wifi/network-remove"),
+                    &[("name", network.id.as_str())],
+                ),
+            ));
+        }
+        view = view.row(vec![
+            Cell::of(vec![ssid, name]).attr("id", id.clone()).head(),
+            reported(locale, network.encryption.as_deref()),
+            network.segment.as_ref().map_or_else(
+                || Cell::missing(locale, keys::WEB_KIT_NOT_REPORTED),
+                |text| Cell::of(vec![Piece::span("mono", text.clone())]),
+            ),
+            Cell::reported(locale, bands),
+            Cell::reported(locale, state),
             Cell::acts(Layout::Wrapped("admin-actions"), acts, id),
         ]);
     }

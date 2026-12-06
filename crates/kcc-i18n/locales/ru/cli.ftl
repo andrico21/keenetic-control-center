@@ -341,3 +341,4 @@ cli-plan-held = строка источника { $line } (элемент { $ind
 cli-plan-index-both = элемент { $index } указан и в --include, и в --exclude
 cli-plan-index-unknown = в источнике нет элемента { $index }
 cli-plan-include-refused = элемент { $index } не является пропущенной строкой, привязанной к оборудованию, поэтому его нельзя включить
+cli-wifi-mdid-invalid = Домен мобильности — четыре шестнадцатеричные цифры, например 1a2b.

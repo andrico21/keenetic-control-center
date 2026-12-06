@@ -1,0 +1,110 @@
+{
+  "mws": {
+    "auto-ap-shutdown": true,
+    "member": [
+      {
+        "member": "cid-1",
+        "port": [
+          {
+            "access": {
+              "interface": "GigabitEthernet1/0"
+            },
+            "disable": true,
+            "port": "GigabitEthernet1/1"
+          }
+        ],
+        "update": {
+          "channel": "release"
+        }
+      },
+      {
+        "member": "cid-2",
+        "port": [
+          {
+            "access": {
+              "interface": "GigabitEthernet1/0"
+            },
+            "disable": true,
+            "port": "GigabitEthernet1/2"
+          }
+        ]
+      }
+    ],
+    "wlan": {
+      "network-1": {
+        "band": ["0", "1"],
+        "band-steering": {
+          "enable": true
+        },
+        "bind": {
+          "interface": "Bridge0"
+        },
+        "enable": true,
+        "encryption": "wpa2+3",
+        "ft": {
+          "enable": true,
+          "iapp": {
+            "key": "text"
+          },
+          "mdid": "a1b2"
+        },
+        "peer-isolation": true,
+        "rrm": {
+          "enable": true
+        },
+        "ssid": {
+          "name": "ssid-1"
+        },
+        "wpa": {
+          "psk": "text"
+        }
+      },
+      "network-2": {
+        "band": ["0", "1"],
+        "bind": {
+          "interface": "Bridge1"
+        },
+        "enable": true,
+        "encryption": "wpa2+3",
+        "ft": {
+          "enable": true,
+          "iapp": {
+            "key": "text"
+          },
+          "mdid": "c3d4"
+        },
+        "rrm": {
+          "enable": true
+        },
+        "ssid": {
+          "name": "ssid-2"
+        },
+        "wpa": {
+          "psk": "text"
+        }
+      },
+      "network-3": {
+        "bind": {
+          "interface": "Bridge2"
+        },
+        "encryption": "wpa2",
+        "ssid": {
+          "name": "ssid-3"
+        },
+        "wpa": {
+          "psk": "text"
+        }
+      }
+    },
+    "zone": [
+      {
+        "cid": "cid-1",
+        "mac": "02:00:00:00:30:01"
+      },
+      {
+        "cid": "cid-2",
+        "mac": "02:00:00:00:30:02"
+      }
+    ]
+  }
+}

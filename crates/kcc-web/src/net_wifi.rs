@@ -24,7 +24,7 @@ use crate::{
     net_pages::{Call, Tab, Tabs, Viewer},
     net_wifi_rows::radios_and_points,
     net_wifi_stations::stations,
-    net_wifi_tables::{points_view, radios_view, stations_view},
+    net_wifi_tables::{networks_view, points_view, radios_view, stations_view},
     page::{Localize as _, Shell},
     page_kit::{
         context,
@@ -52,6 +52,8 @@ struct Page {
     tabs: Tabs,
     /// Radios, access points and devices, when the router answered.
     listing: Option<Listing>,
+    /// Whether the role may add a Wi-Fi network.
+    can_add_network: bool,
     /// Why the router could not be read.
     problem: Option<ReadProblem>,
 }
@@ -81,12 +83,14 @@ pub(crate) async fn page(
         tabs: Tabs::new(&router, Tab::Wifi),
         router: router.clone(),
         listing: None,
+        can_add_network: false,
         problem: None,
     };
     match target.context(&state).await {
         Ok((facts, domain)) => {
             let controls = Controls::new(user.role(), &router)
                 .with_operations(wifi::DESCRIPTOR.write_ops, Some(facts.catalog()));
+            page.can_add_network = controls.allows("network_add");
             let viewer = Call::new(&state, &user, &router, &headers).viewer(controls);
             match Listing::read(&domain, viewer, &query).await {
                 Ok(listing) => page.listing = Some(listing),
@@ -125,6 +129,8 @@ struct Listing {
     radios: TableView,
     /// The access points.
     points: TableView,
+    /// The Wi-Fi networks, when the router's catalog has them.
+    networks: Option<TableView>,
     /// The page of devices shown.
     table: TableView,
     /// Whether the region replaces the page's out of band.
@@ -149,12 +155,18 @@ impl Listing {
     ) -> Result<Self, DomainError> {
         let (found_radios, points) = radios_and_points(domain).await?;
         let devices = stations(domain, &points).await?;
+        let found_networks = wifi::networks::read(domain).await?;
         let (router, locale, controls) = viewer.into_parts();
         let table = Table::new(devices, query, format!("/ui/r/{router}/wifi"));
         Ok(Self {
             shell: fragment_shell(locale),
             radios: radios_view(&router, &found_radios, locale),
             points: points_view(&router, &points, (&controls, locale)),
+            networks: domain
+                .catalog
+                .lookup("mws wlan")
+                .is_some()
+                .then(|| networks_view(&router, &found_networks, (&controls, locale))),
             table: stations_view(&table, locale),
             oob: false,
         })

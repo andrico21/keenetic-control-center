@@ -2610,6 +2610,10 @@
         "value": [
           {
             "node": "Keyword",
+            "value": "ft"
+          },
+          {
+            "node": "Keyword",
             "value": "iapp"
           },
           {
@@ -2626,6 +2630,10 @@
               "node": "Keyword",
               "value": "config-mws-wlan"
             }
+          },
+          {
+            "node": "Keyword",
+            "value": "ft"
           },
           {
             "node": "Keyword",

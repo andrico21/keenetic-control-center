@@ -267,6 +267,45 @@ All notable changes to this project are documented in this file. The format is b
   the operating mode change (it is a management change that restarts the router role), USB
   port power (the catalog's own synopsis spells `system port`), the LED power schedule, and
   a reset of the connection limit (the router documents no `no` form for it).
+- **Wi-Fi networks: options, 802.11r mobility domain and key, add and delete.** The Wi-Fi
+  page showed a router's access points and radios but not the networks of its Wi-Fi system
+  (the `mws wlan` groups the router's own Access points page edits), so band steering, fast
+  roaming (802.11r), radio measurements (802.11k), client isolation, WPS and multi-link
+  operation could not be changed and a network could neither be added nor deleted. The page now
+  lists them (`kcc wifi network list`, MCP `kcc_wifi_read` op `networks`) with each option's
+  state (on, off, or the router's default) and an Edit for each option the role may change, an
+  Add a network dialog (id, name, password typed twice, security and segment, applied as one
+  change) and a Delete that asks for the network's id; `kcc wifi network option|mobility-domain|
+  ft-key|add|remove` and the `kcc_wifi_write` ops `network_*` do the same. A line for a network
+  the router does not list is refused before anything is sent (it would create the group), the
+  deletion takes only that group and is a management change, with the recovery timer, when the
+  segment the network is bound to may carry kcc's own connection, and every line is read back from
+  the running configuration under its own network id. The 802.11r mobility domain is four
+  hexadecimal digits (empty removes it); the 802.11r key and the Wi-Fi password are write-only:
+  Set or Not set on the page, held only as secrets (never in a plan, log line, audit entry or
+  `Debug` text), the key read back as stored and different from the one before. The catalog's
+  synopsis of `mws wlan ft iapp key` lacked its `ft` word, so a line setting the key could not be
+  bound to its request: the catalog and `catalog/synopsis-errata.json` now spell it (an erratum
+  may name the firmware lines it applies to), and `mws wlan wpa psk` is a secret argument. 802.11v and
+  per-band skip lists have no catalog command or are not offered; the switches on a router that
+  lacks the Wi-Fi system component are hidden. Hardware verification of the written lines is
+  pending (docs/BACKLOG.md).
+- **Radio options: Wi-Fi standard, TX burst, beamforming, MU-MIMO, OFDMA, target wake time and
+  spatial reuse.** A radio's settings dialog showed its band, channel, width, power and country
+  only. It now also shows the options a 5.1 router keeps in its configuration (read from
+  `show rc interface`: on, off, or the router's default where the configuration does not name
+  one) with an Edit for each option the router's catalog has and the role may change, and the
+  radio's Wi-Fi standard (the compatibility annex the catalog lists); `kcc wifi radio-option` and
+  `radio-standard` and the `kcc_wifi_write` ops `tx_burst`, `beamforming_explicit|implicit`,
+  `downlink_mumimo`, `uplink_mumimo`, `downlink_ofdma`, `uplink_ofdma`, `target_waketime`,
+  `spatial_reuse` and `standard` change them. A radio option is sent for a listed radio only (an
+  access point, a bridge or a name the router lacks is refused before anything is sent) and read
+  back from the running configuration under that radio. 256-QAM (`vht`) is shown but not
+  changed: the router's command tree lists it as an action, so kcc cannot validate the `no` form
+  that turns it off. Airtime fairness has no command in the catalog and is not offered. A
+  migration copies a radio option with the radio's other lines when the target has the
+  radio, and leaves it out, for the operator to include, when the target lacks it or its bands
+  differ.
 
 ### Changed
 

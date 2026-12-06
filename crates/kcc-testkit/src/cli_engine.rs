@@ -8,3 +8,4 @@ mod option_rules;
 mod rules;
 mod secrets;
 mod tokens;
+mod wifi_rules;

@@ -61,3 +61,5 @@ mod system;
 mod system_floors;
 #[path = "cli_domain_writes/system_options.rs"]
 mod system_options;
+#[path = "cli_domain_writes/wifi_networks.rs"]
+mod wifi_networks;

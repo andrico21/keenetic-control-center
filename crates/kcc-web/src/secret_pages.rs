@@ -33,4 +33,5 @@ mod user_password;
 pub(crate) mod vpn_credential;
 mod vpn_server;
 mod wan_password;
+mod wifi_ft_key;
 mod wifi_psk;

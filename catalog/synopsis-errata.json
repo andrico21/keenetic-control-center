@@ -18,5 +18,11 @@
     "path": "oc-server pool-range",
     "synopsis": "(oc-server)> pool-range ‹begin› [ ‹size› ] (oc-server)> no pool-range",
     "reason": "The manual's synopsis names the command `oc-server` instead of `pool-range`; its own examples show `pool-range` with a begin address and a size (e.g., `pool-range <begin> <size>`), and `no pool-range`, matching the pattern for `vpn-server pool-range` and `sstp-server pool-range`."
+  },
+  {
+    "path": "mws wlan ft iapp key",
+    "versions": ["5.1"],
+    "synopsis": "(config-mws-wlan)> ft iapp key ‹key› (config-mws-wlan)> no ft iapp key",
+    "reason": "The manual's synopsis names the command `iapp key` and leaves out the `ft` word the router prints in the configuration of a `mws wlan` group, so no grammar form carried the key and a line `mws wlan <id> ft iapp key <key>` could not be bound to its request; its sibling `ft mdid` is spelled in full."
   }
 ]

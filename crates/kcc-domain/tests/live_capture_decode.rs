@@ -111,6 +111,7 @@ fn keyed_maps(item: &str) -> &'static [&'static str] {
         "show-rc-system-set" => &["$.system.set"],
         "show-led-controls" => &["$.control"],
         "show-button-handlers" => &["$.handler"],
+        "show-rc-mws" => &["$.mws.wlan"],
         _ => &[],
     }
 }

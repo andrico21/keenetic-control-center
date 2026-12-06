@@ -165,3 +165,6 @@
 /ui/r/home/vpn/peers/Wireguard2 | preshared-key | a secret: a preshared key is never shown, only whether one is set: decided
 /ui/r/home/network | via | its text is in no cell of the table (at most in a heading, a dialog or an attribute): the cell check no longer counts text elsewhere on the page; BACKLOG, owner decision
 /ui/r/home/nat/sessions | packets | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
+# A Wi-Fi network's password and 802.11r key are secrets and its mobility domain is a setting.
+/ui/r/home/wifi | wpa | a secret: the password is never shown: decided
+/ui/r/home/wifi | ft | its 802.11r key is a secret and never shown; the switch and the mobility domain are in the network's settings dialog, not in a table cell: decided

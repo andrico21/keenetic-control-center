@@ -1,0 +1,106 @@
+//! The radio options and Wi-Fi network operations of `kcc_wifi_write`.
+
+use kcc_domain::{
+    ChangeOp, DomainError, RouterCtx,
+    wifi::{
+        self, MobilityDomain, NetworkSwitch, RadioSwitch,
+        network_plan::{
+            plan_network_add, plan_network_ft_key, plan_network_mobility_domain,
+            plan_network_remove, plan_network_switch,
+        },
+        network_spec::{NetworkEncryption, NetworkSpec},
+    },
+};
+use kcc_rci::ObjectName;
+
+use super::{
+    super::common::{needed, object, secret, text},
+    WifiInput,
+};
+use crate::McpFailure;
+
+/// Whether `op` is one of the radio option or network operations.
+pub(super) fn handles(op: &str) -> bool {
+    op == "standard"
+        || op.starts_with("network_")
+        || RadioSwitch::ALL
+            .iter()
+            .any(|switch| switch.operation() == op)
+}
+
+/// The security of a new network: `wpa2` (also when none is given) or `wpa3`.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` for any other word.
+fn encryption(mode: Option<&str>) -> Result<NetworkEncryption, McpFailure> {
+    match mode {
+        Some("wpa2") | None => Ok(NetworkEncryption::Wpa2),
+        Some("wpa3") => Ok(NetworkEncryption::Wpa3),
+        Some(_) => Err(McpFailure::InvalidArguments),
+    }
+}
+
+/// Plans one radio option or network operation; `name` is the radio or the network id.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming a missing or malformed argument; the inner result is the
+/// planner's own.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read requests; cancellation changes nothing on the router.
+pub(super) async fn plan(
+    ctx: &RouterCtx,
+    name: &ObjectName,
+    input: WifiInput,
+) -> Result<Result<ChangeOp, DomainError>, McpFailure> {
+    let op = input.op.as_str();
+    if let Some(switch) = RadioSwitch::ALL
+        .into_iter()
+        .find(|switch| switch.operation() == op)
+    {
+        let enabled = needed(input.enabled)?;
+        return Ok(wifi::radio_options::plan_radio_switch(ctx, name, switch, enabled).await);
+    }
+    if let Some(switch) = NetworkSwitch::ALL
+        .into_iter()
+        .find(|switch| switch.operation() == op)
+    {
+        let enabled = needed(input.enabled)?;
+        return Ok(plan_network_switch(ctx, name, switch, enabled).await);
+    }
+    Ok(match op {
+        "standard" => {
+            wifi::radio_options::plan_radio_standard(ctx, name, text(input.value.as_deref())?).await
+        }
+        "network_ft_mdid" => {
+            let domain = match input.enabled {
+                Some(false) => None,
+                Some(true) | None => Some(
+                    MobilityDomain::parse(text(input.value.as_deref())?)
+                        .ok_or(McpFailure::InvalidArguments)?,
+                ),
+            };
+            plan_network_mobility_domain(ctx, name, domain.as_ref()).await
+        }
+        "network_ft_key" => {
+            let key = match input.enabled {
+                Some(false) => None,
+                Some(true) | None => Some(secret(input.secret)?),
+            };
+            plan_network_ft_key(ctx, name, key).await
+        }
+        "network_add" => {
+            let spec = NetworkSpec::new(
+                name.clone(),
+                text(input.value.as_deref())?.to_owned(),
+                secret(input.secret)?,
+                object(input.segment.as_deref())?,
+                encryption(input.mode.as_deref())?,
+            );
+            plan_network_add(ctx, &spec).await
+        }
+        "network_remove" => plan_network_remove(ctx, name).await,
+        _ => return Err(McpFailure::InvalidArguments),
+    })
+}

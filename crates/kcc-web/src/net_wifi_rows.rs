@@ -8,7 +8,7 @@ use alloc::collections::BTreeMap;
 
 use kcc_domain::{
     DomainError, RouterCtx,
-    wifi::{self, AccessPoint, Radio, radios::read_configuration},
+    wifi::{self, AccessPoint, Radio, RadioOptions, radios::read_configuration},
 };
 use kcc_i18n::{
     bundle::{MessageKey, tr},
@@ -34,6 +34,8 @@ pub(crate) struct RadioRow {
     power: Option<String>,
     /// Country code.
     country: Option<String>,
+    /// The options its configuration names.
+    options: RadioOptions,
 }
 
 impl RadioRow {
@@ -47,6 +49,7 @@ impl RadioRow {
             width: first(&["bandwidth", "channel-width", "width"]),
             power: first(&["power"]),
             country: radio.country_code.clone().or_else(|| first(&["country"])),
+            options: radio.options.clone(),
         }
     }
 
@@ -78,6 +81,11 @@ impl RadioRow {
     /// Country code.
     pub(crate) fn country(&self) -> Option<&str> {
         self.country.as_deref()
+    }
+
+    /// The options its configuration names.
+    pub(crate) const fn options(&self) -> &RadioOptions {
+        &self.options
     }
 }
 

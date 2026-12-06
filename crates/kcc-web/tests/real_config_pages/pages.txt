@@ -18,7 +18,7 @@
 /ui/r/home/dhcp/arp | item:show-ip-arp: | - | runtime: an entry of the router's own ARP table
 /ui/r/home/network | item:show-interface: | Network interface | no remove: an interface is changed, not removed (a segment or an Internet connection is)
 /ui/r/home/internet | type:show-interface:gigabitethernet,ethernet,ipoe,pppoe,l2tp,pptp | Internet connection | cell
-/ui/r/home/wifi | type:show-interface:wifimaster+type:show-interface:accesspoint+item:show-associations:/station | Wi-Fi radio or access point | no remove: radios and access points are hardware, changed and not removed
+/ui/r/home/wifi | type:show-interface:wifimaster+type:show-interface:accesspoint+item:show-associations:/station+rc:/mws/wlan | Wi-Fi network | cell except: the page also lists radios and access points (hardware, changed and not removed) and connected devices (runtime state); a Wi-Fi network is removed
 /ui/r/home/routing | rc:/ip/route | Static route | cell
 /ui/r/home/routing/ipv6 | rc:/ipv6/route | IPv6 static route | cell
 /ui/r/home/routing/table | item:show-ip-route: | - | runtime: a route of the router's own table

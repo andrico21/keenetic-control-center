@@ -74,6 +74,9 @@ pub(super) fn protect_secrets(tokens: &mut [Token], command: &[String]) -> bool 
     {
         return encode_last(tokens);
     }
+    if is_wlan_password(command) {
+        return encode_last(tokens);
+    }
     if command
         .windows(2)
         .any(|pair| pair == ["wireguard", "preshared-key"])
@@ -104,6 +107,14 @@ pub(super) fn protect_secrets(tokens: &mut [Token], command: &[String]) -> bool 
         *secret_token = Token::Word(encoded);
     }
     true
+}
+
+/// Whether `command` sets a Wi-Fi network's password in plain text: `mws wlan <id> wpa psk <text>`.
+fn is_wlan_password(command: &[String]) -> bool {
+    starts_with(command, &["mws", "wlan"])
+        && command.get(3).is_some_and(|word| word == "wpa")
+        && command.get(4).is_some_and(|word| word == "psk")
+        && !command.iter().any(|word| word == "ns3")
 }
 
 /// Encodes the final token as NS3.

@@ -5,6 +5,8 @@ use alloc::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
+use super::RadioOptions;
+
 /// Wi-Fi access point.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[non_exhaustive]
@@ -93,6 +95,10 @@ pub struct Radio {
     /// [`crate::wifi::read_radios`] takes it; older firmware reports it in `show interface`.
     #[serde(rename = "country-code", deserialize_with = "crate::lenient::opt_text")]
     pub country_code: Option<String>,
+    /// The radio's options, which the router keeps only in its configuration
+    /// ([`crate::wifi::read_radios`] takes them from `show rc interface`).
+    #[serde(skip_deserializing)]
+    pub options: RadioOptions,
     /// Unmodelled radio fields.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,

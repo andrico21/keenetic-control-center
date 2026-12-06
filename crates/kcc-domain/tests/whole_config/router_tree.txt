@@ -39,7 +39,7 @@ media | F35 | modelled | Storage
 mkdir | F29 | catalog-only | make directory: the file manager is not modelled
 monitor | F40 | catalog-only | packet capture has no kcc domain; classified destructive until decided
 more | F29 | catalog-only | file view: the file manager is not modelled
-mws | F14 | modelled | Mesh
+mws | F12 F14 | modelled | Mesh Wifi
 ndns | F24 | modelled | KeenDns
 no | - | unmodelled | the negation prefix belongs to each command (prefix_no), it is not a family
 ntce | F02 F03 F15 F17 | catalog-only | IntelliQoS, traffic analyser and application filter have no kcc domain

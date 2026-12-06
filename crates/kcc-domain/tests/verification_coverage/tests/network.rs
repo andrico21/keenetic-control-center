@@ -3,8 +3,19 @@
 use core::net::Ipv4Addr;
 
 use kcc_domain::{
-    DomainId, RouterCtx, dns, firewall, interfaces::ManagementVerdict, policies, routing, wan, wifi,
+    DomainId, RouterCtx, dns, firewall,
+    interfaces::ManagementVerdict,
+    policies, routing, wan,
+    wifi::{
+        self, MobilityDomain, NetworkSwitch, RadioSwitch,
+        network_plan::{
+            plan_network_add, plan_network_ft_key, plan_network_mobility_domain,
+            plan_network_remove, plan_network_switch,
+        },
+        network_spec::{NetworkEncryption, NetworkSpec},
+    },
 };
+use kcc_rci::ObjectName;
 
 use crate::{administration::secret, support::TestResult, tests::checked};
 
@@ -122,9 +133,53 @@ async fn wifi_plan(router: &RouterCtx, op: &str) -> TestResult {
         "power" => wifi::plan_power(router, &name, 50)?,
         "country_code" => wifi::plan_country_code(router, &name, "DE")?,
         "band_steering" => wifi::plan_band_steering(router, &name, true)?,
-        _ => return Err("uncovered Wi-Fi operation".into()),
+        other => return wifi_option_plan(router, other).await,
     };
     checked(wifi::change_request(&name, &plan)?)
+}
+
+/// Covers the radio options and the Wi-Fi network operations, on the radio and the network the
+/// guard's fixture has.
+async fn wifi_option_plan(router: &RouterCtx, op: &str) -> TestResult {
+    let radio: ObjectName = "WifiMaster0".parse()?;
+    let network: ObjectName = "Coverage67".parse()?;
+    let plan = if let Some(switch) = RadioSwitch::ALL
+        .into_iter()
+        .find(|switch| switch.operation() == op)
+    {
+        let plan = wifi::radio_options::plan_radio_switch(router, &radio, switch, true).await?;
+        return checked(wifi::change_request(&radio, &plan)?);
+    } else if let Some(switch) = NetworkSwitch::ALL
+        .into_iter()
+        .find(|switch| switch.operation() == op)
+    {
+        plan_network_switch(router, &network, switch, true).await?
+    } else {
+        match op {
+            "standard" => {
+                let plan = wifi::radio_options::plan_radio_standard(router, &radio, "N").await?;
+                return checked(wifi::change_request(&radio, &plan)?);
+            }
+            "network_ft_mdid" => {
+                let domain = MobilityDomain::parse("0a0b").ok_or("a mobility domain")?;
+                plan_network_mobility_domain(router, &network, Some(&domain)).await?
+            }
+            "network_ft_key" => plan_network_ft_key(router, &network, Some(secret())).await?,
+            "network_add" => {
+                let spec = NetworkSpec::new(
+                    "Coverage68".parse()?,
+                    "coverage68".to_owned(),
+                    secret(),
+                    "Bridge0".parse()?,
+                    NetworkEncryption::Wpa2,
+                );
+                plan_network_add(router, &spec).await?
+            }
+            "network_remove" => plan_network_remove(router, &network).await?,
+            _ => return Err("uncovered Wi-Fi operation".into()),
+        }
+    };
+    checked(wifi::change_request(&network, &plan)?)
 }
 
 /// Covers each DNS planner family with its typed input.

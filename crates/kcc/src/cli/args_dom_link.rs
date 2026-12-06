@@ -4,7 +4,12 @@ use core::net::Ipv4Addr;
 
 use clap::{Subcommand, ValueEnum};
 
-use super::{args_dom_admin::LevelChoice, args_dom_options::LinkCommand, args_domains::Toggle};
+use super::{
+    args_dom_admin::LevelChoice,
+    args_dom_options::LinkCommand,
+    args_dom_wifi::{RadioOptionChoice, WifiNetworkCommand},
+    args_domains::Toggle,
+};
 
 /// Interface commands.
 #[derive(Debug, Subcommand)]
@@ -235,6 +240,31 @@ pub enum WifiCommand {
         ap: String,
         /// On or off.
         state: Toggle,
+    },
+    /// Turn a radio option on or off.
+    RadioOption {
+        /// Radio name, e.g. `WifiMaster0`.
+        #[arg(long)]
+        radio: String,
+        /// The option.
+        #[arg(value_enum)]
+        option: RadioOptionChoice,
+        /// On or off.
+        state: Toggle,
+    },
+    /// Set the Wi-Fi standard of a radio (a compatibility annex the router lists).
+    RadioStandard {
+        /// Radio name.
+        #[arg(long)]
+        radio: String,
+        /// The annex.
+        annex: String,
+    },
+    /// Wi-Fi networks: the groups of the router's Wi-Fi system.
+    Network {
+        /// The network command.
+        #[command(subcommand)]
+        command: WifiNetworkCommand,
     },
 }
 

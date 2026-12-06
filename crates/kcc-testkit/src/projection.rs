@@ -18,6 +18,7 @@ mod schedule;
 mod service;
 mod system;
 mod vpn_server;
+mod wlan;
 
 use kcc_config::config_text::{Ast, Token, flatten};
 use serde_json::{Map, Value, json};
@@ -81,6 +82,10 @@ pub(super) fn configuration(ast: &Ast) -> Value {
         access_list::project(&command_lines),
     );
     insert_path(&mut root, &["interface"], interfaces(&command_lines));
+    let networks = wlan::project(&command_lines);
+    if !networks.is_empty() {
+        insert_path(&mut root, &["mws", "wlan"], Value::Object(networks));
+    }
     management::extend(&mut root, &command_lines);
     remote::extend(&mut root, &command_lines);
     vpn_server::extend(&mut root, &command_lines);

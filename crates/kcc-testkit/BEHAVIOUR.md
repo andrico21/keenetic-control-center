@@ -183,6 +183,27 @@ marked captured below follow the capture. It contains:
   interface`, as `country-code: {"code": <text>}` (seed `ZZ`; `interface <radio>
   country-code <code>` replaces it); `show interface` never reports a country code.
   **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**
+- the options of a radio sit in its `show rc interface` node: `tx-burst`, `downlink-mumimo`,
+  `uplink-mumimo`, `downlink-ofdma`, `uplink-ofdma`, `target-waketime`, `spatial-reuse` and
+  `vht` as a member `true`, `beamforming` as `{"explicit": true}` or `{"implicit": true}` and
+  `compatibility` as `[{"annex": <text>}]`; the committed real-shape fixture holds the members
+  the capture shows, `show interface` never reports them, and a line `no interface <radio>
+  <option>` removes the member (a router that keeps an explicit `false` is **assumed** not
+  to be modelled; the read treats `false` and an absent member both as not on). The members
+  and the plain positive line each option leaves in the running configuration are
+  **captured: KN-1811 5.1.10 (run 8 and 9); assumed: other models, 4.3, 5.0**; `downlink-ofdma`,
+  `uplink-ofdma` and `beamforming implicit` are in the catalog but in no capture (**assumed**
+  shape, the same as the captured switches)
+- Wi-Fi networks, the `mws wlan <id>` groups, are the `wlan` object of `show rc mws`
+  (`enable`, `ssid.name`, `encryption`, `bind.interface`, `band`, `band-steering.enable`,
+  `ft.{enable,mdid,iapp.key}`, `mlo.enable`, `peer-isolation`, `rrm.enable`, `wps.enable`,
+  `wpa.psk`), projected from the mutable configuration only when it holds a group, so a
+  router without one answers the node as not found. A router answers the 802.11r key and the
+  password as the text it stores: the fake does the same for the key and keeps the password
+  as a presence marker (`<redacted>`); the request log records a `wpa psk` and an `iapp key`
+  line as secret-bearing. `mlo` and `wps` members are in the catalog, in no capture
+  (**assumed** shape). **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0** (4.3
+  and 5.0 have no `mws wlan` command in their catalogs)
 - 450 synthetic `show ip nat` rows (more than two pages of 200) in the router's row shape
   (`protocol`, `src`, `sport`, `dst`, `dport`, `src-out`, `sport-out`, `dst-out`, `dport-out`,
   `bytes`, `packets`, `bytes-out`, `packets-out`); `show ip nat` ignores `offset` and `limit`

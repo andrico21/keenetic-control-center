@@ -19,10 +19,14 @@
 //!   their dialogs and changes; `GET .../internet/settings?name=`: one connection's
 //!   settings; `POST .../internet/{default-route,order}`: PPP's default route and the
 //!   priority order.
-//! - `GET /ui/r/{router}/wifi`: radios, access points and devices;
+//! - `GET /ui/r/{router}/wifi`: radios, access points, Wi-Fi networks and devices;
 //!   `GET .../wifi/settings?name=`: a radio's or an access point's settings;
 //!   `GET|POST .../wifi/edit/{setting}`: their dialogs and changes; `POST .../wifi/toggle`:
-//!   an access point's switches.
+//!   an access point's switches; `GET|POST .../wifi/{radio-option,standard}`: a radio's
+//!   options; `GET .../wifi/network?name=`: a Wi-Fi network's settings;
+//!   `GET|POST .../wifi/{network-option,network-mdid,network-add,network-remove}` and
+//!   `.../wifi/network-ft-key`: its options, mobility domain, addition, removal and 802.11r
+//!   key.
 //! - `GET /ui/r/{router}/mesh`: the mesh members; `POST .../mesh/action`: their actions.
 //! - Stream `GET /ui/sse/r/{router}/network/traffic?name=`: one interface's traffic.
 
@@ -41,7 +45,8 @@ use crate::{
     net_interface_actions, net_interface_detail, net_interface_edits, net_interface_traffic,
     net_interfaces, net_internet, net_internet_address, net_internet_create, net_internet_delete,
     net_internet_edit, net_internet_order, net_internet_settings, net_mesh, net_port_link,
-    net_wifi, net_wifi_edit, net_wifi_settings,
+    net_wifi, net_wifi_edit, net_wifi_mdid, net_wifi_network_add, net_wifi_network_remove,
+    net_wifi_networks, net_wifi_option, net_wifi_settings, net_wifi_standard,
     page_kit::{gate::Controls, request},
     table::rows::TableQuery,
 };
@@ -89,6 +94,34 @@ fn wifi_routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/wifi/edit/{setting}",
             get(net_wifi_edit::field_dialog).post(net_wifi_edit::field),
+        )
+        .route(
+            "/ui/r/{router}/wifi/radio-option",
+            get(net_wifi_option::radio_dialog).post(net_wifi_option::radio_change),
+        )
+        .route(
+            "/ui/r/{router}/wifi/standard",
+            get(net_wifi_standard::standard_dialog).post(net_wifi_standard::standard),
+        )
+        .route(
+            "/ui/r/{router}/wifi/network",
+            get(net_wifi_networks::settings),
+        )
+        .route(
+            "/ui/r/{router}/wifi/network-option",
+            get(net_wifi_option::network_dialog).post(net_wifi_option::network_change),
+        )
+        .route(
+            "/ui/r/{router}/wifi/network-mdid",
+            get(net_wifi_mdid::dialog_for).post(net_wifi_mdid::change),
+        )
+        .route(
+            "/ui/r/{router}/wifi/network-add",
+            get(net_wifi_network_add::add_dialog).post(net_wifi_network_add::add),
+        )
+        .route(
+            "/ui/r/{router}/wifi/network-remove",
+            get(net_wifi_network_remove::remove_confirmation).post(net_wifi_network_remove::remove),
         )
         .route("/ui/r/{router}/mesh", get(net_mesh::page))
         .route("/ui/r/{router}/mesh/action", post(net_mesh::action))

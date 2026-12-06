@@ -9,15 +9,27 @@ use secrecy::SecretString;
 use serde_json::{Value, json};
 
 use crate::{
-    ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    decode, descriptor, interfaces, lenient, read_show,
+    ChangeOp, DomainDescriptor, DomainError, DomainId, Result, RouterCtx, decode, interfaces,
+    lenient, read_show,
 };
+
+mod inventory;
 
 /// Tolerant, secret-free Wi-Fi response models.
 pub mod models;
+/// Plans for Wi-Fi networks, the `mws wlan` groups.
+pub mod network_plan;
+/// What a new Wi-Fi network is made of.
+pub mod network_spec;
+/// Wi-Fi networks, the `mws wlan` groups of the router's configuration.
+pub mod networks;
+/// The switches of a radio and of a Wi-Fi network.
+pub mod options;
 /// Catalog validation and protected CLI rendering.
 pub mod plan;
-/// Radios with the country code of the router's configuration.
+/// The options of a radio and the plans that set them.
+pub mod radio_options;
+/// Radios with the country code and options of the router's configuration.
 pub mod radios;
 
 /// Wi-Fi access-point view.
@@ -26,6 +38,16 @@ pub type AccessPoint = models::AccessPoint;
 pub type Radio = models::Radio;
 /// Associated station view.
 pub type Station = models::Station;
+/// Wi-Fi network view: a `mws wlan` group.
+pub type Network = networks::Network;
+/// A Wi-Fi network option that is a switch.
+pub type NetworkSwitch = options::NetworkSwitch;
+/// A radio option that is a switch.
+pub type RadioSwitch = options::RadioSwitch;
+/// The options of a radio.
+pub type RadioOptions = radio_options::RadioOptions;
+/// An 802.11r mobility domain.
+pub type MobilityDomain = network_spec::MobilityDomain;
 
 /// Wi-Fi encryption selection.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -39,35 +61,11 @@ pub enum Encryption {
     Wpa3,
 }
 
-/// Wi-Fi read inventory.
-const READS: &[OperationDescriptor] = &[
-    descriptor::read("access_point", "show interface"),
-    descriptor::read("radios", "show interface"),
-    descriptor::read("stations", "show associations"),
-];
-
-/// Wi-Fi write inventory.
-const WRITES: &[OperationDescriptor] = &[
-    descriptor::write("ssid", "interface ssid"),
-    descriptor::write("wpa_psk", "interface authentication wpa-psk"),
-    descriptor::write("encryption_enable", "interface encryption enable"),
-    descriptor::write("encryption_wpa2", "interface encryption wpa2"),
-    descriptor::write("encryption_wpa3", "interface encryption wpa3"),
-    descriptor::write("hide_ssid", "interface hide-ssid"),
-    descriptor::write("up", "interface up"),
-    descriptor::write("schedule", "interface schedule"),
-    descriptor::write("channel", "interface channel"),
-    descriptor::write("channel_width", "interface channel width"),
-    descriptor::write("power", "interface power"),
-    descriptor::write("country_code", "interface country-code"),
-    descriptor::write("band_steering", "interface band-steering"),
-];
-
 /// Wi-Fi domain metadata.
 pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     id: DomainId::Wifi,
-    read_ops: READS,
-    write_ops: WRITES,
+    read_ops: inventory::READS,
+    write_ops: inventory::WRITES,
     required_components: &[],
 };
 

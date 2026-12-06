@@ -11,6 +11,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::common::{apply_cli, apply_registered, check_op, needed, object, open, secret, text};
+
+mod options;
 use crate::{
     KccMcp, McpFailure,
     domains::table::Area,
@@ -32,6 +34,26 @@ pub(super) const WIFI_OPS: &[&str] = &[
     "power",
     "country_code",
     "band_steering",
+    "standard",
+    "tx_burst",
+    "beamforming_explicit",
+    "beamforming_implicit",
+    "downlink_mumimo",
+    "uplink_mumimo",
+    "downlink_ofdma",
+    "uplink_ofdma",
+    "target_waketime",
+    "spatial_reuse",
+    "network_add",
+    "network_remove",
+    "network_band_steering",
+    "network_ft",
+    "network_ft_mdid",
+    "network_ft_key",
+    "network_mlo",
+    "network_isolation",
+    "network_rrm",
+    "network_wps",
 ];
 
 /// Mesh write operations.
@@ -48,21 +70,30 @@ pub(super) struct WifiInput {
     /// Confirms a management change.
     #[serde(default)]
     confirm: bool,
-    /// Access point or radio interface name.
+    /// Access point, radio interface or Wi-Fi network (`mws wlan` group) name.
     name: String,
-    /// SSID, schedule name, channel, channel width, or country code.
+    /// SSID, schedule name, channel, channel width, country code, Wi-Fi standard (the
+    /// compatibility annex) or 802.11r mobility domain.
     #[serde(default)]
     value: Option<String>,
     /// Transmit power.
     #[serde(default)]
     number: Option<i64>,
-    /// Flag for `hide_ssid`, `up`, and `band_steering`.
+    /// Flag for `hide_ssid`, `up`, `band_steering`, the radio option and network switch
+    /// operations; for `network_ft_mdid` and `network_ft_key`, `false` clears the value.
     #[serde(default)]
     enabled: Option<bool>,
-    /// WPA pre-shared key for `wpa_psk`; never returned or logged.
+    /// WPA pre-shared key for `wpa_psk`, the Wi-Fi password of `network_add` or the 802.11r
+    /// key of `network_ft_key`; never returned or logged.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     secret: Option<SecretString>,
+    /// The segment a `network_add` binds the new network to, e.g. `Bridge0`.
+    #[serde(default)]
+    segment: Option<String>,
+    /// The security of a `network_add`: `wpa2` (default) or `wpa3`.
+    #[serde(default)]
+    mode: Option<String>,
 }
 
 /// Arguments of `kcc_mesh_write`.
@@ -131,6 +162,7 @@ pub(super) async fn wifi(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
     let planned = match input.op.as_str() {
         "up" => wifi::plan_up(&opened.2, &name, needed(input.enabled)?).await,
         "schedule" => wifi::plan_schedule(&opened.2, &name, text(input.value.as_deref())?).await,
+        op if options::handles(op) => options::plan(&opened.2, &name, input).await?,
         _ => plan_wifi(&opened.2, &name, input)?,
     };
     apply_cli(

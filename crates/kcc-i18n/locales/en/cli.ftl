@@ -341,3 +341,4 @@ cli-plan-held = source line { $line } (item { $index }) is held by rule { $rule 
 cli-plan-index-both = item { $index } is in both --include and --exclude
 cli-plan-index-unknown = the source has no item { $index }
 cli-plan-include-refused = item { $index } is not a hardware-bound line the target left out, so it cannot be included
+cli-wifi-mdid-invalid = The mobility domain must be four hexadecimal digits, such as 1a2b.

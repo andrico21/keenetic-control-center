@@ -90,7 +90,8 @@ fn radio_row(page: &str, id: &str) -> TestResult<Vec<String>> {
 }
 
 /// Todo 23 D23r-2: the radios table shows each radio's country code from `show rc
-/// interface`, and the page reads that configuration node once.
+/// interface`, and the page reads that configuration node once, besides the one read of the
+/// Wi-Fi networks' `show rc mws` node.
 #[tokio::test]
 async fn the_radios_show_the_configured_country_code() -> TestResult {
     let fixture = configured_fixture(None).await?;
@@ -106,7 +107,10 @@ async fn the_radios_show_the_configured_country_code() -> TestResult {
         .skip(before)
         .filter(|record| record.method().as_str() == "POST" && record.path() == "/rci/")
         .count();
-    assert_eq!(configuration_reads, 1, "one show rc interface read");
+    assert_eq!(
+        configuration_reads, 2,
+        "one show rc interface read and one show rc mws read"
+    );
     assert_eq!(
         radio_row(&page, "WifiMaster0")?.get(5).map(String::as_str),
         Some("ZZ")

@@ -83,6 +83,33 @@ async fn live_wifi_radios() -> TestResult {
     .await
 }
 
+/// Todo 44: the capture's `show rc mws` groups decode as Wi-Fi networks, and the options of
+/// its radios (`show rc interface`) reach the radios.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_wifi_networks_and_radio_options() -> TestResult {
+    decodes(async |router: &RouterCtx| {
+        let networks = wifi::networks::read(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        let radios = wifi::read_radios(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        let named = radios
+            .values()
+            .filter(|radio| !radio.options.switches.is_empty())
+            .count();
+        if networks.is_empty() || named == 0 {
+            return Err(format!(
+                "networks, radios naming an option: {}, {named}",
+                networks.len()
+            ));
+        }
+        Ok(networks)
+    })
+    .await
+}
+
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_wifi_stations() -> TestResult {

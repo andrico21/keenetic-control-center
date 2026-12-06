@@ -341,3 +341,4 @@ cli-plan-held = бастапқы { $line }-жол ({ $index }-элемент) { 
 cli-plan-index-both = { $index }-элемент --include және --exclude тізімдерінде де бар
 cli-plan-index-unknown = бастапқыда { $index }-элемент жоқ
 cli-plan-include-refused = { $index }-элемент жабдыққа байланған өткізілген жол емес, сондықтан оны қосуға болмайды
+cli-wifi-mdid-invalid = Мобильділік домені — төрт он алтылық сан, мысалы 1a2b.

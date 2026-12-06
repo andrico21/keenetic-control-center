@@ -1,12 +1,19 @@
 //! Wi-Fi commands.
 
 use kcc_app::permissions::Permission;
-use kcc_domain::wifi::{self, Encryption};
+use kcc_domain::{
+    ChangeOp, RouterCtx,
+    wifi::{self, Encryption},
+};
+use kcc_rci::ObjectName;
 
 use super::{
     args_dom_link::{EncryptionChoice, WifiCommand},
+    args_dom_wifi::RadioOptionChoice,
+    args_domains::Toggle,
     context::Ctx,
     dom_net::new_secret,
+    dom_wifi_network,
     dom_wire::object,
     domains::Session,
     exit::Outcome,
@@ -19,21 +26,7 @@ use super::{
 /// Returns the command's failure with its exit code.
 // NOT cancel-safe: changes may apply before cancellation.
 pub(crate) async fn wifi(ctx: &Ctx, command: WifiCommand) -> Outcome {
-    let permission = match command {
-        WifiCommand::Radios | WifiCommand::Ap { ap: _ } | WifiCommand::Stations => Permission::Read,
-        WifiCommand::SetSsid { ap: _, ssid: _ }
-        | WifiCommand::SetPsk { ap: _ }
-        | WifiCommand::Hide { ap: _, state: _ }
-        | WifiCommand::Enable { ap: _, state: _ }
-        | WifiCommand::Channel { ap: _, channel: _ }
-        | WifiCommand::Power { ap: _, power: _ }
-        | WifiCommand::Country { ap: _, code: _ }
-        | WifiCommand::Encryption { ap: _, mode: _ }
-        | WifiCommand::Schedule { ap: _, schedule: _ }
-        | WifiCommand::ChannelWidth { ap: _, width: _ }
-        | WifiCommand::BandSteering { ap: _, state: _ } => Permission::Write,
-    };
-    let session = Session::open(ctx, permission).await?;
+    let session = Session::open(ctx, permission(&command)).await?;
     let router = session.router();
     let (name, operation) = match command {
         WifiCommand::Radios => return session.show(&wifi::read_radios(router).await?),
@@ -102,8 +95,79 @@ pub(crate) async fn wifi(ctx: &Ctx, command: WifiCommand) -> Outcome {
             let operation = wifi::plan_band_steering(router, &name, state.enabled())?;
             (name, operation)
         }
+        WifiCommand::RadioOption {
+            radio,
+            option,
+            state,
+        } => radio_option(router, &radio, option, state).await?,
+        WifiCommand::RadioStandard { radio, annex } => {
+            radio_standard(router, &radio, &annex).await?
+        }
+        WifiCommand::Network { command: network } => {
+            return dom_wifi_network::network(ctx, &session, network).await;
+        }
     };
     session
         .cli(&operation, wifi::change_request(&name, &operation)?)
         .await
+}
+
+/// The permission `command` needs: a read for the listings, a write for every change.
+const fn permission(command: &WifiCommand) -> Permission {
+    match command {
+        WifiCommand::Network { command: network } => network.permission(),
+        WifiCommand::Radios | WifiCommand::Ap { ap: _ } | WifiCommand::Stations => Permission::Read,
+        WifiCommand::SetSsid { ap: _, ssid: _ }
+        | WifiCommand::SetPsk { ap: _ }
+        | WifiCommand::Hide { ap: _, state: _ }
+        | WifiCommand::Enable { ap: _, state: _ }
+        | WifiCommand::Channel { ap: _, channel: _ }
+        | WifiCommand::Power { ap: _, power: _ }
+        | WifiCommand::Country { ap: _, code: _ }
+        | WifiCommand::Encryption { ap: _, mode: _ }
+        | WifiCommand::Schedule { ap: _, schedule: _ }
+        | WifiCommand::ChannelWidth { ap: _, width: _ }
+        | WifiCommand::BandSteering { ap: _, state: _ }
+        | WifiCommand::RadioOption {
+            radio: _,
+            option: _,
+            state: _,
+        }
+        | WifiCommand::RadioStandard { radio: _, annex: _ } => Permission::Write,
+    }
+}
+
+/// The plan that turns the option `option` of the radio `radio` on or off.
+///
+/// # Errors
+///
+/// Returns the failure of an unknown radio or a refused plan.
+// NOT cancel-safe: it reads the router.
+async fn radio_option(
+    router: &RouterCtx,
+    radio: &str,
+    option: RadioOptionChoice,
+    state: Toggle,
+) -> Outcome<(ObjectName, ChangeOp)> {
+    let name = object(radio)?;
+    let operation =
+        wifi::radio_options::plan_radio_switch(router, &name, option.switch(), state.enabled())
+            .await?;
+    Ok((name, operation))
+}
+
+/// The plan that sets the Wi-Fi standard of the radio `radio` to the annex `annex`.
+///
+/// # Errors
+///
+/// Returns the failure of an unknown radio or a refused plan.
+// NOT cancel-safe: it reads the router.
+async fn radio_standard(
+    router: &RouterCtx,
+    radio: &str,
+    annex: &str,
+) -> Outcome<(ObjectName, ChangeOp)> {
+    let name = object(radio)?;
+    let operation = wifi::radio_options::plan_radio_standard(router, &name, annex).await?;
+    Ok((name, operation))
 }

@@ -41,12 +41,6 @@ const PUBLIC_ARGUMENTS: [(&str, &str); 4] = [
     ("nextdns assign", "token"),
 ];
 
-/// Commands the generated grammar cannot spell as a line.
-///
-/// The manual's synopsis of `mws wlan ft iapp key` stops at `iapp key <key>` and leaves out
-/// its path words, so no form carries the key; the registry's own test spells it.
-const UNSPELLABLE: [&str; 1] = ["mws wlan ft iapp key"];
-
 /// Whether `argument` of the command `path` holds a credential.
 fn is_credential(path: &str, argument: &Argument) -> bool {
     argument.kind == ArgumentKind::Password
@@ -115,7 +109,7 @@ fn every_credential_argument_of_the_catalog_is_in_the_redaction_registry()
         }) {
             let secret = format!("planted-{line}-{covered}");
             let lines = credential_lines(&catalog, &command.path, &secret);
-            if lines.is_empty() && !UNSPELLABLE.contains(&command.path.as_str()) {
+            if lines.is_empty() {
                 unspelled.push(format!("{line} {}", command.path));
             }
             for text in lines {

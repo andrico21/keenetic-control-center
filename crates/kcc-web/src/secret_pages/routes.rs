@@ -1,8 +1,11 @@
 //! The routes of the secret dialogs.
 
-use axum::{Router, routing::get};
+use axum::{
+    Router,
+    routing::{get, post},
+};
 
-use super::{user_password, vpn_credential, vpn_server, wan_password, wifi_psk};
+use super::{user_password, vpn_credential, vpn_server, wan_password, wifi_ft_key, wifi_psk};
 use crate::WebState;
 
 /// The secret dialogs and their writes.
@@ -11,6 +14,14 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/wifi/psk",
             get(wifi_psk::psk_dialog).post(wifi_psk::psk),
+        )
+        .route(
+            "/ui/r/{router}/wifi/network-ft-key",
+            get(wifi_ft_key::ft_key_dialog).post(wifi_ft_key::ft_key),
+        )
+        .route(
+            "/ui/r/{router}/wifi/network-ft-key/clear",
+            post(wifi_ft_key::clear),
         )
         .route(
             "/ui/r/{router}/internet/password",

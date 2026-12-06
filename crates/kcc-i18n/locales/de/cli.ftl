@@ -341,3 +341,4 @@ cli-plan-held = Quellzeile { $line } (Element { $index }) wird von der Regel { $
 cli-plan-index-both = Element { $index } steht in --include und in --exclude
 cli-plan-index-unknown = die Quelle hat kein Element { $index }
 cli-plan-include-refused = Element { $index } ist keine ausgelassene, an Hardware gebundene Zeile und kann nicht aufgenommen werden
+cli-wifi-mdid-invalid = Die Mobilitätsdomäne besteht aus vier Hexadezimalziffern, etwa 1a2b.

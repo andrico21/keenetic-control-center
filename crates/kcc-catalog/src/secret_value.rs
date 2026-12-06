@@ -263,12 +263,14 @@ pub(crate) fn secret_path(path: &str) -> bool {
                 | "secret"
                 | "credentials"
         )
+    }) || words.windows(2).any(|pair| {
+        matches!(
+            pair,
+            ["iapp", "key"] | ["snmp", "community"] | ["wpa", "psk"]
+        )
     }) || words
-        .windows(2)
-        .any(|pair| matches!(pair, ["iapp", "key"] | ["snmp", "community"]))
-        || words
-            .windows(3)
-            .any(|triple| matches!(triple, ["crypto", "ike", "key"]))
+        .windows(3)
+        .any(|triple| matches!(triple, ["crypto", "ike", "key"]))
 }
 
 /// Moves registered string arguments out of JSON into secret storage.
