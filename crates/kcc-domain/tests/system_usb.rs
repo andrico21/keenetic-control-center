@@ -103,6 +103,11 @@ async fn a_usb_setting_is_changed_only_by_a_name_the_router_lists() -> TestResul
                 .contains(&format!("system set {name} 1"))
         );
         let reset = usb::plan_mode_reset(router, &name).await?;
+        assert_eq!(
+            reset.risk,
+            Risk::Management,
+            "a return to the default is a management change too ({firmware})"
+        );
         drop(changes.apply_cli(setting::request(&reset)?).await?);
         assert!(
             !fixture

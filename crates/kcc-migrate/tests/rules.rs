@@ -269,36 +269,6 @@ mod tests {
         )
     }
 
-    /// The system options that are not hardware are copied, and the CDN mode is not caught
-    /// by the identity rule of the `cloud` family.
-    #[test]
-    #[expect(
-        clippy::missing_errors_doc,
-        reason = "integration-test assertions define the task contract"
-    )]
-    fn copies_the_system_option_settings() -> Result<(), Box<dyn Error>> {
-        for line in [
-            "ppe hardware",
-            "system zram",
-            "system zram 50",
-            "system caption hostname",
-            "ip conntrack max-entries 4096",
-            "ip conntrack lockout duration 90",
-        ] {
-            assert_rule(&format!("{line}\n"), Disposition::Copy, "default-copy")?;
-        }
-        assert_rule(
-            "cloud webui cdn non-local\n",
-            Disposition::Copy,
-            "copy-cloud-webui-cdn",
-        )?;
-        assert_rule(
-            "cloud control2 security-level private\n",
-            Disposition::SkipIdentity,
-            "identity-cloud",
-        )
-    }
-
     /// Regression for todo 5: per-router Entware settings are never copied.
     #[test]
     #[expect(

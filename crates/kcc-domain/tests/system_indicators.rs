@@ -111,9 +111,9 @@ async fn a_led_control_is_set_and_returned_without_touching_the_other_led() -> T
         for (led, control) in [("FN_1", "BackupWan"), ("FN_2", "SelectedSchedule")] {
             drop(
                 changes
-                    .apply_cli(setting::request(&indicators::plan_led(
-                        router, led, control,
-                    )?)?)
+                    .apply_cli(setting::request(
+                        &indicators::plan_led(router, led, control).await?,
+                    )?)
                     .await?,
             );
         }
@@ -159,7 +159,7 @@ async fn an_unlisted_led_is_refused_unsent() -> TestResult {
     let fixture = Fixture::spawn(Firmware::V5_1).await?;
     let before = fixture.handle().request_count();
 
-    let refused = indicators::plan_led(fixture.context(), "SYS", "BackupWan");
+    let refused = indicators::plan_led(fixture.context(), "SYS", "BackupWan").await;
 
     assert!(matches!(
         refused,
@@ -181,7 +181,7 @@ async fn the_indicator_power_mode_is_set_and_returned() -> TestResult {
             Err(DomainError::ItemAbsent)
         ));
 
-        let set = indicators::plan_power(router, PowerShutdown::Front)?;
+        let set = indicators::plan_power(router, PowerShutdown::Front).await?;
         drop(changes.apply_cli(setting::request(&set)?).await?);
         assert!(
             fixture
@@ -223,9 +223,9 @@ async fn a_button_handler_is_bound_and_removed_by_its_own_press() -> TestResult 
         ] {
             drop(
                 changes
-                    .apply_cli(setting::request(&buttons::plan_button(
-                        router, button, action, handler,
-                    )?)?)
+                    .apply_cli(setting::request(
+                        &buttons::plan_button(router, button, action, handler).await?,
+                    )?)
                     .await?,
             );
         }
@@ -236,10 +236,10 @@ async fn a_button_handler_is_bound_and_removed_by_its_own_press() -> TestResult 
         assert!(!text.contains("system button FN1 on hold"), "{text}");
         assert!(text.contains("system button FN1 on double-click do WpsStartMainAp"));
 
-        let risky = buttons::plan_button(router, "FN2", "click", "Reboot")?;
+        let risky = buttons::plan_button(router, "FN2", "click", "Reboot").await?;
         assert_eq!(risky.permission, Permission::Destructive);
         assert_eq!(risky.risk, Risk::Destructive);
-        let plain = buttons::plan_button(router, "FN2", "click", "WifiToggle")?;
+        let plain = buttons::plan_button(router, "FN2", "click", "WifiToggle").await?;
         assert_eq!(plain.permission, Permission::Write);
         assert_eq!(buttons::button_operation("Reboot"), "button_destructive");
         assert_eq!(buttons::button_operation("WifiToggle"), "button");

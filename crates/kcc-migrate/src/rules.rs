@@ -19,6 +19,7 @@ use thiserror::Error;
 use self::{
     bound::Bound,
     evidence::Evidence,
+    glob::glob_matches,
     reason::{NeededInput, Reason},
 };
 use crate::{
@@ -35,6 +36,7 @@ const NO_NAMES: &BTreeSet<String> = &BTreeSet::new();
 
 mod bound;
 pub mod evidence;
+mod glob;
 pub mod reason;
 
 /// Resulting treatment of one flattened source command.
@@ -961,36 +963,4 @@ fn word(token: &Token) -> Option<&str> {
         Token::Word(value) => Some(value),
         Token::Ns3(_) | _ => None,
     }
-}
-
-/// Matches the documented segment glob against a complete flattened command.
-fn glob_matches(pattern: &str, words: &[&str]) -> bool {
-    glob_parts(&pattern.split_whitespace().collect::<Vec<_>>(), words)
-}
-
-/// Recursive glob matcher supporting one-word and remaining-words wildcards.
-fn glob_parts(pattern: &[&str], words: &[&str]) -> bool {
-    match (pattern, words) {
-        ([], []) => true,
-        ([], [_first, ..]) => false,
-        (["**", rest @ ..], remaining) => {
-            glob_parts(rest, remaining)
-                || remaining
-                    .split_first()
-                    .is_some_and(|(_first, tail)| glob_parts(pattern, tail))
-        }
-        ([_first, ..], []) => false,
-        ([expected, rest @ ..], [actual, tail @ ..]) => {
-            segment_matches(expected, actual) && glob_parts(rest, tail)
-        }
-    }
-}
-
-/// Matches one exact, wildcard, or prefix-wildcard segment.
-fn segment_matches(pattern: &str, actual: &str) -> bool {
-    pattern == "*"
-        || pattern == actual
-        || pattern
-            .strip_suffix('*')
-            .is_some_and(|prefix| actual.starts_with(prefix))
 }

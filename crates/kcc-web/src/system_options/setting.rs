@@ -3,7 +3,7 @@
 
 use kcc_domain::{
     DomainDescriptor,
-    system::{self, conntrack::Kind},
+    system::{self, conntrack::Kind, performance::restart},
 };
 use kcc_i18n::{bundle::MessageKey, keys};
 
@@ -174,11 +174,8 @@ impl Setting {
     }
 
     /// Whether the router applies a change only after it restarts.
-    pub(crate) const fn restart(self) -> bool {
-        matches!(
-            self,
-            Self::Cdn | Self::Zram | Self::Hardware | Self::Software
-        )
+    pub(crate) fn restart(self) -> bool {
+        restart::needed(self.catalog_path())
     }
 
     /// Whether the row has a Reset: the options with a value of their own that return to

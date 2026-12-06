@@ -198,11 +198,12 @@ The network area has tabs:
   of an Ethernet port also has Speed, Duplex, Flow control and Link aggregation: each
   names that one port, is read back from that port's own line and leaves every other
   port's settings as they are, and a port's setting returns to the router's default
-  through the same dialog. A link change renegotiates the port, so it is a management
-  change on the port that carries kcc's connection (confirmation and the fail-safe timer)
-  and on a router that cannot tell. `kcc interfaces speed|duplex|flow-control|link-group`
-  and `kcc_interfaces_write` with `speed`, `duplex`, `flowcontrol` or `link_group` do the
-  same.
+  through the same dialog. A link change renegotiates the port, and a router lists its
+  ports behind VLANs without saying which port carries kcc's connection, so every link
+  change is a management change (confirmation and the fail-safe timer). The port may be
+  named by its name or by the number its row is keyed by.
+  `kcc interfaces speed|duplex|flow-control|link-group` and `kcc_interfaces_write` with
+  `speed`, `duplex`, `flowcontrol` or `link_group` do the same.
 - **Internet** (`/internet`): WAN connections with priority order, default route,
   address mode (DHCP or static), MTU, identity and "connect via"; create and delete
   connections. A PPP connection's (PPPoE, L2TP, PPTP) password is set from its settings
@@ -380,9 +381,12 @@ rows, First address and Number of addresses.
   that have a value of their own also have a Reset that returns them to the router's
   default after a confirmation, and zRAM, an engine and the lockout are switched off in
   their own dialog. The CDN mode, zRAM and the accelerator apply when the router
-  restarts: the page says so after the change, and kcc never restarts the router by
-  itself. The maximum number of tracked connections has no reset (the router documents no
-  `no` form for it), and the CDN mode returns to its default by choosing Automatic.
+  restarts: the page, `kcc` (the `restart_required` member of `--json`, and a line on
+  stderr) and the MCP result (`restart_required` and `notice`) say so after the change, and
+  kcc never restarts the router by itself. The maximum number of tracked connections has no
+  reset (the router documents no `no` form for it) and is refused below 4,096, a table
+  that small would drop new connections, kcc's own included; the CDN mode returns to its
+  default by choosing Automatic.
   `kcc system options|caption|cdn|zram|accelerator|conntrack` and `kcc_system_write` /
   `kcc_system_read` do the same.
 - **Router users**: router accounts and their tags; add (with an optional password),
@@ -426,9 +430,14 @@ rows, First address and Number of addresses.
   runs, the indicator power mode and the router's own USB settings (a USB setting is
   changed only by a name the router lists, between 0 and 1, and is a management change).
   These maps belong to this router's hardware: another model has other LEDs, buttons and
-  handlers, and a migration never copies them unasked. A handler that restarts or resets
-  the router needs the destructive permission. `kcc system indicators|usb|led|led-power|
-  button|usb-mode` and `kcc_system_write` do the same.
+  handlers, and a migration holds them with the reason shown until you include them by
+  number. A handler that restarts or resets the router (`Reboot` or `FactoryReset`, in any
+  letter case) needs the destructive permission: on the Web and over MCP a role that holds
+  Destructive without Write may bind it, while `kcc system button` opens its session with
+  Write first and refuses that role. A name the router lists (a LED, a control, a button,
+  a press or a handler) is accepted only in the spelling the router lists.
+  `kcc system indicators|usb|led|led-power|button|usb-mode` and `kcc_system_write` do the
+  same.
 - **Diagnostics**: ping and traceroute as background jobs with live output and Stop; a
   running diagnostic asks the router for its progress every half second. Firmware 5.1
   continues such a command in the same session instead of handing out a process id; kcc

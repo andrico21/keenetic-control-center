@@ -262,13 +262,13 @@ impl Chosen {
     // router session. Apart from that, read requests; cancellation changes nothing on the router.
     pub(super) async fn plan(self, domain: &RouterCtx) -> DomainResult<ChangeOp> {
         match self {
-            Self::Power(mode) => indicators::plan_power(domain, mode),
-            Self::Led { led, control } => indicators::plan_led(domain, &led, &control),
+            Self::Power(mode) => indicators::plan_power(domain, mode).await,
+            Self::Led { led, control } => indicators::plan_led(domain, &led, &control).await,
             Self::Button {
                 button,
                 action,
                 handler,
-            } => buttons::plan_button(domain, &button, &action, &handler),
+            } => buttons::plan_button(domain, &button, &action, &handler).await,
             Self::Usb { name, on } => usb::plan_mode(domain, &name, on).await,
         }
     }

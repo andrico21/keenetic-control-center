@@ -94,6 +94,10 @@ impl Kind {
     }
 }
 
+/// The smallest connection table kcc sets: a table below it fills with the connections of a
+/// few clients and drops new ones, kcc's own session included.
+pub const MIN_MAX_ENTRIES: u32 = 4_096;
+
 /// A conntrack limit: a count from 1 to `i32::MAX`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 pub struct Limit(u32);
@@ -220,21 +224,28 @@ pub async fn read(router: &RouterCtx) -> Result<Conntrack> {
     Ok(Conntrack { limits, lockout })
 }
 
-/// Plans setting `kind` to `value` (a switch takes none).
+/// Plans setting `kind` to `value` (a switch takes none), with the read-back of every other
+/// limit.
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::Validation`] when a number is missing or given to a switch, or
-/// the catalog refuses the line.
+/// Returns [`DomainError::Validation`] when a number is missing or given to a switch, a
+/// connection table smaller than [`MIN_MAX_ENTRIES`] is asked for, or the catalog refuses the
+/// line.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a read request; cancellation changes nothing on the router.
 #[inline]
-pub fn plan(router: &RouterCtx, kind: Kind, value: Option<Limit>) -> Result<ChangeOp> {
+pub async fn plan(router: &RouterCtx, kind: Kind, value: Option<Limit>) -> Result<ChangeOp> {
     let mut parts = kind.words().join(" ");
     match (kind.numeric(), value) {
+        (true, Some(limit)) if kind == Kind::MaxEntries && limit.get() < MIN_MAX_ENTRIES => {
+            return Err(invalid("value"));
+        }
         (true, Some(limit)) => parts = format!("{parts} {}", limit.get()),
         (false, None) => {}
         (true, None) | (false, Some(_)) => return Err(invalid("value")),
     }
-    setting::plan_checked(router, &parts)
+    setting::plan_beside(router, &parts, (&["ip", "conntrack"], &words(kind.words()))).await
 }
 
 /// Plans the return of `kind` to the router's default (its `no` form), leaving the other
@@ -254,10 +265,7 @@ pub async fn plan_reset(router: &RouterCtx, kind: Kind) -> Result<ChangeOp> {
         return Err(DomainError::ItemAbsent);
     }
     let operation = setting::plan(router, &format!("no {}", own.join(" ")), Permission::Write)?;
-    let kept: Vec<Vec<String>> = setting::starting(&lines, &["ip", "conntrack"])
-        .filter(|line| !line.starts_with(&own))
-        .cloned()
-        .collect();
+    let kept = setting::neighbours(&lines, &["ip", "conntrack"], &own);
     Ok(without(operation, &own, &kept))
 }
 

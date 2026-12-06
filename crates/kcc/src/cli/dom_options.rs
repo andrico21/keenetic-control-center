@@ -53,23 +53,7 @@ pub(crate) async fn run(ctx: &Ctx, command: OptionCommand) -> Outcome {
     .await?;
     let router = session.router();
     let operation = match command {
-        OptionCommand::Options => {
-            let mode = if router.catalog.lookup("show system mode").is_some() {
-                match system::read_system_mode(router).await {
-                    Ok(mode) => Some(mode),
-                    Err(DomainError::Rci(RciError::NotFound)) => None,
-                    Err(error) => return Err(Failure::from(error)),
-                }
-            } else {
-                None
-            };
-            return session.show(&json!({
-                "caption": caption::read(router).await?,
-                "performance": performance::read(router).await?,
-                "conntrack": conntrack::read(router).await?,
-                "mode": mode,
-            }));
-        }
+        OptionCommand::Options => return session.show(&options(router).await?),
         OptionCommand::Indicators => return session.show(&indicators::read(router).await?),
         OptionCommand::Usb => return session.show(&usb::read(router).await?),
         OptionCommand::Caption { template, reset } => match (template, reset) {
@@ -79,11 +63,11 @@ pub(crate) async fn run(ctx: &Ctx, command: OptionCommand) -> Outcome {
         },
         OptionCommand::Cdn { mode } => performance::plan_cdn(router, cdn_of(mode))?,
         OptionCommand::Zram { state, size } if state.enabled() => {
-            performance::plan_zram(router, size.map(ZramSize::new).transpose()?)?
+            performance::plan_zram(router, size.map(ZramSize::new).transpose()?).await?
         }
         OptionCommand::Zram { state: _, size: _ } => performance::plan_zram_removal(router).await?,
         OptionCommand::Accelerator { engine, state } if state.enabled() => {
-            performance::plan_engine(router, engine_of(engine))?
+            performance::plan_engine(router, engine_of(engine)).await?
         }
         OptionCommand::Accelerator { engine, state: _ } => {
             performance::plan_engine_removal(router, engine_of(engine)).await?
@@ -99,12 +83,12 @@ pub(crate) async fn run(ctx: &Ctx, command: OptionCommand) -> Outcome {
             reset,
         } => match (control, reset) {
             (_, true) => indicators::plan_led_reset(router, &led).await?,
-            (Some(named), false) => indicators::plan_led(router, &led, &named)?,
+            (Some(named), false) => indicators::plan_led(router, &led, &named).await?,
             (None, false) => return Err(Failure::from(DomainError::InvalidResponse)),
         },
         OptionCommand::LedPower { mode, reset } => match (mode, reset) {
             (_, true) => indicators::plan_power_reset(router).await?,
-            (Some(choice), false) => indicators::plan_power(router, power_of(choice))?,
+            (Some(choice), false) => indicators::plan_power(router, power_of(choice)).await?,
             (None, false) => return Err(Failure::from(DomainError::InvalidResponse)),
         },
         OptionCommand::Button {
@@ -114,7 +98,7 @@ pub(crate) async fn run(ctx: &Ctx, command: OptionCommand) -> Outcome {
             reset,
         } => match (handler, reset) {
             (_, true) => buttons::plan_button_removal(router, &button, &action).await?,
-            (Some(named), false) => buttons::plan_button(router, &button, &action, &named)?,
+            (Some(named), false) => buttons::plan_button(router, &button, &action, &named).await?,
             (None, false) => return Err(Failure::from(DomainError::InvalidResponse)),
         },
         OptionCommand::UsbMode { name, state, reset } => match (state, reset) {
@@ -124,6 +108,32 @@ pub(crate) async fn run(ctx: &Ctx, command: OptionCommand) -> Outcome {
         },
     };
     session.cli(&operation, setting::request(&operation)?).await
+}
+
+/// The caption, the performance options, the conntrack limits and the operating mode, which a
+/// router that does not report one leaves out.
+///
+/// # Errors
+///
+/// Returns the read's failure.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read requests; cancellation changes nothing on the router.
+async fn options(router: &kcc_domain::RouterCtx) -> Result<serde_json::Value, Failure> {
+    let mode = if router.catalog.lookup("show system mode").is_some() {
+        match system::read_system_mode(router).await {
+            Ok(mode) => Some(mode),
+            Err(DomainError::Rci(RciError::NotFound)) => None,
+            Err(error) => return Err(Failure::from(error)),
+        }
+    } else {
+        None
+    };
+    Ok(json!({
+        "caption": caption::read(router).await?,
+        "performance": performance::read(router).await?,
+        "conntrack": conntrack::read(router).await?,
+        "mode": mode,
+    }))
 }
 
 /// Plans a conntrack setting or its reset.
@@ -150,7 +160,7 @@ async fn conntrack_plan(
         return Ok(conntrack::plan_reset(router, kind).await?);
     }
     let limit = value.map(Limit::new).transpose()?;
-    Ok(conntrack::plan(router, kind, limit)?)
+    Ok(conntrack::plan(router, kind, limit).await?)
 }
 
 /// Runs a port link command.

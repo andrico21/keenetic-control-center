@@ -16,6 +16,9 @@ use kcc_app::permissions::Permission;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+pub(super) mod names;
+
+use self::names::{exact, listed};
 use super::setting::{self, without, words};
 use crate::{ChangeOp, DomainError, Result, RouterCtx, cli_token, decode, lenient, read_show};
 
@@ -173,19 +176,33 @@ pub async fn read(router: &RouterCtx) -> Result<Indicators> {
     })
 }
 
-/// Plans showing `control` on `led`.
+/// Plans showing `control` on `led`, with the read-back of every other LED setting.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::InvalidCliToken`] for a name that is not one word and
 /// [`DomainError::Validation`] when the catalog refuses the line (a LED or control it does
-/// not list).
+/// not list) or the router lists the name under another letter case.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read requests; cancellation changes nothing on the router.
 #[inline]
-pub fn plan_led(router: &RouterCtx, led: &str, control: &str) -> Result<ChangeOp> {
+pub async fn plan_led(router: &RouterCtx, led: &str, control: &str) -> Result<ChangeOp> {
     cli_token::validate(led)?;
     cli_token::validate(control)?;
-    let line = format!("system led {led} indicate {control}");
-    setting::plan_checked(router, &line)
+    let operation = setting::plan(
+        router,
+        &format!("system led {led} indicate {control}"),
+        Permission::Write,
+    )?;
+    let maps = listed(router).await?;
+    exact(maps.leds.iter().map(|row| row.led.as_str()), led, "name")?;
+    exact(
+        maps.controls.iter().map(|row| row.name.as_str()),
+        control,
+        "value",
+    )?;
+    let own = words(&["system", "led", led, "indicate"]);
+    setting::beside(router, operation, (&["system", "led"], &own)).await
 }
 
 /// Plans returning `led` to its default control (`no system led <led> indicate`), leaving
@@ -209,22 +226,27 @@ pub async fn plan_led_reset(router: &RouterCtx, led: &str) -> Result<ChangeOp> {
         return Err(DomainError::ItemAbsent);
     }
     let operation = setting::plan(router, &format!("no {}", own.join(" ")), Permission::Write)?;
-    let kept: Vec<Vec<String>> = setting::starting(&lines, &["system", "led"])
-        .filter(|line| !line.starts_with(&own))
-        .cloned()
-        .collect();
+    let kept = setting::neighbours(&lines, &["system", "led"], &own);
     Ok(without(operation, &own, &kept))
 }
 
-/// Plans the indicator power mode (`system led power shutdown <mode>`).
+/// Plans the indicator power mode (`system led power shutdown <mode>`), with the read-back of
+/// every LED setting.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::Validation`] when the catalog refuses the line.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a read request; cancellation changes nothing on the router.
 #[inline]
-pub fn plan_power(router: &RouterCtx, mode: PowerShutdown) -> Result<ChangeOp> {
-    let line = format!("system led power shutdown {}", mode.word());
-    setting::plan_checked(router, &line)
+pub async fn plan_power(router: &RouterCtx, mode: PowerShutdown) -> Result<ChangeOp> {
+    let own = words(&["system", "led", "power", "shutdown"]);
+    setting::plan_beside(
+        router,
+        &format!("system led power shutdown {}", mode.word()),
+        (&["system", "led"], &own),
+    )
+    .await
 }
 
 /// Plans the return of the indicator power mode to the router's default.
@@ -246,9 +268,6 @@ pub async fn plan_power_reset(router: &RouterCtx) -> Result<ChangeOp> {
         return Err(DomainError::ItemAbsent);
     }
     let operation = setting::plan(router, &format!("no {}", own.join(" ")), Permission::Write)?;
-    let kept: Vec<Vec<String>> = setting::starting(&lines, &["system", "led"])
-        .filter(|line| !line.starts_with(&own))
-        .cloned()
-        .collect();
+    let kept = setting::neighbours(&lines, &["system", "led"], &own);
     Ok(without(operation, &own, &kept))
 }

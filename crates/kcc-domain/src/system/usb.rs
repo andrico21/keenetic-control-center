@@ -15,7 +15,7 @@ use kcc_catalog::Risk;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::setting::{self, checked, without, words};
+use super::setting::{self, without, words};
 use crate::{ChangeOp, DomainError, Result, RouterCtx, cli_token, rc_nodes};
 
 /// One of the router's named settings that mentions USB.
@@ -125,14 +125,10 @@ async fn listed(router: &RouterCtx, name: &str) -> Result<Setting> {
 pub async fn plan_mode(router: &RouterCtx, name: &str, on: bool) -> Result<ChangeOp> {
     let setting = listed(router, name).await?;
     let line = format!("system set {} {}", setting.name, u8::from(on));
-    let lines = setting::running_lines(router).await?;
-    let kept: Vec<Vec<String>> = setting::starting(&lines, &["system", "set"])
-        .filter(|configured| configured.get(2).is_none_or(|other| other != &setting.name))
-        .cloned()
-        .collect();
     let mut operation = setting::plan(router, &line, Permission::Write)?;
     operation.risk = operation.risk.max(Risk::Management);
-    checked(operation, &kept)
+    let own = words(&["system", "set", &setting.name]);
+    setting::beside(router, operation, (&["system", "set"], &own)).await
 }
 
 /// Plans returning the USB setting `name` to the router's default (`no system set <name>`),
@@ -157,9 +153,6 @@ pub async fn plan_mode_reset(router: &RouterCtx, name: &str) -> Result<ChangeOp>
     }
     let mut operation = setting::plan(router, &format!("no {}", own.join(" ")), Permission::Write)?;
     operation.risk = operation.risk.max(Risk::Management);
-    let kept: Vec<Vec<String>> = setting::starting(&lines, &["system", "set"])
-        .filter(|line| !line.starts_with(&own))
-        .cloned()
-        .collect();
+    let kept = setting::neighbours(&lines, &["system", "set"], &own);
     Ok(without(operation, &own, &kept))
 }

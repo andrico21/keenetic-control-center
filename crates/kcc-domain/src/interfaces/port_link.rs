@@ -5,18 +5,21 @@
 //! enabled, group-id, master}` on the ports that can be aggregated. Catalog: `interface
 //! <port> speed <10|100|1000|auto>`, `duplex <full|half|auto>`, `flowcontrol on` and
 //! `switchport link-group`, each with a `no` form that returns the port to the router's
-//! default. A link setting renegotiates the link, so it can cut a client off, kcc included:
-//! it is classified like the security level (management when the port carries kcc's own
-//! connection or the router cannot tell) and the caller runs it under the fail-safe timer.
+//! default. A link setting renegotiates the link, so it can cut a client off, kcc included.
+//! The router does not say which port carries kcc's connection (its bridges list VLAN
+//! interfaces, not ports, and a port reaches its bridge only through the VLAN it carries), so
+//! every link change is a management change whatever the topology reads: it needs
+//! confirmation and runs under the fail-safe timer.
 //! The `show interface ethernet capabilities` read was refused by the router in the capture
 //! and nothing documents its answer, so the catalog's keyword sets are the bounds.
 
 use kcc_app::{permissions::Permission, workflow::CliChangeRequest};
+use kcc_catalog::Risk;
 use kcc_rci::ObjectName;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{ManagementVerdict, read_interfaces};
+use super::read_interfaces;
 use crate::{
     ChangeOp, DomainError, Result, RouterCtx,
     system::setting::{self, Lines, checked, invalid, without, words},
@@ -173,10 +176,12 @@ impl Setting {
     }
 }
 
-/// Requires the interface `name` to be an Ethernet port that can take a `kind` of setting.
+/// Finds the Ethernet port `name` that can take a `kind` of setting and returns the name its
+/// row carries.
 ///
 /// The row is found in the router's whole interface list by the `id` it carries, or its key:
-/// a real router keys its port rows by number and holds the name in `id`.
+/// a real router keys its port rows by number and holds the name in `id`. Either spelling
+/// names the same port, so the line, the read-back and the neighbours all use the row's `id`.
 ///
 /// # Errors
 ///
@@ -185,15 +190,14 @@ impl Setting {
 /// read's error.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a read request; cancellation changes nothing on the router.
-async fn require_port(router: &RouterCtx, name: &ObjectName, kind: Kind) -> Result<()> {
+async fn require_port(router: &RouterCtx, name: &ObjectName, kind: Kind) -> Result<ObjectName> {
     let listed = read_interfaces(router).await?;
-    let interface = listed
+    let (key, interface) = listed
         .iter()
         .find(|(key, row)| {
             key.as_str() == name.as_str() || row.id.as_deref() == Some(name.as_str())
         })
-        .map(|(_key, row)| row)
-        .filter(|row| row.kind.as_deref() == Some("Port"))
+        .filter(|(_key, row)| row.kind.as_deref() == Some("Port"))
         .ok_or_else(|| invalid("name"))?;
     let supported = interface
         .extra
@@ -204,7 +208,8 @@ async fn require_port(router: &RouterCtx, name: &ObjectName, kind: Kind) -> Resu
     if kind == Kind::Aggregation && !supported {
         return Err(invalid("name"));
     }
-    Ok(())
+    ObjectName::try_from(interface.id.clone().unwrap_or_else(|| key.clone()))
+        .map_err(|_error| DomainError::InvalidResponse)
 }
 
 /// The link lines of every port other than `name`: the neighbours a change must not touch.
@@ -227,7 +232,7 @@ fn others(lines: &Lines, name: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
-/// Plans giving the port `name` the link `setting`, classified by the management verdict.
+/// Plans giving the port `name` the link `setting`, as a management change.
 ///
 /// # Errors
 ///
@@ -237,13 +242,12 @@ fn others(lines: &Lines, name: &str) -> Vec<Vec<String>> {
 // session. Apart from that, read requests; cancellation changes nothing on the router.
 #[inline]
 pub async fn plan(router: &RouterCtx, name: &ObjectName, setting: Setting) -> Result<ChangeOp> {
-    require_port(router, name, setting.kind()).await?;
-    let verdict = super::detect_management(router, name).await?;
+    let port = require_port(router, name, setting.kind()).await?;
     let lines = setting::running_lines(router).await?;
-    let line = format!("interface {name} {}", setting.tail().join(" "));
+    let line = format!("interface {port} {}", setting.tail().join(" "));
     let mut operation = setting::plan(router, &line, Permission::Write)?;
-    operation.risk = operation.risk.max(verdict.risk());
-    checked(operation, &others(&lines, name.as_str()))
+    operation.risk = operation.risk.max(Risk::Management);
+    checked(operation, &others(&lines, port.as_str()))
 }
 
 /// Plans returning the port `name`'s `kind` of setting to the router's default (its `no`
@@ -258,18 +262,17 @@ pub async fn plan(router: &RouterCtx, name: &ObjectName, setting: Setting) -> Re
 // session. Apart from that, read requests; cancellation changes nothing on the router.
 #[inline]
 pub async fn plan_reset(router: &RouterCtx, name: &ObjectName, kind: Kind) -> Result<ChangeOp> {
-    require_port(router, name, kind).await?;
-    let verdict: ManagementVerdict = super::detect_management(router, name).await?;
+    let port = require_port(router, name, kind).await?;
     let lines = setting::running_lines(router).await?;
-    let mut own = words(&["interface", name.as_str()]);
+    let mut own = words(&["interface", port.as_str()]);
     own.extend(words(kind.tail()));
     if !lines.iter().any(|line| line.starts_with(&own)) {
         return Err(DomainError::ItemAbsent);
     }
     let line = format!("no {}", own.join(" "));
     let mut operation = setting::plan(router, &line, Permission::Write)?;
-    operation.risk = operation.risk.max(verdict.risk());
-    Ok(without(operation, &own, &others(&lines, name.as_str())))
+    operation.risk = operation.risk.max(Risk::Management);
+    Ok(without(operation, &own, &others(&lines, port.as_str())))
 }
 
 /// The protected request that sends the line of `operation` for the port `name`.

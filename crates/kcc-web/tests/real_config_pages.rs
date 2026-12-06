@@ -57,14 +57,11 @@ mod tests {
     const SERVICES: &str = "/ui/r/home/system/services";
 
     /// The address pieces of a row's remove control.
-    const REMOVE_MARKERS: &[&str] = &[
-        "/remove",
-        "/delete",
-        "/drop",
-        "/unbind",
-        "/reset",
-        "action=remove",
-    ];
+    const REMOVE_MARKERS: &[&str] = &["/remove", "/delete", "/drop", "/unbind", "action=remove"];
+
+    /// The page whose rows return an item to the router's default through a `/reset` path:
+    /// there, and nowhere else, that path is a row's remove control.
+    const RESET_PAGE: &str = "/ui/r/home/system/device";
 
     /// `Ok` when `problems` is empty, else the failure naming them under `what`.
     fn none(problems: &[String], what: &str) -> TestResult {
@@ -311,7 +308,7 @@ mod tests {
     /// every row.
     ///
     /// A page marked `cell` in `pages.txt` holds, in each body row, a link or form to a
-    /// `/remove`, `/delete`, `/drop`, `/unbind` or `/reset` path (or queues an `action=remove`); one marked
+    /// `/remove`, `/delete`, `/drop` or `/unbind` path (on `RESET_PAGE` a `/reset` path too, or queues an `action=remove`); one marked
     /// `cell except: <reason>` says why some rows have none and needs one row that does. A kind the
     /// domain removes but whose rows do not all offer it is a finding, listed with `no remove:
     /// <reason>` there until it is built.
@@ -343,7 +340,9 @@ mod tests {
         paths.extend(peers.map(|path| (path, true)));
         for (path, every_row) in &paths {
             let (_status, shown, html) = open_all(&fixture, &admin, path).await?;
-            let lacking = rows_without(&html, REMOVE_MARKERS);
+            let reset = (path.as_str() == RESET_PAGE).then_some("/reset");
+            let markers: Vec<&str> = REMOVE_MARKERS.iter().copied().chain(reset).collect();
+            let lacking = rows_without(&html, &markers);
             if *every_row && lacking > 0 {
                 problems.push(format!("{path}: {lacking} of {shown} rows offer no remove"));
             } else if !*every_row && lacking >= shown {

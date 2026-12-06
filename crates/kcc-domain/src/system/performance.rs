@@ -11,7 +11,9 @@ use kcc_app::permissions::Permission;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::setting::{self, Lines, invalid, without, words};
+pub mod restart;
+
+use super::setting::{self, invalid, without, words};
 use crate::{ChangeOp, DomainError, Result, RouterCtx, rc_nodes, read_show};
 
 /// The CDN mode of the router's web interface.
@@ -201,16 +203,31 @@ pub fn plan_cdn(router: &RouterCtx, mode: CdnMode) -> Result<ChangeOp> {
 
 /// Plans switching zRAM on, with the router's default size or `size`.
 ///
+/// A plain `system zram` takes the place of a sized one, and the read-back of a line is
+/// satisfied by any longer line that begins with the same words: the sized line that was
+/// configured must also be gone, or a router that ignored the line would read back fine.
+///
 /// # Errors
 ///
 /// Returns [`DomainError::Validation`] when the catalog refuses the line.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a read request; cancellation changes nothing on the router.
 #[inline]
-pub fn plan_zram(router: &RouterCtx, size: Option<ZramSize>) -> Result<ChangeOp> {
+pub async fn plan_zram(router: &RouterCtx, size: Option<ZramSize>) -> Result<ChangeOp> {
     let line = size.map_or_else(
         || "system zram".to_owned(),
         |bytes| format!("system zram {}", bytes.get()),
     );
-    setting::plan_checked(router, &line)
+    let mut operation = setting::plan_checked(router, &line)?;
+    if size.is_none() {
+        let lines = setting::running_lines(router).await?;
+        let sized = setting::starting(&lines, &["system", "zram"])
+            .filter(|configured| configured.len() > 2);
+        operation
+            .verify
+            .extend(sized.map(|configured| setting::present(configured, false)));
+    }
+    Ok(operation)
 }
 
 /// Plans switching zRAM off (`no system zram`).
@@ -234,15 +251,21 @@ pub async fn plan_zram_removal(router: &RouterCtx) -> Result<ChangeOp> {
     Ok(without(operation, &words(&["system", "zram"]), &[]))
 }
 
-/// Plans switching one accelerator engine on.
+/// Plans switching one accelerator engine on, with the read-back of the other engine.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::Validation`] when the catalog refuses the line.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a read request; cancellation changes nothing on the router.
 #[inline]
-pub fn plan_engine(router: &RouterCtx, engine: Engine) -> Result<ChangeOp> {
-    let line = format!("ppe {}", engine.word());
-    setting::plan_checked(router, &line)
+pub async fn plan_engine(router: &RouterCtx, engine: Engine) -> Result<ChangeOp> {
+    setting::plan_beside(
+        router,
+        &format!("ppe {}", engine.word()),
+        (&["ppe"], &words(&["ppe", engine.word()])),
+    )
+    .await
 }
 
 /// Plans switching one accelerator engine off (`no ppe <engine>`), leaving the other.
@@ -257,21 +280,20 @@ pub fn plan_engine(router: &RouterCtx, engine: Engine) -> Result<ChangeOp> {
 pub async fn plan_engine_removal(router: &RouterCtx, engine: Engine) -> Result<ChangeOp> {
     let lines = setting::running_lines(router).await?;
     let named = words(&["ppe", engine.word()]);
-    let configured = setting::starting(&lines, &["ppe", engine.word()])
+    if setting::starting(&lines, &["ppe", engine.word()])
         .next()
-        .ok_or(DomainError::ItemAbsent)?;
+        .is_none()
+    {
+        return Err(DomainError::ItemAbsent);
+    }
     let operation = setting::plan(
         router,
         &format!("no ppe {}", engine.word()),
         Permission::Write,
     )?;
-    Ok(without(operation, &named, &kept(&lines, configured)))
-}
-
-/// The configured `ppe` lines other than `removed`: the neighbours a removal must leave.
-fn kept(lines: &Lines, removed: &[String]) -> Vec<Vec<String>> {
-    setting::starting(lines, &["ppe"])
-        .filter(|line| line.as_slice() != removed)
-        .cloned()
-        .collect()
+    Ok(without(
+        operation,
+        &named,
+        &setting::neighbours(&lines, &["ppe"], &named),
+    ))
 }

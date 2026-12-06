@@ -103,6 +103,48 @@ pub(crate) fn plan_checked(router: &RouterCtx, line: &str) -> Result<ChangeOp> {
     checked(operation, &[])
 }
 
+/// The configured lines of `family` that do not begin with `own`: the neighbours a change
+/// of the line `own` must leave configured.
+pub(crate) fn neighbours(lines: &Lines, family: &[&str], own: &[String]) -> Vec<Vec<String>> {
+    starting(lines, family)
+        .filter(|line| !line.starts_with(own))
+        .cloned()
+        .collect()
+}
+
+/// `operation` with the read-back of every other line of its family.
+///
+/// The setting's line replaces the line beginning `own` within `family`; a router that took
+/// a neighbour with the change fails the check of that neighbour.
+///
+/// # Errors
+///
+/// As [`running_lines`] and [`checked`].
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a read request; cancellation changes nothing on the router.
+pub(crate) async fn beside(
+    router: &RouterCtx,
+    operation: ChangeOp,
+    (family, own): (&[&str], &[String]),
+) -> Result<ChangeOp> {
+    let lines = running_lines(router).await?;
+    checked(operation, &neighbours(&lines, family, own))
+}
+
+/// Plans the CLI `line` of a setting that needs `Write`, as [`beside`] reads it back.
+///
+/// # Errors
+///
+/// As [`plan`] and [`beside`].
+// NOT cancel-safe: see `beside`.
+pub(crate) async fn plan_beside(
+    router: &RouterCtx,
+    line: &str,
+    scope: (&[&str], &[String]),
+) -> Result<ChangeOp> {
+    beside(router, plan(router, line, Permission::Write)?, scope).await
+}
+
 /// `operation` with the read-back of its own line, plus one expectation per line of `kept`
 /// that must still be configured afterwards: the neighbours the change must not touch.
 ///
@@ -137,7 +179,7 @@ pub(crate) fn without(operation: ChangeOp, words: &[String], kept: &[Vec<String>
 }
 
 /// The expectation that the running configuration has (or lacks) a line beginning with `words`.
-fn present(words: &[String], wanted: bool) -> VerificationSpec {
+pub(crate) fn present(words: &[String], wanted: bool) -> VerificationSpec {
     let mut spec = VerificationSpec::presence(
         Vec::new(),
         words.join(" "),

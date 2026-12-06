@@ -8,16 +8,13 @@ use kcc_domain::{
     configuration::{SafetyMode, SafetyNet, read_last_change},
     dhcp,
     dhcp::model::PoolConfig,
-    interfaces::{
-        self,
-        port_link::{self, Duplex, Setting, Speed},
-    },
-    mesh, nat, segments, system,
+    interfaces, mesh, nat, segments, system,
 };
 use kcc_testkit::{FaultInjection, bracket::Recovery, model::Firmware};
 use serde_json::json;
 
 use crate::{
+    options,
     support::{Fixture, TestResult},
     tests::checked,
 };
@@ -111,12 +108,7 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
 
 /// Checks interface planner expectations and their protected application.
 async fn interface_write(changes: &mut ChangeSet, router: &RouterCtx, op: &str) -> TestResult {
-    let target = match op {
-        "up" => "Ethernet67",
-        "speed" | "duplex" | "flowcontrol" | "link_group" => "GigabitEthernet0/0",
-        _ => "Bridge0",
-    }
-    .parse()?;
+    let target = if op == "up" { "Ethernet67" } else { "Bridge0" }.parse()?;
     let plan = match op {
         "up" => interfaces::plan_up(router, &target)?,
         "down" => interfaces::plan_down(
@@ -131,11 +123,7 @@ async fn interface_write(changes: &mut ChangeSet, router: &RouterCtx, op: &str) 
             interfaces::SecurityLevel::Public,
             interfaces::ManagementVerdict::NotManagement,
         )?,
-        "speed" => port_link::plan(router, &target, Setting::Speed(Speed::Mbit100)).await?,
-        "duplex" => port_link::plan(router, &target, Setting::Duplex(Duplex::Full)).await?,
-        "flowcontrol" => port_link::plan(router, &target, Setting::FlowControl).await?,
-        "link_group" => port_link::plan(router, &target, Setting::Aggregation).await?,
-        _ => return Err("uncovered interface operation".into()),
+        _ => return options::port(changes, router, op).await,
     };
     assert!(
         !plan.verify.is_empty(),

@@ -7,8 +7,11 @@ use kcc_app::{
     permissions::Permission,
     workflow::{ChangeSet, CliChangeRequest},
 };
-use kcc_domain::{ChangeOp, RouterCtx, router_users::protection::OwnLogins, verification};
-use kcc_i18n::bundle::MessageKey;
+use kcc_domain::{
+    ChangeOp, RouterCtx, router_users::protection::OwnLogins, system::performance::restart,
+    verification,
+};
+use kcc_i18n::{bundle::MessageKey, keys};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -223,10 +226,25 @@ impl<'ctx> Session<'ctx> {
     pub(crate) async fn cli(&self, operation: &ChangeOp, request: CliChangeRequest) -> Outcome {
         let verified_request = verification::complete(request)?;
         verification::require(&verified_request)?;
+        let deferred = restart::waits(operation);
         self.change(Gate::of(operation), async |changes, _router| {
             let result = changes.apply_cli(verified_request).await?;
-            Ok(applied(result.unsaved))
+            Ok(restarting(applied(result.unsaved), deferred))
         })
-        .await
+        .await?;
+        if deferred {
+            let out = self.ctx.out();
+            out.note(&out.tr(keys::WEB_SYSTEM_OPTIONS_RESTART_NOTICE, &[]));
+        }
+        Ok(())
     }
+}
+
+/// `document` marked `restart_required` when the router applies the change only after it
+/// restarts: kcc never restarts it.
+fn restarting(mut document: Value, restart: bool) -> Value {
+    if restart && let Value::Object(object) = &mut document {
+        drop(object.insert("restart_required".to_owned(), Value::Bool(true)));
+    }
+    document
 }

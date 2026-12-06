@@ -64,6 +64,7 @@ pub mod stall;
 pub mod time;
 pub mod toml_text;
 mod tree;
+pub mod vlan_ports;
 
 use alloc::{
     collections::{BTreeMap, BTreeSet},

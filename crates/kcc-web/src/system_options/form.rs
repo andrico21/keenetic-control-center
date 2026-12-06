@@ -204,12 +204,12 @@ impl Chosen {
             Self::Template(template) => caption::plan(domain, template),
             Self::Cdn(mode) => performance::plan_cdn(domain, mode),
             Self::Zram(Zram::Off) => performance::plan_zram_removal(domain).await,
-            Self::Zram(Zram::On) => performance::plan_zram(domain, None),
-            Self::Zram(Zram::Sized(size)) => performance::plan_zram(domain, Some(size)),
-            Self::Engine(engine, true) => performance::plan_engine(domain, engine),
+            Self::Zram(Zram::On) => performance::plan_zram(domain, None).await,
+            Self::Zram(Zram::Sized(size)) => performance::plan_zram(domain, Some(size)).await,
+            Self::Engine(engine, true) => performance::plan_engine(domain, engine).await,
             Self::Engine(engine, false) => performance::plan_engine_removal(domain, engine).await,
-            Self::Limit(kind, limit) => conntrack::plan(domain, kind, Some(limit)),
-            Self::Switch(true) => conntrack::plan(domain, Kind::LockoutDisable, None),
+            Self::Limit(kind, limit) => conntrack::plan(domain, kind, Some(limit)).await,
+            Self::Switch(true) => conntrack::plan(domain, Kind::LockoutDisable, None).await,
             Self::Switch(false) => conntrack::plan_reset(domain, Kind::LockoutDisable).await,
         }
     }

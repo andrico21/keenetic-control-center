@@ -1,6 +1,7 @@
 # Migration classification policy. Patterns match complete flattened CLI lines.
-# `*` matches one word, a suffix `*` matches a word prefix, and `**` matches
-# zero or more words. First matching rule wins.
+# `*` matches one word, a suffix `*` matches a word prefix, a word between two `*` matches
+# any word that contains it (any letter case), and `**` matches zero or more words. First
+# matching rule wins.
 #
 # Password hashes are realm-bound: ndw2 hash = md5(login:realm:password).
 # This is derived and was verified by a live rehearsal.
@@ -77,6 +78,13 @@ id = "identity-eula-accept"
 match = "eula accept **"
 disposition = "skip-identity"
 reason_key = "migration-reason-preflight-agreement"
+
+[[rule]]
+id = "hardware-usb-setting"
+match = "system set *usb* **"
+disposition = "skip-hardware"
+reason_key = "migration-reason-hardware-usb"
+bound = "unasked"
 
 [[rule]]
 id = "identity-kernel-tunables"

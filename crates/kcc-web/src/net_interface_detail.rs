@@ -4,6 +4,8 @@
 //! with Edit where the role may change them, Enable or Disable, its counters and a traffic
 //! chart, which listens to the interface's stream (`net_interface_traffic`).
 
+mod link;
+
 use askama::Template;
 use axum::{
     extract::{Path, Query, State},
@@ -133,12 +135,7 @@ impl About<'_> {
             controls.allows(operation).then(|| self.action_url(action))
         };
         let fact = |id, key, value| Fact::new(id, self.text(key), value);
-        let port = line.kind() == Some("Port");
-        let link_edit = |operation: &str, setting: &str| {
-            port.then(|| edit(operation, &format!("link/{setting}")))
-                .flatten()
-        };
-        vec![
+        let mut facts = vec![
             fact(
                 "iface-description",
                 keys::WEB_SYSTEM_DESCRIPTION,
@@ -172,32 +169,6 @@ impl About<'_> {
                 line.address().map(str::to_owned),
             ),
             fact(
-                "iface-speed",
-                keys::WEB_NETWORK_LINK_SPEED,
-                port.then(|| scalar(interface.extra.get("speed"))).flatten(),
-            )
-            .editable(link_edit("speed", "speed")),
-            fact(
-                "iface-duplex",
-                keys::WEB_NETWORK_LINK_DUPLEX,
-                port.then(|| scalar(interface.extra.get("duplex")))
-                    .flatten(),
-            )
-            .editable(link_edit("duplex", "duplex")),
-            fact(
-                "iface-flowcontrol",
-                keys::WEB_NETWORK_LINK_FLOWCONTROL,
-                port.then(|| self.on_off(interface.extra.get("flow-control")))
-                    .flatten(),
-            )
-            .editable(link_edit("flowcontrol", "flowcontrol")),
-            fact(
-                "iface-link-group",
-                keys::WEB_NETWORK_LINK_GROUP,
-                port.then(|| self.link_group(interface)).flatten(),
-            )
-            .editable(link_edit("link_group", "link-group").filter(|_| aggregable(interface))),
-            fact(
                 "iface-mac",
                 keys::WEB_NETWORK_MAC,
                 scalar(interface.extra.get("mac")),
@@ -223,30 +194,13 @@ impl About<'_> {
                 keys::WEB_NETWORK_PRIORITY,
                 interface.priority.map(|priority| priority.to_string()),
             ),
-        ]
-    }
-
-    /// The `on` or `off` text of a port's `flow-control` member, as `show interface` reports it.
-    fn on_off(&self, state: Option<&serde_json::Value>) -> Option<String> {
-        match state?.as_str()? {
-            "on" => Some(self.text(keys::WEB_SYSTEM_OPTIONS_ON)),
-            "off" => Some(self.text(keys::WEB_SYSTEM_OPTIONS_OFF)),
-            _ => None,
-        }
-    }
-
-    /// Whether a port is in the link aggregation group, as `show interface` reports it.
-    fn link_group(&self, interface: &Interface) -> Option<String> {
-        let on = interface
-            .extra
-            .get("link-group")?
-            .get("enabled")?
-            .as_bool()?;
-        Some(self.text(if on {
-            keys::WEB_SYSTEM_OPTIONS_ON
-        } else {
-            keys::WEB_SYSTEM_OPTIONS_OFF
-        }))
+        ];
+        facts.extend(link::facts(
+            self,
+            interface,
+            (line.kind() == Some("Port"), &edit),
+        ));
+        facts
     }
 
     /// Enable or Disable for `line`, when `controls` allow it.
@@ -288,16 +242,6 @@ impl About<'_> {
         })
         .collect()
     }
-}
-
-/// Whether the port can join the link aggregation group, as `show interface` reports it.
-fn aggregable(interface: &Interface) -> bool {
-    interface
-        .extra
-        .get("link-group")
-        .and_then(|group| group.get("supported"))
-        .and_then(serde_json::Value::as_bool)
-        == Some(true)
 }
 
 /// `GET /ui/r/{router}/network/detail?name=`: the drawer of one interface.

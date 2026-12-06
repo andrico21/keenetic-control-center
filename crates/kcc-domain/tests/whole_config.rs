@@ -54,6 +54,8 @@ mod replay_links;
 mod replay_net;
 #[path = "whole_config/replay_ops.rs"]
 mod replay_ops;
+#[path = "whole_config/replay_options.rs"]
+mod replay_options;
 #[path = "whole_config/replay_servers.rs"]
 mod replay_servers;
 #[path = "whole_config/replay_system.rs"]

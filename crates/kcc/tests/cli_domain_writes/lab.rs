@@ -9,6 +9,7 @@ use kcc_app::{
 };
 use kcc_testkit::{
     DEFAULT_PASSWORD, FakeRouter, FakeRouterBuilder, FaultInjection, Handle, model::Profile,
+    vlan_ports,
 };
 use serde_json::Value;
 
@@ -54,6 +55,28 @@ impl Lab {
                 .reached_directly(),
         )
         .await
+    }
+
+    /// Starts a CLI fixture whose router lists its Ethernet ports behind VLANs, as a real
+    /// KN-1811 does: the rows are keyed by number and the bridge lists no port.
+    pub(crate) async fn behind_vlans() -> Result<Self, Box<dyn Error>> {
+        Self::serve(
+            "",
+            FakeRouter::builder(Profile::default())
+                .show_fixture("interface", vlan_ports::listing())
+                .faults(vlan_ports::faults())
+                .reached_directly(),
+        )
+        .await
+    }
+
+    /// Starts a CLI fixture with the `[cli]` table body `cli` over the router `builder`
+    /// describes.
+    pub(crate) async fn with_builder(
+        cli: &str,
+        builder: FakeRouterBuilder,
+    ) -> Result<Self, Box<dyn Error>> {
+        Self::serve(cli, builder.reached_directly()).await
     }
 
     /// Serves the router `builder` describes and writes `kcc.toml` with `cli`.
