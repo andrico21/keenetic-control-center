@@ -2,6 +2,9 @@
 //! self-check refuses a leaked one, and `--identifiers-out` lists every learned one.
 
 #[cfg(test)]
+#[path = "capture/aliased_keys.rs"]
+mod aliased_keys;
+#[cfg(test)]
 #[path = "capture/credentials.rs"]
 mod credentials;
 #[cfg(test)]

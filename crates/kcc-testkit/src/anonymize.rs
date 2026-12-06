@@ -29,9 +29,9 @@
 //!   `user` or `users`, at any depth) become `user-N`, schedule names (objects under
 //!   `schedule`, and the `show schedule` root) `schedule-N`, and the names of `known host`,
 //!   `ip host`, `ip http proxy` and `object-group fqdn` entries `host-N`. Any other JSON key
-//!   only goes through the shape rules (secrets, MACs, addresses): a learned value never
-//!   rewrites it, so a learned name left in such a key fails the self-check instead of
-//!   rewriting the router's schema.
+//!   that is exactly a learned name takes its alias; a longer key holding one only goes
+//!   through the shape rules (secrets, MACs, addresses), so it fails the self-check instead
+//!   of rewriting the router's schema.
 //!
 //! Unspecified, broadcast, loopback, multicast, link-local IPv4 and netmask-shaped values
 //! are kept unchanged, as are unspecified, loopback and IPv6 multicast groups with groups
@@ -384,6 +384,8 @@ pub struct Anonymizer {
     /// Original values, replaced wherever they appear in free text, with their replacement
     /// and the context they were learned in.
     learned: BTreeMap<String, (String, Context)>,
+    /// The names that were a key of a name-keyed map: only these are aliased as a key elsewhere.
+    keyed: BTreeSet<String>,
     /// Words of the firmware's schema: never learned, and never rewritten as a key.
     vocabulary: Vocabulary,
 }
@@ -436,6 +438,7 @@ impl Anonymizer {
             schedules: BTreeMap::new(),
             addresses: BTreeSet::new(),
             learned: BTreeMap::new(),
+            keyed: BTreeSet::new(),
             vocabulary: Vocabulary::empty(),
         }
     }
@@ -723,14 +726,14 @@ impl Anonymizer {
         Ok(Value::Object(result))
     }
 
-    /// Anonymizes a JSON object key outside a name-keyed map: only the shape rules apply,
-    /// a learned value never rewrites it.
+    /// Anonymizes a JSON object key outside a name-keyed map: a key that is exactly a learned
+    /// name is its alias, any other key only goes through the shape rules (see [`names::key`]).
     ///
     /// # Errors
     ///
     /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
     fn key(&mut self, key: &str) -> Result<String, AnonymizeError> {
-        self.shapes(key, Tokens::Redact)
+        names::key(self, key)
     }
 
     /// Anonymizes a string held under a member that carries the router's own row or file id:
@@ -758,7 +761,9 @@ impl Anonymizer {
         let mut result = Map::new();
         for (key, member) in object {
             let anonymized = self.value(member, Context::Plain)?;
-            drop(result.insert(self.alias(key, context), anonymized));
+            let alias = self.alias(key, context);
+            let _: bool = self.keyed.insert(key.clone());
+            drop(result.insert(alias, anonymized));
         }
         Ok(Value::Object(result))
     }
@@ -904,12 +909,12 @@ impl Anonymizer {
     ///
     /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
     fn map_ipv4(&mut self, address: Ipv4Addr) -> Result<Ipv4Addr, AnonymizeError> {
-        if keeps_ipv4(address) {
+        if ipv4_forms::keeps(address) {
             return Ok(address);
         }
         let _: bool = self.addresses.insert(IpAddr::V4(address));
         let [first, second, third, host] = address.octets();
-        if is_structured(address) {
+        if ipv4_forms::is_structured(address) {
             let network = [first, second, third];
             let target = match self.subnets.get(&network) {
                 Some(target) => Some(*target),
@@ -1077,21 +1082,6 @@ pub fn parse_mac(text: &str) -> Option<[u8; 6]> {
 /// Formats a replacement MAC.
 fn format_mac([first, second, third]: [u8; 3]) -> String {
     format!("02:00:00:{first:02x}:{second:02x}:{third:02x}")
-}
-
-/// Whether an IPv4 value is kept unchanged.
-fn keeps_ipv4(address: Ipv4Addr) -> bool {
-    let inverted = !u32::from(address);
-    address.is_loopback()
-        || address.is_multicast()
-        || address.is_link_local()
-        || inverted & inverted.wrapping_add(1) == 0
-}
-
-/// Whether an IPv4 address belongs to a private or shared network with `/24` structure.
-const fn is_structured(address: Ipv4Addr) -> bool {
-    let [first, second, ..] = address.octets();
-    address.is_private() || (first == 100 && second & 0xc0 == 64)
 }
 
 /// Whether `run` has the shape of a WireGuard key: 43 Base64 characters then `=`.

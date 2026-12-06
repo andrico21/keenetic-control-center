@@ -8,8 +8,12 @@
 //! `email` as its last word, or is `number` (a phone number; a numeric value is never
 //! changed). A name that merely contains such a word (`keepalive`, `key-id`, `keyword`)
 //! is neither.
+//!
+//! An object key that is exactly a name the router uses as the key of a name-keyed map (a
+//! proxy or a user that another answer lists as a plain key) is that name's alias, as
+//! everywhere else; the fidelity check reads the same names.
 
-use super::Context;
+use super::{AnonymizeError, Anonymizer, Context, Tokens};
 
 /// How a credential's name ends, with `-` removed: the glued spellings (`apikey`,
 /// `authtoken`) are credentials too.
@@ -46,11 +50,41 @@ pub(super) fn context(name: &str) -> Option<Context> {
     }
 }
 
+/// Whether a value learned as `context` is a name that an object key can be.
+const fn names_keys(context: Context) -> bool {
+    match context {
+        Context::Plain | Context::Host | Context::Ssid | Context::User | Context::Schedule => true,
+        Context::Secret | Context::Serial => false,
+    }
+}
+
+/// The object key `key` outside a name-keyed map: the alias of the name it is exactly when
+/// the router uses that name as the key of a name-keyed map, else its shape-rule rewrite.
+///
+/// A learned value inside a longer key, or a key that is only a name some value taught (a
+/// firmware field a client happens to be called), is never rewritten, so the self-check
+/// refuses it instead.
+///
+/// # Errors
+///
+/// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
+pub(super) fn key(anonymizer: &mut Anonymizer, key: &str) -> Result<String, AnonymizeError> {
+    let alias = anonymizer
+        .learned
+        .get(key)
+        .filter(|(_, context)| names_keys(*context) && anonymizer.keyed.contains(key))
+        .map(|(alias, _)| alias.clone());
+    alias.map_or_else(|| anonymizer.shapes(key, Tokens::Redact), Ok)
+}
+
 /// Whether the strings under the member `key` are published ids, left whole by the token
 /// shape.
 pub(crate) fn is_published_id(key: &str) -> bool {
     PUBLISHED_IDS.contains(&key.to_ascii_lowercase().replace('_', "-").as_str())
 }
+
+#[cfg(test)]
+mod key_tests;
 
 #[cfg(test)]
 mod tests {

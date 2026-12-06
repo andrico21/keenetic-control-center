@@ -239,10 +239,11 @@ named `pin`, `pwd` or `pass`, or ending in `password`, `secret`, `token`, `passp
 or `key` (separators and case ignored, `rekey` excepted), is a secret; a `login`, `username`,
 `identity`, `email` or `number` string becomes a `user-N` alias, the same alias for the same value,
 learned and listed by `--identifiers-out`. Under any member name and in free text a PEM block,
-the userinfo and the credential query values of a URL, and a run of 32 or more Base64 characters
-holding a letter and a digit (Base64 of 24 or more bytes, a hexadecimal digest or key of 128 bits
-or more) are replaced; the router's own `index` and `checksum` ids, which are such a run, stay
-whole. After the files are written the self-check applies the same rules to every file again and
+the userinfo and the credential query values of a URL (a value that is empty or a template
+placeholder, `{name}`, `${name}` or `$name`, stays: it is a service's own API template), and a
+run of 32 or more Base64 characters holding a letter and a digit (Base64 of 24 or more bytes, a
+hexadecimal digest or key of 128 bits or more) are replaced; the router's own `index` and
+`checksum` ids, which are such a run, stay whole. After the files are written the self-check applies the same rules to every file again and
 exits with status 3, deleting the capture, when one would still change something, whether or not
 a run learned the value. What no rule can tell is a secret in plain words under an unknown
 member name, a Base64 run of letters only or with a hyphen or underscore, and a short code:

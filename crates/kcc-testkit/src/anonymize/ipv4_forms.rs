@@ -10,6 +10,21 @@ pub(super) const fn is_run_char(character: char) -> bool {
     character.is_ascii_digit() || matches!(character, '.' | '-' | '_')
 }
 
+/// Whether an IPv4 value is kept unchanged.
+pub(super) fn keeps(address: Ipv4Addr) -> bool {
+    let inverted = !u32::from(address);
+    address.is_loopback()
+        || address.is_multicast()
+        || address.is_link_local()
+        || inverted & inverted.wrapping_add(1) == 0
+}
+
+/// Whether an IPv4 address belongs to a private or shared network with `/24` structure.
+pub(super) const fn is_structured(address: Ipv4Addr) -> bool {
+    let [first, second, ..] = address.octets();
+    address.is_private() || (first == 100 && second & 0xc0 == 64)
+}
+
 /// Decimal numbers of a run, each joined to the next by the same one separator character.
 struct Chain {
     /// The separator; `None` for a lone number.

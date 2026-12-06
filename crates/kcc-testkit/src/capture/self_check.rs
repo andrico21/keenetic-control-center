@@ -147,11 +147,15 @@ fn router_words(manifest: &Value, fixed: &BTreeSet<String>) -> String {
 }
 
 #[cfg(test)]
+mod agreement_tests;
+#[cfg(test)]
 mod context_tests;
 #[cfg(test)]
 mod hit_tests;
 #[cfg(test)]
 mod leak_tests;
+#[cfg(test)]
+mod pipeline_tests;
 #[cfg(test)]
 mod render_tests;
 #[cfg(test)]

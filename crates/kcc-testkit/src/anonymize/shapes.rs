@@ -6,7 +6,8 @@
 //!   text when there is none);
 //! - the userinfo of a URL (`scheme://user:pass@host`: everything before the last `@` of the
 //!   authority) and the value of a URL query parameter whose name is a credential
-//!   (`?token=..`, `&password=..`);
+//!   (`?token=..`, `&password=..`), unless that value is empty or a template placeholder
+//!   (`{name}`, `${name}`, `$name`: a service's API template, its own text);
 //! - an `ns3` payload and a WireGuard-key-shaped string;
 //! - a token: a run of Base64 characters of 32 or more that holds a letter and a digit, which
 //!   covers Base64 of any 24 or more bytes and hexadecimal digests and keys of 128 bits or
@@ -16,16 +17,15 @@
 //! Redacting is idempotent: text that [`redact`] leaves unchanged holds none of these, which
 //! is how the capture self-check finds a survivor.
 
-use super::{PLACEHOLDER, is_wireguard_key_shape, secret_key};
+use super::{PLACEHOLDER, is_wireguard_key_shape};
+
+mod urls;
 
 /// Fewest characters, padding included, of a run that is a token.
 const MIN_TOKEN_CHARS: usize = 32;
 
 /// Most `=` padding characters of a Base64 run.
 const MAX_PADDING: usize = 2;
-
-/// What ends a URL: white space and the characters that quote or enclose one.
-const URL_ENDS: [char; 6] = ['"', '\'', '<', '>', '\\', '`'];
 
 /// Whether the token shape applies.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -38,7 +38,7 @@ pub(crate) enum Tokens {
 
 /// `text` with every secret shape replaced.
 pub(crate) fn redact(text: &str, tokens: Tokens) -> String {
-    let shaped = payloads(&urls(&pem_blocks(text)));
+    let shaped = payloads(&urls::redact(&pem_blocks(text)));
     match tokens {
         Tokens::Redact => token_runs(&shaped),
         Tokens::Keep => shaped,
@@ -153,55 +153,8 @@ fn pem_blocks(text: &str) -> String {
     output
 }
 
-/// `text` with the userinfo and the credential query values of every URL replaced.
-fn urls(text: &str) -> String {
-    let mut output = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some((before, after)) = rest.split_once("://") {
-        output.push_str(before);
-        output.push_str("://");
-        let end = after
-            .find(|character: char| character.is_whitespace() || URL_ENDS.contains(&character))
-            .unwrap_or(after.len());
-        let (url, tail) = after.split_at_checked(end).unwrap_or((after, ""));
-        let (authority, remainder) = url
-            .split_at_checked(url.find(['/', '?', '#']).unwrap_or(url.len()))
-            .unwrap_or((url, ""));
-        match authority.rsplit_once('@') {
-            Some((_userinfo, host)) => {
-                output.push_str(PLACEHOLDER);
-                output.push('@');
-                output.push_str(host);
-            }
-            None => output.push_str(authority),
-        }
-        output.push_str(&query_secrets(remainder));
-        rest = tail;
-    }
-    output.push_str(rest);
-    output
-}
-
-/// The path, query and fragment `remainder` of a URL with the value of every credential
-/// parameter of its query replaced.
-fn query_secrets(remainder: &str) -> String {
-    let Some((path, rest)) = remainder.split_once('?') else {
-        return remainder.to_owned();
-    };
-    let (query, fragment) = rest
-        .split_once('#')
-        .map_or((rest, String::new()), |(query, fragment)| {
-            (query, format!("#{fragment}"))
-        });
-    let parameters: Vec<String> = query
-        .split('&')
-        .map(|parameter| match parameter.split_once('=') {
-            Some((name, _value)) if secret_key(name) => format!("{name}={PLACEHOLDER}"),
-            Some(_) | None => parameter.to_owned(),
-        })
-        .collect();
-    format!("{path}?{}{fragment}", parameters.join("&"))
-}
+#[cfg(test)]
+mod url_tests;
 
 #[cfg(test)]
 mod tests {

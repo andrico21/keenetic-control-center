@@ -8,9 +8,10 @@
 //! by the anonymizer), and the written key reads `*` when it is an alias, so a name written
 //! as it was fails too. Any other key reads as itself on both sides when it is a plain word
 //! (word-shaped, not of a replacement's shape, left alone by the text rules), else `*` (a
-//! MAC, an address, an interface id with a `/`): a field rewritten into an alias or with a
-//! learned value inside fails, however rare the field is. A redacted secret stands for a
-//! raw string; every other kind must be written as the same kind. In a configuration text, the keywords of every line (its
+//! MAC, an address, an interface id with a `/`, and on the raw side a learned name that some
+//! answer keys a map by, which the anonymizer aliases as a key): a field rewritten into an
+//! alias or with a learned value inside fails, however rare the field is. A redacted secret stands for a raw string; every
+//! other kind must be written as the same kind. In a configuration text, the keywords of every line (its
 //! command path: the first word and the vocabulary words right after it) must be unchanged;
 //! the arguments after them are values (a learned comment may hold a vocabulary word).
 //!
@@ -18,22 +19,23 @@
 //! never a value: a key in the place is shown only when it is lowercase firmware-shaped and
 //! holds no learned identifier.
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use std::{fs, io, path::Path};
 
 use kcc_config::config_text;
 use serde_json::Value;
 
-use self::holder::Holder;
+use self::{
+    holder::Holder,
+    keyed::keyed,
+    reading::{Reading, Side},
+};
 use super::{
     CaptureError, Captured, Raw, Rendered, Request,
     detector::Detector,
     vocabulary::{command, lines},
 };
-use crate::anonymize::{
-    PLACEHOLDER, is_synthetic,
-    vocabulary::{Probe, Vocabulary},
-};
+use crate::anonymize::{PLACEHOLDER, vocabulary::Vocabulary};
 
 /// Per path, the count of each JSON kind found there.
 type Schema = BTreeMap<String, BTreeMap<&'static str, usize>>;
@@ -44,25 +46,6 @@ type Difference = (String, String, String);
 /// The kind a redacted secret stands for: the anonymizer writes a secret number as a
 /// number, so the redacted text stands for a string only.
 const REDACTABLE: [&str; 1] = ["string"];
-
-/// Which side of the comparison a schema describes.
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum Side {
-    /// The raw answer.
-    Raw,
-    /// The written file.
-    Written,
-}
-
-/// What the schema of one side needs besides the value.
-struct Reading<'run> {
-    /// The side.
-    side: Side,
-    /// The run's vocabulary: a name equal to one of its words is kept.
-    vocabulary: &'run Vocabulary,
-    /// Asks whether a key is a plain word.
-    probe: Probe,
-}
 
 /// Compares every file this run wrote into `directory` with its raw answer in `captured`;
 /// on a difference or any error it deletes `directory`.
@@ -97,6 +80,7 @@ fn compare(
 ) -> Result<(), CaptureError> {
     let vocabulary = &rendered.vocabulary;
     let detector = Detector::new(&rendered.identifiers);
+    let names = keyed(captured, &rendered.identifiers);
     for (item, result) in captured {
         let (extension, raw) = match result.as_ref().map(|raw| &raw.0) {
             Ok(raw @ Raw::Json(_)) => ("json", raw),
@@ -111,7 +95,8 @@ fn compare(
         let difference = match raw {
             Raw::Json(value) => {
                 let parsed: Value = serde_json::from_str(&written).map_err(io::Error::other)?;
-                json_difference((value, &parsed), &item.request, vocabulary, &detector)
+                let words = (vocabulary, &names);
+                json_difference((value, &parsed), &item.request, words, &detector)
             }
             Raw::Config(text) => config_difference(text, &written, vocabulary),
             Raw::Text(_) => None,
@@ -134,14 +119,10 @@ fn compare(
 fn json_difference(
     (raw, written): (&Value, &Value),
     request: &Request,
-    vocabulary: &Vocabulary,
+    (vocabulary, names): (&Vocabulary, &BTreeSet<&str>),
     detector: &Detector<'_>,
 ) -> Option<Difference> {
-    let reading = |side| Reading {
-        side,
-        vocabulary,
-        probe: Probe::new(),
-    };
+    let reading = |side| Reading::new(side, vocabulary, names);
     let (mut expected, _) = schema(raw, request, reading(Side::Raw));
     let (found, redacted) = schema(written, request, reading(Side::Written));
     let shown = |path: &str| shown(path, detector);
@@ -185,7 +166,7 @@ fn schema(
     let mut pending = vec![(value, "$".to_owned(), Holder::root(request, value))];
     while let Some((node, path, holder)) = pending.pop() {
         let kind = match node {
-            Value::String(text) if reading.side == Side::Written && text == PLACEHOLDER => {
+            Value::String(text) if reading.is_written() && text == PLACEHOLDER => {
                 let count = redacted.entry(path).or_default();
                 *count = count.saturating_add(1);
                 continue;
@@ -214,18 +195,6 @@ fn schema(
         *count = count.saturating_add(1);
     }
     (kinds, redacted)
-}
-
-impl Reading<'_> {
-    /// The path segment of `key`, a key of a name-keyed map when `named`.
-    fn segment<'key>(&mut self, key: &'key str, named: bool) -> &'key str {
-        let shown = match (named, self.side) {
-            (true, Side::Raw) => key.is_empty() || self.vocabulary.holds(key),
-            (true, Side::Written) => key.is_empty() || !is_synthetic(key),
-            (false, _) => self.probe.plain(key),
-        };
-        if shown { key } else { "*" }
-    }
 }
 
 /// The kinds at a path with their counts, `absent` for none.
@@ -337,6 +306,8 @@ fn keywords(text: &str, vocabulary: &Vocabulary) -> Option<Vec<(usize, Vec<Strin
 }
 
 pub(in crate::capture) mod holder;
+mod keyed;
+mod reading;
 
 #[cfg(test)]
 mod check_tests;

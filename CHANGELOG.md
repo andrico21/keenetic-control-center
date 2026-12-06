@@ -396,6 +396,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **`kcc-capture` no longer deletes a capture whose own output it refuses.** Against a real
+  router the self-check refused two answers the anonymizer had written, so a 25-minute read
+  ended with exit 3 and nothing kept. A `show` answer keyed by a name that the configuration
+  also lists as a map key (`show ip http proxy`: the proxies' names) now gets that name's alias
+  as a key too, in any item and at any depth, and the fidelity check reads those keys alike on
+  both sides; a key that only contains a learned name, or a firmware field that a client happens
+  to be called, is still left alone and still refused by the self-check. A service's API URL
+  template (`show dyndns updaters`: `?hostname={hostname}&password=${password}`) keeps its
+  placeholders (`{name}`, `${name}`, `$name`) and a real value of a credential parameter is
+  still replaced; a test over thousands of generated strings pins that whatever the anonymizer
+  writes passes the self-check.
 - **Reading a router's saved configuration for a preset, a migration or an upload works on
   a real router.** A real KN-1811 on 5.1.10 sends `startup-config.txt` with CRLF line
   endings, six `! $$$ ` header lines and an `Md5 checksum` over the exact bytes after
