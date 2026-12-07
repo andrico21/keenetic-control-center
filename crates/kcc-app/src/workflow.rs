@@ -1623,8 +1623,8 @@ impl ChangeSet {
     ///
     /// A caller whose own change failed after part of it had been applied uses it before the
     /// lines that undo that change: the part applied moved the state the conflict check
-    /// compares, and the check would refuse the undoing as a foreign change. It takes any
-    /// foreign change made since too: the caller first makes sure its lines undo its own work.
+    /// compares, and the undoing would be refused as foreign. It takes any foreign change
+    /// made since too, so what proves the undoing is the caller's own is read after it.
     ///
     /// # Errors
     ///

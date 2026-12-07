@@ -14,33 +14,19 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "wifi_network_race/race.rs"]
+mod race;
 mod support;
 
-use core::time::Duration;
-use std::process;
-
 use kcc_app::workflow::WorkflowError;
-use kcc_config::config_text::{flatten, parse};
-use kcc_domain::wifi::{
-    self,
-    network_add::NetworkAddError,
-    network_plan::apply_network_add,
-    network_spec::{NetworkEncryption, NetworkSpec},
-};
+use kcc_domain::wifi::{self, network_add::NetworkAddError};
 use kcc_i18n::keys;
-use kcc_rci::ObjectName;
-use kcc_testkit::{FaultInjection, RequestRecord, model::Firmware};
-use secrecy::SecretString;
-use tokio::time::timeout;
+use kcc_testkit::FaultInjection;
 
-use crate::support::{Fixture, TestResult};
-
-/// How long a test waits for the request that lets somebody else act.
-const WAIT: Duration = Duration::from_secs(20);
-
-/// The latency of every router answer: somebody else's change lands while the request that
-/// triggered it waits to be answered.
-const LATENCY: Duration = Duration::from_millis(60);
+use crate::{
+    race::{Moment, add_while, holds, last_change, lines_received, slow_router},
+    support::TestResult,
+};
 
 /// The lines of a network somebody else creates under the id the addition wants.
 const FOREIGN: [&str; 4] = [
@@ -49,102 +35,6 @@ const FOREIGN: [&str; 4] = [
     "mws wlan network-5 bind Bridge0",
     "mws wlan network-5 enable",
 ];
-
-/// The `nth` request of `method` to `path` that the router logs after the ones it has logged
-/// already.
-#[derive(Clone, Copy)]
-struct Moment {
-    /// The HTTP method.
-    method: &'static str,
-    /// The path.
-    path: &'static str,
-    /// Which of the later requests, from 1.
-    nth: usize,
-}
-
-/// The read of `show last-change`, which every conflict check makes.
-const fn last_change(nth: usize) -> Moment {
-    Moment {
-        method: "GET",
-        path: "/rci/show/last-change",
-        nth,
-    }
-}
-
-/// The spec of the network `network-5` the tests add, on `Bridge0`.
-fn network_five() -> TestResult<NetworkSpec> {
-    Ok(NetworkSpec::new(
-        ObjectName::try_from("network-5".to_owned())?,
-        "ssid-5".to_owned(),
-        SecretString::from(format!("planted-password-{}", process::id())),
-        ObjectName::try_from("Bridge0".to_owned())?,
-        NetworkEncryption::Wpa3,
-    ))
-}
-
-/// How many requests of `moment`'s kind the router has logged.
-fn logged(fixture: &Fixture, moment: Moment) -> usize {
-    fixture
-        .handle()
-        .request_log()
-        .iter()
-        .filter(|record| record.method().as_str() == moment.method && record.path() == moment.path)
-        .count()
-}
-
-/// Every parser line the router received, in order.
-fn lines_received(fixture: &Fixture) -> Vec<String> {
-    fixture
-        .handle()
-        .request_log()
-        .iter()
-        .flat_map(RequestRecord::commands)
-        .map(|line| line.unwrap_or("<secret-bearing line>").to_owned())
-        .collect()
-}
-
-/// Whether the router's running configuration holds a line that starts with `prefix`.
-fn holds(fixture: &Fixture, prefix: &str) -> TestResult<bool> {
-    let ast = parse(&fixture.handle().running_config_text())?;
-    Ok(flatten(&ast)
-        .iter()
-        .any(|line| line.to_string().starts_with(prefix)))
-}
-
-/// Adds `network-5` while somebody else makes `lines` on the router at `moment`.
-async fn add_while(
-    fixture: &Fixture,
-    moment: Moment,
-    lines: &[&str],
-) -> TestResult<Result<(), NetworkAddError>> {
-    let mut changes = fixture.changes().await?;
-    let handle = fixture.handle();
-    let awaited = logged(fixture, moment).saturating_add(moment.nth);
-    let spec = network_five()?;
-    let meddling = async {
-        timeout(
-            WAIT,
-            handle.wait_for_requests(moment.method, moment.path, awaited),
-        )
-        .await?;
-        for line in lines {
-            assert!(handle.configure(line), "{line}");
-        }
-        TestResult::Ok(())
-    };
-    let (outcome, meddled) = tokio::join!(
-        apply_network_add(&mut changes, fixture.context(), &spec),
-        meddling
-    );
-    drop(changes);
-    meddled?;
-    Ok(outcome.map(drop))
-}
-
-/// A router that is slow to answer.
-async fn slow_router() -> TestResult<Fixture> {
-    Fixture::spawn_with_faults(Firmware::V5_1, FaultInjection::default().latency(LATENCY)).await
-}
 
 /// A network that somebody else creates under the id while the addition prepares is left
 /// alone, and the addition sends nothing.
@@ -159,15 +49,11 @@ async fn a_network_created_by_somebody_else_while_the_add_prepares_is_left_alone
         ("before the first conflict check", last_change(1)),
         (
             "while the startup configuration is backed up",
-            Moment {
-                method: "GET",
-                path: "/ci/startup-config.txt",
-                nth: 1,
-            },
+            Moment::new("GET", "/ci/startup-config.txt", 1),
         ),
         ("before the second conflict check", last_change(2)),
     ] {
-        let fixture = slow_router().await?;
+        let fixture = slow_router(FaultInjection::default()).await?;
 
         let outcome = add_while(&fixture, moment, &FOREIGN).await?;
         let received = lines_received(&fixture);
@@ -203,7 +89,7 @@ async fn a_network_somebody_else_changed_after_it_was_built_is_left_alone() -> T
         "mws wlan network-5 encryption wpa2",
         "mws wlan network-5 bind Bridge1",
     ] {
-        let fixture = slow_router().await?;
+        let fixture = slow_router(FaultInjection::default()).await?;
 
         let outcome = add_while(&fixture, last_change(4), &[edit]).await?;
         let received = lines_received(&fixture);
@@ -213,7 +99,7 @@ async fn a_network_somebody_else_changed_after_it_was_built_is_left_alone() -> T
         assert!(
             matches!(
                 &outcome,
-                Err(NetworkAddError::NotOurs { source })
+                Err(NetworkAddError::NotOurs { source, may_be_enabled: false })
                     if matches!(**source, WorkflowError::Conflict { agent: _ })
             ),
             "{edit}: {outcome:?}"
@@ -253,7 +139,7 @@ async fn a_foreign_change_that_spares_what_the_build_set_still_removes_the_built
             false,
         ),
     ] {
-        let fixture = slow_router().await?;
+        let fixture = slow_router(FaultInjection::default()).await?;
 
         let outcome = add_while(&fixture, last_change(4), &[line]).await?;
         let networks = wifi::networks::read(fixture.context()).await?;

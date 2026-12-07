@@ -8,6 +8,14 @@ use secrecy::{ExposeSecret as _, SecretString};
 
 use super::networks::Network;
 
+#[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    clippy::expect_used,
+    reason = "test assertions are not rendered API documentation"
+)]
+mod tests;
+
 /// Longest network id, in bytes.
 const ID_BYTES: usize = 32;
 

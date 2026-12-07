@@ -1404,6 +1404,10 @@ pub const DOMAINS_WIFI_NETWORK_NOT_REMOVED_ENABLED: MessageKey =
 pub const DOMAINS_WIFI_NETWORK_NOT_OURS: MessageKey =
     MessageKey::new("domains-wifi-network-not-ours");
 
+/// `domains-wifi-network-not-ours-enabled` in `domains.ftl`.
+pub const DOMAINS_WIFI_NETWORK_NOT_OURS_ENABLED: MessageKey =
+    MessageKey::new("domains-wifi-network-not-ours-enabled");
+
 /// `domains-wifi-network-unread` in `domains.ftl`.
 pub const DOMAINS_WIFI_NETWORK_UNREAD: MessageKey = MessageKey::new("domains-wifi-network-unread");
 
@@ -11107,6 +11111,7 @@ pub static ALL: [MessageKey; 3276] = [
     DOMAINS_WIFI_NETWORK_NOT_REMOVED,
     DOMAINS_WIFI_NETWORK_NOT_REMOVED_ENABLED,
     DOMAINS_WIFI_NETWORK_NOT_OURS,
+    DOMAINS_WIFI_NETWORK_NOT_OURS_ENABLED,
     DOMAINS_WIFI_NETWORK_UNREAD,
     DOMAINS_WIFI_NETWORK_UNREAD_ENABLED,
     DOMAINS_IPV6_SUBNET_NOT_CREATED,

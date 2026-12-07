@@ -89,7 +89,10 @@ impl From<NetworkAddError> for WorkflowError {
                 removal: _,
                 may_be_enabled: _,
             }
-            | NetworkAddError::NotOurs { source }
+            | NetworkAddError::NotOurs {
+                source,
+                may_be_enabled: _,
+            }
             | NetworkAddError::Unread {
                 source,
                 may_be_enabled: _,

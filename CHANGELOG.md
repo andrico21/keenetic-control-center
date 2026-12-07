@@ -288,25 +288,37 @@ All notable changes to this project are documented in this file. The format is b
   bound to its request: the catalog and `catalog/synopsis-errata.json` now spell it (an erratum
   may name the firmware lines it applies to), and `mws wlan wpa psk` is a secret argument. 802.11v and
   per-band skip lists have no catalog command or are not offered; the switches on a router that
-  lacks the Wi-Fi system component are hidden. An added network is never left half made: a
+  lacks the Wi-Fi system component are hidden. A network is added in two verified steps: a
   password the router would refuse (8 to 63 printable ASCII characters, or exactly 64
   hexadecimal digits), a name of 0 or more than 32 bytes, an id outside letters, digits, `-` and
   `_`, an id that differs from a listed one only by letter case or leading zeros and a name the
   router lists already are refused on every surface before anything is sent; the group, name,
   password, security, segment and bands then go as one change that is read back, and the
-  network is enabled by a second change only when that is verified. A change the router refuses
-  (it runs the other lines of a batch anyway) or whose read-back fails is followed by the removal
-  of the network, but only of a network the router lists with the name, segment and security
-  the addition set: a change refused before anything was sent (somebody else changed the router
-  meanwhile, a permission lost, a backup that failed) sends nothing and removes nothing, and a
-  network of that id that holds other values (somebody else's, or edited after it was built) is
-  left alone. The error says whether the network was not created, was created and removed
-  again, was left alone because it is not the one the addition built, or was created and could
-  not be removed (kcc did not enable it; when the enabling itself failed, it is complete and may
-  be enabled: remove it by hand); a router that cannot be read after the failure is reported as
+  network is enabled by a second change only when that is verified; that change is read back
+  against everything the build set too, so a network somebody else deleted or edited in between
+  is not reported as complete. A change the router refuses (it runs the other lines of a batch
+  anyway) or whose read-back fails is followed by the removal of the network, but only of a
+  network the router lists with the name, segment and security the addition set: kcc takes the
+  router's state first, reads the networks second, and the removal is refused as a conflict
+  when anything changed after that. A build refused before it sent anything (somebody else
+  changed the router meanwhile, a permission lost, a backup that failed) sends nothing and
+  removes nothing; a failure of the enabling is always followed by that check, so a change
+  somebody else makes to another setting before the enabling is sent ends with the network kcc
+  built removed again, that change included, and a network of that id that holds other values
+  (somebody else's, or edited after it was built) is left alone. The error says whether the
+  network was not created or is gone again, was created and removed again, was left alone
+  because it is not the one the addition built (when the enabling may have been sent, that it
+  may be enabled), or was created and could not be removed (kcc sent no command to enable it,
+  but somebody else may have; when the enabling itself failed, it is complete and may be
+  enabled: remove it by hand); a router that cannot be read after the failure is reported as
   such, and nothing is removed. A change somebody else makes to an option the addition did not
-  set is not noticed by that check. Hardware verification of the written lines is pending
-  (docs/BACKLOG.md).
+  set is not noticed by that check. Three windows stay that no client can close, because the
+  router has no create-if-absent and no conditional delete: a network somebody else creates
+  under the same id between the build's own conflict check and the router running the build is
+  overwritten by it, and removed with it when a line of the addition is refused; a change that
+  reaches the router while the removal is on its way is removed with the network; and a change
+  made after the enabling was read back is not noticed. Hardware verification of the written
+  lines is pending (docs/BACKLOG.md).
 - **Radio options: Wi-Fi standard, TX burst, beamforming, MU-MIMO, OFDMA, target wake time and
   spatial reuse.** A radio's settings dialog showed its band, channel, width, power and country
   only. It now also shows the options a 5.1 router keeps in its configuration (read from

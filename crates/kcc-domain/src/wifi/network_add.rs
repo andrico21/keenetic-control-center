@@ -3,9 +3,18 @@
 //! The router runs every line of a batch whatever an earlier line did, so a network sent as
 //! one batch can end enabled and bound to its segment without its password. The lines that
 //! build the network therefore go as one change, read back, and only a network that is built
-//! and verified is enabled, as a second change. A change that fails after it may have sent
-//! its lines is followed by the removal of the network when the addition made it, so none of
-//! the addition's stays half made and none of somebody else's is removed.
+//! and verified is enabled, as a second change that is read back against everything the build
+//! set. A change that fails after it may have sent its lines is followed by the removal of the
+//! network, but only when the router lists it still holding the name, segment and security the
+//! addition set and nothing changed on the router after the compensation took its state; a
+//! network that holds another value is left alone.
+//!
+//! Three windows stay open, because RCI has no create-if-absent and no conditional delete: a
+//! network somebody else creates under the id between the build's own conflict check and the
+//! router running the build is overwritten by it, and removed with it when a line of the
+//! addition is refused; a change that reaches the router while the removal is on its way is
+//! removed with the network; and a change made after the enabling was read back is not
+//! noticed.
 
 use core::result::Result as CoreResult;
 
@@ -35,8 +44,9 @@ pub enum NetworkAddError {
     /// The addition was refused before anything was sent.
     #[error(transparent)]
     Domain(#[from] DomainError),
-    /// Nothing of the addition reached the router: a failure raised before the first line
-    /// was sent, or a change that failed and the router lists no network of that id.
+    /// No network of the addition is on the router: a failure raised before the first line
+    /// was sent, or a change that failed and the router lists no network of that id (it was
+    /// not created, or somebody else deleted it again).
     #[error("the network was not created")]
     NotCreated {
         /// Why the change failed.
@@ -71,6 +81,9 @@ pub enum NetworkAddError {
         /// Why the change failed.
         #[source]
         source: Box<WorkflowError>,
+        /// Whether the failed change was the enabling and may have been sent: the network
+        /// may be enabled.
+        may_be_enabled: bool,
     },
     /// A change failed and the router could not be read afterwards, so it is not known
     /// whether the network exists: nothing was removed.
@@ -103,7 +116,14 @@ impl NetworkAddError {
             } else {
                 keys::DOMAINS_WIFI_NETWORK_NOT_REMOVED
             }),
-            Self::NotOurs { source: _ } => Some(keys::DOMAINS_WIFI_NETWORK_NOT_OURS),
+            Self::NotOurs {
+                source: _,
+                may_be_enabled,
+            } => Some(if *may_be_enabled {
+                keys::DOMAINS_WIFI_NETWORK_NOT_OURS_ENABLED
+            } else {
+                keys::DOMAINS_WIFI_NETWORK_NOT_OURS
+            }),
             Self::Unread {
                 source: _,
                 may_be_enabled,
@@ -121,11 +141,12 @@ impl NetworkAddError {
 ///
 /// # Errors
 ///
-/// As [`plan`], as [`NetworkAddError::Domain`]; a change refused before it sent anything is
-/// [`NetworkAddError::NotCreated`]; any other failure is followed by the removal of the
-/// network when the addition made it, and ends as [`NetworkAddError::NotCreated`],
-/// [`NetworkAddError::Removed`], [`NetworkAddError::NotRemoved`], [`NetworkAddError::NotOurs`]
-/// or [`NetworkAddError::Unread`], saying what is left on the router.
+/// As [`plan`], as [`NetworkAddError::Domain`]; a build refused before it sent anything is
+/// [`NetworkAddError::NotCreated`]; any other failure, the enabling's included, is followed by
+/// the removal of the network when it still holds what the addition set, and ends as
+/// [`NetworkAddError::NotCreated`], [`NetworkAddError::Removed`],
+/// [`NetworkAddError::NotRemoved`], [`NetworkAddError::NotOurs`] or
+/// [`NetworkAddError::Unread`], saying what is left on the router.
 // NOT cancel-safe: dropped between the changes, the router keeps what was sent and the
 // removal never runs.
 pub(super) async fn apply(
@@ -135,7 +156,7 @@ pub(super) async fn apply(
 ) -> CoreResult<CliChangeResult, NetworkAddError> {
     let plan = plan(router, spec).await?;
     let build = request(&plan.build, "build", &plan.id)?;
-    let enable = request(&plan.enable, "enable", &plan.id)?;
+    let enable = plan.enabling()?;
     let removal = request(&plan.remove, "remove", &plan.id)?;
     // Nothing is sent yet: a refusal here is no network of ours.
     changes

@@ -171,15 +171,17 @@ pub async fn plan_network_add(router: &RouterCtx, spec: &NetworkSpec) -> Result<
 /// a network that fails to be made.
 ///
 /// The group, name, password, security, segment and bands are one change, read back; the
-/// network is enabled, as a second change, only once that is verified. A change that fails,
-/// by the router's refusal or a read-back that does not show the lines, is followed by the
-/// removal of the network.
+/// network is enabled, as a second change, only once that is verified, and read back against
+/// everything the build set. A change that fails, by the router's refusal or a read-back that
+/// does not show the lines, is followed by the removal of the network when the router lists it
+/// still holding the name, segment and security that were set.
 ///
 /// # Errors
 ///
 /// Returns [`NetworkAddError::Domain`] for what [`plan_network_add`] refuses, and otherwise
 /// the error that says what is left on the router: [`NetworkAddError::NotCreated`],
-/// [`NetworkAddError::Removed`] or [`NetworkAddError::NotRemoved`].
+/// [`NetworkAddError::Removed`], [`NetworkAddError::NotRemoved`], [`NetworkAddError::NotOurs`]
+/// or [`NetworkAddError::Unread`].
 // NOT cancel-safe: dropped between the changes, the router keeps what was sent and the
 // removal never runs.
 #[inline]

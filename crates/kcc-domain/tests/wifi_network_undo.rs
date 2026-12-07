@@ -205,3 +205,43 @@ async fn a_router_that_cannot_be_read_after_a_failure_is_left_as_it_is_and_the_o
     }
     Ok(())
 }
+
+/// A network whose id only starts with the added id is not taken for the addition's.
+///
+/// Every line of the build is refused, so nothing of `network-5` exists, while the router lists
+/// `network-50` with other values. The compensation finds no network of the id and says so: it
+/// neither removes `network-50` nor reports it as a foreign network of the id.
+#[tokio::test]
+async fn a_neighbour_whose_id_starts_with_the_added_id_is_not_taken_for_the_addition() -> TestResult
+{
+    let faults = FaultInjection::default().fail_parse_matching("mws wlan network-5", 6);
+    let fixture = Fixture::spawn_with_faults(Firmware::V5_1, faults).await?;
+    for line in [
+        "mws wlan network-50",
+        "mws wlan network-50 ssid name neighbour-50",
+        "mws wlan network-50 bind Bridge1",
+        "mws wlan network-50 encryption wpa2",
+    ] {
+        assert!(fixture.handle().configure(line), "{line}");
+    }
+
+    let outcome = add(&fixture).await?;
+    let received = lines_received(&fixture);
+    let networks = wifi::networks::read(fixture.context()).await?;
+    fixture.shutdown().await?;
+
+    assert!(
+        matches!(outcome, Err(NetworkAddError::NotCreated { source: _ })),
+        "{outcome:?}"
+    );
+    assert!(
+        received.iter().all(|line| !line.starts_with("no mws wlan")),
+        "{received:?}"
+    );
+    let [neighbour] = networks.as_slice() else {
+        return Err("only the neighbour is listed".into());
+    };
+    assert_eq!(neighbour.id, "network-50");
+    assert_eq!(neighbour.ssid.as_deref(), Some("neighbour-50"));
+    Ok(())
+}

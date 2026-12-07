@@ -1,5 +1,5 @@
-//! Undoing a Wi-Fi network addition that failed: the removal runs only for a network the
-//! addition made.
+//! Undoing a Wi-Fi network addition that failed: the removal runs only for a network that
+//! still holds what the addition set.
 
 use kcc_app::workflow::{ChangeSet, CliChangeRequest, WorkflowError};
 
@@ -46,12 +46,19 @@ pub(super) const fn raised_before_the_send(error: &WorkflowError) -> bool {
     )
 }
 
-/// Removes the network of a failed addition, when the addition made it, and says what is left.
+/// Removes the network of a failed addition, when it still holds what the addition set, and
+/// says what is left.
 ///
-/// The router is read first. No network of that id listed: nothing of the addition is there.
-/// One that holds another name, segment or security than the addition set is not the
-/// addition's, or was changed after it was built: it is left alone. A router that cannot be
-/// read leaves the question open, and nothing is removed.
+/// The router's state is taken first: the removal's own conflict check then refuses any change
+/// made after it. The networks are read second, so the read sees every change made before the
+/// state was taken. No network of that id listed: nothing of the addition is there. One that
+/// holds another name, segment or security than the addition set is not the addition's, or was
+/// changed after it was built: it is left alone. A router that cannot be read leaves the
+/// question open, and nothing is removed.
+///
+/// What nobody can close is the round trip of the removal itself: RCI has no conditional
+/// delete, so a change that lands while `no mws wlan <id>` is on its way is removed with the
+/// network.
 // NOT cancel-safe: dropped before the removal is sent, the router keeps the network.
 pub(super) async fn run(
     changes: &mut ChangeSet,
@@ -68,7 +75,15 @@ pub(super) async fn run(
     // Only the enabling can have turned the network on, and only when it was sent.
     let may_be_enabled = enabling && !raised_before_the_send(&failure);
     let source = Box::new(failure);
-    let Ok(networks) = read(router).await else {
+    // The failed change moved the state the conflict check compares: the removal would be
+    // refused as a foreign change. Taking the state before the ownership is read makes the
+    // proof the one the removal's own check holds; a change made after it is that check's to
+    // refuse, and one made before it is the read's to see.
+    let observed = match changes.adopt_current_state().await {
+        Ok(()) => read(router).await.ok(),
+        Err(_unread) => None,
+    };
+    let Some(networks) = observed else {
         return NetworkAddError::Unread {
             source,
             may_be_enabled,
@@ -81,15 +96,12 @@ pub(super) async fn run(
         return NetworkAddError::NotCreated { source };
     };
     if !spec.describes(network) {
-        return NetworkAddError::NotOurs { source };
+        return NetworkAddError::NotOurs {
+            source,
+            may_be_enabled,
+        };
     }
-    // The failed change moved the state the conflict check compares: the removal would
-    // be refused as a foreign change.
-    let removed = match changes.adopt_current_state().await {
-        Ok(()) => changes.apply_cli(removal).await,
-        Err(unread) => Err(unread),
-    };
-    match removed {
+    match changes.apply_cli(removal).await {
         Ok(_removed) => NetworkAddError::Removed { source },
         Err(refused) => NetworkAddError::NotRemoved {
             source,
@@ -98,3 +110,10 @@ pub(super) async fn run(
         },
     }
 }
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "test assertions are not rendered API documentation"
+)]
+mod tests;
