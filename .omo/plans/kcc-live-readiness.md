@@ -743,7 +743,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(i18n,web,cli,mcp): say what is applied now and what is saved to the startup configuration
   Recommended task executor category: writing - one vocabulary across every surface
 
-- [ ] 40. Private and preshared WireGuard keys can be revealed by a privileged user (owner decision 2026-12-02)
+- [x] 40. Private and preshared WireGuard keys can be revealed by a privileged user (owner decision 2026-12-02)
   What to do / Must NOT do:
   - Owner: "a user with enough privileges should be able to reveal them: what are you trying to protect, the stock router UI shows them". Use the existing `RevealSecrets` permission and the existing reveal pattern (read how kcc reveals other secrets today: the permission is audited; raw reads return unmasked values only to a principal that holds it): on the WireGuard peers page and the connection's side panel a role holding `RevealSecrets` on the router can reveal the private key and each peer's preshared key (a Reveal action per page, audited, never in a URL, never in a log line, never cached by the browser); `kcc vpn` and `kcc_vpn_clients_read`/`kcc_interfaces_read` return them unmasked only to a principal holding `RevealSecrets` (as the raw reads do); without the permission today's `Set`/`Not set` stays. Do not add machinery beyond that.
   - Blocked by 37 (same files). Tests: viewer and operator without the permission never get a key; an admin does; the reveal is audited; mutation proof.

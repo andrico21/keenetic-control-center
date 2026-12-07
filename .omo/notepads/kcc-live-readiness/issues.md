@@ -443,3 +443,28 @@ FIX_D18
 - The self-check and the anonymizer share one name predicate (`anonymize::names::context`): a name dropped from it is dropped from both.
 - `kcc_testkit::capture::read_fixed` moved to `capture::fixed::read_fixed` (`read_all` stayed); `read_all` now ends with the failure that stopped the read, so `crates/kcc/tests/live_smoke.rs` (not touched) still reports it through `failures()`.
 - `tests/capture.rs` is a thin root with an inline helper module (330 lines); `capture.rs` (1,271), `anonymize.rs` (1,415) and `fidelity.rs` (344) are still over the file guide (all only shrank here).
+
+## 2026-12-05 22:59Z worker CAP4 ran `pkill -f` on its own gate script (reported by the worker)
+- It says only its own shell was hit and no other process. The standing rule is: never kill by pattern, only by exact PID or process group. Every later worker brief repeats it. The orchestrator's run 9 capture process survived (checked).
+
+## [2026-12-06] WB1 found outside scope (value-free)
+- `band_steering` op targets an interface name, but the real configuration carries band steering on Bridge contexts and `mws wlan band-steering enable`: the interface op does not match the real shape (domain/wifi `plan_band_steering`).
+- `show interface` access-point rows lack `hide-ssid`/`schedule`/`authentication` in the capture, so the Wi-Fi page shows these from `show rc` only.
+- The committed fixture `running-config.txt` nests `wlan` under the context `mws`, the real capture prints a top-level `mws wlan <id>`: both flatten to the same line (docs/BACKLOG.md notes it).
+- The catalog has `interface vht` as a router-only Action with `prefix_no: false`, so no `no` form validates and 256-QAM can only be read (owner question).
+- `kcc-testkit/src/capture.rs` fixed read list (shared file) has no `show-rc-mws`; adding it also needs a `capture_coverage` row.
+- `catalog/synopsis-errata.json` and the xtask erratum `versions` field were added because the 4.3/5.0 builds would otherwise fail on the `ft iapp key` synopsis.
+- (WB5) catalog: `system usb power shutdown` has the synopsis `system port <port> power shutdown`, so `validate_cli` refuses the documented line (`UnsupportedCliSyntax`); kcc offers no USB power cut until the catalog synopsis is corrected (`catalog/synopsis-errata.json`). Reproduce: `Catalog::validate_cli("system usb power shutdown", ..)`.
+- (WB5) catalog: every `no` form is classified Destructive by `Catalog::risk` / `validate_cli` (`kcc-catalog/src/request.rs`), whatever it removes; each domain that removes an item downgrades it by hand (vpn_clients/change.rs). A shared rule for item removals would remove the per-domain downgrade.
+- (WB5) whole_config replay: `interfaces::read_interface("GigabitEthernet0/N")` is selected by KEY in the fake/replay but a real router keys port rows by number (name in `id`); the link planners therefore read the whole list (`port_link::require_port`). Whether the real router resolves a name-selected read is unverified.
+- (WB3) Outside item, pre-existing on base `e8f788e4` (reproduced in a clean `git archive` copy): with `KCC_LIVE_CAPTURE_DIR=<run9>` four harness tests fail: `firewall::live_firewall_access_lists`, `item_removals::live_pool_removals`, `planned::live_dhcp_pool_interfaces` (all "did not decode": the run-9 dhcp pool and access-list files differ from what those tests expect) and `live_real_shape_fixtures_match_the_capture` (fixture files `show-rc-sstp-server` and `show-rc-user` carry users the run-9 capture does not have). Run 8 passes the first three. None of WB3's fixtures appear in the parity diff. Reproduce: `KCC_LIVE_CAPTURE_DIR=<abs run9 dir> kcc-cargo test -p kcc-domain --test live_capture_decode -- --ignored`.
+- (WB3) catalog: `ipv6 subnet dns-server` types `address1` as Keyword("IPv6-address") (so no IPv6 server address validates) and has no `disable` member; kcc cannot set the IPv6 name servers a subnet announces until the catalog data is corrected.
+
+## [2026-12-06] FIX WB3b found outside the brief (value-free)
+- `kcc-app` `Readback`: `selected_absent` (empty `field`) requires the immediate parent object while `field_absent` (non-empty `field`) accepts any missing member on the way; a `lacking(path, "")` spec of another unit (e.g. `dhcp/command.rs` static-lease removal, `show rc ip dhcp host`) has the same last-row weakness if a router drops the parent with the last row. Proposal: one rule for both in `workflow_verify.rs` plus a test; not changed here (shared seam of other units).
+- `Clients/speed_limit` and the other WB3 registry writes had no arm in `verification_coverage/tests/execution.rs`; fixed in this round (`tests/verification_coverage/tests/speed.rs`).
+
+## [2026-12-06] Fix worker WB1b found outside scope (value-free)
+- `kcc-domain/src/segments/step.rs::apply` rolls a step back through `ChangeSet::apply_cli`; its conflict check compares the running-config checksum that the failed step itself moved, so a rollback after a half-applied or unverified step may be refused as a `Conflict`. The mechanism is pinned by `kcc-app/tests/workflow/adopted_state.rs` (new `ChangeSet::adopt_current_state`); not reproduced on the segments flow (check a rollback after a `VerificationFailed` step).
+- `kcc-web` `page_kit::submit::Form::answer_changed` drops a `Report::Note` unless the page wraps its form (segments, the Wi-Fi add dialog do).
+- `wifi::change_request` still converts the whole `plan_network_add` plan into one request (used only by the whole-config harness): a new surface must call `apply_network_add`.
