@@ -15,7 +15,7 @@ use crate::{
         request::Params,
         submit::Invalid,
     },
-    secret_pages::dialog::{Length, REPEAT, SECRET},
+    secret_pages::dialog::{REPEAT, SECRET},
 };
 
 /// Longest network id accepted, in characters.
@@ -23,9 +23,6 @@ const ID_CHARS: usize = 32;
 
 /// Longest network name accepted, in bytes.
 const SSID_BYTES: usize = 32;
-
-/// A Wi-Fi password: 8 to 63 characters.
-pub(super) const LENGTH: Length = Length::new(8, 63, keys::WEB_SECRET_WIFI_RULE);
 
 /// The values typed into the Add network dialog, the password aside.
 #[derive(Debug, Default)]
@@ -78,7 +75,7 @@ impl Draft {
                 .max_chars(SSID_BYTES)
                 .rule(keys::WEB_WIFI_SSID_ERROR),
         )
-        .with_input(Input::secret(SECRET, keys::WEB_WIFI_PSK).help(keys::WEB_SECRET_WIFI_HELP))
+        .with_input(Input::secret(SECRET, keys::WEB_WIFI_PSK).help(keys::WEB_WIFI_NETWORK_PSK_HELP))
         .with_input(Input::secret(REPEAT, keys::WEB_SECRET_REPEAT))
         .with_input(
             Input::new("segment", keys::WEB_WIFI_SEGMENT, self.segment.clone())
@@ -133,7 +130,7 @@ impl Draft {
         let secret = match password {
             Ok(secret) if NetworkSpec::password_is_valid(secret.expose_secret()) => Some(secret),
             Ok(_other) => {
-                problems.push((SECRET, keys::WEB_SECRET_WIFI_RULE));
+                problems.push((SECRET, keys::WEB_WIFI_NETWORK_PSK_RULE));
                 None
             }
             Err(invalid) => {

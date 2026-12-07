@@ -296,10 +296,17 @@ All notable changes to this project are documented in this file. The format is b
   password, security, segment and bands then go as one change that is read back, and the
   network is enabled by a second change only when that is verified. A change the router refuses
   (it runs the other lines of a batch anyway) or whose read-back fails is followed by the removal
-  of the network, and the error says whether the network was not created, was created and
-  removed again, or was created and could not be removed (then it is not enabled yet, unless the
-  enabling itself was refused: remove it by hand). Hardware verification of the written lines is
-  pending (docs/BACKLOG.md).
+  of the network, but only of a network the router lists with the name, segment and security
+  the addition set: a change refused before anything was sent (somebody else changed the router
+  meanwhile, a permission lost, a backup that failed) sends nothing and removes nothing, and a
+  network of that id that holds other values (somebody else's, or edited after it was built) is
+  left alone. The error says whether the network was not created, was created and removed
+  again, was left alone because it is not the one the addition built, or was created and could
+  not be removed (kcc did not enable it; when the enabling itself failed, it is complete and may
+  be enabled: remove it by hand); a router that cannot be read after the failure is reported as
+  such, and nothing is removed. A change somebody else makes to an option the addition did not
+  set is not noticed by that check. Hardware verification of the written lines is pending
+  (docs/BACKLOG.md).
 - **Radio options: Wi-Fi standard, TX burst, beamforming, MU-MIMO, OFDMA, target wake time and
   spatial reuse.** A radio's settings dialog showed its band, channel, width, power and country
   only. It now also shows the options a 5.1 router keeps in its configuration (read from

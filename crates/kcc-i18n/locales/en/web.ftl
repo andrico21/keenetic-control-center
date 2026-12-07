@@ -2776,3 +2776,5 @@ web-secret-ft-intro = The access points of the network use this key to hand clie
 web-secret-ft-help = 8 to 64 characters. Leave both fields empty to keep the current key.
 web-secret-ft-rule = Use 8 to 64 characters.
 web-wifi-network-ssid-exists = The router already has a network with this name.
+web-wifi-network-psk-help = 8 to 63 printable ASCII characters, or exactly 64 hexadecimal digits.
+web-wifi-network-psk-rule = Use 8 to 63 printable ASCII characters, or exactly 64 hexadecimal digits.

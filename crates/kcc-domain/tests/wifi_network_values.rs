@@ -25,7 +25,7 @@ use kcc_rci::ObjectName;
 use kcc_testkit::{RequestRecord, model::Firmware};
 use secrecy::SecretString;
 
-use crate::support::{Fixture, TestResult};
+use crate::support::{Fixture, PROFILES, TestResult, refused_by_catalog};
 
 /// A marker that no router or kcc text carries unless it was planted.
 fn marker(kind: &str) -> String {
@@ -88,6 +88,21 @@ async fn refusal(
     ))
 }
 
+/// Whether the plan of `spec`, whose pure rules pass, ends as the firmware line's catalog
+/// allows: made where it has `mws wlan` (5.1), refused by the catalog where it lacks it (4.3).
+async fn planned_as_the_catalog_allows(
+    fixture: &Fixture,
+    firmware: Firmware,
+    spec: &NetworkSpec,
+) -> bool {
+    let planned = plan_network_add(fixture.context(), spec).await;
+    if firmware == Firmware::V4_3 {
+        refused_by_catalog(&planned)
+    } else {
+        planned.is_ok()
+    }
+}
+
 /// A password the router refuses is refused before any request.
 ///
 /// The router takes 8 to 63 printable ASCII characters or exactly 64 hexadecimal digits. A
@@ -96,28 +111,36 @@ async fn refusal(
 /// as it is and refused by the router.
 #[tokio::test]
 async fn a_password_the_router_would_refuse_is_refused_before_any_request() -> TestResult {
-    let fixture = Fixture::spawn(Firmware::V5_1).await?;
-    let base = marker("password");
-    for (label, password) in [
-        ("7 characters", "a".repeat(7)),
-        ("64 characters that are not hexadecimal", "g".repeat(64)),
-        ("65 hexadecimal digits", "a".repeat(65)),
-        ("40 two-byte characters", "\u{e9}".repeat(40)),
-        ("a control character", format!("{base}\t")),
-        ("a character above ASCII", format!("{base}\u{e9}")),
-    ] {
-        let (fields, sent) = refusal(&fixture, &network_five(&password)?).await?;
-        assert_eq!((fields, sent), (vec!["psk".to_owned()], (0, 0)), "{label}");
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        let base = marker("password");
+        for (label, password) in [
+            ("7 characters", "a".repeat(7)),
+            ("64 characters that are not hexadecimal", "g".repeat(64)),
+            ("65 hexadecimal digits", "a".repeat(65)),
+            ("40 two-byte characters", "\u{e9}".repeat(40)),
+            ("a control character", format!("{base}\t")),
+            ("a character above ASCII", format!("{base}\u{e9}")),
+        ] {
+            let (fields, sent) = refusal(&fixture, &network_five(&password)?).await?;
+            assert_eq!(
+                (fields, sent),
+                (vec!["psk".to_owned()], (0, 0)),
+                "{firmware:?} {label}"
+            );
+        }
+        for (label, password) in [
+            ("8 characters", "a".repeat(8)),
+            ("63 characters", "a b".repeat(21)),
+            ("64 hexadecimal digits", "aF09".repeat(16)),
+        ] {
+            assert!(
+                planned_as_the_catalog_allows(&fixture, firmware, &network_five(&password)?).await,
+                "{firmware:?} {label}"
+            );
+        }
+        fixture.shutdown().await?;
     }
-    for (label, password) in [
-        ("8 characters", "a".repeat(8)),
-        ("63 characters", "a b".repeat(21)),
-        ("64 hexadecimal digits", "aF09".repeat(16)),
-    ] {
-        let planned = plan_network_add(fixture.context(), &network_five(&password)?).await;
-        assert!(planned.is_ok(), "{label}: {planned:?}");
-    }
-    fixture.shutdown().await?;
     Ok(())
 }
 
@@ -128,30 +151,46 @@ async fn a_password_the_router_would_refuse_is_refused_before_any_request() -> T
 /// `_`, as the Web page takes it, and to 32 bytes, whichever surface it came from.
 #[tokio::test]
 async fn a_name_or_an_id_the_router_would_refuse_is_refused_before_any_request() -> TestResult {
-    let fixture = Fixture::spawn(Firmware::V5_1).await?;
-    let password = marker("password");
-    for (label, ssid) in [
-        ("33 bytes", "s".repeat(33)),
-        ("nine four-byte characters", "\u{1f600}".repeat(9)),
-        ("empty", String::new()),
-        ("a control character", "ssid\n5".to_owned()),
-    ] {
-        let (fields, sent) = refusal(&fixture, &spec("network-5", &ssid, &password)?).await?;
-        assert_eq!((fields, sent), (vec!["ssid".to_owned()], (0, 0)), "{label}");
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        let password = marker("password");
+        for (label, ssid) in [
+            ("33 bytes", "s".repeat(33)),
+            ("nine four-byte characters", "\u{1f600}".repeat(9)),
+            ("empty", String::new()),
+            ("a control character", "ssid\n5".to_owned()),
+        ] {
+            let (fields, sent) = refusal(&fixture, &spec("network-5", &ssid, &password)?).await?;
+            assert_eq!(
+                (fields, sent),
+                (vec!["ssid".to_owned()], (0, 0)),
+                "{firmware:?} {label}"
+            );
+        }
+        for id in ["a/b", "a:b", "a.b", &"n".repeat(33)] {
+            let (fields, sent) = refusal(&fixture, &spec(id, "ssid-5", &password)?).await?;
+            assert_eq!(
+                (fields, sent),
+                (vec!["id".to_owned()], (0, 0)),
+                "{firmware:?} {id}"
+            );
+        }
+        for (label, ssid) in [
+            ("32 bytes", "s".repeat(32)),
+            ("eight four-byte characters", "\u{1f600}".repeat(8)),
+        ] {
+            assert!(
+                planned_as_the_catalog_allows(
+                    &fixture,
+                    firmware,
+                    &spec("network-5", &ssid, &password)?
+                )
+                .await,
+                "{firmware:?} {label}"
+            );
+        }
+        fixture.shutdown().await?;
     }
-    for id in ["a/b", "a:b", "a.b", &"n".repeat(33)] {
-        let (fields, sent) = refusal(&fixture, &spec(id, "ssid-5", &password)?).await?;
-        assert_eq!((fields, sent), (vec!["id".to_owned()], (0, 0)), "{id}");
-    }
-    for (label, ssid) in [
-        ("32 bytes", "s".repeat(32)),
-        ("eight four-byte characters", "\u{1f600}".repeat(8)),
-    ] {
-        let planned =
-            plan_network_add(fixture.context(), &spec("network-5", &ssid, &password)?).await;
-        assert!(planned.is_ok(), "{label}: {planned:?}");
-    }
-    fixture.shutdown().await?;
     Ok(())
 }
 

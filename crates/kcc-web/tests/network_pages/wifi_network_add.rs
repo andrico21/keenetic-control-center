@@ -97,8 +97,8 @@ async fn a_refused_line_of_an_added_network_leaves_none_and_the_page_says_so() -
     Ok(())
 }
 
-/// A password of 40 two-byte characters passes the form's length check of 8 to 63 characters
-/// but is 80 bytes: it is refused with the password rule and no command is sent.
+/// A password of 40 two-byte characters is 80 bytes and not ASCII: it is refused with the
+/// password rule and no command is sent.
 #[tokio::test]
 async fn a_password_of_two_byte_characters_is_refused_before_any_command() -> TestResult {
     let fixture = Fixture::new().await?;
@@ -117,9 +117,64 @@ async fn a_password_of_two_byte_characters_is_refused_before_any_command() -> Te
     assert!(
         text(answer)
             .await?
-            .contains(&en(keys::WEB_SECRET_WIFI_RULE))
+            .contains(&en(keys::WEB_WIFI_NETWORK_PSK_RULE))
     );
     assert_eq!(commands_since(&fixture, before), Vec::<String>::new());
+    Ok(())
+}
+
+/// The form takes the passwords the domain takes and no others: 8 to 63 printable ASCII
+/// characters, or exactly 64 hexadecimal digits.
+///
+/// A password the domain takes reaches the router (its first command is sent); one it refuses
+/// answers the form with the password rule, sends no command, and is shown nowhere in the
+/// answer.
+#[tokio::test]
+async fn the_form_takes_the_passwords_the_domain_takes() -> TestResult {
+    for (label, password, taken) in [
+        ("7 characters", "a".repeat(7), false),
+        ("8 characters", "a".repeat(8), true),
+        ("63 characters", "a".repeat(63), true),
+        ("64 hexadecimal digits", "aF09".repeat(16), true),
+        (
+            "64 characters that are not hexadecimal",
+            "g".repeat(64),
+            false,
+        ),
+        ("65 hexadecimal digits", "a".repeat(65), false),
+    ] {
+        let fixture = Fixture::new().await?;
+        let operator = fixture.login("operator").await?;
+        let before = fixture.handle().request_log().len();
+
+        let answer = fixture
+            .post_form(
+                &format!("{PAGE}/network-add"),
+                &operator,
+                &new_network("network-5", "ssid-5", &password),
+            )
+            .await?;
+        let status = answer.status();
+        let page = text(answer).await?;
+        let sent = commands_since(&fixture, before);
+
+        if taken {
+            assert_ne!(status, StatusCode::UNPROCESSABLE_ENTITY, "{label}");
+            assert_eq!(
+                sent.first().map(String::as_str),
+                Some("mws wlan network-5"),
+                "{label}"
+            );
+        } else {
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{label}");
+            assert!(
+                page.contains(&en(keys::WEB_WIFI_NETWORK_PSK_RULE)),
+                "{label}: {page}"
+            );
+            assert!(!page.contains(&password), "{label}");
+            assert_eq!(sent, Vec::<String>::new(), "{label}");
+        }
+    }
     Ok(())
 }
 

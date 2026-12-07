@@ -1396,6 +1396,21 @@ pub const DOMAINS_WIFI_NETWORK_REMOVED: MessageKey =
 pub const DOMAINS_WIFI_NETWORK_NOT_REMOVED: MessageKey =
     MessageKey::new("domains-wifi-network-not-removed");
 
+/// `domains-wifi-network-not-removed-enabled` in `domains.ftl`.
+pub const DOMAINS_WIFI_NETWORK_NOT_REMOVED_ENABLED: MessageKey =
+    MessageKey::new("domains-wifi-network-not-removed-enabled");
+
+/// `domains-wifi-network-not-ours` in `domains.ftl`.
+pub const DOMAINS_WIFI_NETWORK_NOT_OURS: MessageKey =
+    MessageKey::new("domains-wifi-network-not-ours");
+
+/// `domains-wifi-network-unread` in `domains.ftl`.
+pub const DOMAINS_WIFI_NETWORK_UNREAD: MessageKey = MessageKey::new("domains-wifi-network-unread");
+
+/// `domains-wifi-network-unread-enabled` in `domains.ftl`.
+pub const DOMAINS_WIFI_NETWORK_UNREAD_ENABLED: MessageKey =
+    MessageKey::new("domains-wifi-network-unread-enabled");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -10212,6 +10227,12 @@ pub const WEB_SYSTEM_DEVICE_NONE: MessageKey = MessageKey::new("web-system-devic
 pub const WEB_WIFI_NETWORK_SSID_EXISTS: MessageKey =
     MessageKey::new("web-wifi-network-ssid-exists");
 
+/// `web-wifi-network-psk-help` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_PSK_HELP: MessageKey = MessageKey::new("web-wifi-network-psk-help");
+
+/// `web-wifi-network-psk-rule` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_PSK_RULE: MessageKey = MessageKey::new("web-wifi-network-psk-rule");
+
 /// Every message key, in catalog order.
 pub static ALL: [MessageKey; 3130] = [
     CLI_ROUTER_ADDED,
@@ -10653,6 +10674,10 @@ pub static ALL: [MessageKey; 3130] = [
     DOMAINS_WIFI_NETWORK_NOT_CREATED,
     DOMAINS_WIFI_NETWORK_REMOVED,
     DOMAINS_WIFI_NETWORK_NOT_REMOVED,
+    DOMAINS_WIFI_NETWORK_NOT_REMOVED_ENABLED,
+    DOMAINS_WIFI_NETWORK_NOT_OURS,
+    DOMAINS_WIFI_NETWORK_UNREAD,
+    DOMAINS_WIFI_NETWORK_UNREAD_ENABLED,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,

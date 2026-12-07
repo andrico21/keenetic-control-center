@@ -435,7 +435,7 @@ async fn a_network_is_added_from_its_dialog_and_deleted_after_its_id_is_typed() 
     for rule in [
         keys::WEB_WIFI_NETWORK_ID_EXISTS,
         keys::WEB_WIFI_SSID_ERROR,
-        keys::WEB_SECRET_WIFI_RULE,
+        keys::WEB_WIFI_NETWORK_PSK_RULE,
         keys::WEB_WIFI_NETWORK_SEGMENT_ERROR,
         keys::WEB_WIFI_SECURITY_ERROR,
     ] {

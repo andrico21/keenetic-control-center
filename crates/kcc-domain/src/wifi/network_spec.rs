@@ -172,6 +172,22 @@ impl NetworkSpec {
             .any(|network| network.ssid.as_deref() == Some(ssid))
     }
 
+    /// Whether `network`, listed under this spec's id, can be the one an addition of this spec
+    /// builds: none of the name, segment and security the addition sets holds another value.
+    /// A value the router does not list yet (a line the router refused) does not tell otherwise.
+    pub(super) fn describes(&self, network: &Network) -> bool {
+        let name = network.ssid.as_deref().is_none_or(|held| held == self.ssid);
+        let segment = network
+            .segment
+            .as_deref()
+            .is_none_or(|held| held == self.segment.as_str());
+        let security = network
+            .encryption
+            .as_deref()
+            .is_none_or(|held| held.eq_ignore_ascii_case(self.encryption.word()));
+        name && segment && security
+    }
+
     /// The fields that clash with a network the router lists.
     #[inline]
     #[must_use]

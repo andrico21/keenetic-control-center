@@ -41,6 +41,14 @@ const SINGLE_PROFILE: &[(&str, &str)] = &[
         "whole_config",
         "replays one real KN-1811 5.1.10 configuration, the capture or its committed real-shape fixtures; its firmware is the capture's own",
     ),
+    (
+        "wifi_network_foreign",
+        "the compensation of a failed `mws wlan` addition exists only where the catalog has the command (5.1); 4.3 refuses the plan before any request, which wifi_network_add pins on every profile",
+    ),
+    (
+        "wifi_network_undo",
+        "the outcomes of a failed `mws wlan` addition exist only where the catalog has the command (5.1); 4.3 refuses the plan before any request, which wifi_network_add pins on every profile",
+    ),
 ];
 
 /// Firmware lines the fake router models for the fixture's model but `PROFILES` leaves

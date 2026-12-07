@@ -226,14 +226,18 @@ The network area has tabs:
   measurements (802.11k), WPS and the 802.11r mobility domain (four hexadecimal digits, empty
   removes it); the 802.11r key is a write-only dialog like the Wi-Fi password, with a button
   that removes it. Add a network asks for an id (letters, digits, `-` and `_`), a name (1 to
-  32 bytes), a password (typed twice; 8 to 63 printable ASCII characters, or 64 hexadecimal
-  digits on the command line and over MCP), the security and the segment. An id the router
-  lists (up to letter case and leading zeros) or a name it lists is refused before anything is
-  sent. The group, name, password, security, segment and bands go as one change that is read
-  back, and the network is enabled by a second change only once that is verified; when a
-  change fails the network is removed again, and the page, the command and the MCP reply say
-  whether the network was not created, was created and removed again, or was created and
-  could not be removed (remove it on the router by hand). Delete asks for the network's id and, when the network is bound to
+  32 bytes), a password (typed twice; 8 to 63 printable ASCII characters, or exactly 64
+  hexadecimal digits, on the page, the command line and over MCP alike), the security and the
+  segment. An id the router lists (up to letter case and leading zeros) or a name it lists is
+  refused before anything is sent. The group, name, password, security, segment and bands go as
+  one change that is read back, and the network is enabled by a second change only once that
+  is verified; when a change fails after it may have sent its lines, the network is removed
+  again if the router lists it with the name, segment and security that were set, and the
+  page, the command and the MCP reply say whether the network was not created, was created and
+  removed again, was left alone because it is not the one that was built (or somebody changed
+  it meanwhile: look at it on the router), could not be removed (remove it on the router by
+  hand; the reply says whether it may be enabled) or may exist because the router could not be
+  read after the failure (check it). Delete asks for the network's id and, when the network is bound to
   the segment that carries kcc's own connection, arms the router's fail-safe timer; on the
   command line and over MCP it asks for no typed id.
   `kcc wifi network ...` and `kcc wifi radio-option` / `radio-standard` and the MCP tool

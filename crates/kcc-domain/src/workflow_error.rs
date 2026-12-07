@@ -84,7 +84,16 @@ impl From<NetworkAddError> for WorkflowError {
             NetworkAddError::Domain(domain) => domain.into(),
             NetworkAddError::NotCreated { source }
             | NetworkAddError::Removed { source }
-            | NetworkAddError::NotRemoved { source, removal: _ } => *source,
+            | NetworkAddError::NotRemoved {
+                source,
+                removal: _,
+                may_be_enabled: _,
+            }
+            | NetworkAddError::NotOurs { source }
+            | NetworkAddError::Unread {
+                source,
+                may_be_enabled: _,
+            } => *source,
         }
     }
 }

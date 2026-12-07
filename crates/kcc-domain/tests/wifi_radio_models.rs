@@ -23,12 +23,18 @@ use kcc_domain::{
 use kcc_rci::{ObjectName, version::FirmwareVersion};
 use kcc_testkit::model::Firmware;
 
-use crate::support::{Fixture, TestResult, refused_by_catalog};
+use crate::support::{Fixture, PROFILES, TestResult, refused_by_catalog};
 
-/// The router of `fixture` seen through the catalog view of `model` on 5.1.
-fn seen_as(fixture: &Fixture, model: &str) -> TestResult<(RouterCtx, Catalog)> {
+/// The router of `fixture` seen through the catalog view of `model` on the firmware line
+/// `firmware`.
+fn seen_as(fixture: &Fixture, firmware: Firmware, model: &str) -> TestResult<(RouterCtx, Catalog)> {
+    let version = if firmware == Firmware::V4_3 {
+        "4.3.9"
+    } else {
+        "5.1.0"
+    };
     let catalog =
-        Catalog::for_firmware_and_model("5.1.0".parse::<FirmwareVersion>()?, Some(model))?;
+        Catalog::for_firmware_and_model(version.parse::<FirmwareVersion>()?, Some(model))?;
     let context = RouterCtx::new(Arc::clone(&fixture.context().client), catalog.clone());
     Ok((context, catalog))
 }
@@ -43,33 +49,38 @@ fn seen_as(fixture: &Fixture, model: &str) -> TestResult<(RouterCtx, Catalog)> {
 #[tokio::test]
 async fn an_option_a_catalog_model_lacks_is_refused_and_an_unlisted_model_sees_every_option()
 -> TestResult {
-    let fixture = Fixture::spawn(Firmware::V5_1).await?;
-    let radio = ObjectName::try_from("WifiMaster0".to_owned())?;
-    let (listed, exact) = seen_as(&fixture, "KN-2410")?;
-    assert!(matches!(exact.model_match(), ModelMatch::Exact(_)));
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        let radio = ObjectName::try_from("WifiMaster0".to_owned())?;
+        let (listed, exact) = seen_as(&fixture, firmware, "KN-2410")?;
+        assert!(matches!(exact.model_match(), ModelMatch::Exact(_)));
 
-    for switch in [
-        RadioSwitch::BeamformingExplicit,
-        RadioSwitch::BeamformingImplicit,
-        RadioSwitch::DownlinkMuMimo,
-        RadioSwitch::UplinkMuMimo,
-        RadioSwitch::DownlinkOfdma,
-        RadioSwitch::UplinkOfdma,
-        RadioSwitch::TargetWakeTime,
-        RadioSwitch::SpatialReuse,
-    ] {
-        let refused = plan_radio_switch(&listed, &radio, switch, true).await;
-        assert!(refused_by_catalog(&refused), "{switch:?}: {refused:?}");
-    }
-    let burst = plan_radio_switch(&listed, &radio, RadioSwitch::TxBurst, true).await;
-    assert!(burst.is_ok(), "{burst:?}");
+        for switch in [
+            RadioSwitch::BeamformingExplicit,
+            RadioSwitch::BeamformingImplicit,
+            RadioSwitch::DownlinkMuMimo,
+            RadioSwitch::UplinkMuMimo,
+            RadioSwitch::DownlinkOfdma,
+            RadioSwitch::UplinkOfdma,
+            RadioSwitch::TargetWakeTime,
+            RadioSwitch::SpatialReuse,
+        ] {
+            let refused = plan_radio_switch(&listed, &radio, switch, true).await;
+            assert!(
+                refused_by_catalog(&refused),
+                "{firmware:?} {switch:?}: {refused:?}"
+            );
+        }
+        let burst = plan_radio_switch(&listed, &radio, RadioSwitch::TxBurst, true).await;
+        assert!(burst.is_ok(), "{firmware:?}: {burst:?}");
 
-    let (unlisted, union) = seen_as(&fixture, "KN-1010")?;
-    assert!(matches!(union.model_match(), ModelMatch::Union));
-    for switch in RadioSwitch::ALL {
-        let planned = plan_radio_switch(&unlisted, &radio, switch, true).await;
-        assert!(planned.is_ok(), "{switch:?}: {planned:?}");
+        let (unlisted, union) = seen_as(&fixture, firmware, "KN-1010")?;
+        assert!(matches!(union.model_match(), ModelMatch::Union));
+        for switch in RadioSwitch::ALL {
+            let planned = plan_radio_switch(&unlisted, &radio, switch, true).await;
+            assert!(planned.is_ok(), "{firmware:?} {switch:?}: {planned:?}");
+        }
+        fixture.shutdown().await?;
     }
-    fixture.shutdown().await?;
     Ok(())
 }

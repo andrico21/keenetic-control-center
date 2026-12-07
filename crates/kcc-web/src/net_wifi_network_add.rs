@@ -31,7 +31,7 @@ use crate::{
     net_change::{unread, unread_change},
     net_pages::{Call, Tab},
     net_wifi,
-    net_wifi_network_draft::{Draft, LENGTH},
+    net_wifi_network_draft::Draft,
     page_kit::{
         action::Operation,
         change::Applied,
@@ -140,9 +140,9 @@ pub(crate) async fn add(
     Form(mut form): Form<Vec<(String, String)>>,
 ) -> Result<Response, Answer> {
     let password = match entry(&mut form) {
-        Entry::New(secret) => LENGTH.checked(secret),
+        Entry::New(secret) => Ok(secret),
         Entry::Mismatch => Err(Invalid::at(REPEAT, keys::WEB_SECRET_MISMATCH)),
-        Entry::Keep => Err(Invalid::at(SECRET, keys::WEB_SECRET_WIFI_RULE)),
+        Entry::Keep => Err(Invalid::at(SECRET, keys::WEB_WIFI_NETWORK_PSK_RULE)),
     };
     let params = Params::new(Vec::new(), form);
     let draft = Draft::from_params(&params);

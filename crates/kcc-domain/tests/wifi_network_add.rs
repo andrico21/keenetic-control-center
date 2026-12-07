@@ -30,7 +30,7 @@ use kcc_rci::ObjectName;
 use kcc_testkit::{FaultInjection, model::Firmware};
 use secrecy::SecretString;
 
-use crate::support::{Fixture, TestResult};
+use crate::support::{Fixture, PROFILES, TestResult};
 
 /// A marker that no router or kcc text carries unless it was planted.
 fn marker(kind: &str) -> String {
@@ -128,6 +128,41 @@ async fn a_network_is_built_and_verified_before_it_is_enabled() -> TestResult {
     Ok(())
 }
 
+/// A firmware line whose catalog lacks `mws wlan` refuses the addition before any request;
+/// one that has it makes the network.
+///
+/// The Wi-Fi system's `mws wlan` commands are new in 5.1: the 4.3 catalog does not list them.
+#[tokio::test]
+async fn an_addition_is_refused_where_the_catalog_lacks_wifi_networks_and_made_where_it_has_them()
+-> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+
+        let outcome = add(&fixture, &network_five(&marker("password"))?).await?;
+        let sent = requests(&fixture);
+        let made = networks_of(&fixture, "network-5").await?;
+        fixture.shutdown().await?;
+
+        if firmware == Firmware::V4_3 {
+            assert!(
+                matches!(
+                    outcome,
+                    Err(NetworkAddError::Domain(DomainError::Validation {
+                        issues: _
+                    }))
+                ),
+                "{firmware:?}: {outcome:?}"
+            );
+            assert_eq!(sent, Vec::<Vec<String>>::new(), "{firmware:?}");
+            assert_eq!(made, Vec::<wifi::Network>::new(), "{firmware:?}");
+        } else {
+            assert!(outcome.is_ok(), "{firmware:?}: {outcome:?}");
+            assert_eq!(made.len(), 1, "{firmware:?}");
+        }
+    }
+    Ok(())
+}
+
 /// A refusal of any line of the addition leaves no network on the router.
 ///
 /// Each of the seven lines is refused in turn. The router runs the rest of a batch, so the
@@ -157,67 +192,6 @@ async fn a_refused_line_of_an_added_network_leaves_no_network_behind() -> TestRe
         );
         assert!(left.is_empty() && !residue, "{refused}: {left:?}");
     }
-    Ok(())
-}
-
-/// A network the router fails to remove again is reported and, never enabled, stays disabled.
-#[tokio::test]
-async fn a_network_that_cannot_be_removed_after_a_failure_is_reported_and_stays_disabled()
--> TestResult {
-    let faults = FaultInjection::default()
-        .fail_parse_matching("wpa psk", 1)
-        .fail_parse_matching("no mws wlan network-5", 1);
-    let fixture = Fixture::spawn_with_faults(Firmware::V5_1, faults).await?;
-
-    let outcome = add(&fixture, &network_five(&marker("password"))?).await?;
-    let left = networks_of(&fixture, "network-5").await?;
-    fixture.shutdown().await?;
-
-    assert!(
-        matches!(
-            outcome,
-            Err(NetworkAddError::NotRemoved {
-                source: _,
-                removal: _
-            })
-        ),
-        "{outcome:?}"
-    );
-    let [network] = left.as_slice() else {
-        return Err("the network stays".into());
-    };
-    assert_ne!(network.enabled, Some(true));
-    assert!(!network.password_set);
-    Ok(())
-}
-
-/// A refused enabling and a refused removal leave a complete network that is disabled.
-#[tokio::test]
-async fn a_refused_enabling_and_a_refused_removal_leave_a_disabled_network() -> TestResult {
-    let faults = FaultInjection::default()
-        .fail_parse_matching("network-5 enable", 1)
-        .fail_parse_matching("no mws wlan network-5", 1);
-    let fixture = Fixture::spawn_with_faults(Firmware::V5_1, faults).await?;
-
-    let outcome = add(&fixture, &network_five(&marker("password"))?).await?;
-    let left = networks_of(&fixture, "network-5").await?;
-    fixture.shutdown().await?;
-
-    assert!(
-        matches!(
-            outcome,
-            Err(NetworkAddError::NotRemoved {
-                source: _,
-                removal: _
-            })
-        ),
-        "{outcome:?}"
-    );
-    let [network] = left.as_slice() else {
-        return Err("the network stays".into());
-    };
-    assert_ne!(network.enabled, Some(true));
-    assert!(network.password_set);
     Ok(())
 }
 
