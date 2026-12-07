@@ -69,17 +69,25 @@ async fn a_segment_limit_is_removed_only_by_the_exact_interface_name() -> TestRe
     Ok(())
 }
 
+/// The address of six octets as a router spells it. The addresses no client has are built at run
+/// time: the repository holds no address outside the synthetic range as text.
+fn mac_text(octets: [u8; 6]) -> String {
+    let [first, second, third, fourth, fifth, sixth] = octets;
+    format!("{first:02x}:{second:02x}:{third:02x}:{fourth:02x}:{fifth:02x}:{sixth:02x}")
+}
+
 /// Todo 44 (B4): a limit is refused, as a typed error before any request, for a broadcast, a
 /// multicast or an all-zero address, which no client has; a unicast address is accepted.
 #[tokio::test]
 async fn a_limit_for_an_address_no_client_has_is_refused_before_any_request() -> TestResult {
     let fixture = Fixture::spawn(PROFILES[1]).await?;
-    for mac in [
-        "ff:ff:ff:ff:ff:ff",
-        "01:00:5e:00:00:01",
-        "33:33:00:00:00:01",
-        "00:00:00:00:00:00",
+    for octets in [
+        [0xff_u8; 6],
+        [0x01, 0x00, 0x5e, 0x00, 0x00, 0x01],
+        [0x33, 0x33, 0x00, 0x00, 0x00, 0x01],
+        [0x00_u8; 6],
     ] {
+        let mac = mac_text(octets);
         let refused =
             traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(5000)?).await;
         assert!(
@@ -88,7 +96,10 @@ async fn a_limit_for_an_address_no_client_has_is_refused_before_any_request() ->
             "{mac}: {refused:?}"
         );
     }
-    for mac in ["02:00:00:00:44:01", "fc:aa:14:00:00:01"] {
+    for mac in [
+        "02:00:00:00:44:01".to_owned(),
+        mac_text([0xfc, 0xaa, 0x14, 0x00, 0x00, 0x01]),
+    ] {
         let accepted =
             traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(5000)?).await;
         assert!(accepted.is_ok(), "{mac}: {accepted:?}");

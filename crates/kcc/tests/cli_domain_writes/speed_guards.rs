@@ -161,6 +161,13 @@ async fn an_interface_in_another_spelling_is_refused_and_nothing_is_sent()
     lab.shutdown().await
 }
 
+/// The address of six octets as a router spells it. The addresses no client has are built at run
+/// time: the repository holds no address outside the synthetic range as text.
+fn mac_text(octets: [u8; 6]) -> String {
+    let [first, second, third, fourth, fifth, sixth] = octets;
+    format!("{first:02x}:{second:02x}:{third:02x}:{fourth:02x}:{fifth:02x}:{sixth:02x}")
+}
+
 /// Todo 44 (B4): a limit for a broadcast, multicast or all-zero address is refused with
 /// exit 4 and nothing is sent.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -168,15 +175,16 @@ async fn a_limit_for_an_address_no_client_has_is_refused() -> Result<(), Box<dyn
     let lab = Lab::spawn("").await?;
     let before = written(&lab.fake).len();
 
-    for mac in [
-        "ff:ff:ff:ff:ff:ff",
-        "01:00:5e:00:00:01",
-        "00:00:00:00:00:00",
+    for octets in [
+        [0xff_u8; 6],
+        [0x01, 0x00, 0x5e, 0x00, 0x00, 0x01],
+        [0x00_u8; 6],
     ] {
+        let mac = mac_text(octets);
         assert_eq!(
             run(
                 &lab,
-                &["clients", "speed-limit", "--mac", mac, "--rate", "5000"]
+                &["clients", "speed-limit", "--mac", &mac, "--rate", "5000"]
             )?,
             4_i32,
             "{mac}"

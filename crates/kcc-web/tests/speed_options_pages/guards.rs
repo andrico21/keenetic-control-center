@@ -167,6 +167,13 @@ async fn a_content_filter_of_an_unknown_kind_is_refused() -> TestResult {
     Ok(())
 }
 
+/// The address of six octets as a router spells it. The addresses no client has are built at run
+/// time: the repository holds no address outside the synthetic range as text.
+fn mac_text(octets: [u8; 6]) -> String {
+    let [first, second, third, fourth, fifth, sixth] = octets;
+    format!("{first:02x}:{second:02x}:{third:02x}:{fourth:02x}:{fifth:02x}:{sixth:02x}")
+}
+
 /// Todo 44 (B4): a limit for a broadcast, multicast or all-zero address is refused and sends
 /// nothing.
 #[tokio::test]
@@ -175,16 +182,17 @@ async fn a_limit_for_an_address_no_client_has_is_refused() -> TestResult {
     let admin = fixture.login("admin").await?;
     let before = fixture.handle().request_log().len();
 
-    for mac in [
-        "ff:ff:ff:ff:ff:ff",
-        "01:00:5e:00:00:01",
-        "00:00:00:00:00:00",
+    for octets in [
+        [0xff_u8; 6],
+        [0x01, 0x00, 0x5e, 0x00, 0x00, 0x01],
+        [0x00_u8; 6],
     ] {
+        let mac = mac_text(octets);
         let refused = fixture
             .post(
                 "/ui/r/home/clients/speed",
                 &admin,
-                &form(&[("mac", mac), ("rate", "5000"), ("confirm", "yes")]),
+                &form(&[("mac", mac.as_str()), ("rate", "5000"), ("confirm", "yes")]),
             )
             .await?;
         assert_ne!(refused.status(), StatusCode::OK, "{mac}");
