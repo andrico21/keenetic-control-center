@@ -11,6 +11,14 @@ mod support;
     reason = "test helpers assert the real planner contract"
 )]
 mod administration;
+#[path = "verification_coverage/tests/configuration.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "async test helpers assert the real execution contract"
+)]
+mod configuration;
 #[path = "verification_coverage/tests/entware.rs"]
 #[cfg(test)]
 #[expect(
@@ -26,6 +34,13 @@ mod entware;
     reason = "async test helpers assert the real execution contract"
 )]
 mod execution;
+#[path = "verification_coverage/tests/leaves.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    reason = "test helpers assert the real planner contract"
+)]
+mod leaves;
 #[path = "verification_coverage/tests/network.rs"]
 #[cfg(test)]
 #[expect(
@@ -162,6 +177,9 @@ mod tests {
                         | DomainId::Components => {
                             administration::check(fixture.context(), domain.id, operation.name)
                         }
+                        DomainId::Wifi if operation.name.starts_with("acl_") => {
+                            execution::check(firmware, domain.id, operation.name).await
+                        }
                         DomainId::Wan
                         | DomainId::Wifi
                         | DomainId::Dns
@@ -175,6 +193,7 @@ mod tests {
                             vpn::check(fixture.context(), domain.id, operation.name).await
                         }
                         DomainId::Clients
+                        | DomainId::Dyndns
                         | DomainId::Dhcp
                         | DomainId::Segments
                         | DomainId::Interfaces

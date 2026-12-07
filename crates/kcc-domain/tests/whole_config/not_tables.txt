@@ -25,3 +25,4 @@ VpnServers/configuration | one object of service states
 Wifi/access_point | one access point by name
 KeenDns/status | one object (the KeenDNS name state)
 Logging/read | log lines, not configuration items
+Wifi/acl | one list per segment and access point, each a list of client addresses: no single table

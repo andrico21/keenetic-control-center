@@ -342,3 +342,7 @@ cli-plan-index-both = Element { $index } steht in --include und in --exclude
 cli-plan-index-unknown = die Quelle hat kein Element { $index }
 cli-plan-include-refused = Element { $index } ist keine ausgelassene, an Hardware gebundene Zeile und kann nicht aufgenommen werden
 cli-wifi-mdid-invalid = Die Mobilitätsdomäne besteht aus vier Hexadezimalziffern, etwa 1a2b.
+
+cli-dyndns-invalid = Der Wert von { $field } ist ungültig. Es wurde nichts gesendet.
+cli-dyndns-missing = Geben Sie { $field } an oder --clear, um die Option zu entfernen. Es wurde nichts gesendet.
+cli-wifi-acl-address-invalid = Das ist keine Client-MAC-Adresse: sechs hexadezimale Paare, durch Doppelpunkte getrennt, keine Multicast-Adresse. Es wurde nichts gesendet.

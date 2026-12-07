@@ -3,6 +3,7 @@
 mod access_list;
 mod dns;
 mod dns_entries;
+mod dyndns;
 mod entware;
 mod hosts;
 mod hotspot_policy;
@@ -75,6 +76,9 @@ pub(super) fn configuration(ast: &Ast) -> Value {
         insert_path(&mut root, &["object-group"], groups);
     }
     entware::extend(&mut root, &command_lines);
+    if let Some(profiles) = dyndns::project(&command_lines) {
+        insert_path(&mut root, &["dyndns"], profiles);
+    }
     insert_path(&mut root, &["user"], users(&command_lines));
     insert_path(&mut root, &["service"], service::project(&command_lines));
     insert_path(&mut root, &["system"], system(&command_lines));
@@ -147,6 +151,7 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
     }
     match path {
         "mws/member" => Some(mesh::members(&command_lines, fixture)),
+        "dyndns" => Some(dyndns::shown(&command_lines)),
         "schedule" => Some(schedule::shown(fixture, &command_lines)),
         "ip/hotspot" => Some(hotspot(&command_lines, fixture)),
         "ip/dhcp/bindings" => Some(leases(&command_lines, fixture)),

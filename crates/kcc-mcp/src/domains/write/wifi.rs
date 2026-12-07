@@ -2,7 +2,11 @@
 
 use kcc_domain::{
     ChangeOp, DomainError, RouterCtx, mesh,
-    wifi::{self, Encryption},
+    wifi::{
+        self, Encryption,
+        acl::{AclAddress, AclType},
+        acl_plan,
+    },
 };
 use kcc_rci::ObjectName;
 use schemars::JsonSchema;
@@ -10,7 +14,9 @@ use secrecy::SecretString;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::common::{apply_cli, apply_registered, check_op, needed, object, open, secret, text};
+use super::common::{
+    apply_cli, apply_registered, check_op, check_remove, needed, object, open, secret, text,
+};
 
 mod options;
 use crate::{
@@ -54,6 +60,9 @@ pub(super) const WIFI_OPS: &[&str] = &[
     "network_isolation",
     "network_rrm",
     "network_wps",
+    "acl_type",
+    "acl_address",
+    "acl_clear",
 ];
 
 /// Mesh write operations.
@@ -73,9 +82,13 @@ pub(super) struct WifiInput {
     /// Access point, radio interface or Wi-Fi network (`mws wlan` group) name.
     name: String,
     /// SSID, schedule name, channel, channel width, country code, Wi-Fi standard (the
-    /// compatibility annex) or 802.11r mobility domain.
+    /// compatibility annex), 802.11r mobility domain, access-list type (`none`, `permit` or
+    /// `deny`) or client MAC address.
     #[serde(default)]
     value: Option<String>,
+    /// Removes the client address of `acl_address` instead of adding it.
+    #[serde(default)]
+    remove: bool,
     /// Transmit power.
     #[serde(default)]
     number: Option<i64>,
@@ -141,6 +154,32 @@ fn plan_wifi(
     })
 }
 
+/// Plans one access-list change of the segment or access point `name`.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` for a missing or malformed argument; the planning error is the
+/// inner result.
+// cancel-safe: planning only reads router state; cancellation changes nothing on the router.
+async fn plan_acl(
+    ctx: &RouterCtx,
+    name: &ObjectName,
+    input: &WifiInput,
+) -> Result<Result<ChangeOp, DomainError>, McpFailure> {
+    let address =
+        || AclAddress::parse(text(input.value.as_deref())?).ok_or(McpFailure::InvalidArguments);
+    Ok(match (input.op.as_str(), input.remove) {
+        ("acl_type", _) => {
+            let mode = AclType::from_word(text(input.value.as_deref())?)
+                .ok_or(McpFailure::InvalidArguments)?;
+            acl_plan::plan_acl_type(ctx, name, mode).await
+        }
+        ("acl_address", true) => acl_plan::plan_acl_remove(ctx, name, &address()?).await,
+        ("acl_address", false) => acl_plan::plan_acl_add(ctx, name, &address()?).await,
+        _ => acl_plan::plan_acl_clear(ctx, name).await,
+    })
+}
+
 /// Runs one Wi-Fi write.
 ///
 /// # Errors
@@ -151,6 +190,7 @@ fn plan_wifi(
 pub(super) async fn wifi(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
     let input: WifiInput = parse(arguments)?;
     check_op(WIFI_OPS, &input.op)?;
+    check_remove(&["acl_address"], &input.op, input.remove)?;
     let opened = open(
         server,
         Area::Wifi,
@@ -162,6 +202,17 @@ pub(super) async fn wifi(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
         return options::add(server, &opened, &name, input).await;
     }
     let confirm = input.confirm;
+    if input.op.starts_with("acl_") {
+        let planned = plan_acl(&opened.2, &name, &input).await?;
+        return apply_cli(
+            server,
+            &opened,
+            (planned, confirm, |operation: &ChangeOp| {
+                Ok(acl_plan::acl_change_request(&name, operation))
+            }),
+        )
+        .await;
+    }
     let planned = match input.op.as_str() {
         "up" => wifi::plan_up(&opened.2, &name, needed(input.enabled)?).await,
         "schedule" => wifi::plan_schedule(&opened.2, &name, text(input.value.as_deref())?).await,

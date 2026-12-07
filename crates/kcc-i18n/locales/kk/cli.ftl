@@ -342,3 +342,7 @@ cli-plan-index-both = { $index }-элемент --include және --exclude т�
 cli-plan-index-unknown = бастапқыда { $index }-элемент жоқ
 cli-plan-include-refused = { $index }-элемент жабдыққа байланған өткізілген жол емес, сондықтан оны қосуға болмайды
 cli-wifi-mdid-invalid = Мобильділік домені — төрт он алтылық сан, мысалы 1a2b.
+
+cli-dyndns-invalid = { $field } мәні жарамсыз. Ештеңе жіберілмеді.
+cli-dyndns-missing = { $field } көрсетіңіз немесе параметрді алып тастау үшін --clear қолданыңыз. Ештеңе жіберілмеді.
+cli-wifi-acl-address-invalid = Бұл клиенттің MAC мекенжайы емес: қос нүктемен бөлінген алты он алтылық жұп, көп адресті емес. Ештеңе жіберілмеді.

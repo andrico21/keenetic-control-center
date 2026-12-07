@@ -291,6 +291,32 @@ answers a bare list whose rows carry the captured keys (`cid`, `known-host`, `ma
 `mws acquire <candidate>` adds such a row whose `cid` is the candidate (assumed, not
 captured); `show mws associations` answers `{}` when there are none.
 
+Dynamic DNS (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**): `show rc dyndns`
+answers `{"profile": {<name>: {...}}}`, an object keyed by profile name that holds only the
+options the profile has (the capture's one profile holds only `send-address: true`); the
+members of `type`, `domain`, `username` and `url` (text), `password` (a stored-credential
+marker, projected as `{"ns3": ...}`) and `update-interval` (`{days, hours, minutes,
+seconds}`) are **assumed** from the CLI words that set them, and kcc reads the interval also
+as a number of seconds. `show dyndns` is a list with one row per profile of `profile`, `type`
+(`""` while the profile has no service), `domain`, `status`, `message`, `status6`,
+`message6` and `regtime`, all text (**captured** keys; the values are synthetic: the
+fake always reports `ok` and `updated`, since no update runs). `show dyndns updaters` is
+`{"updater": [{type, url, api}]}` with the twelve service types of a 5.1.10 router
+(**captured** keys and types, synthetic addresses and templates). `dyndns profile <name>
+<option> ...` creates the profile with its first option (**assumed**: the real router may
+also take the context line alone), `no dyndns profile <name>` removes it with its options,
+`no dyndns profile <name> <option>` clears one; `password` is stored as an `ns3` payload.
+The printed form of `update-interval` is **assumed** (`update-interval D days H hours M
+minutes S seconds`, the manual's words).
+
+Wireless access lists (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**):
+`show rc interface` holds `mac.access-list.type` (`none`, `permit` or `deny`) on every
+Bridge and access point, and `mac.access-list.address` (a list of MAC texts in the router's
+spelling, lowercase in the capture) on an interface that has entries; the fake projects both
+from `interface <name> mac access-list type|address ...` and keeps the type while the
+addresses change, as the capture's `none` with 146 addresses shows. `no interface <name> mac
+access-list address <mac>` removes that one address.
+
 ## CLI configuration files and parser
 
 - A silent-no-op entry equal to a full CLI command intercepts special handlers

@@ -79,8 +79,41 @@ pub(super) fn identity(text: &str) -> Result<String, ApplyError> {
         ] => 3,
         ["interface", _name, "authentication", "wpa-psk", ..] => 4,
         ["user", _name, "password", ..] => 3,
+        ["dyndns", "profile", _name, "password", ..] => 4,
         _ => command.tokens.len(),
     };
     command.tokens.truncate(keep);
     Ok(command.to_string())
+}
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "test assertions are not rendered API documentation"
+)]
+mod tests {
+    use secrecy::SecretString;
+
+    use super::{identity, ns3};
+
+    /// A profile password the target keeps under another secret still has the identity of
+    /// the line the plan replaces: the identity names the profile and the keyword, never the
+    /// secret.
+    #[test]
+    fn a_replaced_profile_password_has_one_identity_whatever_the_secret() {
+        let line = |secret: &str| {
+            let encoded = ns3::encode(&SecretString::from(secret.to_owned()));
+            format!(
+                "dyndns profile office password ns3 {}",
+                encoded.unwrap_or_default()
+            )
+        };
+
+        let before = identity(&line("first secret")).ok();
+        let after = identity(&line("second secret")).ok();
+
+        assert!(before.is_some());
+        assert_eq!(before, after);
+        assert_eq!(before.as_deref(), Some("dyndns profile office password"));
+    }
 }

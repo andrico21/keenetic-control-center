@@ -16,6 +16,10 @@ use crate::{
 mod inventory;
 mod network_add_plan;
 
+/// Wireless access lists of segments and access points.
+pub mod acl;
+/// Plans for the wireless access lists.
+pub mod acl_plan;
 /// Tolerant, secret-free Wi-Fi response models.
 pub mod models;
 /// Adding a Wi-Fi network: how a failed addition ended.

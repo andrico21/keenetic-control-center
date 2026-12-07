@@ -73,6 +73,30 @@ pub fn action_without_state(path: &str) -> Option<&'static str> {
         .find_map(|(command, reason)| (*command == path).then_some(*reason))
 }
 
+/// A read-back of the running configuration: the command `words` present, or absent.
+///
+/// A failure names only the first `shown` words, so the line's value, which may be private,
+/// never reaches an error.
+#[must_use]
+pub(crate) fn config_spec(words: Vec<Value>, shown: usize, present: bool) -> VerificationSpec {
+    let mut spec = VerificationSpec::presence(
+        Vec::new(),
+        words
+            .iter()
+            .take(shown)
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join(" "),
+        if present {
+            PresencePredicate::ConfigCommand
+        } else {
+            PresencePredicate::ConfigCommandAbsent
+        },
+    );
+    spec.expected = Value::Array(words);
+    spec
+}
+
 /// Refuses a typed CLI request without verification before any router request.
 ///
 /// # Errors

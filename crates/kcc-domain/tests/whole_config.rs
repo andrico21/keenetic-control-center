@@ -42,10 +42,14 @@ mod outcome;
 mod reads;
 #[path = "whole_config/refusals.rs"]
 mod refusals;
+#[path = "whole_config/replay_acl.rs"]
+mod replay_acl;
 #[path = "whole_config/replay_admin.rs"]
 mod replay_admin;
 #[path = "whole_config/replay_dns.rs"]
 mod replay_dns;
+#[path = "whole_config/replay_dyndns.rs"]
+mod replay_dyndns;
 #[path = "whole_config/replay_lan.rs"]
 mod replay_lan;
 #[path = "whole_config/replay_links.rs"]

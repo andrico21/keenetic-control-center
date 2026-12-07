@@ -158,6 +158,30 @@ the manuals and the fake router only.
 
 - Wi-Fi networks and radio options (`kcc wifi network ...`, `kcc wifi radio-option`, the Wi-Fi page) are built from the run-9 capture of a KN-1811 on 5.1.10 (the `mws wlan` groups of `show rc mws` and the radio members of `show rc interface`) and the catalog, and replayed against the fake router; no line was sent to a real router. Unverified: that a router accepts the lines of an added network in the order kcc sends them (`mws wlan <id>`, `ssid name`, `wpa psk`, `encryption`, `bind`, `band all`, `enable`) and shows them under `mws wlan <id>` in its running configuration the way the read-back expects (the committed real-shape running configuration keeps the group under a context `mws`, a real router prints it as one top-level `mws wlan <id>` context; both flatten to the same line); that `no mws wlan <id>` removes the whole group; that the `band` value `all` is accepted; that a router prints an 802.11r mobility domain as typed (case) and does not drop an option line that equals its default (an option turned off by `no` is expected as an absent line or a `no` line, the read-back accepts both); that the options of the interface-level access points of a network stay as the router derives them; that a router with the Wi-Fi system but no 802.11r key still takes `mws wlan <id> ft iapp key`; that the length rules of the Web dialogs (the 802.11r key, 8 to 64 characters) match the router's; multi-link operation (`mlo enable`) is not set on the owner's Wi-Fi 6 router and was never captured; `vht` (256-QAM) is read as a plain configuration line and shown only, because the catalog has no `no` form for it (`catalog/5.1/interface.json` lists it as a router-observed action); the per-band skip lists (`ft|rrm|mlo skip-band`) and 802.11v have no typed operation.
 
+## Dynamic DNS and wireless access lists: unverified on hardware
+
+Both rest on a capture of a KN-1811 on 5.1.10 that holds one profile with only
+`send-address`, no profile password and no interval, and lists with no entry but a segment's
+(`show rc dyndns`, `show dyndns`, `show dyndns updaters`, `show rc interface`).
+
+- The printed form of the other profile options and of `update-interval` is taken from the
+  manual's words (`dyndns profile <name> <option> ...`, `update-interval D days H hours M
+  minutes S seconds`); a router that prints the interval another way fails the read-back of a
+  change that was applied. Read a profile after one real change on `kcc-diag`.
+- Whether the router starts updating a profile when its `type` line arrives (kcc sets it
+  last) or only once `domain` and `type` are both there is not known.
+- A profile line is sent in the full form `dyndns profile <name> <option> ...`, which creates
+  the profile with its first option; the router's own UI may send the context line alone.
+- `dynu`, `regru` and `rucenter` are offered by a 5.1.10 router and unknown to the command
+  catalog, so kcc shows them and cannot set them. The catalog has no way to extend a keyword's
+  values from the router yet.
+- The failure after a change that applied and failed its read-back leaves the profile for the
+  operator to remove: the conflict check compares a state that change moved.
+- A list's addresses are read back by the addresses sampled (at most eight) plus the one
+  changed; a router that drops one other address of a long list is not noticed.
+- Whether the router keeps an access list's type line when it is `none` in the configuration
+  text is not known; a router that omits it would fail the read-back of a change to `none`.
+
 ## Entware: unverified on hardware
 
 None of the Entware work has run against a real router. These facts rest on the manuals and the fake router (and a fake Entware SSH server). The owner-run suites in `crates/kcc/tests/live_entware.rs` are meant to check them, each with `cargo test -p kcc --test live_entware -- --ignored --exact <name>`:
@@ -222,7 +246,7 @@ Found while building and reviewing the Entware and MCP work. None is a security 
 - The Entware page region is not read again when the setup job ends: the done line offers Save, and a reload shows the new settings. The second acknowledgement for the drive Entware runs from is a query flag (`entware_ok=yes`) that a crafted same-session POST can carry; the household DNS sentence stands beside the control, not inside the typed-name dialog. The default-password warning shows only in the enrolment answer (the record keeps no flag), and an unreadable SSH record shows neither Revoke nor Forget here (a direct POST to `/disable` works). A direct `probe` POST with SSH management off still reads the host key.
 - The shared typed-name dialog stays open over a started job on the Components page (`crates/kcc-web/src/system_pages/component_commit.rs`, `commit`; the Entware setup closes it with `respond::close_dialog`). Its initial focus is on Close, not the password field, and its input edge is faint in dark mode.
 - CLI: an empty or newline-only password file sends one empty-password attempt (shared with `router add`), a BOM and surrounding spaces count as part of the password, `--json` does not print the Active re-bootstrap and `router remove` notices (`--yes` is still required), after `ssh disable` the key line stays on the router and `router remove` no longer warns, and a stalled RCI makes the SSH commands exit 6 with the generic RCI text after 10 s. The exit-4 headline "rejected before anything was sent" also prints for an unknown package or service, although one listing was read. The chroot warning prints before a busy refusal. The `kcc` CLI and `kcc serve` need a main-thread stack of about 768 to 784 KiB (measured with `ulimit -s`; 776 KiB passes and 768 KiB overflows for `kcc serve` with OAuth), against Windows' 1 MiB: every new command family and `block_on` arm raises it, so box big futures and re-measure.
-- MCP: JSON schemas carry no `maxLength`. The tool-count cap (`tools().len() <= 75` in `crates/kcc-mcp/src/tests/gates.rs`, `domain_tools.rs` and `preset_tools.rs`) is exactly met by today's 75 tools (`kcc_rci_help` took the 73rd, `kcc_ntce_read` and `kcc_ntce_write` the 74th and 75th); the next tool needs a new cap.
+- MCP: JSON schemas carry no `maxLength`. The tool-count cap (`tools().len() <= 80` in `crates/kcc-mcp/src/tests/gates.rs`, `domain_tools.rs` and `preset_tools.rs`) leaves room for three more than today's 77 tools (`kcc_rci_help` took the 73rd, `kcc_ntce_read` and `kcc_ntce_write` the 74th and 75th, `kcc_dyndns_read` and `kcc_dyndns_write` the 76th and 77th); a tool beyond the 80th needs a new cap.
 - `kcc_job_cancel` for an Entware job now needs `Destructive` on the router; other job kinds keep `Write`.
 
 ### MCP settings and listeners

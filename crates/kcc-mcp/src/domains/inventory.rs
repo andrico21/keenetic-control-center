@@ -108,6 +108,12 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         "Read KeenDNS state",
     ),
     (
+        Area::Dyndns,
+        "kcc_dyndns_read",
+        "dns",
+        "Read dynamic DNS profiles, how their updates went and the services the router can update",
+    ),
+    (
         Area::Diagnostics,
         "kcc_diagnostics_read",
         "system-admin",
@@ -230,6 +236,12 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         "kcc_keendns_write",
         "dns",
         "Change KeenDNS names and remote access",
+    ),
+    (
+        Area::Dyndns,
+        "kcc_dyndns_write",
+        "dns",
+        "Create, change or remove dynamic DNS profiles; the profile password is never returned",
     ),
     (
         Area::System,

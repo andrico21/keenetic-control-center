@@ -175,3 +175,15 @@ Ntce | profile_edit | replayed
 Ntce | profile_remove | replayed
 Ntce | assign_host | replayed
 Ntce | assign_interface | replayed
+Dyndns | create | replayed
+Dyndns | remove | replayed
+Dyndns | service | replayed
+Dyndns | domain | replayed
+Dyndns | username | replayed
+Dyndns | password | replayed
+Dyndns | url | replayed
+Dyndns | send_address | replayed
+Dyndns | update_interval | replayed
+Wifi | acl_type | replayed
+Wifi | acl_address | replayed
+Wifi | acl_clear | replayed

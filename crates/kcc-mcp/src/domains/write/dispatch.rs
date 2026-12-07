@@ -6,8 +6,8 @@ use rmcp::model::JsonObject;
 use serde_json::Value;
 
 use super::{
-    clients, dns, filtering, housekeeping, interfaces, jobs, ntce, routing, segments, services,
-    system, vpn, vpn_servers, wifi,
+    clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, ntce, routing, segments,
+    services, system, vpn, vpn_servers, wifi,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -35,6 +35,7 @@ pub(crate) const fn write_ops(area: Area) -> &'static [&'static str] {
         Area::Schedules => housekeeping::SCHEDULE_OPS,
         Area::Logging => housekeeping::LOGGING_OPS,
         Area::Dns => dns::DNS_OPS,
+        Area::Dyndns => dyndns::OPS,
         Area::VpnClients => vpn::CLIENT_OPS,
         Area::VpnServers => vpn_servers::OPS,
         Area::Interfaces => interfaces::INTERFACE_OPS,
@@ -65,6 +66,7 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         Area::Schedules => schema_with_ops::<housekeeping::ScheduleInput>(ops),
         Area::Logging => schema_with_ops::<housekeeping::LoggingInput>(ops),
         Area::Dns => schema_with_ops::<dns::DnsInput>(ops),
+        Area::Dyndns => schema_with_ops::<dyndns::DyndnsInput>(ops),
         Area::VpnClients => schema_with_ops::<vpn::VpnInput>(ops),
         Area::VpnServers => schema_with_ops::<vpn_servers::VpnServerInput>(ops),
         Area::Interfaces => schema_with_ops::<interfaces::InterfaceInput>(ops),
@@ -107,6 +109,7 @@ pub(crate) async fn write(
         Area::Schedules => housekeeping::write_schedules(server, arguments).await,
         Area::Logging => housekeeping::write_logging(server, arguments).await,
         Area::Dns => dns::dns(server, arguments).await,
+        Area::Dyndns => dyndns::dyndns(server, arguments).await,
         Area::VpnClients => vpn::clients(server, arguments).await,
         Area::VpnServers => vpn_servers::servers(server, arguments).await,
         Area::Interfaces => interfaces::interfaces(server, arguments).await,

@@ -308,6 +308,17 @@ The network area has tabs:
   `kcc wifi network ...` and `kcc wifi radio-option` / `radio-standard` and the MCP tool
   `kcc_wifi_write` (`network_*` ops) do the same. The router's 802.11v setting and airtime
   fairness have no command kcc can validate and are not offered.
+- **Wireless ACL** (`/wifi/acl`): every segment and access point the router lists has a type
+  (disabled, whitelist, blacklist) and a list of client MAC addresses, which the router keeps
+  whatever the type. Edit sets the type, Add client adds an address (a unicast MAC address in
+  any letter case, refused when listed), Remove asks for the address typed back and Clear for
+  the interface name; each is read back from that interface's own lines, so another access
+  point holding the same address never stands in for it. Whitelisting or blacklisting, adding
+  to a blacklist, and removing from or clearing a whitelist can shut a client out: on an
+  interface kcc may reach the router through, they ask first and run inside the fail-safe
+  timer. Clearing sends one line per address and reads back that none is left; if one line is
+  refused, the addresses before it are gone and the page says the read-back failed. `kcc wifi
+  acl` and MCP `kcc_wifi_write` (`acl_type`, `acl_address`, `acl_clear`) do the same.
 
 A new password of a router account, a PPP connection or a Wi-Fi access point (Web, MCP
 and CLI alike) is verified without reading it: kcc reads the stored, encoded value before
@@ -553,6 +564,18 @@ rows, First address and Number of addresses.
   row whose days the router writes as a list of day numbers is not guessed.
 - **KeenDNS**: book or drop a name, set the access level, add proxy entries. The
   current access level and proxy entries aren't readable.
+- **Dynamic DNS** (`/system/ddns`): the profiles that keep a domain name pointed at the
+  router's address, each with its service, domain name, account, whether a password is set
+  and how the router's last update went. Add profile creates one: kcc sends its options one
+  at a time, reads each back, sets the service last (a profile without a service is not
+  updated) and removes the profile again if a change fails, telling you what is left. Edit
+  sends only the options you changed; the password is write-only (leave both fields empty to
+  keep it); Remove asks for the profile's name. The service list is what the router offers
+  and kcc's command catalog knows; a service the router offers that the catalog lacks is
+  named under the form and cannot be chosen. An update URL is stored as typed, so do not put
+  a password or token in it. A change to a profile whose domain is the name kcc reaches the
+  router by asks first and runs inside the fail-safe timer. `kcc dyndns` and MCP
+  `kcc_dyndns_read` and `kcc_dyndns_write` do the same.
 - **Log**: the router log, live, with search and download. With `[logs] enabled` the
   page follows the router's log collector, so viewers add no router requests; otherwise
   all viewers of a router share one reader that asks the router at most every 5 seconds

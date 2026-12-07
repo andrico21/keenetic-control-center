@@ -7,6 +7,7 @@
 //! [`replayed`](crate::FakeRouterBuilder::replayed) mode with every item.
 
 mod files;
+mod listed;
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use core::{error::Error, fmt};
@@ -362,6 +363,7 @@ impl Replay {
                 _ => {}
             }
         }
+        builder = listed::serve(builder, &self.items);
         for (root, tree) in self.rc_tree().as_object().into_iter().flatten() {
             builder = builder.rc_fixture(format!("/{root}"), tree.clone());
         }

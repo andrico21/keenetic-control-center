@@ -12,6 +12,7 @@ use super::{
     args_dom_wifi::RadioOptionChoice,
     args_domains::Toggle,
     context::Ctx,
+    dom_acl,
     dom_net::new_secret,
     dom_wifi_network,
     dom_wire::object,
@@ -29,6 +30,7 @@ pub(crate) async fn wifi(ctx: &Ctx, command: WifiCommand) -> Outcome {
     let session = Session::open(ctx, permission(&command)).await?;
     let router = session.router();
     let (name, operation) = match command {
+        WifiCommand::Acl { command: acl } => return dom_acl::acl(&session, acl).await,
         WifiCommand::Radios => return session.show(&wifi::read_radios(router).await?),
         WifiCommand::Stations => return session.show(&wifi::read_stations(router).await?),
         WifiCommand::Ap { ap } => {
@@ -116,6 +118,7 @@ pub(crate) async fn wifi(ctx: &Ctx, command: WifiCommand) -> Outcome {
 const fn permission(command: &WifiCommand) -> Permission {
     match command {
         WifiCommand::Network { command: network } => network.permission(),
+        WifiCommand::Acl { command: acl } => acl.permission(),
         WifiCommand::Radios | WifiCommand::Ap { ap: _ } | WifiCommand::Stations => Permission::Read,
         WifiCommand::SetSsid { ap: _, ssid: _ }
         | WifiCommand::SetPsk { ap: _ }

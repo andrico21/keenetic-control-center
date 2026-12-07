@@ -4,6 +4,7 @@ mod clients;
 mod common;
 pub(crate) mod dispatch;
 mod dns;
+mod dyndns;
 pub(super) mod entware;
 pub(super) mod entware_ssh;
 mod filtering;

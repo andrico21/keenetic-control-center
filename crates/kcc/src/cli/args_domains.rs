@@ -5,6 +5,7 @@ use clap::{Subcommand, ValueEnum};
 use super::{
     args_dom_admin::{FirewallCommand, KeenDnsCommand, SchedulesCommand, ServicesCommand},
     args_dom_dns::DnsCommand,
+    args_dom_dyndns::DyndnsCommand,
     args_dom_entware::EntwareCommand,
     args_dom_jobs::{ComponentsCommand, DiagnosticsCommand},
     args_dom_lan::{ClientsCommand, DhcpCommand, SegmentsCommand},
@@ -76,6 +77,9 @@ pub enum DomainCommand {
     /// DNS proxy.
     #[command(subcommand)]
     Dns(DnsCommand),
+    /// Dynamic DNS profiles.
+    #[command(subcommand)]
+    Dyndns(DyndnsCommand),
     /// VPN client connections.
     #[command(subcommand)]
     Vpn(VpnCommand),

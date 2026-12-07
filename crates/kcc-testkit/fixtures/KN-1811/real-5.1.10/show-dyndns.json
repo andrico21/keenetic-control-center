@@ -1,0 +1,12 @@
+[
+  {
+    "domain": "host-1.example.invalid",
+    "message": "message-1",
+    "message6": "message-2",
+    "profile": "_profile-1",
+    "regtime": "0",
+    "status": "status-1",
+    "status6": "status-2",
+    "type": ""
+  }
+]

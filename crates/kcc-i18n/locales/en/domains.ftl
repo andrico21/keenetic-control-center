@@ -36,3 +36,11 @@ domains-ntce-profile-not-ours = The router has an application filter profile { $
 domains-ntce-profile-not-ours-enabled = The router has an application filter profile { $name } that this change did not create, or that was changed after it was built, so it was left alone. kcc sent the command that switches it on, so it may be switched on. Look at it on the router.
 domains-ntce-profile-unread = The router could not be read after the failure, so it is not known whether the application filter profile { $name } exists. If it does, kcc did not send the command that switches it on, but somebody else may have switched it on. Check the router and remove the profile by hand.
 domains-ntce-profile-unread-enabled = The router could not be read after the failure, so it is not known whether the application filter profile { $name } exists. If it does, it may be switched on. Check the router and remove the profile by hand.
+
+domains-dyndns-not-created = The dynamic DNS profile { $name } was not created.
+domains-dyndns-removed = The dynamic DNS profile { $name } was created and removed again, so none is left on the router.
+domains-dyndns-not-removed = The dynamic DNS profile { $name } was created and could not be removed again. kcc did not set it going. Remove it on the router by hand.
+domains-dyndns-not-removed-updating = The dynamic DNS profile { $name } was created and could not be removed again. It is complete and the router may be updating it. Remove it on the router by hand.
+domains-dyndns-not-ours = The router has a dynamic DNS profile { $name } that this change did not create, or that was changed after it was built, so it was left alone. Look at it on the router.
+domains-dyndns-unread = The router could not be read after the failure, so it is not known whether the dynamic DNS profile { $name } exists. If it does, kcc did not set it going. Check the router and remove it by hand.
+domains-dyndns-unread-updating = The router could not be read after the failure, so it is not known whether the dynamic DNS profile { $name } exists. If it does, it is complete and the router may be updating it. Check the router and remove it by hand.

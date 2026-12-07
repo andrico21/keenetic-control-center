@@ -1,0 +1,9 @@
+{#- The wireless access lists: one panel per segment and access point; a change sends them again out of band. -#}
+<div class="net-region" id="acl-region"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {%- if panels.is_empty() %}
+  <p class="panel__note">{{ t(keys::WEB_WIFI_ACL_EMPTY) }}</p>
+  {%- endif %}
+  {%- for panel in panels %}
+  {{ panel }}
+  {%- endfor %}
+</div>

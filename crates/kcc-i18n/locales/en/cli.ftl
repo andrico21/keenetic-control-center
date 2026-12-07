@@ -342,3 +342,7 @@ cli-plan-index-both = item { $index } is in both --include and --exclude
 cli-plan-index-unknown = the source has no item { $index }
 cli-plan-include-refused = item { $index } is not a hardware-bound line the target left out, so it cannot be included
 cli-wifi-mdid-invalid = The mobility domain must be four hexadecimal digits, such as 1a2b.
+
+cli-dyndns-invalid = The value of { $field } is not valid. Nothing was sent.
+cli-dyndns-missing = Give { $field }, or --clear to remove the option. Nothing was sent.
+cli-wifi-acl-address-invalid = That is not a client MAC address: six hexadecimal pairs separated by colons, not a multicast address. Nothing was sent.

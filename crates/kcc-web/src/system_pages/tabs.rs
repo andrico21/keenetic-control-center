@@ -22,6 +22,8 @@ pub(crate) enum Tab {
     Schedules,
     /// The KeenDNS name and remote access.
     KeenDns,
+    /// Dynamic DNS profiles.
+    Ddns,
     /// The router log.
     Logs,
     /// Network diagnostics.
@@ -32,7 +34,7 @@ pub(crate) enum Tab {
 
 impl Tab {
     /// Every system page, in tab order.
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::General,
         Self::Users,
         Self::Services,
@@ -41,6 +43,7 @@ impl Tab {
         Self::Entware,
         Self::Schedules,
         Self::KeenDns,
+        Self::Ddns,
         Self::Logs,
         Self::Diagnostics,
         Self::Device,
@@ -57,6 +60,7 @@ impl Tab {
             Self::Entware => "entware",
             Self::Schedules => "schedules",
             Self::KeenDns => "keendns",
+            Self::Ddns => "ddns",
             Self::Logs => "logs",
             Self::Diagnostics => "diagnostics",
             Self::Device => "device",
@@ -74,6 +78,7 @@ impl Tab {
             Self::Entware => keys::WEB_SYSTEM_ENTWARE_TITLE,
             Self::Schedules => keys::WEB_SYSTEM_SCHEDULES_TITLE,
             Self::KeenDns => keys::WEB_SYSTEM_KEENDNS_TITLE,
+            Self::Ddns => keys::WEB_SYSTEM_DDNS_TITLE,
             Self::Logs => keys::WEB_SYSTEM_LOGS_TITLE,
             Self::Diagnostics => keys::WEB_SYSTEM_DIAGNOSTICS_TITLE,
             Self::Device => keys::WEB_SYSTEM_DEVICE_TITLE,

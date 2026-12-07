@@ -2,7 +2,7 @@
 //! holds the table to the registry and to the clap command tree.
 
 use kcc_domain::DomainId::{
-    self, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Entware, Firewall,
+    self, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Dyndns, Entware, Firewall,
     Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Policies, RouterUsers, Routing, Schedules,
     Segments, Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
 };
@@ -34,6 +34,18 @@ const fn on(domain: DomainId, op: &'static str, command: &'static str) -> Exposu
 /// each peer's `PresharedKey` from the `.conf` file, so it is reached through
 /// `vpn wireguard-import`.
 pub(crate) const EXPOSED: &[Exposure] = &[
+    on(Dyndns, "create", "dyndns create"),
+    on(Dyndns, "remove", "dyndns remove"),
+    on(Dyndns, "service", "dyndns service"),
+    on(Dyndns, "domain", "dyndns domain"),
+    on(Dyndns, "username", "dyndns username"),
+    on(Dyndns, "password", "dyndns password"),
+    on(Dyndns, "url", "dyndns url"),
+    on(Dyndns, "send_address", "dyndns send-address"),
+    on(Dyndns, "update_interval", "dyndns update-interval"),
+    on(Wifi, "acl_type", "wifi acl type"),
+    on(Wifi, "acl_address", "wifi acl add"),
+    on(Wifi, "acl_clear", "wifi acl clear"),
     on(System, "hostname", "system set-hostname"),
     on(System, "domainname", "system set-domain"),
     on(System, "description", "system set-description"),

@@ -1061,6 +1061,16 @@ pub const CLI_PLAN_INCLUDE_REFUSED: MessageKey = MessageKey::new("cli-plan-inclu
 /// `cli-wifi-mdid-invalid` in `cli.ftl`.
 pub const CLI_WIFI_MDID_INVALID: MessageKey = MessageKey::new("cli-wifi-mdid-invalid");
 
+/// `cli-dyndns-invalid` in `cli.ftl`.
+pub const CLI_DYNDNS_INVALID: MessageKey = MessageKey::new("cli-dyndns-invalid");
+
+/// `cli-dyndns-missing` in `cli.ftl`.
+pub const CLI_DYNDNS_MISSING: MessageKey = MessageKey::new("cli-dyndns-missing");
+
+/// `cli-wifi-acl-address-invalid` in `cli.ftl`.
+pub const CLI_WIFI_ACL_ADDRESS_INVALID: MessageKey =
+    MessageKey::new("cli-wifi-acl-address-invalid");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -1467,6 +1477,29 @@ pub const DOMAINS_NTCE_PROFILE_UNREAD: MessageKey = MessageKey::new("domains-ntc
 /// `domains-ntce-profile-unread-enabled` in `domains.ftl`.
 pub const DOMAINS_NTCE_PROFILE_UNREAD_ENABLED: MessageKey =
     MessageKey::new("domains-ntce-profile-unread-enabled");
+
+/// `domains-dyndns-not-created` in `domains.ftl`.
+pub const DOMAINS_DYNDNS_NOT_CREATED: MessageKey = MessageKey::new("domains-dyndns-not-created");
+
+/// `domains-dyndns-removed` in `domains.ftl`.
+pub const DOMAINS_DYNDNS_REMOVED: MessageKey = MessageKey::new("domains-dyndns-removed");
+
+/// `domains-dyndns-not-removed` in `domains.ftl`.
+pub const DOMAINS_DYNDNS_NOT_REMOVED: MessageKey = MessageKey::new("domains-dyndns-not-removed");
+
+/// `domains-dyndns-not-removed-updating` in `domains.ftl`.
+pub const DOMAINS_DYNDNS_NOT_REMOVED_UPDATING: MessageKey =
+    MessageKey::new("domains-dyndns-not-removed-updating");
+
+/// `domains-dyndns-not-ours` in `domains.ftl`.
+pub const DOMAINS_DYNDNS_NOT_OURS: MessageKey = MessageKey::new("domains-dyndns-not-ours");
+
+/// `domains-dyndns-unread` in `domains.ftl`.
+pub const DOMAINS_DYNDNS_UNREAD: MessageKey = MessageKey::new("domains-dyndns-unread");
+
+/// `domains-dyndns-unread-updating` in `domains.ftl`.
+pub const DOMAINS_DYNDNS_UNREAD_UPDATING: MessageKey =
+    MessageKey::new("domains-dyndns-unread-updating");
 
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
@@ -11068,8 +11101,176 @@ pub const WEB_NTCE_CHANGE_REMOVE_GROUP: MessageKey =
 /// `web-ntce-change-enable` in `web.ftl`.
 pub const WEB_NTCE_CHANGE_ENABLE: MessageKey = MessageKey::new("web-ntce-change-enable");
 
+/// `web-system-ddns-title` in `web.ftl`.
+pub const WEB_SYSTEM_DDNS_TITLE: MessageKey = MessageKey::new("web-system-ddns-title");
+
+/// `web-ddns-intro` in `web.ftl`.
+pub const WEB_DDNS_INTRO: MessageKey = MessageKey::new("web-ddns-intro");
+
+/// `web-ddns-add` in `web.ftl`.
+pub const WEB_DDNS_ADD: MessageKey = MessageKey::new("web-ddns-add");
+
+/// `web-ddns-name` in `web.ftl`.
+pub const WEB_DDNS_NAME: MessageKey = MessageKey::new("web-ddns-name");
+
+/// `web-ddns-name-help` in `web.ftl`.
+pub const WEB_DDNS_NAME_HELP: MessageKey = MessageKey::new("web-ddns-name-help");
+
+/// `web-ddns-service` in `web.ftl`.
+pub const WEB_DDNS_SERVICE: MessageKey = MessageKey::new("web-ddns-service");
+
+/// `web-ddns-domain` in `web.ftl`.
+pub const WEB_DDNS_DOMAIN: MessageKey = MessageKey::new("web-ddns-domain");
+
+/// `web-ddns-username` in `web.ftl`.
+pub const WEB_DDNS_USERNAME: MessageKey = MessageKey::new("web-ddns-username");
+
+/// `web-ddns-password` in `web.ftl`.
+pub const WEB_DDNS_PASSWORD: MessageKey = MessageKey::new("web-ddns-password");
+
+/// `web-ddns-password-help` in `web.ftl`.
+pub const WEB_DDNS_PASSWORD_HELP: MessageKey = MessageKey::new("web-ddns-password-help");
+
+/// `web-ddns-password-again` in `web.ftl`.
+pub const WEB_DDNS_PASSWORD_AGAIN: MessageKey = MessageKey::new("web-ddns-password-again");
+
+/// `web-ddns-url` in `web.ftl`.
+pub const WEB_DDNS_URL: MessageKey = MessageKey::new("web-ddns-url");
+
+/// `web-ddns-url-help` in `web.ftl`.
+pub const WEB_DDNS_URL_HELP: MessageKey = MessageKey::new("web-ddns-url-help");
+
+/// `web-ddns-send-address` in `web.ftl`.
+pub const WEB_DDNS_SEND_ADDRESS: MessageKey = MessageKey::new("web-ddns-send-address");
+
+/// `web-ddns-days` in `web.ftl`.
+pub const WEB_DDNS_DAYS: MessageKey = MessageKey::new("web-ddns-days");
+
+/// `web-ddns-hours` in `web.ftl`.
+pub const WEB_DDNS_HOURS: MessageKey = MessageKey::new("web-ddns-hours");
+
+/// `web-ddns-minutes` in `web.ftl`.
+pub const WEB_DDNS_MINUTES: MessageKey = MessageKey::new("web-ddns-minutes");
+
+/// `web-ddns-state` in `web.ftl`.
+pub const WEB_DDNS_STATE: MessageKey = MessageKey::new("web-ddns-state");
+
+/// `web-ddns-not-updated` in `web.ftl`.
+pub const WEB_DDNS_NOT_UPDATED: MessageKey = MessageKey::new("web-ddns-not-updated");
+
+/// `web-ddns-empty` in `web.ftl`.
+pub const WEB_DDNS_EMPTY: MessageKey = MessageKey::new("web-ddns-empty");
+
+/// `web-ddns-edit-title` in `web.ftl`.
+pub const WEB_DDNS_EDIT_TITLE: MessageKey = MessageKey::new("web-ddns-edit-title");
+
+/// `web-ddns-remove-title` in `web.ftl`.
+pub const WEB_DDNS_REMOVE_TITLE: MessageKey = MessageKey::new("web-ddns-remove-title");
+
+/// `web-ddns-remove-text` in `web.ftl`.
+pub const WEB_DDNS_REMOVE_TEXT: MessageKey = MessageKey::new("web-ddns-remove-text");
+
+/// `web-ddns-others` in `web.ftl`.
+pub const WEB_DDNS_OTHERS: MessageKey = MessageKey::new("web-ddns-others");
+
+/// `web-ddns-partial` in `web.ftl`.
+pub const WEB_DDNS_PARTIAL: MessageKey = MessageKey::new("web-ddns-partial");
+
+/// `web-ddns-error-name` in `web.ftl`.
+pub const WEB_DDNS_ERROR_NAME: MessageKey = MessageKey::new("web-ddns-error-name");
+
+/// `web-ddns-error-domain` in `web.ftl`.
+pub const WEB_DDNS_ERROR_DOMAIN: MessageKey = MessageKey::new("web-ddns-error-domain");
+
+/// `web-ddns-error-username` in `web.ftl`.
+pub const WEB_DDNS_ERROR_USERNAME: MessageKey = MessageKey::new("web-ddns-error-username");
+
+/// `web-ddns-error-url` in `web.ftl`.
+pub const WEB_DDNS_ERROR_URL: MessageKey = MessageKey::new("web-ddns-error-url");
+
+/// `web-ddns-error-interval` in `web.ftl`.
+pub const WEB_DDNS_ERROR_INTERVAL: MessageKey = MessageKey::new("web-ddns-error-interval");
+
+/// `web-ddns-error-service` in `web.ftl`.
+pub const WEB_DDNS_ERROR_SERVICE: MessageKey = MessageKey::new("web-ddns-error-service");
+
+/// `web-ddns-error-account` in `web.ftl`.
+pub const WEB_DDNS_ERROR_ACCOUNT: MessageKey = MessageKey::new("web-ddns-error-account");
+
+/// `web-ddns-error-nothing` in `web.ftl`.
+pub const WEB_DDNS_ERROR_NOTHING: MessageKey = MessageKey::new("web-ddns-error-nothing");
+
+/// `web-wifi-acl-title` in `web.ftl`.
+pub const WEB_WIFI_ACL_TITLE: MessageKey = MessageKey::new("web-wifi-acl-title");
+
+/// `web-wifi-acl-tab` in `web.ftl`.
+pub const WEB_WIFI_ACL_TAB: MessageKey = MessageKey::new("web-wifi-acl-tab");
+
+/// `web-wifi-acl-intro` in `web.ftl`.
+pub const WEB_WIFI_ACL_INTRO: MessageKey = MessageKey::new("web-wifi-acl-intro");
+
+/// `web-wifi-acl-empty` in `web.ftl`.
+pub const WEB_WIFI_ACL_EMPTY: MessageKey = MessageKey::new("web-wifi-acl-empty");
+
+/// `web-wifi-acl-mode` in `web.ftl`.
+pub const WEB_WIFI_ACL_MODE: MessageKey = MessageKey::new("web-wifi-acl-mode");
+
+/// `web-wifi-acl-none` in `web.ftl`.
+pub const WEB_WIFI_ACL_NONE: MessageKey = MessageKey::new("web-wifi-acl-none");
+
+/// `web-wifi-acl-permit` in `web.ftl`.
+pub const WEB_WIFI_ACL_PERMIT: MessageKey = MessageKey::new("web-wifi-acl-permit");
+
+/// `web-wifi-acl-deny` in `web.ftl`.
+pub const WEB_WIFI_ACL_DENY: MessageKey = MessageKey::new("web-wifi-acl-deny");
+
+/// `web-wifi-acl-segment` in `web.ftl`.
+pub const WEB_WIFI_ACL_SEGMENT: MessageKey = MessageKey::new("web-wifi-acl-segment");
+
+/// `web-wifi-acl-access-point` in `web.ftl`.
+pub const WEB_WIFI_ACL_ACCESS_POINT: MessageKey = MessageKey::new("web-wifi-acl-access-point");
+
+/// `web-wifi-acl-address` in `web.ftl`.
+pub const WEB_WIFI_ACL_ADDRESS: MessageKey = MessageKey::new("web-wifi-acl-address");
+
+/// `web-wifi-acl-address-help` in `web.ftl`.
+pub const WEB_WIFI_ACL_ADDRESS_HELP: MessageKey = MessageKey::new("web-wifi-acl-address-help");
+
+/// `web-wifi-acl-add` in `web.ftl`.
+pub const WEB_WIFI_ACL_ADD: MessageKey = MessageKey::new("web-wifi-acl-add");
+
+/// `web-wifi-acl-clear` in `web.ftl`.
+pub const WEB_WIFI_ACL_CLEAR: MessageKey = MessageKey::new("web-wifi-acl-clear");
+
+/// `web-wifi-acl-no-addresses` in `web.ftl`.
+pub const WEB_WIFI_ACL_NO_ADDRESSES: MessageKey = MessageKey::new("web-wifi-acl-no-addresses");
+
+/// `web-wifi-acl-type-title` in `web.ftl`.
+pub const WEB_WIFI_ACL_TYPE_TITLE: MessageKey = MessageKey::new("web-wifi-acl-type-title");
+
+/// `web-wifi-acl-error-type` in `web.ftl`.
+pub const WEB_WIFI_ACL_ERROR_TYPE: MessageKey = MessageKey::new("web-wifi-acl-error-type");
+
+/// `web-wifi-acl-error-address` in `web.ftl`.
+pub const WEB_WIFI_ACL_ERROR_ADDRESS: MessageKey = MessageKey::new("web-wifi-acl-error-address");
+
+/// `web-wifi-acl-error-exists` in `web.ftl`.
+pub const WEB_WIFI_ACL_ERROR_EXISTS: MessageKey = MessageKey::new("web-wifi-acl-error-exists");
+
+/// `web-wifi-acl-remove-title` in `web.ftl`.
+pub const WEB_WIFI_ACL_REMOVE_TITLE: MessageKey = MessageKey::new("web-wifi-acl-remove-title");
+
+/// `web-wifi-acl-remove-text` in `web.ftl`.
+pub const WEB_WIFI_ACL_REMOVE_TEXT: MessageKey = MessageKey::new("web-wifi-acl-remove-text");
+
+/// `web-wifi-acl-clear-title` in `web.ftl`.
+pub const WEB_WIFI_ACL_CLEAR_TITLE: MessageKey = MessageKey::new("web-wifi-acl-clear-title");
+
+/// `web-wifi-acl-clear-text` in `web.ftl`.
+pub const WEB_WIFI_ACL_CLEAR_TEXT: MessageKey = MessageKey::new("web-wifi-acl-clear-text");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3398] = [
+pub static ALL: [MessageKey; 3464] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -11407,6 +11608,9 @@ pub static ALL: [MessageKey; 3398] = [
     CLI_PLAN_INDEX_UNKNOWN,
     CLI_PLAN_INCLUDE_REFUSED,
     CLI_WIFI_MDID_INVALID,
+    CLI_DYNDNS_INVALID,
+    CLI_DYNDNS_MISSING,
+    CLI_WIFI_ACL_ADDRESS_INVALID,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,
@@ -11528,6 +11732,13 @@ pub static ALL: [MessageKey; 3398] = [
     DOMAINS_NTCE_PROFILE_NOT_OURS_ENABLED,
     DOMAINS_NTCE_PROFILE_UNREAD,
     DOMAINS_NTCE_PROFILE_UNREAD_ENABLED,
+    DOMAINS_DYNDNS_NOT_CREATED,
+    DOMAINS_DYNDNS_REMOVED,
+    DOMAINS_DYNDNS_NOT_REMOVED,
+    DOMAINS_DYNDNS_NOT_REMOVED_UPDATING,
+    DOMAINS_DYNDNS_NOT_OURS,
+    DOMAINS_DYNDNS_UNREAD,
+    DOMAINS_DYNDNS_UNREAD_UPDATING,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -14468,4 +14679,60 @@ pub static ALL: [MessageKey; 3398] = [
     WEB_NTCE_CHANGE_ADD_GROUP,
     WEB_NTCE_CHANGE_REMOVE_GROUP,
     WEB_NTCE_CHANGE_ENABLE,
+    WEB_SYSTEM_DDNS_TITLE,
+    WEB_DDNS_INTRO,
+    WEB_DDNS_ADD,
+    WEB_DDNS_NAME,
+    WEB_DDNS_NAME_HELP,
+    WEB_DDNS_SERVICE,
+    WEB_DDNS_DOMAIN,
+    WEB_DDNS_USERNAME,
+    WEB_DDNS_PASSWORD,
+    WEB_DDNS_PASSWORD_HELP,
+    WEB_DDNS_PASSWORD_AGAIN,
+    WEB_DDNS_URL,
+    WEB_DDNS_URL_HELP,
+    WEB_DDNS_SEND_ADDRESS,
+    WEB_DDNS_DAYS,
+    WEB_DDNS_HOURS,
+    WEB_DDNS_MINUTES,
+    WEB_DDNS_STATE,
+    WEB_DDNS_NOT_UPDATED,
+    WEB_DDNS_EMPTY,
+    WEB_DDNS_EDIT_TITLE,
+    WEB_DDNS_REMOVE_TITLE,
+    WEB_DDNS_REMOVE_TEXT,
+    WEB_DDNS_OTHERS,
+    WEB_DDNS_PARTIAL,
+    WEB_DDNS_ERROR_NAME,
+    WEB_DDNS_ERROR_DOMAIN,
+    WEB_DDNS_ERROR_USERNAME,
+    WEB_DDNS_ERROR_URL,
+    WEB_DDNS_ERROR_INTERVAL,
+    WEB_DDNS_ERROR_SERVICE,
+    WEB_DDNS_ERROR_ACCOUNT,
+    WEB_DDNS_ERROR_NOTHING,
+    WEB_WIFI_ACL_TITLE,
+    WEB_WIFI_ACL_TAB,
+    WEB_WIFI_ACL_INTRO,
+    WEB_WIFI_ACL_EMPTY,
+    WEB_WIFI_ACL_MODE,
+    WEB_WIFI_ACL_NONE,
+    WEB_WIFI_ACL_PERMIT,
+    WEB_WIFI_ACL_DENY,
+    WEB_WIFI_ACL_SEGMENT,
+    WEB_WIFI_ACL_ACCESS_POINT,
+    WEB_WIFI_ACL_ADDRESS,
+    WEB_WIFI_ACL_ADDRESS_HELP,
+    WEB_WIFI_ACL_ADD,
+    WEB_WIFI_ACL_CLEAR,
+    WEB_WIFI_ACL_NO_ADDRESSES,
+    WEB_WIFI_ACL_TYPE_TITLE,
+    WEB_WIFI_ACL_ERROR_TYPE,
+    WEB_WIFI_ACL_ERROR_ADDRESS,
+    WEB_WIFI_ACL_ERROR_EXISTS,
+    WEB_WIFI_ACL_REMOVE_TITLE,
+    WEB_WIFI_ACL_REMOVE_TEXT,
+    WEB_WIFI_ACL_CLEAR_TITLE,
+    WEB_WIFI_ACL_CLEAR_TEXT,
 ];

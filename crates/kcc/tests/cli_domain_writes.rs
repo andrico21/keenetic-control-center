@@ -17,6 +17,8 @@ mod admin;
 mod ambiguous;
 #[path = "cli_domain_writes/coverage.rs"]
 mod coverage;
+#[path = "cli_domain_writes/ddns_acl.rs"]
+mod ddns_acl;
 #[path = "cli_domain_writes/dns.rs"]
 mod dns;
 #[path = "cli_domain_writes/dns_entries.rs"]

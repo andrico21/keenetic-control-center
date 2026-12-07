@@ -13,7 +13,7 @@ cloud | KeenDns | web system KeenDNS; mcp keendns.status | cloud_security_level
 components | Components | web system components; mcp components.list | auto_update_channel auto_update_schedule
 crypto | VpnServers | web vpn servers (IPsec); mcp vpn_servers.configuration | ipsec_service ipsec_virtual_ip ike_psk
 dns-proxy | Dns | web dns; mcp dns.dns_proxy, dns.running_configuration | tls_upstream https_upstream filter_engine filter_profile intercept rebind_protect max_ttl route nextdns_assign
-dyndns | UNMODELLED | third-party dynamic DNS profiles have no kcc domain |
+dyndns | Dyndns | web system DDNS; mcp dyndns.profiles | create remove service domain username password url send_address update_interval
 easyconfig | UNMODELLED | the initial-setup wizard state has no kcc domain |
 interface Bridge | Segments | web network segments; mcp segments.read_segments, segments.read_options | create delete igmp_role speed_limit
 interface GigabitEthernet | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
@@ -21,7 +21,7 @@ interface GigabitEthernet/Vlan | Interfaces | web network interfaces; mcp interf
 interface GigabitEthernet/port | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level speed duplex flowcontrol link_group
 interface PPPoE | Wan | web internet; mcp wan.connections | create delete identity password connect_via priority mtu default_route
 interface WifiMaster | Wifi | web wifi radios; mcp wifi.radios | channel channel_width power country_code band_steering standard tx_burst beamforming_explicit beamforming_implicit downlink_mumimo uplink_mumimo downlink_ofdma uplink_ofdma target_waketime spatial_reuse
-interface WifiMaster/AccessPoint | Wifi | web wifi; mcp wifi.access_point | ssid wpa_psk encryption_enable encryption_wpa2 encryption_wpa3 hide_ssid up schedule
+interface WifiMaster/AccessPoint | Wifi | web wifi, web wifi acl; mcp wifi.access_point, wifi.acl | ssid wpa_psk encryption_enable encryption_wpa2 encryption_wpa3 hide_ssid up schedule acl_type acl_address acl_clear
 interface WifiMaster/WifiStation | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface Wireguard | VpnClients | web vpn; mcp vpn_clients.interfaces | create delete enabled wireguard_generate_key wireguard_import wireguard_peer_psk wireguard_listen_port wireguard_peer wireguard_endpoint wireguard_allowed_ip wireguard_keepalive wireguard_asc
 ip conntrack | System | web system general; mcp system.conntrack | conntrack_max_entries conntrack_lockout_disable conntrack_lockout_duration conntrack_lockout_threshold conntrack_sweep_threshold

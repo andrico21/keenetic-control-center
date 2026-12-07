@@ -76,3 +76,4 @@ mcp | kcc_preset_delete | ACTION: deletes a stored preset or forgets a transient
 mcp | kcc_rci_batch | NOT-A-ROW: sends the raw requests the caller writes; their `no` form removes what they add
 mcp | kcc_rci_delete | ACTION: a raw deletion the caller writes
 mcp | kcc_rci_execute | NOT-A-ROW: sends the raw request the caller writes; its `no` form removes what it adds
+registry | Wifi/acl_clear | ACTION: removes every address of one access list, which `acl_address` with `remove` removes one at a time

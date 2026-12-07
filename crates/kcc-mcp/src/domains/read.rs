@@ -2,9 +2,9 @@
 
 use kcc_app::permissions::Permission;
 use kcc_domain::{
-    DomainError, RouterCtx, clients, components, dhcp, diagnostics, dns, firewall, interfaces,
-    internet, keendns, mesh, nat, policies, router_users, routing, schedules, segments, services,
-    storage, system, traffic_shape, vpn_clients, vpn_servers, wan, wifi,
+    DomainError, RouterCtx, clients, components, dhcp, diagnostics, dns, dyndns, firewall,
+    interfaces, internet, keendns, mesh, nat, policies, router_users, routing, schedules, segments,
+    services, storage, system, traffic_shape, vpn_clients, vpn_servers, wan, wifi,
 };
 use kcc_rci::ObjectName;
 use schemars::JsonSchema;
@@ -83,11 +83,12 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::Components => &["list", "pending"],
         Area::KeenDns => &["status"],
         Area::Dns => &["dns_proxy", "running_configuration"],
+        Area::Dyndns => &["profiles", "state", "updaters"],
         Area::VpnClients => &["interfaces"],
         Area::VpnServers => &["configuration"],
         Area::Interfaces => &["list", "get", "statistics", "traffic_history"],
         Area::Wan => &["connections"],
-        Area::Wifi => &["access_point", "radios", "stations", "networks"],
+        Area::Wifi => &["access_point", "radios", "stations", "networks", "acl"],
         Area::Mesh => &["members", "associations"],
         Area::Ntce => read_ntce::OPS,
         Area::Storage | Area::Schedules | Area::Logging => &[],
@@ -218,6 +219,9 @@ async fn dispatch(
         Area::KeenDns => json(keendns::read_status(ctx).await),
         Area::Dns if input.op == "dns_proxy" => json(dns::read_dns_proxy(ctx).await),
         Area::Dns => json(dns::read_configuration(ctx).await),
+        Area::Dyndns if input.op == "profiles" => json(dyndns::read::profiles(ctx).await),
+        Area::Dyndns if input.op == "state" => json(dyndns::read::state(ctx).await),
+        Area::Dyndns => json(dyndns::read::updaters(ctx).await),
         Area::VpnClients => match keys {
             Keys::Shown => json(with_keys(vpn_clients::read_clients_revealed(ctx).await)),
             Keys::Hidden => json(vpn_clients::read_clients(ctx).await),
@@ -325,6 +329,7 @@ async fn network_read(
         (Area::Wifi, "access_point") => json(wifi::read_access_point(ctx, &name(input)?).await),
         (Area::Wifi, "radios") => json(wifi::read_radios(ctx).await),
         (Area::Wifi, "networks") => json(wifi::networks::read(ctx).await),
+        (Area::Wifi, "acl") => json(wifi::acl::read(ctx).await),
         (Area::Wifi, _) => json(wifi::read_stations(ctx).await),
         (Area::Mesh, "members") => json(mesh::read_members(ctx).await),
         (Area::Mesh, _) => json(mesh::read_associations(ctx).await),
@@ -338,6 +343,7 @@ async fn network_read(
             | Area::Components
             | Area::KeenDns
             | Area::Dns
+            | Area::Dyndns
             | Area::VpnClients
             | Area::VpnServers
             | Area::Storage

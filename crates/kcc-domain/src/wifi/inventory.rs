@@ -7,6 +7,7 @@ pub(super) const READS: &[OperationDescriptor] = &[
     descriptor::read("access_point", "show interface"),
     descriptor::read("radios", "show interface"),
     descriptor::read("stations", "show associations"),
+    descriptor::read("acl", "interface mac access-list type"),
 ];
 
 /// Wi-Fi write inventory.
@@ -44,4 +45,7 @@ pub(super) const WRITES: &[OperationDescriptor] = &[
     descriptor::write("network_isolation", "mws wlan peer-isolation"),
     descriptor::write("network_rrm", "mws wlan rrm enable"),
     descriptor::write("network_wps", "mws wlan wps enable"),
+    descriptor::write("acl_type", "interface mac access-list type"),
+    descriptor::write("acl_address", "interface mac access-list address"),
+    descriptor::write("acl_clear", "interface mac access-list address"),
 ];

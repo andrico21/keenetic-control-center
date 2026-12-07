@@ -55,7 +55,7 @@
       },
       "mac": {
         "access-list": {
-          "type": "text"
+          "type": "none"
         }
       },
       "rename": "text",
@@ -156,9 +156,10 @@
       "mac": {
         "access-list": {
           "address": [
-            "text"
+            "02:00:00:00:00:01",
+            "02:00:00:00:00:02"
           ],
-          "type": "text"
+          "type": "none"
         },
         "band": [
           {
@@ -233,7 +234,7 @@
       },
       "mac": {
         "access-list": {
-          "type": "text"
+          "type": "none"
         },
         "band": [
           {
@@ -312,7 +313,7 @@
       },
       "mac": {
         "access-list": {
-          "type": "text"
+          "type": "none"
         }
       },
       "security-level": {
@@ -371,7 +372,7 @@
       },
       "mac": {
         "access-list": {
-          "type": "text"
+          "type": "none"
         }
       },
       "security-level": {

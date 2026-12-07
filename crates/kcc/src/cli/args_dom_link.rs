@@ -5,6 +5,7 @@ use core::net::Ipv4Addr;
 use clap::{Subcommand, ValueEnum};
 
 use super::{
+    args_dom_acl::AclCommand,
     args_dom_admin::LevelChoice,
     args_dom_options::LinkCommand,
     args_dom_wifi::{RadioOptionChoice, WifiNetworkCommand},
@@ -154,6 +155,12 @@ pub enum WifiCommand {
     },
     /// Associated stations.
     Stations,
+    /// Wireless access lists of segments and access points.
+    Acl {
+        /// The access list command.
+        #[command(subcommand)]
+        command: AclCommand,
+    },
     /// Set the network name.
     SetSsid {
         /// Access point name.

@@ -89,7 +89,7 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_config_save` | save | no | no | - | Explicitly save the running configuration to the startup configuration, so applied changes survive a reboot |
 | `kcc_system_read` | read | yes | no | `version`, `system`, `clock_date`, `ntp_status`, `system_mode`, `internet_status`, `ping_check`, `storage_media`, `storage_usb`, `schedules`, `caption`, `performance`, `conntrack`, `indicators`, `usb_options` | Read system identity, clock, NTP, mode, internet status, storage and schedules |
 | `kcc_interfaces_read` | read | yes | no | `list`, `get`, `statistics`, `traffic_history` | Read interfaces, one interface, statistics or traffic history |
-| `kcc_wifi_read` | read | yes | no | `access_point`, `radios`, `stations`, `networks` | Read Wi-Fi access points, radios, stations and networks |
+| `kcc_wifi_read` | read | yes | no | `access_point`, `radios`, `stations`, `networks`, `acl` | Read Wi-Fi access points, radios, stations and networks |
 | `kcc_clients_read` | read | yes | no | `list`, `speed_limits` | Read connected and known clients and their speed limits |
 | `kcc_routing_read` | read | yes | no | `ipv4_routes`, `ipv6_routes` | Read the IPv4 and IPv6 routing tables |
 
@@ -109,7 +109,7 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_firewall_read` | read | yes | no | `access_lists`, `upnp_redirects` | Read access lists and UPnP redirects |
 | `kcc_interfaces_write` | write | no | no | `up`, `down`, `description`, `security_level`, `speed`, `duplex`, `flowcontrol`, `link_group` | Change interface state, description or security level |
 | `kcc_wan_write` | write | no | no | `create`, `delete`, `address_static`, `address_dhcp`, `identity`, `password`, `connect_via`, `priority`, `mtu`, `default_route` | Create, delete or change internet connections |
-| `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering`, `standard`, `tx_burst`, `beamforming_explicit`, `beamforming_implicit`, `downlink_mumimo`, `uplink_mumimo`, `downlink_ofdma`, `uplink_ofdma`, `target_waketime`, `spatial_reuse`, `network_add`, `network_remove`, `network_band_steering`, `network_ft`, `network_ft_mdid`, `network_ft_key`, `network_mlo`, `network_isolation`, `network_rrm`, `network_wps` | Change Wi-Fi access point, radio and network settings, and add or remove a network |
+| `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering`, `standard`, `tx_burst`, `beamforming_explicit`, `beamforming_implicit`, `downlink_mumimo`, `uplink_mumimo`, `downlink_ofdma`, `uplink_ofdma`, `target_waketime`, `spatial_reuse`, `network_add`, `network_remove`, `network_band_steering`, `network_ft`, `network_ft_mdid`, `network_ft_key`, `network_mlo`, `network_isolation`, `network_rrm`, `network_wps`, `acl_type`, `acl_address`, `acl_clear` | Change Wi-Fi access point, radio and network settings, and add or remove a network |
 | `kcc_ntce_write` | write | no | no | `qos`, `qos_priority`, `analyser_flag`, `upstream_limit`, `profile_add`, `profile_edit`, `profile_remove`, `assign_host`, `assign_interface` | Change IntelliQoS and the upstream rate limits, or add, change or remove application filter profiles and their assignments |
 | `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `update_check`, `update_start` | Acquire, update or reboot mesh members |
 | `kcc_clients_write` | write | no | no | `register`, `remove`, `access`, `schedule`, `policy`, `priority`, `default_policy`, `interface_policy`, `wake`, `speed_limit`, `unregistered_speed_limit` | Register clients, change their access, policies and speed limits |
@@ -131,7 +131,7 @@ VPN clients and servers.
 | `kcc_vpn_clients_write` | write | no | no | `create`, `delete`, `enabled`, `wireguard_generate_key`, `wireguard_listen_port`, `wireguard_peer`, `wireguard_endpoint`, `wireguard_allowed_ip`, `wireguard_keepalive`, `zerotier_network`, `zerotier_routes`, `openvpn_routes`, `openconnect_protocol`, `proxy_protocol`, `proxy_upstream`, `ike_policy`, `ike_proposal`, `ipsec_profile`, `ipsec_transform`, `crypto_map`, `ppp_password`, `ipsec_psk`, `ike_psk`, `profile_psk`, `profile_xauth` | Create and configure VPN client tunnels, or remove a WireGuard peer |
 | `kcc_vpn_servers_write` | write | no | no | `vpn_service`, `sstp_service`, `ipsec_service`, `openconnect_service`, `vpn_interface`, `vpn_pool`, `sstp_interface`, `sstp_pool`, `wireguard_interface`, `openconnect_interface`, `openconnect_pool`, `ipsec_virtual_ip`, `ike_psk`, `password` | Configure VPN servers |
 
-## Toolset `dns` (4 tools)
+## Toolset `dns` (6 tools)
 
 DNS proxy and KeenDNS.
 
@@ -139,8 +139,10 @@ DNS proxy and KeenDNS.
 |---|---|---|---|---|---|
 | `kcc_dns_read` | read | yes | no | `dns_proxy`, `running_configuration` | Read DNS proxy state and configuration |
 | `kcc_keendns_read` | read | yes | no | `status` | Read KeenDNS state |
+| `kcc_dyndns_read` | read | yes | no | `profiles`, `state`, `updaters` | Read dynamic DNS profiles, how their updates went and the services the router can update |
 | `kcc_dns_write` | write | no | no | `tls_upstream`, `https_upstream`, `filter_engine`, `filter_profile`, `intercept`, `rebind_protect`, `max_ttl`, `route`, `name_server`, `static_host`, `fqdn_group`, `nextdns_assign` | Change DNS proxy settings |
 | `kcc_keendns_write` | write | no | no | `book_name`, `drop_name`, `proxy`, `proxy_upstream`, `cloud_security_level` | Change KeenDNS names and remote access |
+| `kcc_dyndns_write` | write | no | no | `create`, `remove`, `service`, `domain`, `username`, `password`, `url`, `send_address`, `update_interval` | Create, change or remove dynamic DNS profiles; the profile password is never returned |
 
 ## Toolset `system-admin` (15 tools)
 
@@ -216,4 +218,4 @@ Entware packages and services over the enrolled router's pinned SSH session; eve
 | `kcc_entware_packages` | destructive | no | yes | `list`, `upgradable`, `update`, `install`, `remove`, `upgrade` | List installed or upgradable Entware packages, or update the package lists, install, remove or upgrade one package over the router's pinned SSH session; mutations run as jobs; every operation is destructive |
 | `kcc_entware_services` | destructive | no | yes | `list`, `status`, `start`, `stop`, `restart`, `log` | List Entware services, read one's state or its log records (none found and a log the router answers as text both read as no records), or start, stop or restart it over the router's pinned SSH session; actions run as jobs; every operation is destructive |
 
-Total: 75 tools.
+Total: 77 tools.

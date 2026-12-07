@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{%- import "partials/kit_macros.html" as kit -%}
+{%- block title %}{{ t(tabs.title()) }}{% endblock %}
+{%- block content %}
+<div class="page system-page">
+  <div class="page-head">
+    <h1 class="page__title">{{ t(tabs.title()) }}</h1>
+    {%- if add %}
+    <div class="page-head__actions"><button class="button button--primary" type="button" hx-get="/ui/r/{{ router }}/system/ddns/add" hx-target="#dialog-content">{{ t(keys::WEB_DDNS_ADD) }}</button></div>
+    {%- endif %}
+  </div>
+  <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
+  {%- include "partials/system_tabs.html" %}
+  <p class="page__text">{{ t(keys::WEB_DDNS_INTRO) }}</p>
+  {{ kit::outcome_region() }}
+  {%- if let Some(message) = problem %}
+  {{ kit::read_problem(message) }}
+  {%- endif %}
+  {%- if let Some(profiles) = region %}
+  {{ profiles }}
+  {%- endif %}
+</div>
+{%- endblock %}

@@ -162,6 +162,33 @@ const WRITES: &[&[&str]] = &[
         "profile-1",
         "--remove",
     ],
+    &[
+        "dyndns",
+        "create",
+        "alpha",
+        "--service",
+        "noip",
+        "--domain",
+        "a.example.invalid",
+    ],
+    &["dyndns", "remove", "alpha"],
+    &["dyndns", "domain", "alpha", "b.example.invalid"],
+    &["wifi", "acl", "type", "WifiMaster1/AccessPoint0", "none"],
+    &[
+        "wifi",
+        "acl",
+        "add",
+        "WifiMaster1/AccessPoint0",
+        "02:00:00:00:00:01",
+    ],
+    &[
+        "wifi",
+        "acl",
+        "remove",
+        "WifiMaster1/AccessPoint0",
+        "02:00:00:00:00:01",
+    ],
+    &["wifi", "acl", "clear", "WifiMaster1/AccessPoint0"],
 ];
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

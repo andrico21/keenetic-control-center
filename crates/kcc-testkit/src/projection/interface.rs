@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 
 use super::matching;
 
+mod access_list;
 pub(super) mod keyed;
 mod link;
 mod radio;
@@ -31,6 +32,7 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
         wan::extend(fields, command);
         link::extend(fields, command);
         radio::extend(fields, command);
+        access_list::extend(fields, command);
         super::segment_options::interface_line(fields, command);
         match command {
             [field, value]

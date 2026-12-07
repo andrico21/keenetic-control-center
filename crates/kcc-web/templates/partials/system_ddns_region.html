@@ -1,0 +1,5 @@
+{#- The router's dynamic DNS profiles: filter, table and pager, with Add profile, Edit and Remove where the role may; a change sends the region again out of band. -#}
+<section class="system-region" id="ddns-region" aria-labelledby="ddns-title"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <h2 class="visually-hidden" id="ddns-title">{{ t(keys::WEB_SYSTEM_DDNS_TITLE) }}</h2>
+  {%- include "partials/kit_table.html" %}
+</section>

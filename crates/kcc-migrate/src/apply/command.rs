@@ -87,6 +87,14 @@ pub(crate) fn build(catalog: &Catalog, line: &str) -> Result<CliCommand, ApplyEr
             return CliCommand::secret(validated, SecretString::from(line.to_owned()))
                 .map_err(|_error| ApplyError::Validation);
         }
+        ["dyndns", "profile", _name, "password", _secret] if !negated => {
+            let secret = last_secret(&command.tokens)?;
+            let validated = catalog
+                .validate_secret("dyndns profile password", "password", secret)
+                .map_err(|_issues| ApplyError::Validation)?;
+            return CliCommand::secret(validated, SecretString::from(line.to_owned()))
+                .map_err(|_error| ApplyError::Validation);
+        }
         ["user", _name, "password", "plain", _secret] if !negated => {
             let secret = last_secret(&command.tokens)?;
             let validated = catalog

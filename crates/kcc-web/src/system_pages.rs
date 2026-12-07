@@ -45,6 +45,13 @@
 mod component_commit;
 mod component_queue;
 mod components;
+mod ddns;
+mod ddns_actions;
+mod ddns_edit;
+mod ddns_forms;
+mod ddns_parsed;
+mod ddns_remove;
+mod ddns_table;
 mod diagnostic_form;
 mod diagnostic_lines;
 mod diagnostics;
@@ -154,6 +161,19 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/system/schedules/remove",
             get(schedule_remove::dialog).post(schedule_remove::remove),
+        )
+        .route("/ui/r/{router}/system/ddns", get(ddns::page))
+        .route(
+            "/ui/r/{router}/system/ddns/add",
+            get(ddns_actions::add_dialog).post(ddns_actions::add),
+        )
+        .route(
+            "/ui/r/{router}/system/ddns/edit",
+            get(ddns_edit::edit_dialog).post(ddns_edit::edit),
+        )
+        .route(
+            "/ui/r/{router}/system/ddns/remove",
+            get(ddns_remove::remove_dialog).post(ddns_remove::remove),
         )
         .route("/ui/r/{router}/system/keendns", get(keendns::page))
         .route(

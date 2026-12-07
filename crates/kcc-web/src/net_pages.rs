@@ -45,8 +45,9 @@ use crate::{
     net_interface_actions, net_interface_detail, net_interface_edits, net_interface_traffic,
     net_interfaces, net_internet, net_internet_address, net_internet_create, net_internet_delete,
     net_internet_edit, net_internet_order, net_internet_settings, net_mesh, net_port_link,
-    net_wifi, net_wifi_edit, net_wifi_mdid, net_wifi_network_add, net_wifi_network_remove,
-    net_wifi_networks, net_wifi_option, net_wifi_settings, net_wifi_standard,
+    net_wifi, net_wifi_acl, net_wifi_edit, net_wifi_mdid, net_wifi_network_add,
+    net_wifi_network_remove, net_wifi_networks, net_wifi_option, net_wifi_settings,
+    net_wifi_standard,
     page_kit::{gate::Controls, request},
     table::rows::TableQuery,
 };
@@ -123,6 +124,7 @@ fn wifi_routes() -> Router<WebState> {
             "/ui/r/{router}/wifi/network-remove",
             get(net_wifi_network_remove::remove_confirmation).post(net_wifi_network_remove::remove),
         )
+        .merge(net_wifi_acl::routes())
         .route("/ui/r/{router}/mesh", get(net_mesh::page))
         .route("/ui/r/{router}/mesh/action", post(net_mesh::action))
 }
@@ -178,6 +180,8 @@ pub(crate) enum Tab {
     Internet,
     /// Wi-Fi radios, access points and stations.
     Wifi,
+    /// The wireless access lists of segments and access points.
+    WifiAcl,
     /// Mesh members.
     Mesh,
     /// `IntelliQoS` and the traffic monitor.
@@ -188,10 +192,11 @@ pub(crate) enum Tab {
 
 impl Tab {
     /// Every tab, in bar order.
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::Interfaces,
         Self::Internet,
         Self::Wifi,
+        Self::WifiAcl,
         Self::Mesh,
         Self::Qos,
         Self::AppFilter,
@@ -201,7 +206,7 @@ impl Tab {
     pub(crate) const fn section(self) -> Section {
         match self {
             Self::Interfaces | Self::Internet | Self::Qos | Self::AppFilter => Section::Network,
-            Self::Wifi | Self::Mesh => Section::Wifi,
+            Self::Wifi | Self::WifiAcl | Self::Mesh => Section::Wifi,
         }
     }
 
@@ -211,6 +216,7 @@ impl Tab {
             Self::Interfaces => "network",
             Self::Internet => "internet",
             Self::Wifi => "wifi",
+            Self::WifiAcl => "wifi/acl",
             Self::Mesh => "mesh",
             Self::Qos => "qos",
             Self::AppFilter => "filter/applications",
@@ -223,6 +229,7 @@ impl Tab {
             Self::Interfaces => keys::DOMAINS_INTERFACES,
             Self::Internet => keys::WEB_INTERNET_LABEL,
             Self::Wifi => keys::DOMAINS_WIFI,
+            Self::WifiAcl => keys::WEB_WIFI_ACL_TAB,
             Self::Mesh => keys::WEB_NETWORK_TAB_MESH,
             Self::Qos => keys::WEB_NTCE_QOS_TITLE,
             Self::AppFilter => keys::WEB_NTCE_FILTER_TITLE,

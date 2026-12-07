@@ -1,0 +1,9 @@
+{
+  "dyndns": {
+    "profile": {
+      "_profile-1": {
+        "send-address": true
+      }
+    }
+  }
+}

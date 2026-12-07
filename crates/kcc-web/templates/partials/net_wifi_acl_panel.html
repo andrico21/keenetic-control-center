@@ -1,0 +1,20 @@
+{#- One wireless access list: its interface, its type, its client addresses and the changes the role may make. -#}
+<section class="net-section" id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <h2 class="net-section__title" id="{{ id }}-title"><span class="mono">{{ name }}</span> <span class="flag" data-tone="info">{{ kind }}</span></h2>
+  <p class="page__text">{{ t(keys::WEB_WIFI_ACL_MODE) }}: <strong>{{ mode }}</strong>
+    {%- if let Some(href) = mode_href %} <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>{%- endif %}</p>
+  {%- if table.rows().is_empty() %}
+  <p class="panel__note">{{ t(keys::WEB_WIFI_ACL_NO_ADDRESSES) }}</p>
+  {%- else %}
+  {%- let table = self.table() %}
+  {%- include "partials/kit_table.html" %}
+  {%- endif %}
+  <div class="admin-flags">
+    {%- if let Some(href) = add_href %}
+    <button class="button button--secondary" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_WIFI_ACL_ADD) }}</button>
+    {%- endif %}
+    {%- if let Some(href) = clear_href %}
+    <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_WIFI_ACL_CLEAR) }}</button>
+    {%- endif %}
+  </div>
+</section>

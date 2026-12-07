@@ -6,6 +6,8 @@ mod options;
 use self::options::{IGMP_PROXY_RULES, IPV6_SUBNET_RULES, MDNS_RULES};
 use super::{engine::Shape, tokens::starts_with};
 
+mod dyndns;
+
 /// Accepted leaf grammar beneath a context.
 #[derive(Clone, Copy)]
 pub(super) struct LeafRule {
@@ -48,6 +50,8 @@ const INTERFACE_RULES: &[LeafRule] = &[
     leaf(&["speed"], 1, Some(3), 1),
     leaf(&["duplex"], 1, Some(2), 1),
     leaf(&["flowcontrol"], 1, Some(2), 1),
+    leaf(&["mac", "access-list", "type"], 4, Some(4), 3),
+    leaf(&["mac", "access-list", "address"], 4, Some(4), 3),
     leaf(&["wireguard", "private-key"], 2, Some(3), 2),
     leaf(&["wireguard", "private-key", "ns3"], 4, Some(4), 2),
     leaf(&["wireguard", "obfs-key"], 3, Some(4), 2),
@@ -152,7 +156,7 @@ type Context = (
 
 /// Classifies context commands through the local shape table.
 pub(super) fn classify(command: &[String]) -> Option<Shape> {
-    let context: [Context; 13] = [
+    let context: [Context; 14] = [
         (
             &["interface"],
             2,
@@ -165,6 +169,7 @@ pub(super) fn classify(command: &[String]) -> Option<Shape> {
         (&["ipv6", "access-list"], 3, &[ACCESS_LIST_RULES]),
         (&["user"], 2, &[USER_RULES]),
         (&["schedule"], 2, &[SCHEDULE_RULES]),
+        (&["dyndns", "profile"], 3, &[dyndns::PROFILE_RULES]),
         (&["mdns"], 1, &[MDNS_RULES]),
         (&["igmp-proxy"], 1, &[IGMP_PROXY_RULES]),
         (&["ipv6", "subnet"], 3, &[IPV6_SUBNET_RULES]),
@@ -186,11 +191,12 @@ pub(super) fn classify(command: &[String]) -> Option<Shape> {
                 .flat_map(|table| table.iter())
                 .find(|rule| matches_rule(leaf_words, rule))?;
             // A peer keeps several `allow-ips` lines, each replaced and removed by itself.
-            let identity_words = if is_allowed_ip(leaf_words) {
-                usize::MAX
-            } else {
-                rule.identity_words
-            };
+            let identity_words =
+                if is_allowed_ip(leaf_words) || dyndns::is_access_list_address(leaf_words) {
+                    usize::MAX
+                } else {
+                    rule.identity_words
+                };
             return Some(Shape {
                 context_words,
                 identity_words,

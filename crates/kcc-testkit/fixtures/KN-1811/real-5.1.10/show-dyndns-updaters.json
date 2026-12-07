@@ -1,0 +1,19 @@
+{
+  "updater": [
+    {
+      "api": "https://duckdns.example.invalid/update?domains={domain}&token={token}&ip={address}",
+      "type": "duckdns",
+      "url": "https://duckdns.example.invalid"
+    },
+    {
+      "api": "https://noip.example.invalid/nic/update?hostname={domain}&myip={address}",
+      "type": "noip",
+      "url": "https://noip.example.invalid"
+    },
+    {
+      "api": "https://rucenter.example.invalid/dyndns/update?domain={domain}&ip={address}",
+      "type": "rucenter",
+      "url": "https://rucenter.example.invalid"
+    }
+  ]
+}

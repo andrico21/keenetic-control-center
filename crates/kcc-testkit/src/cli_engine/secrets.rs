@@ -84,6 +84,9 @@ pub(super) fn protect_secrets(tokens: &mut [Token], command: &[String]) -> bool 
     {
         return encode_last(tokens);
     }
+    if is_plain_dyndns_password(command) {
+        return encode_last(tokens);
+    }
     if starts_with(command, &["user"])
         && command.get(2).is_some_and(|word| word == "password")
         && command.get(3).is_some_and(|word| word == "plain")
@@ -114,6 +117,15 @@ fn is_wlan_password(command: &[String]) -> bool {
     starts_with(command, &["mws", "wlan"])
         && command.get(3).is_some_and(|word| word == "wpa")
         && command.get(4).is_some_and(|word| word == "psk")
+        && !command.iter().any(|word| word == "ns3")
+}
+
+/// Whether `command` sets a dynamic DNS profile's password in plain text:
+/// `dyndns profile <name> password <text>`, not an already encoded `ns3` one.
+fn is_plain_dyndns_password(command: &[String]) -> bool {
+    starts_with(command, &["dyndns", "profile"])
+        && command.get(3).is_some_and(|word| word == "password")
+        && command.len() == 5
         && !command.iter().any(|word| word == "ns3")
 }
 

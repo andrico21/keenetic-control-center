@@ -46,3 +46,6 @@
 /ui/r/home/system/storage | item:show-media:+item:show-usb:/device | Storage volume | no remove: a volume is mounted or ejected, not removed
 /ui/r/home/system/keendns | ? | KeenDNS name | cell
 /ui/r/home/system/device | ? | LED binding; Button press; USB setting | cell except: an indicator, a button press or a USB setting that is at the router's default has nothing to reset
+/ui/r/home/system/ddns | rc:/dyndns/profile | DDNS profile | cell
+# Only the segment Bridge0 holds addresses in the capture (access points list none), so one pointer is the whole table.
+/ui/r/home/wifi/acl | rc:/interface/Bridge0/mac/access-list/address | Wi-Fi access list address | cell

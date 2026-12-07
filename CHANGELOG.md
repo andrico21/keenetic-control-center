@@ -451,6 +451,35 @@ All notable changes to this project are documented in this file. The format is b
   its assignments as a whole when one of its lines is not sent; `ntce stats` is not copied. A
   profile name with a space or quote, and the router's `show ntce chart`, `group-summary`, `rrd`
   and `summary` (refused by a KN-1811 on 5.1.10), are not offered.
+- **Dynamic DNS profiles can be created, changed and removed, and their update state read.**
+  The router has a Domain Name > DDNS tab that kcc did not. The Web UI has a Dynamic DNS page
+  under System (`/ui/r/<router>/system/ddns`: the profiles with their service, domain name,
+  account, whether a password is set and how the last update went, Add profile, Edit and
+  Remove), `kcc dyndns profiles|state|updaters|create|remove|service|domain|username|password|
+  url|send-address|update-interval` and MCP `kcc_dyndns_read` and `kcc_dyndns_write` do the same
+  with the same checks. A profile is created one option at a time, each read back before the
+  next, and its service last, as the line that sets it going; a change that fails is followed
+  by the removal of the profile when this change made it, and the outcome says exactly what is
+  left on the router (created and removed again, created and could not be removed, not made by
+  this change). An edit sends only the options that differ. The password is write-only on every
+  surface (the Web shows Set or Not set) and is in no log, audit entry, plan or error; the router
+  stores it encoded. A change to a profile whose domain is the name kcc reaches
+  the router by is a management change. kcc sets the services its command catalog lists;
+  `dynu`, `regru` and `rucenter`, which a 5.1.10 router also offers, are shown and not settable.
+  A migration copies a profile and its password with the other lines of the profile.
+- **Wireless access lists can be read and changed per segment and per access point.** The
+  router's Wireless ACL tab keeps, on every segment and access point, a type (disabled,
+  whitelist or blacklist) and a list of client MAC addresses. The Web UI has a Wireless ACL page
+  (`/ui/r/<router>/wifi/acl`: each list with its type, its addresses, Add client, Remove, Clear
+  and a type dialog), `kcc wifi acl list|type|add|remove|clear` and MCP `kcc_wifi_read` (`acl`)
+  and `kcc_wifi_write` (`acl_type`, `acl_address` with `remove`, `acl_clear`) do the same. An
+  address is a unicast client MAC address in any letter case, sent in the router's spelling and
+  read back under the exact interface; an interface the router does not list as a segment or an
+  access point, a case variant of its name and an address that is not listed are refused before
+  anything is sent. A change that can shut a client out (to a whitelist or a blacklist, adding
+  to a blacklist, removing from or clearing a whitelist) is a management change when the
+  interface may carry kcc's connection. A migration copies the lists with the interface, an
+  access point renamed through the map included.
 
 ### Changed
 

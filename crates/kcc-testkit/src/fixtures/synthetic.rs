@@ -2,6 +2,8 @@
 
 use serde_json::{Map, Value, json};
 
+mod dyndns;
+
 use crate::model::Model;
 
 /// Adds all generated domain fixtures to a model seed.
@@ -55,6 +57,7 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
         ),
         ("mws/associations", json!({})),
         ("upnp/redirect", json!({})),
+        ("dyndns/updaters", dyndns::updaters()),
     ];
     for (key, value) in fixtures {
         drop(root.insert(key.to_owned(), value));

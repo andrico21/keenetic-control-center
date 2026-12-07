@@ -27,6 +27,7 @@ pub mod configuration;
 pub mod dhcp;
 pub mod diagnostics;
 pub mod dns;
+pub mod dyndns;
 pub mod entware;
 pub mod firewall;
 pub mod interfaces;
@@ -126,6 +127,8 @@ pub enum DomainId {
     Logging,
     /// DNS proxy, resolvers, records, and domain lists.
     Dns,
+    /// Dynamic DNS profiles and the services they update.
+    Dyndns,
     /// VPN client tunnels and imports.
     VpnClients,
     /// VPN server configuration and service state.
@@ -471,6 +474,7 @@ pub const fn registry() -> &'static [DomainDescriptor] {
         keendns::DESCRIPTOR,
         logging::DESCRIPTOR,
         dns::DESCRIPTOR,
+        dyndns::DESCRIPTOR,
         vpn_clients::DESCRIPTOR,
         vpn_servers::DESCRIPTOR,
         interfaces::DESCRIPTOR,
