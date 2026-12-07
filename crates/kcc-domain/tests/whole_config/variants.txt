@@ -27,6 +27,8 @@ DnsChange | FqdnExclude | Dns/fqdn_group | replayed
 DnsChange | NextDnsHost | Dns/nextdns_assign | replayed
 DnsChange | NextDnsInterface | Dns/nextdns_assign | replayed
 DnsChange | RemoveHttpsUpstream | Dns/https_upstream | replayed
+DnsChange | RemoveAssignHostPreset | Dns/filter_profile | replayed
+DnsChange | RemoveAssignHostProfile | Dns/filter_profile | replayed
 DnsChange | RemoveTlsUpstream | Dns/tls_upstream | replayed
 DnsChange | RemoveNameServer | Dns/name_server | replayed
 DnsChange | RemoveStaticHost | Dns/static_host | replayed

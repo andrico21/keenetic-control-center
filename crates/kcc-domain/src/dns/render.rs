@@ -26,8 +26,10 @@ pub(super) fn validated(validated: &ValidatedRequest) -> Result<String> {
             required_text(value, "name")?,
             description(value)?
         )),
-        "dns-proxy filter assign host preset" => line_2(&validated.path, value, "host", "preset"),
-        "dns-proxy filter assign host profile" => line_2(&validated.path, value, "host", "profile"),
+        "dns-proxy filter assign host preset" => host_assignment(&validated.path, value, "preset"),
+        "dns-proxy filter assign host profile" => {
+            host_assignment(&validated.path, value, "profile")
+        }
         "dns-proxy filter assign interface preset"
         | "dns-proxy filter assign interface profile"
             if value.get("no").and_then(Value::as_bool) == Some(true) =>
@@ -53,6 +55,19 @@ pub(super) fn validated(validated: &ValidatedRequest) -> Result<String> {
         "nextdns assign" => nextdns(value),
         _ => Err(DomainError::InvalidResponse),
     }
+}
+
+/// `dns-proxy filter assign host <kind> <host> <name>`, or its removal, which names the
+/// client only.
+///
+/// # Errors
+///
+/// Returns [`DomainError::InvalidResponse`] when a field is missing or not one CLI word.
+fn host_assignment(path: &str, value: &Value, kind: &str) -> Result<String> {
+    if value.get("no").and_then(Value::as_bool) == Some(true) {
+        return Ok(negated(value, line_1(path, value, "host")?));
+    }
+    line_2(path, value, "host", kind)
 }
 
 /// An encrypted upstream line: `path` and the key argument, then the arguments `tail`

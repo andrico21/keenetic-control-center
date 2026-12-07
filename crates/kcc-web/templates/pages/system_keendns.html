@@ -15,6 +15,9 @@
   {%- if let Some(panel) = status %}
   {{ panel }}
   {%- endif %}
+  {%- if let Some(panel) = entries %}
+  {{ panel }}
+  {%- endif %}
   {%- if controls.allows("cloud_security_level") || controls.allows("proxy_upstream") %}
   <div class="panels">
     {%- if controls.allows("cloud_security_level") %}

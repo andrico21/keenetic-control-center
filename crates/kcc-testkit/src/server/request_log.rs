@@ -19,6 +19,19 @@ const SECRET_MARKERS: [&str; 9] = [
     " iapp key ",
 ];
 
+/// Whether `line` carries a secret: a marker word, or a booking whose fifth word is a
+/// hexadecimal transfer code (the access modes `auto`, `cloud` and `direct` are not).
+fn holds_secret(line: &str) -> bool {
+    SECRET_MARKERS.iter().any(|marker| line.contains(marker))
+        || line
+            .strip_prefix("ndns book-name ")
+            .and_then(|rest| rest.split(' ').nth(2))
+            .is_some_and(|word| {
+                let digits = word.trim_matches('"');
+                !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_hexdigit())
+            })
+}
+
 /// Position of a request's record in the log, carried as a request extension so the
 /// handler attaches parser lines to its own request even when requests overlap.
 #[derive(Clone, Copy, Debug)]
@@ -60,10 +73,7 @@ pub(super) fn record_commands(shared: &Shared, RecordIndex(index): RecordIndex, 
     let lines = body_items(body)
         .into_iter()
         .filter_map(|item| item.get("parse").and_then(Value::as_str))
-        .map(|line| {
-            let secret = SECRET_MARKERS.iter().any(|marker| line.contains(marker));
-            (!secret).then(|| line.to_owned())
-        });
+        .map(|line| (!holds_secret(line)).then(|| line.to_owned()));
     let prefixes = body_items(body)
         .into_iter()
         .filter_map(|item| item.get("help").and_then(Value::as_array))
@@ -107,7 +117,7 @@ pub(super) fn record_tool(
         line.push(' ');
         line.push_str(&text);
     }
-    let secret = SECRET_MARKERS.iter().any(|marker| line.contains(marker));
+    let secret = holds_secret(&line);
     if let Some(record) = lock(&shared.request_log).get_mut(index) {
         record.commands.push((!secret).then_some(line));
     }

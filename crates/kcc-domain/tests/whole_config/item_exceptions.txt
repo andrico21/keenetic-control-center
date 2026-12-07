@@ -23,6 +23,7 @@ registry | VpnClients/ike_psk | VALUE: the pre-shared key of an IKE peer: a secr
 registry | VpnServers/ike_psk | VALUE: the pre-shared key of the IPsec server: a secret set on it, never read back
 registry | Clients/wake | ACTION: sends a wake-on-LAN packet to a registered client
 registry | Components/check_update | ACTION: asks the router to look for component updates
+registry | Components/auto_update | VALUE: switches the router's automatic updates on or off: one flag of the router, cleared by the same operation
 registry | Configuration/fail_safe_commit | ACTION: ends the router's safety timer and keeps the change
 registry | Configuration/fail_safe_keep_alive | ACTION: renews the router's safety timer
 registry | Configuration/fail_safe_rollback | ACTION: ends the router's safety timer and restores the saved configuration

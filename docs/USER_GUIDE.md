@@ -133,7 +133,9 @@ support-tier notice for documentation-based firmware, and the router's next sche
 action when `kcc serve` has one. The firmware line says "Update
 available" or "Up to date" once kcc has asked the router (`components check-update`, in
 the background, at most every six hours per router and only while the router answers
-its polls); until then it says "Not checked".
+its polls); until then it says "Not checked". A "Clients by segment" card counts the
+clients the router attaches to each segment (from the same client list the Clients figure
+counts; a client with no segment counts for none) and is left out when no client has one.
 
 ## Clients
 
@@ -336,7 +338,23 @@ nothing is sent. A first password, where none was stored, is checked for presenc
   shows each member's name, Model, Mode, IP address, MAC address, Firmware, Clients and
   Internet; a column the router doesn't report for a member reads Not reported. The
   Status column appears only when a member reports whether it is online (firmware 5.1.10
-  doesn't).
+  doesn't). Below the members the page lists the settings of the mesh: shutting the Wi-Fi
+  backhaul down and the conditional broadcast (`mws backhaul shutdown`, `mws auto-ap-shutdown`;
+  switching either on is a management change that asks first and runs under the fail-safe
+  timer, switching it off is a plain write), the automatic-update switch, channel and
+  schedule (`components auto-update ...`) and each member's update channel
+  (`mws member <id> update channel`), with a removal of a channel or schedule only where the
+  router keeps one (removing what is not there is refused, nothing sent). The channel dialog
+  offers what the router's `components list-sandboxes` lists (an assumed read: when it fails
+  the catalog's channel words are offered). `/mesh/log` lists the newest client moves between
+  access points (`show mws log`, at most 1000 lines, read once and ended by kcc). On the
+  command line: `kcc mesh settings|log|backhaul|auto-ap-shutdown|member-channel|
+  remove-member-channel` and `kcc components auto-update|auto-update-channel|
+  auto-update-schedule|reset-auto-update-channel|clear-auto-update-schedule|sandboxes`; over
+  MCP `kcc_mesh_read` (`settings`, `log`), `kcc_mesh_write`, `kcc_components_read`
+  (`sandboxes`) and `kcc_components_write`. `mws backhaul shutdown` and the update schedule
+  member are assumed from the catalog (the capture's `backhaul` was empty); migration copies
+  these lines like any other.
 
 A dialog or a change that needs a value from the router (the current setting, the
 interfaces or schedules to choose from, the names already taken) says why when that read
@@ -417,6 +435,11 @@ same forward with a translated port, say), since the router may remove both: rem
 longer one first. A forward another client adds between kcc's read and its send is not covered,
 because an unseen row cannot be compared. The router answers with the whole table whatever it is asked for, so kcc
 reads it once and shows it 200 connections a page; sorting and the filter apply to the page shown.
+The page's IPv4 and IPv6 connection tracking views (`/nat/conntrack/ipv4|ipv6`, `kcc nat
+conntrack ipv4|ipv6`, `kcc_nat_read` `conntrack_ipv4|conntrack_ipv6`) show the router's
+tracking tables the same way, 200 a page: the IPv6 table is read from its captured text
+shape; the IPv4 table is an assumed shape, and a line kcc cannot read is counted and
+never shown.
 
 ## Firewall
 
@@ -434,7 +457,14 @@ read-only: kcc has no page or tool that changes them.
 
 `/ui/r/<router>/dns` has tabs for upstream servers (plain, DNS over TLS, DNS over
 HTTPS), filtering (engine, profiles, assignments, intercept), static records, FQDN
-lists and DNS routes. Removing filter profiles isn't offered yet.
+lists and DNS routes. Removing filter profiles isn't offered yet. The filtering tab lists
+the preset or profile the router assigns to each client (from the `dns-proxy filter assign
+host` rows) and removes one: a typed confirmation, then `no dns-proxy filter assign host
+preset|profile <mac>`, read back as that client's row of that kind gone, and only for a
+client and filter the router lists. `kcc dns filter-assign --remove --host <mac>
+--preset|--profile <name>` and `kcc_dns_write` (`op: filter_profile`, `client`, `preset` or
+`profile`, `remove: true`) do the same. The profile rows are assumed (the capture holds
+presets only). The application filter (`ntce filter assign host`) is not offered.
 
 The Servers tab lists the three kinds of server in one table, each with its protocol and
 further arguments: DNS-over-TLS and DNS-over-HTTPS servers as the router's configuration
@@ -566,8 +596,20 @@ rows, First address and Number of addresses.
   remove <name>` and `remove-action`, and `kcc_schedules_write` with `remove: true`, do the
   same; an action is removed by the action, minute, hour and days the router lists, and a
   row whose days the router writes as a list of day numbers is not guessed.
-- **KeenDNS**: book or drop a name, set the access level, add proxy entries. The
-  current access level and proxy entries aren't readable.
+- **KeenDNS**: book or drop a name, set the access level, add proxy entries. The page
+  lists the published web applications with who may reach each from the Internet (nobody,
+  anybody, or anybody who signs in with a router account: `ip http proxy <name>
+  security-level private|public` and `auth`), changes that mode (a management change: it
+  asks first and runs under the fail-safe timer) and removes an entry; an entry the router
+  does not list is refused, nothing sent. Booking can take over a name another router
+  released: the booking dialog takes the transfer code in a write-only field, and `kcc
+  keendns book --transfer-code` reads it from `--password-file`, `KCC_PASSWORD` or a hidden
+  prompt, never an argument; over MCP `book_name` takes it as `secret`. The code never
+  reaches a reply, the audit log, a log or a request record. To hand a name to another
+  router, the page's Get transfer code (and `kcc keendns transfer-code`) asks the router
+  for a code (`ndns get-update`, an assumed command and reply) and shows it once to a role
+  holding `Write` and `RevealSecrets`; no MCP tool issues one. On the command line: `kcc
+  keendns access|set-access|remove-proxy`.
 - **Dynamic DNS** (`/system/ddns`): the profiles that keep a domain name pointed at the
   router's address, each with its service, domain name, account, whether a password is set
   and how the router's last update went. Add profile creates one: kcc sends its options one

@@ -14,6 +14,8 @@
 
 extern crate alloc;
 
+#[path = "live_capture_decode/b6_b7.rs"]
+mod b6_b7;
 #[path = "live_capture_decode/capture.rs"]
 mod capture;
 #[path = "live_capture_decode/dns_entries.rs"]
@@ -118,6 +120,7 @@ fn keyed_maps(item: &str) -> &'static [&'static str] {
         "show-led-controls" => &["$.control"],
         "show-button-handlers" => &["$.handler"],
         "show-rc-mws" => &["$.mws.wlan"],
+        "show-rc-ip-http-proxy" => &["$.ip.http.proxy"],
         _ => &[],
     }
 }

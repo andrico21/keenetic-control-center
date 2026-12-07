@@ -1,0 +1,6 @@
+{#- The web applications published under the KeenDNS name, with who may reach each and the actions the role may take; a change sends the panel again out of band. -#}
+<section class="panel" id="keendns-entries" aria-labelledby="keendns-entries-title"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <h2 class="panel__title" id="keendns-entries-title">{{ t(keys::WEB_SYSTEM_KEENDNS_ENTRIES_TITLE) }}</h2>
+  <p class="page__text">{{ t(keys::WEB_SYSTEM_KEENDNS_ENTRIES_TEXT) }}</p>
+  {%- include "partials/kit_table.html" %}
+</section>

@@ -2,7 +2,9 @@
 
 use clap::{Args, Subcommand};
 
-use super::{args_domains_net::QueueChoice, args_fleet::FailsafeAction};
+use super::{
+    args_dom_mesh::AutoUpdateCommand, args_domains_net::QueueChoice, args_fleet::FailsafeAction,
+};
 
 /// Configuration persistence commands.
 #[derive(Debug, Subcommand)]
@@ -75,6 +77,9 @@ pub enum ComponentsCommand {
     List,
     /// The staged changes.
     Pending,
+    /// The update channels the router offers (an assumed shape: the command is not in the
+    /// standing live protocol).
+    Sandboxes,
     /// Ask the update server for news.
     CheckUpdate,
     /// Stage an installation or removal.
@@ -96,4 +101,7 @@ pub enum ComponentsCommand {
         /// Schedule name.
         schedule: String,
     },
+    /// The automatic-update policy: show it, switch it, remove its channel or schedule.
+    #[command(flatten)]
+    Policy(AutoUpdateCommand),
 }

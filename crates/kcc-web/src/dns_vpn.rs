@@ -31,6 +31,7 @@
 
 mod check;
 mod dns_checks;
+mod dns_entry_labels;
 mod dns_entry_remove;
 mod dns_entry_tabs;
 mod dns_entry_target;

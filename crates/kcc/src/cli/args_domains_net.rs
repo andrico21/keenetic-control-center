@@ -165,6 +165,16 @@ pub enum RemovedProtocol {
     Ipip,
 }
 
+/// The connection tracking tables.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[non_exhaustive]
+pub enum ConntrackTable {
+    /// IPv4 connections.
+    Ipv4,
+    /// IPv6 connections.
+    Ipv6,
+}
+
 /// NAT commands.
 #[derive(Debug, Subcommand)]
 #[non_exhaustive]
@@ -177,6 +187,15 @@ pub enum NatCommand {
     Interfaces,
     /// One page of NAT sessions.
     Sessions {
+        /// First row.
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+    },
+    /// One page of a connection tracking table (the IPv4 table is an assumed shape).
+    Conntrack {
+        /// The table.
+        #[arg(value_enum)]
+        table: ConntrackTable,
         /// First row.
         #[arg(long, default_value_t = 0)]
         offset: usize,

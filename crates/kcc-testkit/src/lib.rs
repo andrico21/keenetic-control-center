@@ -134,6 +134,8 @@ pub fn write_secret_file(dir: &Path, name: &str, contents: &str) -> io::Result<P
 pub struct FaultInjection {
     /// RCI paths whose writes acknowledge but do not mutate state.
     silent_noop_paths: BTreeSet<String>,
+    /// The transfer code `ndns get-update` answers; a fixed synthetic one when unset.
+    transfer_code: Option<String>,
     /// Return HTTP 500 after this many requests have completed normally.
     fail_after_requests: Option<u64>,
     /// Artificial delay before each request.
@@ -387,6 +389,17 @@ impl FaultInjection {
         S: Into<String>,
     {
         let _: bool = self.silent_noop_paths.insert(path.into());
+        self
+    }
+
+    /// Sets the transfer code that `ndns get-update` answers (a test builds its own marker).
+    #[inline]
+    #[must_use]
+    pub fn transfer_code<S>(mut self, code: S) -> Self
+    where
+        S: Into<String>,
+    {
+        self.transfer_code = Some(code.into());
         self
     }
 

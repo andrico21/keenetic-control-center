@@ -22,6 +22,7 @@ Components | remove | replayed
 Components | commit | not driven: a confirmed job that reboots the router and waits for it to return, not a request a static replay can answer
 Components | auto_update_channel | replayed
 Components | auto_update_schedule | replayed
+Components | auto_update | replayed
 Configuration | save | not driven: the arm, keep-alive, commit and rollback changes read back a state they just changed (the fail-safe timer), which a static replay never shows; the real shape of its read is checked by the real-shape harness
 Configuration | fail_safe_arm | not driven: the arm, keep-alive, commit and rollback changes read back a state they just changed (the fail-safe timer), which a static replay never shows; the real shape of its read is checked by the real-shape harness
 Configuration | fail_safe_keep_alive | not driven: the arm, keep-alive, commit and rollback changes read back a state they just changed (the fail-safe timer), which a static replay never shows; the real shape of its read is checked by the real-shape harness
@@ -54,6 +55,7 @@ KeenDns | book_name | replayed
 KeenDns | drop_name | replayed
 KeenDns | proxy | replayed
 KeenDns | proxy_upstream | replayed
+KeenDns | proxy_access | replayed
 KeenDns | cloud_security_level | replayed
 Logging | server | replayed
 Logging | reduction | replayed
@@ -63,6 +65,9 @@ Mesh | acquire | replayed
 Mesh | member_reboot | replayed
 Mesh | update_check | replayed
 Mesh | update_start | replayed
+Mesh | backhaul_shutdown | replayed
+Mesh | auto_ap_shutdown | replayed
+Mesh | member_update_channel | replayed
 Nat | forward | replayed
 Nat | interface | replayed
 Policies | policy | replayed

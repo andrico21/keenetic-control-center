@@ -13,10 +13,12 @@ use axum::{
     http::HeaderMap,
     response::{IntoResponse as _, Response},
 };
-use kcc_domain::{RouterCtx, keendns};
+use kcc_app::permissions::Permission;
+use kcc_domain::{RouterCtx, keendns, keendns::access};
 use kcc_i18n::keys;
 
 use super::{
+    keendns_entries::EntriesPanel,
     shared::Visit,
     tabs::{Tab, TabBar},
 };
@@ -48,11 +50,28 @@ struct Page {
     problem: Option<ReadProblem>,
     /// The name and its state.
     status: Option<StatusPanel>,
+    /// The published web applications.
+    entries: Option<EntriesPanel>,
     /// What the role may change.
     controls: Controls,
 }
 
 localized!(Page);
+
+/// The panels a change sends again out of band: the name and the published entries.
+#[derive(Template)]
+#[template(path = "partials/system_keendns_refreshed.html")]
+struct Refreshed {
+    /// Locale carrier.
+    shell: Shell,
+    /// The name panel.
+    status: Rendered,
+    /// The entries panel, when the router could be read.
+    entries: Option<Rendered>,
+}
+
+localized!(Refreshed);
+fragment!(Refreshed);
 
 /// The name panel; a change sends it again out of band.
 #[derive(Template)]
@@ -70,6 +89,8 @@ pub(crate) struct StatusPanel {
     booked: bool,
     /// The name action the role may take.
     offer: Offer,
+    /// Whether the role may obtain a transfer code for the booked name.
+    code: bool,
     /// Whether the panel replaces the page's out of band.
     oob: bool,
 }
@@ -154,6 +175,9 @@ impl<'call> Viewer<'call> {
             name,
             state: found.status,
             booked,
+            code: booked
+                && allowed.holds(Permission::Write)
+                && allowed.holds(Permission::RevealSecrets),
             offer: if booked && allowed.allows("drop_name") {
                 Offer::Release
             } else if !booked && allowed.allows("book_name") {
@@ -170,7 +194,33 @@ impl<'call> Viewer<'call> {
     // router session. Apart from that, reads only.
     pub(crate) async fn refreshed(&self, domain: &RouterCtx) -> Option<Rendered> {
         let panel = self.panel(domain).await.ok()?;
-        rendered(&StatusPanel { oob: true, ..panel })
+        let status = rendered(&StatusPanel { oob: true, ..panel })?;
+        let entries = self
+            .entries(domain)
+            .await
+            .and_then(EntriesPanel::out_of_band);
+        rendered(&Refreshed {
+            shell: fragment_shell(self.user.locale()),
+            status,
+            entries,
+        })
+    }
+
+    /// The published web applications read through `domain`; none when the router could
+    /// not be read, which the status panel already says.
+    // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
+    // router session. Apart from that, reads only.
+    async fn entries(&self, domain: &RouterCtx) -> Option<EntriesPanel> {
+        let found = access::read_access(domain)
+            .await
+            .inspect_err(|error| tracing::warn!(%error, "KeenDNS entries could not be read"))
+            .ok()?;
+        let allowed = controls(self.user, self.router, domain);
+        Some(EntriesPanel::of(
+            self.router,
+            &found,
+            (&allowed, self.user.locale()),
+        ))
     }
 }
 
@@ -197,6 +247,7 @@ pub(crate) async fn page(
         router: router.clone(),
         problem: None,
         status: None,
+        entries: None,
         controls: Controls::default(),
     };
     match reading {
@@ -206,6 +257,7 @@ pub(crate) async fn page(
                 Ok(panel) => page.status = Some(panel),
                 Err(message) => page.problem = Some(message),
             }
+            page.entries = Viewer::new(&user, &router).entries(&domain).await;
         }
         Err(message) => page.problem = Some(message),
     }

@@ -124,6 +124,7 @@ fn component_plan(router: &RouterCtx, op: &str) -> TestResult {
         "remove" => components::plan_queue(router, components::QueueAction::Remove, "wireguard")?,
         "auto_update_channel" => components::plan_auto_update_channel(router, "stable")?,
         "auto_update_schedule" => components::plan_auto_update_schedule(router, "coverage67")?,
+        "auto_update" => components::auto_update::plan_enabled(router, false)?,
         _ => return Err("uncovered component operation".into()),
     };
     checked(components::change_request(&plan)?)

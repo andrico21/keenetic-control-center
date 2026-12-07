@@ -7,20 +7,26 @@ use kcc_app::{
     permissions::Permission,
     workflow::{
         ChangeSet, CliChangeRequest, CliCommand as ValidatedCli, TerminalCliChangeResult,
-        VerificationSpec, WorkflowError,
+        WorkflowError,
     },
 };
 use kcc_catalog::Risk;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
+use self::plan::{plan, quoted};
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token, decode, descriptor, lenient, planning::validate, read_show,
+    decode, descriptor, lenient, planning::validate, read_show,
 };
 
+/// The mesh transition log.
+pub mod log;
 /// Tolerant mesh response models.
 pub mod models;
+mod plan;
+/// The mesh settings and their plans.
+pub mod settings;
 
 /// Mesh member view.
 pub type Member = models::Member;
@@ -69,6 +75,9 @@ const WRITES: &[OperationDescriptor] = &[
         Risk::Write,
         Permission::Write,
     ),
+    descriptor::write("backhaul_shutdown", "mws backhaul shutdown"),
+    descriptor::write("auto_ap_shutdown", "mws auto-ap-shutdown"),
+    descriptor::write("member_update_channel", "mws member update channel"),
 ];
 
 /// Mesh domain metadata.
@@ -189,6 +198,13 @@ pub fn plan_update_start(router: &RouterCtx, member: &str) -> Result<ChangeOp> {
 /// expected shape ([`DomainError::InvalidResponse`]).
 #[inline]
 pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
+    if operation
+        .requests
+        .first()
+        .is_some_and(|request| settings::is_setting(&request.path))
+    {
+        return settings::setting_request(operation);
+    }
     let validated = operation
         .requests
         .first()
@@ -252,49 +268,4 @@ pub async fn reboot_member(
         .await
         .map(TerminalCliChangeResult::from)
         .map_err(RebootError::Workflow)
-}
-
-/// Validates an ordinary mesh action.
-///
-/// # Errors
-///
-/// Returns an error when the catalog refuses a planned request
-/// ([`DomainError::Validation`]), or when a reply or a plan does not have the expected
-/// shape ([`DomainError::InvalidResponse`]).
-fn plan(router: &RouterCtx, path: &str, body: &Value) -> Result<ChangeOp> {
-    let validated = validate(router, path, body)?;
-    Ok(ChangeOp::new(
-        vec![validated],
-        if path == "mws acquire" {
-            let candidate = body.get("candidate").ok_or(DomainError::InvalidResponse)?;
-            // The raw rows name the member `cid` on 5.1.10 and `id` on the shape read
-            // before it. That the acquired member's `cid` equals the candidate is assumed:
-            // the capture holds no acquisition.
-            vec![VerificationSpec::collection_any(
-                vec!["show".to_owned(), "mws".to_owned(), "member".to_owned()],
-                String::new(),
-                vec![json!({"cid": candidate}), json!({"id": candidate})],
-            )]
-        } else {
-            Vec::new()
-        },
-        Risk::Write,
-        Permission::Write,
-        false,
-    ))
-}
-
-/// Quotes one string field for the CLI parser.
-///
-/// # Errors
-///
-/// Returns an error when an argument cannot be one safe router CLI word
-/// ([`DomainError::InvalidCliToken`]), or when a reply or a plan does not have the
-/// expected shape ([`DomainError::InvalidResponse`]).
-fn quoted(value: &Value, field: &str) -> Result<String> {
-    let text = value
-        .get(field)
-        .and_then(Value::as_str)
-        .ok_or(DomainError::InvalidResponse)?;
-    cli_token::quoted(text)
 }

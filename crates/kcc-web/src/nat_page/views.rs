@@ -219,6 +219,10 @@ pub(crate) enum View {
     Interfaces,
     /// Active connections.
     Sessions,
+    /// The IPv4 connection tracking table.
+    ConntrackIpv4,
+    /// The IPv6 connection tracking table.
+    ConntrackIpv6,
 }
 
 /// The view switch on `router`, `shown` current.
@@ -227,6 +231,16 @@ pub(crate) fn views(router: &str, shown: View) -> Vec<TabLink> {
         (View::Rules, "nat", keys::WEB_NAT_RULES),
         (View::Interfaces, "nat/interfaces", keys::WEB_NAT_INTERFACES),
         (View::Sessions, "nat/sessions", keys::WEB_NAT_SESSIONS),
+        (
+            View::ConntrackIpv4,
+            "nat/conntrack/ipv4",
+            keys::WEB_NAT_CONNTRACK_IPV4,
+        ),
+        (
+            View::ConntrackIpv6,
+            "nat/conntrack/ipv6",
+            keys::WEB_NAT_CONNTRACK_IPV6,
+        ),
     ]
     .into_iter()
     .map(|(each, tail, label)| view(format!("/ui/r/{router}/{tail}"), label, each == shown))

@@ -82,6 +82,14 @@ fn synthetic() -> Vec<DnsChange> {
         DnsChange::RemoveHttpsUpstream {
             url: named("https://doh-31.example.invalid/dns-query"),
         },
+        DnsChange::RemoveAssignHostPreset {
+            host: named("02:00:00:00:31:31"),
+            preset: named("preset-31"),
+        },
+        DnsChange::RemoveAssignHostProfile {
+            host: named("02:00:00:00:31:31"),
+            profile: named("profile-31"),
+        },
         DnsChange::RemoveTlsUpstream {
             address: named("192.0.2.31"),
             port: None,
@@ -155,6 +163,20 @@ fn configured(rc: &Value) -> Vec<DnsChange> {
     for row in rows(rc, "/dns-proxy/https/upstream") {
         if let Some(url) = text(row, "url") {
             planned.push(DnsChange::RemoveHttpsUpstream { url });
+        }
+    }
+    for (kind, profile) in [("preset", false), ("profile", true)] {
+        for row in rows(rc, &format!("/dns-proxy/filter/assign/host/{kind}")) {
+            if let (Some(host), Some(name)) = (text(row, "host"), text(row, kind)) {
+                planned.push(if profile {
+                    DnsChange::RemoveAssignHostProfile {
+                        host,
+                        profile: name,
+                    }
+                } else {
+                    DnsChange::RemoveAssignHostPreset { host, preset: name }
+                });
+            }
         }
     }
     for row in rows(rc, "/ip/host") {

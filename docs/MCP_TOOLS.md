@@ -101,17 +101,17 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 |---|---|---|---|---|---|
 | `kcc_wan_read` | read | yes | no | `connections` | Read internet connections |
 | `kcc_ntce_read` | read | yes | no | `configuration`, `status`, `applications`, `groups`, `groupsets`, `attributes`, `oses`, `hosts` | Read IntelliQoS, the traffic monitor, the application tables and the application filter profiles and assignments |
-| `kcc_mesh_read` | read | yes | no | `members`, `associations` | Read mesh members and associations |
+| `kcc_mesh_read` | read | yes | no | `members`, `associations`, `settings`, `log` | Read mesh members, associations, settings and the transition log |
 | `kcc_dhcp_read` | read | yes | no | `pools`, `static_leases`, `bindings`, `neighbours` | Read DHCP pools, static leases, bindings and neighbours |
 | `kcc_segments_read` | read | yes | no | `read_segments`, `read_options` | Read network segments and their options |
 | `kcc_policies_read` | read | yes | no | `list` | Read connection policies |
-| `kcc_nat_read` | read | yes | no | `forwards`, `interfaces`, `sessions` | Read port forwards, NAT interfaces and sessions |
+| `kcc_nat_read` | read | yes | no | `forwards`, `interfaces`, `sessions`, `conntrack_ipv4`, `conntrack_ipv6` | Read port forwards, NAT interfaces, sessions and the connection tracking tables |
 | `kcc_firewall_read` | read | yes | no | `access_lists`, `upnp_redirects` | Read access lists and UPnP redirects |
 | `kcc_interfaces_write` | write | no | no | `up`, `down`, `description`, `security_level`, `speed`, `duplex`, `flowcontrol`, `link_group` | Change interface state, description or security level |
 | `kcc_wan_write` | write | no | no | `create`, `delete`, `address_static`, `address_dhcp`, `identity`, `password`, `connect_via`, `priority`, `mtu`, `default_route` | Create, delete or change internet connections |
 | `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering`, `standard`, `tx_burst`, `beamforming_explicit`, `beamforming_implicit`, `downlink_mumimo`, `uplink_mumimo`, `downlink_ofdma`, `uplink_ofdma`, `target_waketime`, `spatial_reuse`, `network_add`, `network_remove`, `network_band_steering`, `network_ft`, `network_ft_mdid`, `network_ft_key`, `network_mlo`, `network_isolation`, `network_rrm`, `network_wps`, `acl_type`, `acl_address`, `acl_clear` | Change Wi-Fi access point, radio and network settings, and add or remove a network |
 | `kcc_ntce_write` | write | no | no | `qos`, `qos_priority`, `analyser_flag`, `upstream_limit`, `profile_add`, `profile_edit`, `profile_remove`, `assign_host`, `assign_interface` | Change IntelliQoS and the upstream rate limits, or add, change or remove application filter profiles and their assignments |
-| `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `update_check`, `update_start` | Acquire, update or reboot mesh members |
+| `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `update_check`, `update_start`, `backhaul_shutdown`, `auto_ap_shutdown`, `member_update_channel` | Acquire, update or reboot mesh members; set the backhaul, conditional broadcast and member channels |
 | `kcc_clients_write` | write | no | no | `register`, `remove`, `access`, `schedule`, `policy`, `priority`, `default_policy`, `interface_policy`, `wake`, `speed_limit`, `unregistered_speed_limit` | Register clients, change their access, policies and speed limits |
 | `kcc_dhcp_write` | write | no | no | `pool`, `static_lease` | Change or remove DHCP pools and static leases |
 | `kcc_segments_write` | write | no | no | `create`, `delete`, `mdns`, `igmp_proxy`, `igmp_role`, `pppoe_pass`, `ipv6_subnet`, `speed_limit` | Create or delete network segments and change their options and speed limits |
@@ -138,10 +138,10 @@ DNS proxy and KeenDNS.
 | Tool | Permission | Read-only | Destructive | Operations | Description |
 |---|---|---|---|---|---|
 | `kcc_dns_read` | read | yes | no | `dns_proxy`, `running_configuration` | Read DNS proxy state and configuration |
-| `kcc_keendns_read` | read | yes | no | `status` | Read KeenDNS state |
+| `kcc_keendns_read` | read | yes | no | `status`, `access` | Read KeenDNS state and the published web applications |
 | `kcc_dyndns_read` | read | yes | no | `profiles`, `state`, `updaters` | Read dynamic DNS profiles, how their updates went and the services the router can update |
 | `kcc_dns_write` | write | no | no | `tls_upstream`, `https_upstream`, `filter_engine`, `filter_profile`, `intercept`, `rebind_protect`, `max_ttl`, `route`, `name_server`, `static_host`, `fqdn_group`, `nextdns_assign` | Change DNS proxy settings |
-| `kcc_keendns_write` | write | no | no | `book_name`, `drop_name`, `proxy`, `proxy_upstream`, `cloud_security_level` | Change KeenDNS names and remote access |
+| `kcc_keendns_write` | write | no | no | `book_name`, `drop_name`, `proxy`, `proxy_upstream`, `cloud_security_level`, `proxy_access` | Change KeenDNS names, published web applications and remote access |
 | `kcc_dyndns_write` | write | no | no | `create`, `remove`, `service`, `domain`, `username`, `password`, `url`, `send_address`, `update_interval` | Create, change or remove dynamic DNS profiles; the profile password is never returned |
 
 ## Toolset `system-admin` (15 tools)
@@ -156,12 +156,12 @@ System changes, diagnostics, router users, services, components, storage, schedu
 | `kcc_diagnostics_read` | read | yes | no | `system_log` | Read the system log |
 | `kcc_router_users_read` | read | yes | no | `list` | Read router login accounts |
 | `kcc_services_read` | read | yes | no | `list` | Read router services |
-| `kcc_components_read` | read | yes | no | `list`, `pending` | Read installed and pending components |
+| `kcc_components_read` | read | yes | no | `list`, `pending`, `sandboxes` | Read installed and pending components and the update channels |
 | `kcc_system_write` | write | no | yes | `hostname`, `domainname`, `description`, `timezone`, `ntp_server`, `ntp_master`, `ntp_sync_period`, `reboot`, `factory_reset`, `caption`, `cdn`, `zram`, `accelerator`, `conntrack_max_entries`, `conntrack_lockout_disable`, `conntrack_lockout_duration`, `conntrack_lockout_threshold`, `conntrack_sweep_threshold`, `led`, `led_power`, `button`, `usb_mode` | Change system identity, clock and NTP; reboot or factory reset |
 | `kcc_diagnostics_write` | read | yes | no | `ping`, `ping6`, `traceroute`, `arping`, `iperf3` | Start a diagnostic job (ping, traceroute, arping, iperf3) |
 | `kcc_router_users_write` | manage_users | no | no | `create`, `set_tag`, `set_password`, `delete` | Create, tag, set the password of or delete router accounts |
 | `kcc_services_write` | write | no | no | `set_service`, `management_port`, `management_security_level`, `http_ssl` | Change router services and management listeners |
-| `kcc_components_write` | write | no | yes | `check_update`, `install`, `remove`, `commit`, `auto_update_channel`, `auto_update_schedule` | Queue component changes, set auto-update, commit |
+| `kcc_components_write` | write | no | yes | `check_update`, `install`, `remove`, `commit`, `auto_update_channel`, `auto_update_schedule`, `auto_update` | Queue component changes, set auto-update, commit |
 | `kcc_storage_write` | destructive | no | yes | `eject`, `initialize` | Eject storage media, or initialize one (swap and ext4) for Entware |
 | `kcc_schedules_write` | write | no | no | `create`, `description`, `action` | Create or remove schedules and their actions |
 | `kcc_logging_write` | write | no | yes | `server`, `reduction`, `suppress`, `clear` | Change log servers, reduction and suppression; clear the log |

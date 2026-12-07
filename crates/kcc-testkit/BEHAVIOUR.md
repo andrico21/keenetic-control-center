@@ -574,6 +574,11 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
 - POST-only `show ipsec` behavior remains **assumed (R-CLI documentation, not
   live-verified - see `spikes/live-router/RESULT.md`)**.
 
+- Mesh settings: `mws backhaul shutdown`, `mws auto-ap-shutdown` and `mws member <id> update channel <channel>` (and their `no` forms) live in the running configuration like any other line; `show rc mws` answers each of the keys `backhaul`, `auto-ap-shutdown` and `member` alone (two or more sub-keys in one item is HTTP 500, as on the router), and `components auto-update channel|schedule|disable` likewise. The `shutdown` member of `backhaul` and the `schedule` member are **assumed** (the captured `backhaul` object was empty). `show mws log` without a fixture answers `{"log": {}}` (a router with no client moves); a test seeds records with `continued_fixture("show/mws/log", ...)`. **captured: KN-1811 5.1.10 (log shape); assumed: the rest**
+- `ip http proxy <name>` entries are `{auth, domain.ndns, security-level.public, ssl.redirect, upstream.{proto, upstream, port: text}}` (**captured: KN-1811 5.1.10**); the fake keeps `security-level private|public` and `auth` as lines and projects them into that shape (the writes are **assumed** from the manual). `ndns book-name <name> <domain> <hex>` consumes the code and keeps the booking without it (request records hold no line with a hexadecimal fifth word); `ndns get-update` answers `{"message": "transfer code: <hex>"}` with the code from `FaultInjection::transfer_code` or a fixed synthetic one (**assumed**: the real command and reply are not captured).
+- `dns-proxy filter assign host preset|profile <mac> <name>` rows project into `filter.assign.host.preset[]|profile[]` as `{host, preset|profile}`: the `preset` shape is **captured**, the `profile` rows are **assumed**. A removal names the row key words without the value.
+- `show ipv6 conntrack` answers the fixture's `{"ipv6": "<text>"}` (**captured shape, synthetic values**), `show ip conntrack` `{"ip": "<text>"}` (**assumed**) and neither answers without a fixture (404). `components list-sandboxes` answers the fixture or `[{"name": "stable", "version": "5.1.10"}, {"name": "preview", "version": "5.1.11"}]` (**assumed**).
+
 ## Not simulated yet
 
 ndw4, token and digest auth, and full `show log` streams.

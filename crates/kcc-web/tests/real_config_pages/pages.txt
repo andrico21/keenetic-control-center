@@ -30,13 +30,17 @@
 /ui/r/home/nat | rc:/ip/static | Port forward | cell
 /ui/r/home/nat/interfaces | rc:/ip/nat#has=interface | NAT interface | cell
 /ui/r/home/nat/sessions | item:show-ip-nat: | - | runtime: a connection of the router's own table
+/ui/r/home/nat/conntrack/ipv4 | ? | - | runtime: a connection of the router's own tracking table (an assumed shape)
+/ui/r/home/nat/conntrack/ipv6 | ? | - | runtime: a connection of the router's own tracking table
 /ui/r/home/dns | rc:/ip/name-server+rc:/dns-proxy/tls/upstream+rc:/dns-proxy/https/upstream | DNS plain server; DNS TLS upstream; DNS HTTPS upstream | cell
 /ui/r/home/dns/records | rc:/ip/host | DNS static record | cell
+/ui/r/home/dns/filtering | rc:/dns-proxy/filter/assign/host/preset+rc:/dns-proxy/filter/assign/host/profile | DNS client filter; DNS client filter profile | cell
 /ui/r/home/dns/lists | rc:/object-group/fqdn | DNS domain list; DNS domain list inclusion; DNS domain list exclusion | cell
 /ui/r/home/dns/routes | rc:/dns-proxy/route | DNS route by domain list | cell
 /ui/r/home/vpn | type:show-interface:wireguard | VPN connection | cell
 /ui/r/home/vpn/servers | ? | VPN server | no remove: a server is switched on or off, not removed
-/ui/r/home/mesh | item:show-mws-member: | Mesh member | no remove: a member joins on the router, kcc does not remove it
+# The mesh page shows the members, then the settings (5 fixed rows) and one update channel row per member.
+/ui/r/home/mesh | item:show-mws-member:+shown:5+item:show-mws-member: | Mesh member | no remove: a member joins on the router, kcc does not remove it
 /ui/r/home/system/users | rc:/user | Router user | cell
 /ui/r/home/system/schedules | rc:/schedule | Schedule | cell
 # The services page lists the router's service catalog with each service's state, not the

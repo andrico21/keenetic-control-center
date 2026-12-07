@@ -13,12 +13,15 @@
 //! - `GET /ui/r/{router}/nat/interfaces`: the translated interfaces;
 //!   `GET|POST .../nat/interface/new`, `GET|POST .../nat/interface/remove?name=`.
 //! - `GET /ui/r/{router}/nat/sessions?page=&q=&sort=&dir=`: the active connections.
+//! - `GET /ui/r/{router}/nat/conntrack/{ipv4|ipv6}?page=&q=&sort=&dir=`: the connection
+//!   tracking tables, in the same view (the IPv4 table is an assumed shape).
 
 mod actions;
 mod collateral;
 mod forward_forms;
 mod forwards;
 mod interfaces;
+mod session_region;
 mod session_rows;
 mod sessions;
 mod views;

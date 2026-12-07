@@ -97,7 +97,7 @@ fn value_of(argument: &Argument) -> Value {
             argument
                 .values
                 .iter()
-                .find(|word| *word != "number")
+                .find(|word| *word != "number" && *word != "Hex")
                 .map_or("a", String::as_str)
         ),
         ArgumentKind::Password => {

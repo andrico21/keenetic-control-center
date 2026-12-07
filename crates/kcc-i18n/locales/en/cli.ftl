@@ -346,3 +346,4 @@ cli-wifi-mdid-invalid = The mobility domain must be four hexadecimal digits, suc
 cli-dyndns-invalid = The value of { $field } is not valid. Nothing was sent.
 cli-dyndns-missing = Give { $field }, or --clear to remove the option. Nothing was sent.
 cli-wifi-acl-address-invalid = That is not a client MAC address: six hexadecimal pairs separated by colons, not a multicast address. Nothing was sent.
+cli-prompt-transfer-code = Transfer code:

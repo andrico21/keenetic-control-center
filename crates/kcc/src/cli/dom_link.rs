@@ -16,6 +16,7 @@ use super::{
     args_dom_link::{InterfacesCommand, MeshCommand, WanCommand},
     change::{Gate, applied},
     context::Ctx,
+    dom_mesh,
     dom_net::new_secret,
     dom_options,
     dom_wire::object,
@@ -215,7 +216,7 @@ pub(crate) async fn mesh(ctx: &Ctx, command: MeshCommand) -> Outcome {
             &[("router", member)],
         ));
     }
-    let permission = match command {
+    let permission = match &command {
         MeshCommand::Members | MeshCommand::Associations => Permission::Read,
         MeshCommand::UpdateCheck { member: _ }
         | MeshCommand::UpdateStart { member: _ }
@@ -224,6 +225,7 @@ pub(crate) async fn mesh(ctx: &Ctx, command: MeshCommand) -> Outcome {
             member: _,
             confirm_member: _,
         } => Permission::Destructive,
+        MeshCommand::Setting(setting) => dom_mesh::setting_permission(setting),
     };
     let session = Session::open(ctx, permission).await?;
     let router = session.router();
@@ -233,6 +235,7 @@ pub(crate) async fn mesh(ctx: &Ctx, command: MeshCommand) -> Outcome {
         MeshCommand::UpdateCheck { member } => mesh::plan_update_check(router, &member)?,
         MeshCommand::UpdateStart { member } => mesh::plan_update_start(router, &member)?,
         MeshCommand::Acquire { candidate } => mesh::plan_acquire(router, &candidate)?,
+        MeshCommand::Setting(setting) => return dom_mesh::setting(&session, setting).await,
         MeshCommand::Reboot {
             member,
             confirm_member,

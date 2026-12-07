@@ -1,7 +1,8 @@
 //! `kcc_wifi_write` and `kcc_mesh_write`.
 
 use kcc_domain::{
-    ChangeOp, DomainError, RouterCtx, mesh,
+    ChangeOp, DomainError, RouterCtx,
+    mesh::{self, settings::MeshSetting},
     wifi::{
         self, Encryption,
         acl::{AclAddress, AclType},
@@ -66,7 +67,18 @@ pub(super) const WIFI_OPS: &[&str] = &[
 ];
 
 /// Mesh write operations.
-pub(super) const MESH_OPS: &[&str] = &["acquire", "member_reboot", "update_check", "update_start"];
+pub(super) const MESH_OPS: &[&str] = &[
+    "acquire",
+    "member_reboot",
+    "update_check",
+    "update_start",
+    "backhaul_shutdown",
+    "auto_ap_shutdown",
+    "member_update_channel",
+];
+
+/// Mesh write operations that remove what they set when `remove` is true.
+const MESH_REMOVING: &[&str] = &["member_update_channel"];
 
 /// Arguments of `kcc_wifi_write`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -120,11 +132,22 @@ pub(super) struct MeshInput {
     /// Confirms `member_reboot`.
     #[serde(default)]
     confirm: bool,
-    /// Candidate or member id.
-    member: String,
+    /// Candidate or member id; not used by `backhaul_shutdown` and `auto_ap_shutdown`.
+    #[serde(default)]
+    member: Option<String>,
     /// The member id typed again to confirm `member_reboot`.
     #[serde(default)]
     confirm_name: Option<String>,
+    /// On or off for `backhaul_shutdown` and `auto_ap_shutdown`; switching one on needs
+    /// `confirm`.
+    #[serde(default)]
+    enabled: Option<bool>,
+    /// The update channel for `member_update_channel`.
+    #[serde(default)]
+    value: Option<String>,
+    /// With `member_update_channel`, removes the member's channel instead of setting it.
+    #[serde(default)]
+    remove: bool,
 }
 
 /// Plans one Wi-Fi change.
@@ -245,7 +268,30 @@ pub(super) async fn mesh(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
     )
     .await?;
     let ctx = &opened.2;
-    let member = text(Some(&input.member))?;
+    check_remove(MESH_REMOVING, &input.op, input.remove)?;
+    let setting = match input.op.as_str() {
+        "backhaul_shutdown" => Some(MeshSetting::BackhaulShutdown(needed(input.enabled)?)),
+        "auto_ap_shutdown" => Some(MeshSetting::AutoApShutdown(needed(input.enabled)?)),
+        "member_update_channel" => Some(MeshSetting::MemberChannel {
+            member: text(input.member.as_deref())?.to_owned(),
+            channel: if input.remove {
+                None
+            } else {
+                Some(text(input.value.as_deref())?.to_owned())
+            },
+        }),
+        _ => None,
+    };
+    if let Some(wanted) = setting {
+        let planned = mesh::settings::plan_setting(ctx, &wanted).await;
+        return apply_cli(
+            server,
+            &opened,
+            (planned, input.confirm, mesh::change_request),
+        )
+        .await;
+    }
+    let member = text(input.member.as_deref())?;
     let planned = match input.op.as_str() {
         "acquire" => mesh::plan_acquire(ctx, member),
         "update_check" => mesh::plan_update_check(ctx, member),

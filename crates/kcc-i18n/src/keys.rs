@@ -1071,6 +1071,9 @@ pub const CLI_DYNDNS_MISSING: MessageKey = MessageKey::new("cli-dyndns-missing")
 pub const CLI_WIFI_ACL_ADDRESS_INVALID: MessageKey =
     MessageKey::new("cli-wifi-acl-address-invalid");
 
+/// `cli-prompt-transfer-code` in `cli.ftl`.
+pub const CLI_PROMPT_TRANSFER_CODE: MessageKey = MessageKey::new("cli-prompt-transfer-code");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -11272,8 +11275,224 @@ pub const WEB_WIFI_ACL_CLEAR_TEXT: MessageKey = MessageKey::new("web-wifi-acl-cl
 /// `web-ddns-service-none` in `web.ftl`.
 pub const WEB_DDNS_SERVICE_NONE: MessageKey = MessageKey::new("web-ddns-service-none");
 
+/// `web-mesh-settings-title` in `web.ftl`.
+pub const WEB_MESH_SETTINGS_TITLE: MessageKey = MessageKey::new("web-mesh-settings-title");
+
+/// `web-mesh-settings-text` in `web.ftl`.
+pub const WEB_MESH_SETTINGS_TEXT: MessageKey = MessageKey::new("web-mesh-settings-text");
+
+/// `web-mesh-setting` in `web.ftl`.
+pub const WEB_MESH_SETTING: MessageKey = MessageKey::new("web-mesh-setting");
+
+/// `web-mesh-setting-value` in `web.ftl`.
+pub const WEB_MESH_SETTING_VALUE: MessageKey = MessageKey::new("web-mesh-setting-value");
+
+/// `web-mesh-backhaul` in `web.ftl`.
+pub const WEB_MESH_BACKHAUL: MessageKey = MessageKey::new("web-mesh-backhaul");
+
+/// `web-mesh-backhaul-shut` in `web.ftl`.
+pub const WEB_MESH_BACKHAUL_SHUT: MessageKey = MessageKey::new("web-mesh-backhaul-shut");
+
+/// `web-mesh-backhaul-active` in `web.ftl`.
+pub const WEB_MESH_BACKHAUL_ACTIVE: MessageKey = MessageKey::new("web-mesh-backhaul-active");
+
+/// `web-mesh-backhaul-shutdown` in `web.ftl`.
+pub const WEB_MESH_BACKHAUL_SHUTDOWN: MessageKey = MessageKey::new("web-mesh-backhaul-shutdown");
+
+/// `web-mesh-backhaul-restore` in `web.ftl`.
+pub const WEB_MESH_BACKHAUL_RESTORE: MessageKey = MessageKey::new("web-mesh-backhaul-restore");
+
+/// `web-mesh-auto-ap` in `web.ftl`.
+pub const WEB_MESH_AUTO_AP: MessageKey = MessageKey::new("web-mesh-auto-ap");
+
+/// `web-mesh-switch-on` in `web.ftl`.
+pub const WEB_MESH_SWITCH_ON: MessageKey = MessageKey::new("web-mesh-switch-on");
+
+/// `web-mesh-switch-off` in `web.ftl`.
+pub const WEB_MESH_SWITCH_OFF: MessageKey = MessageKey::new("web-mesh-switch-off");
+
+/// `web-mesh-auto-update` in `web.ftl`.
+pub const WEB_MESH_AUTO_UPDATE: MessageKey = MessageKey::new("web-mesh-auto-update");
+
+/// `web-mesh-update-channel` in `web.ftl`.
+pub const WEB_MESH_UPDATE_CHANNEL: MessageKey = MessageKey::new("web-mesh-update-channel");
+
+/// `web-mesh-update-schedule` in `web.ftl`.
+pub const WEB_MESH_UPDATE_SCHEDULE: MessageKey = MessageKey::new("web-mesh-update-schedule");
+
+/// `web-mesh-default` in `web.ftl`.
+pub const WEB_MESH_DEFAULT: MessageKey = MessageKey::new("web-mesh-default");
+
+/// `web-mesh-none-set` in `web.ftl`.
+pub const WEB_MESH_NONE_SET: MessageKey = MessageKey::new("web-mesh-none-set");
+
+/// `web-mesh-reset` in `web.ftl`.
+pub const WEB_MESH_RESET: MessageKey = MessageKey::new("web-mesh-reset");
+
+/// `web-mesh-member-channels` in `web.ftl`.
+pub const WEB_MESH_MEMBER_CHANNELS: MessageKey = MessageKey::new("web-mesh-member-channels");
+
+/// `web-mesh-member-channel-title` in `web.ftl`.
+pub const WEB_MESH_MEMBER_CHANNEL_TITLE: MessageKey =
+    MessageKey::new("web-mesh-member-channel-title");
+
+/// `web-mesh-channel-title` in `web.ftl`.
+pub const WEB_MESH_CHANNEL_TITLE: MessageKey = MessageKey::new("web-mesh-channel-title");
+
+/// `web-mesh-schedule-title` in `web.ftl`.
+pub const WEB_MESH_SCHEDULE_TITLE: MessageKey = MessageKey::new("web-mesh-schedule-title");
+
+/// `web-mesh-value-error` in `web.ftl`.
+pub const WEB_MESH_VALUE_ERROR: MessageKey = MessageKey::new("web-mesh-value-error");
+
+/// `web-mesh-log-link` in `web.ftl`.
+pub const WEB_MESH_LOG_LINK: MessageKey = MessageKey::new("web-mesh-log-link");
+
+/// `web-mesh-log-title` in `web.ftl`.
+pub const WEB_MESH_LOG_TITLE: MessageKey = MessageKey::new("web-mesh-log-title");
+
+/// `web-mesh-log-text` in `web.ftl`.
+pub const WEB_MESH_LOG_TEXT: MessageKey = MessageKey::new("web-mesh-log-text");
+
+/// `web-mesh-log-none` in `web.ftl`.
+pub const WEB_MESH_LOG_NONE: MessageKey = MessageKey::new("web-mesh-log-none");
+
+/// `web-mesh-log-time` in `web.ftl`.
+pub const WEB_MESH_LOG_TIME: MessageKey = MessageKey::new("web-mesh-log-time");
+
+/// `web-mesh-log-event` in `web.ftl`.
+pub const WEB_MESH_LOG_EVENT: MessageKey = MessageKey::new("web-mesh-log-event");
+
+/// `web-mesh-log-access-point` in `web.ftl`.
+pub const WEB_MESH_LOG_ACCESS_POINT: MessageKey = MessageKey::new("web-mesh-log-access-point");
+
+/// `web-mesh-log-band` in `web.ftl`.
+pub const WEB_MESH_LOG_BAND: MessageKey = MessageKey::new("web-mesh-log-band");
+
+/// `web-mesh-log-from` in `web.ftl`.
+pub const WEB_MESH_LOG_FROM: MessageKey = MessageKey::new("web-mesh-log-from");
+
+/// `web-mesh-log-segment` in `web.ftl`.
+pub const WEB_MESH_LOG_SEGMENT: MessageKey = MessageKey::new("web-mesh-log-segment");
+
+/// `web-mesh-log-joined` in `web.ftl`.
+pub const WEB_MESH_LOG_JOINED: MessageKey = MessageKey::new("web-mesh-log-joined");
+
+/// `web-mesh-log-left` in `web.ftl`.
+pub const WEB_MESH_LOG_LEFT: MessageKey = MessageKey::new("web-mesh-log-left");
+
+/// `web-mesh-log-moved` in `web.ftl`.
+pub const WEB_MESH_LOG_MOVED: MessageKey = MessageKey::new("web-mesh-log-moved");
+
+/// `web-system-keendns-entries-title` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRIES_TITLE: MessageKey =
+    MessageKey::new("web-system-keendns-entries-title");
+
+/// `web-system-keendns-entries-text` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRIES_TEXT: MessageKey =
+    MessageKey::new("web-system-keendns-entries-text");
+
+/// `web-system-keendns-entries-none` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRIES_NONE: MessageKey =
+    MessageKey::new("web-system-keendns-entries-none");
+
+/// `web-system-keendns-entry-access` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRY_ACCESS: MessageKey =
+    MessageKey::new("web-system-keendns-entry-access");
+
+/// `web-system-keendns-entry-destination` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRY_DESTINATION: MessageKey =
+    MessageKey::new("web-system-keendns-entry-destination");
+
+/// `web-system-keendns-access-none` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ACCESS_NONE: MessageKey =
+    MessageKey::new("web-system-keendns-access-none");
+
+/// `web-system-keendns-access-unrestricted` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ACCESS_UNRESTRICTED: MessageKey =
+    MessageKey::new("web-system-keendns-access-unrestricted");
+
+/// `web-system-keendns-access-password` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ACCESS_PASSWORD: MessageKey =
+    MessageKey::new("web-system-keendns-access-password");
+
+/// `web-system-keendns-entry-mode-title` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRY_MODE_TITLE: MessageKey =
+    MessageKey::new("web-system-keendns-entry-mode-title");
+
+/// `web-system-keendns-entry-mode-help` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRY_MODE_HELP: MessageKey =
+    MessageKey::new("web-system-keendns-entry-mode-help");
+
+/// `web-system-keendns-entry-mode-error` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRY_MODE_ERROR: MessageKey =
+    MessageKey::new("web-system-keendns-entry-mode-error");
+
+/// `web-system-keendns-code-obtain` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_CODE_OBTAIN: MessageKey =
+    MessageKey::new("web-system-keendns-code-obtain");
+
+/// `web-system-keendns-code-title` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_CODE_TITLE: MessageKey =
+    MessageKey::new("web-system-keendns-code-title");
+
+/// `web-system-keendns-code-text` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_CODE_TEXT: MessageKey =
+    MessageKey::new("web-system-keendns-code-text");
+
+/// `web-system-keendns-book-access` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_BOOK_ACCESS: MessageKey =
+    MessageKey::new("web-system-keendns-book-access");
+
+/// `web-system-keendns-book-access-help` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_BOOK_ACCESS_HELP: MessageKey =
+    MessageKey::new("web-system-keendns-book-access-help");
+
+/// `web-system-keendns-book-code` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_BOOK_CODE: MessageKey =
+    MessageKey::new("web-system-keendns-book-code");
+
+/// `web-system-keendns-book-code-help` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_BOOK_CODE_HELP: MessageKey =
+    MessageKey::new("web-system-keendns-book-code-help");
+
+/// `web-system-keendns-book-claim-error` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_BOOK_CLAIM_ERROR: MessageKey =
+    MessageKey::new("web-system-keendns-book-claim-error");
+
+/// `web-dns-assignment-remove` in `web.ftl`.
+pub const WEB_DNS_ASSIGNMENT_REMOVE: MessageKey = MessageKey::new("web-dns-assignment-remove");
+
+/// `web-dns-assignment-remove-title` in `web.ftl`.
+pub const WEB_DNS_ASSIGNMENT_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-dns-assignment-remove-title");
+
+/// `web-dns-assignment-remove-text` in `web.ftl`.
+pub const WEB_DNS_ASSIGNMENT_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-dns-assignment-remove-text");
+
+/// `web-nat-conntrack-ipv4` in `web.ftl`.
+pub const WEB_NAT_CONNTRACK_IPV4: MessageKey = MessageKey::new("web-nat-conntrack-ipv4");
+
+/// `web-nat-conntrack-ipv6` in `web.ftl`.
+pub const WEB_NAT_CONNTRACK_IPV6: MessageKey = MessageKey::new("web-nat-conntrack-ipv6");
+
+/// `web-nat-conntrack-unread` in `web.ftl`.
+pub const WEB_NAT_CONNTRACK_UNREAD: MessageKey = MessageKey::new("web-nat-conntrack-unread");
+
+/// `web-dashboard-segments-title` in `web.ftl`.
+pub const WEB_DASHBOARD_SEGMENTS_TITLE: MessageKey =
+    MessageKey::new("web-dashboard-segments-title");
+
+/// `web-dashboard-segments-segment` in `web.ftl`.
+pub const WEB_DASHBOARD_SEGMENTS_SEGMENT: MessageKey =
+    MessageKey::new("web-dashboard-segments-segment");
+
+/// `web-dashboard-segments-note` in `web.ftl`.
+pub const WEB_DASHBOARD_SEGMENTS_NOTE: MessageKey = MessageKey::new("web-dashboard-segments-note");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3465] = [
+pub static ALL: [MessageKey; 3530] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -11614,6 +11833,7 @@ pub static ALL: [MessageKey; 3465] = [
     CLI_DYNDNS_INVALID,
     CLI_DYNDNS_MISSING,
     CLI_WIFI_ACL_ADDRESS_INVALID,
+    CLI_PROMPT_TRANSFER_CODE,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,
@@ -14739,4 +14959,68 @@ pub static ALL: [MessageKey; 3465] = [
     WEB_WIFI_ACL_CLEAR_TITLE,
     WEB_WIFI_ACL_CLEAR_TEXT,
     WEB_DDNS_SERVICE_NONE,
+    WEB_MESH_SETTINGS_TITLE,
+    WEB_MESH_SETTINGS_TEXT,
+    WEB_MESH_SETTING,
+    WEB_MESH_SETTING_VALUE,
+    WEB_MESH_BACKHAUL,
+    WEB_MESH_BACKHAUL_SHUT,
+    WEB_MESH_BACKHAUL_ACTIVE,
+    WEB_MESH_BACKHAUL_SHUTDOWN,
+    WEB_MESH_BACKHAUL_RESTORE,
+    WEB_MESH_AUTO_AP,
+    WEB_MESH_SWITCH_ON,
+    WEB_MESH_SWITCH_OFF,
+    WEB_MESH_AUTO_UPDATE,
+    WEB_MESH_UPDATE_CHANNEL,
+    WEB_MESH_UPDATE_SCHEDULE,
+    WEB_MESH_DEFAULT,
+    WEB_MESH_NONE_SET,
+    WEB_MESH_RESET,
+    WEB_MESH_MEMBER_CHANNELS,
+    WEB_MESH_MEMBER_CHANNEL_TITLE,
+    WEB_MESH_CHANNEL_TITLE,
+    WEB_MESH_SCHEDULE_TITLE,
+    WEB_MESH_VALUE_ERROR,
+    WEB_MESH_LOG_LINK,
+    WEB_MESH_LOG_TITLE,
+    WEB_MESH_LOG_TEXT,
+    WEB_MESH_LOG_NONE,
+    WEB_MESH_LOG_TIME,
+    WEB_MESH_LOG_EVENT,
+    WEB_MESH_LOG_ACCESS_POINT,
+    WEB_MESH_LOG_BAND,
+    WEB_MESH_LOG_FROM,
+    WEB_MESH_LOG_SEGMENT,
+    WEB_MESH_LOG_JOINED,
+    WEB_MESH_LOG_LEFT,
+    WEB_MESH_LOG_MOVED,
+    WEB_SYSTEM_KEENDNS_ENTRIES_TITLE,
+    WEB_SYSTEM_KEENDNS_ENTRIES_TEXT,
+    WEB_SYSTEM_KEENDNS_ENTRIES_NONE,
+    WEB_SYSTEM_KEENDNS_ENTRY_ACCESS,
+    WEB_SYSTEM_KEENDNS_ENTRY_DESTINATION,
+    WEB_SYSTEM_KEENDNS_ACCESS_NONE,
+    WEB_SYSTEM_KEENDNS_ACCESS_UNRESTRICTED,
+    WEB_SYSTEM_KEENDNS_ACCESS_PASSWORD,
+    WEB_SYSTEM_KEENDNS_ENTRY_MODE_TITLE,
+    WEB_SYSTEM_KEENDNS_ENTRY_MODE_HELP,
+    WEB_SYSTEM_KEENDNS_ENTRY_MODE_ERROR,
+    WEB_SYSTEM_KEENDNS_CODE_OBTAIN,
+    WEB_SYSTEM_KEENDNS_CODE_TITLE,
+    WEB_SYSTEM_KEENDNS_CODE_TEXT,
+    WEB_SYSTEM_KEENDNS_BOOK_ACCESS,
+    WEB_SYSTEM_KEENDNS_BOOK_ACCESS_HELP,
+    WEB_SYSTEM_KEENDNS_BOOK_CODE,
+    WEB_SYSTEM_KEENDNS_BOOK_CODE_HELP,
+    WEB_SYSTEM_KEENDNS_BOOK_CLAIM_ERROR,
+    WEB_DNS_ASSIGNMENT_REMOVE,
+    WEB_DNS_ASSIGNMENT_REMOVE_TITLE,
+    WEB_DNS_ASSIGNMENT_REMOVE_TEXT,
+    WEB_NAT_CONNTRACK_IPV4,
+    WEB_NAT_CONNTRACK_IPV6,
+    WEB_NAT_CONNTRACK_UNREAD,
+    WEB_DASHBOARD_SEGMENTS_TITLE,
+    WEB_DASHBOARD_SEGMENTS_SEGMENT,
+    WEB_DASHBOARD_SEGMENTS_NOTE,
 ];

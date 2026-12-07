@@ -214,26 +214,14 @@ fn https(
 }
 
 /// A filtering assignment of `(preset, profile)` to `(host, interface)`, or with `remove` the
-/// removal of the interface's own; clap requires exactly one of each pair, and `--remove`
-/// needs an interface.
+/// removal of the one the router lists for it; clap requires exactly one of each pair.
 fn assignment(
     (host, interface): (Option<String>, Option<String>),
     (preset, profile): (Option<String>, Option<String>),
     remove: bool,
 ) -> DnsChange {
     if remove {
-        let assigned = interface.unwrap_or_default();
-        return if preset.is_some() {
-            DnsChange::RemoveAssignInterfacePreset {
-                interface: assigned,
-                preset,
-            }
-        } else {
-            DnsChange::RemoveAssignInterfaceProfile {
-                interface: assigned,
-                profile,
-            }
-        };
+        return removal((host, interface), (preset, profile));
     }
     match (host, preset) {
         (Some(mac), Some(name)) => DnsChange::AssignHostPreset {
@@ -251,6 +239,29 @@ fn assignment(
         (None, None) => DnsChange::AssignInterfaceProfile {
             interface: interface.unwrap_or_default(),
             profile: profile.unwrap_or_default(),
+        },
+    }
+}
+
+/// The removal of the preset or profile the router lists for `(host, interface)`; clap
+/// requires exactly one of each pair.
+fn removal(
+    (host, interface): (Option<String>, Option<String>),
+    (preset, profile): (Option<String>, Option<String>),
+) -> DnsChange {
+    match (host, preset) {
+        (Some(host), Some(preset)) => DnsChange::RemoveAssignHostPreset { host, preset },
+        (Some(host), None) => DnsChange::RemoveAssignHostProfile {
+            host,
+            profile: profile.unwrap_or_default(),
+        },
+        (None, preset @ Some(_)) => DnsChange::RemoveAssignInterfacePreset {
+            interface: interface.unwrap_or_default(),
+            preset,
+        },
+        (None, None) => DnsChange::RemoveAssignInterfaceProfile {
+            interface: interface.unwrap_or_default(),
+            profile,
         },
     }
 }

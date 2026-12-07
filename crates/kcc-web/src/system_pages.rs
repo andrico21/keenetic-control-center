@@ -72,6 +72,9 @@ pub(crate) mod job_feed;
 mod jobs;
 mod keendns;
 mod keendns_access;
+mod keendns_code;
+mod keendns_dialog;
+mod keendns_entries;
 mod keendns_forms;
 mod log_collector;
 pub(crate) mod log_poller;
@@ -191,6 +194,18 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/system/keendns/proxy",
             get(keendns_access::proxy_dialog).post(keendns_access::proxy),
+        )
+        .route(
+            "/ui/r/{router}/system/keendns/entry/mode",
+            get(keendns_entries::mode_form).post(keendns_entries::mode),
+        )
+        .route(
+            "/ui/r/{router}/system/keendns/entry/remove",
+            post(keendns_entries::remove),
+        )
+        .route(
+            "/ui/r/{router}/system/keendns/transfer-code",
+            post(keendns_code::transfer_code),
         )
         .route("/ui/r/{router}/system/logs", get(logs::page))
         .route("/ui/r/{router}/system/logs/download", get(logs::download))

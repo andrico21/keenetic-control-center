@@ -84,10 +84,10 @@ fn configured_trees_become_rows() -> Result<(), DomainError> {
     assert_eq!(state.profiles().len(), 1, "profiles");
     assert_eq!(
         state
-            .assignments()
+            .host_filters()
             .first()
-            .map(|(host, entry)| (*host, entry.value(0))),
-        Some((true, Some("kids"))),
+            .map(|row| (row.host.as_str(), row.name.as_str())),
+        Some(("02:00:00:00:11:01", "kids")),
         "assignment"
     );
     assert_eq!(state.intercept(), None, "not reported");
@@ -123,4 +123,44 @@ fn a_row_in_another_shape_fails_the_read() {
         );
         assert!(!said.contains("planted"), "{said}");
     }
+}
+
+/// The captured shape of the client filters: `assign.host` is an object whose `preset` and
+/// `profile` members list `{host, preset|profile}` rows; each row is the client's own.
+#[test]
+fn the_captured_client_filters_are_listed_by_kind() {
+    let state = holding(json!({"dns-proxy": {"filter": {"assign": {"host": {
+        "preset": [
+            {"host": "02:00:00:00:11:01", "preset": "preset-1"},
+            {"host": "02:00:00:00:11:02", "preset": "preset-1"}
+        ],
+        "profile": [{"host": "02:00:00:00:11:03", "profile": "kids"}]
+    }}}}}));
+
+    let rows: Vec<(String, String, String)> = state
+        .host_filters()
+        .into_iter()
+        .map(|row| (row.host, format!("{:?}", row.kind), row.name))
+        .collect();
+
+    assert_eq!(
+        rows,
+        [
+            (
+                "02:00:00:00:11:01".to_owned(),
+                "Preset".to_owned(),
+                "preset-1".to_owned()
+            ),
+            (
+                "02:00:00:00:11:02".to_owned(),
+                "Preset".to_owned(),
+                "preset-1".to_owned()
+            ),
+            (
+                "02:00:00:00:11:03".to_owned(),
+                "Profile".to_owned(),
+                "kids".to_owned()
+            ),
+        ]
+    );
 }

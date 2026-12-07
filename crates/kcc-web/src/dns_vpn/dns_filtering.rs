@@ -1,12 +1,14 @@
 //! The DNS filtering tab: the engine and interception, the profiles, then the profile
 //! assignments.
 
+use kcc_domain::dns::host_filters::HostFilterKind;
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     keys,
 };
 
 use super::{
+    dns_entry_target::Target,
     dns_forms::engine_label,
     dns_read::DnsState,
     dns_tabs::{dialog, value},
@@ -14,7 +16,10 @@ use super::{
     listing::{Line, Listing, table_view},
     region::{Panel, Region},
 };
-use crate::table::{Direction, Sort, acts::Act, cells::Cell, rows::Table};
+use crate::{
+    page_kit::request::with_query,
+    table::{Direction, Sort, acts::Act, cells::Cell, rows::Table},
+};
 
 /// The profile assignments table.
 #[derive(Debug, Clone, Copy)]
@@ -87,22 +92,45 @@ pub(crate) fn filtering(state: &DnsState, viewer: &Viewer) -> (Region, Vec<Act>)
         let href = viewer.href("dns/form/profile");
         listed = listed.act(Act::open(locale, keys::WEB_DNS_PROFILE_ADD, href));
     }
-    let lines = state
-        .assignments()
+    let mut lines: Vec<Line<Assignments>> = state
+        .host_filters()
         .iter()
-        .map(|(host, entry)| {
-            let kind = if *host {
-                keys::WEB_DNS_TARGET_HOST
+        .map(|row| {
+            let line = Line::new(vec![
+                Cell::code(row.host.clone()),
+                Cell::word(locale, keys::WEB_DNS_TARGET_HOST),
+                Cell::code(row.name.clone()),
+            ]);
+            if assigns {
+                let target = Target::Assignment {
+                    host: row.host.clone(),
+                    profile: row.kind == HostFilterKind::Profile,
+                    name: row.name.clone(),
+                };
+                let (label, _, _) = target.texts();
+                line.with(
+                    Act::open(
+                        locale,
+                        label,
+                        viewer.href(&with_query(
+                            &format!("dns/remove/{}", target.slug()),
+                            &target.pairs(),
+                        )),
+                    )
+                    .danger(),
+                )
             } else {
-                keys::WEB_DNS_TARGET_INTERFACE
-            };
-            Line::new(vec![
-                Cell::code(entry.name().to_owned()),
-                Cell::word(locale, kind),
-                value(locale, entry, 0),
-            ])
+                line
+            }
         })
         .collect();
+    lines.extend(state.interface_assignments().iter().map(|entry| {
+        Line::new(vec![
+            Cell::code(entry.name().to_owned()),
+            Cell::word(locale, keys::WEB_DNS_TARGET_INTERFACE),
+            value(locale, entry, 0),
+        ])
+    }));
     let table = Table::new(lines, viewer.query(), viewer.href("dns/filtering"));
     let actions = (assigns && !profiles.is_empty())
         .then(|| dialog(viewer, keys::WEB_DNS_ASSIGN_TITLE, "assign"))

@@ -51,7 +51,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Mesh,
         "kcc_mesh_read",
         "network-write",
-        "Read mesh members and associations",
+        "Read mesh members, associations, settings and the transition log",
     ),
     (
         Area::Dhcp,
@@ -75,7 +75,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Nat,
         "kcc_nat_read",
         "network-write",
-        "Read port forwards, NAT interfaces and sessions",
+        "Read port forwards, NAT interfaces, sessions and the connection tracking tables",
     ),
     (
         Area::Firewall,
@@ -105,7 +105,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::KeenDns,
         "kcc_keendns_read",
         "dns",
-        "Read KeenDNS state",
+        "Read KeenDNS state and the published web applications",
     ),
     (
         Area::Dyndns,
@@ -135,7 +135,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Components,
         "kcc_components_read",
         "system-admin",
-        "Read installed and pending components",
+        "Read installed and pending components and the update channels",
     ),
 ];
 
@@ -169,7 +169,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Mesh,
         "kcc_mesh_write",
         "network-write",
-        "Acquire, update or reboot mesh members",
+        "Acquire, update or reboot mesh members; set the backhaul, conditional broadcast and member channels",
     ),
     (
         Area::Clients,
@@ -235,7 +235,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::KeenDns,
         "kcc_keendns_write",
         "dns",
-        "Change KeenDNS names and remote access",
+        "Change KeenDNS names, published web applications and remote access",
     ),
     (
         Area::Dyndns,

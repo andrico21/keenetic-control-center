@@ -3,7 +3,7 @@
 use kcc_catalog::Risk;
 use kcc_domain::{
     ChangeOp, DomainError, RouterCtx, keendns,
-    keendns::RemoteSecurityLevel,
+    keendns::{RemoteSecurityLevel, transfer::Claim},
     router_users,
     services::{self, HttpSslSetting, ManagementListener, SecurityLevel},
 };
@@ -32,6 +32,7 @@ pub(super) const KEENDNS_OPS: &[&str] = &[
     "proxy",
     "proxy_upstream",
     "cloud_security_level",
+    "proxy_access",
 ];
 
 /// Router account write operations.
@@ -55,7 +56,8 @@ pub(super) struct AdminInput {
     /// `redirect`, `acme_get`, `acme_revoke`), domain, protocol, or tag.
     #[serde(default)]
     value: Option<String>,
-    /// Upstream host for `proxy_upstream`.
+    /// Upstream host for `proxy_upstream`; the access mode (`auto`, `cloud` or `direct`) of
+    /// `book_name`.
     #[serde(default)]
     target: Option<String>,
     /// Port number.
@@ -67,7 +69,7 @@ pub(super) struct AdminInput {
     /// Tags for a new account.
     #[serde(default)]
     tags: Vec<String>,
-    /// New account password; never returned or logged.
+    /// New account password, or the transfer code of `book_name`; never returned or logged.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     secret: Option<SecretString>,
@@ -138,7 +140,25 @@ fn plan_keendns(
     let name = || text(input.name.as_deref());
     let value = || text(input.value.as_deref());
     Ok(match input.op.as_str() {
-        "book_name" => keendns::plan_book_name(ctx, name()?, value()?),
+        "book_name" => match (input.target.as_deref(), input.secret.as_ref()) {
+            (None, None) => keendns::plan_book_name(ctx, name()?, value()?),
+            (Some(access), None) => keendns::transfer::plan_book_with(
+                ctx,
+                name()?,
+                value()?,
+                Claim::Access {
+                    access: text(Some(access))?.to_owned(),
+                    ipv6: None,
+                },
+            ),
+            (None, Some(code)) => keendns::transfer::plan_book_with(
+                ctx,
+                name()?,
+                value()?,
+                Claim::TransferCode(code.clone()),
+            ),
+            (Some(_), Some(_)) => return Err(McpFailure::InvalidArguments),
+        },
         "drop_name" => keendns::plan_drop_name(ctx, name()?, value()?),
         "proxy" => keendns::plan_proxy(ctx, name()?, needed(input.enabled)?),
         "proxy_upstream" => keendns::plan_proxy_upstream(
@@ -189,7 +209,17 @@ pub(super) async fn services_or_keendns(
         )
         .await
     } else {
-        let planned = plan_keendns(&opened.2, &input)?;
+        let planned = match (input.op.as_str(), input.enabled) {
+            ("proxy_access", _) => {
+                let mode = keendns::access::AccessMode::from_name(text(input.value.as_deref())?)
+                    .ok_or(McpFailure::InvalidArguments)?;
+                keendns::access::plan_access(&opened.2, text(input.name.as_deref())?, mode).await
+            }
+            ("proxy", Some(false)) => {
+                keendns::access::plan_entry_removal(&opened.2, text(input.name.as_deref())?).await
+            }
+            _ => plan_keendns(&opened.2, &input)?,
+        };
         apply_cli(
             server,
             &opened,

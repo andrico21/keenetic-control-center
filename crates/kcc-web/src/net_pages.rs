@@ -44,10 +44,10 @@ use crate::{
     nav::Section,
     net_interface_actions, net_interface_detail, net_interface_edits, net_interface_traffic,
     net_interfaces, net_internet, net_internet_address, net_internet_create, net_internet_delete,
-    net_internet_edit, net_internet_order, net_internet_settings, net_mesh, net_port_link,
-    net_wifi, net_wifi_acl, net_wifi_edit, net_wifi_mdid, net_wifi_network_add,
-    net_wifi_network_remove, net_wifi_networks, net_wifi_option, net_wifi_settings,
-    net_wifi_standard,
+    net_internet_edit, net_internet_order, net_internet_settings, net_mesh, net_mesh_log,
+    net_mesh_setting_actions, net_port_link, net_wifi, net_wifi_acl, net_wifi_edit, net_wifi_mdid,
+    net_wifi_network_add, net_wifi_network_remove, net_wifi_networks, net_wifi_option,
+    net_wifi_settings, net_wifi_standard,
     page_kit::{gate::Controls, request},
     table::rows::TableQuery,
 };
@@ -127,6 +127,19 @@ fn wifi_routes() -> Router<WebState> {
         .merge(net_wifi_acl::routes())
         .route("/ui/r/{router}/mesh", get(net_mesh::page))
         .route("/ui/r/{router}/mesh/action", post(net_mesh::action))
+        .route("/ui/r/{router}/mesh/log", get(net_mesh_log::page))
+        .route(
+            "/ui/r/{router}/mesh/setting",
+            post(net_mesh_setting_actions::flag),
+        )
+        .route(
+            "/ui/r/{router}/mesh/value",
+            get(net_mesh_setting_actions::value_dialog).post(net_mesh_setting_actions::value),
+        )
+        .route(
+            "/ui/r/{router}/mesh/remove",
+            post(net_mesh_setting_actions::remove),
+        )
 }
 
 /// The routes of the internet connections page.

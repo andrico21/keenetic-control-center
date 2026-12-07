@@ -4,6 +4,7 @@ use alloc::{collections::BTreeMap, vec};
 
 use crate::descriptor::operation;
 
+pub mod access;
 mod name;
 #[cfg(test)]
 #[expect(
@@ -11,6 +12,7 @@ mod name;
     reason = "test assertions are not rendered API documentation"
 )]
 mod tests;
+pub mod transfer;
 mod verification;
 
 use kcc_app::{
@@ -110,6 +112,12 @@ const WRITES: &[OperationDescriptor] = &[
     operation(
         "cloud_security_level",
         "cloud control2 security-level",
+        Risk::Management,
+        Permission::Write,
+    ),
+    operation(
+        "proxy_access",
+        "ip http proxy security-level",
         Risk::Management,
         Permission::Write,
     ),
@@ -251,7 +259,7 @@ pub fn plan_proxy_upstream(
     operation.push(ValidatedCli::new(line, upstream)?);
     operation.verify = vec![verification::upstream(
         proxy,
-        json!({"protocol":protocol,"host":host,"port":port}),
+        json!({"proto":protocol,"upstream":host,"port":port.to_string()}),
     )];
     Ok(operation)
 }
@@ -283,6 +291,14 @@ pub fn plan_cloud_security_level(
 /// ([`DomainError::InvalidResponse`]).
 #[inline]
 pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
+    if operation.requests.first().is_some_and(|first| {
+        first.path == "ndns book-name"
+            && (operation.requests.len() > 1
+                || first.value().get("access").is_some()
+                || first.value().get("access6").is_some())
+    }) {
+        return transfer::booking_request(operation);
+    }
     if !operation.commands.is_empty() {
         return Ok(CliChangeRequest::new(
             operation.commands.clone(),

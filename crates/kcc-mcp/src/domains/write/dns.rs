@@ -76,7 +76,8 @@ pub(super) struct DnsInput {
     /// Maximum TTL (absent clears it), `NextDNS` token, or the `tls_upstream` port.
     #[serde(default)]
     number: Option<u32>,
-    /// Removes the entry instead of adding it (`name_server`, `tls_upstream`,
+    /// Removes the entry instead of adding it (`filter_profile` with `client` and the
+    /// `preset` or `profile` the router lists for it, `name_server`, `tls_upstream`,
     /// `https_upstream`, `static_host`, `route`; `fqdn_group` removes the group, which then
     /// takes no `enabled`, `description` or `value`, or with `address` the included domain,
     /// or the excluded one with `enabled: false`; `filter_profile` removes the content filter
@@ -177,6 +178,19 @@ fn server(input: &DnsInput) -> Result<Option<DnsChange>, McpFailure> {
             },
             interface: optional(input.interface.as_deref())?,
         },
+        ("filter_profile", true) => {
+            let host = owned(input.client.as_deref())?;
+            match input.preset.as_deref() {
+                Some(named) => DnsChange::RemoveAssignHostPreset {
+                    host,
+                    preset: owned(Some(named))?,
+                },
+                None => DnsChange::RemoveAssignHostProfile {
+                    host,
+                    profile: owned(input.profile.as_deref())?,
+                },
+            }
+        }
         (_, true) => return Err(McpFailure::InvalidArguments),
         (_, false) => return Ok(None),
     }))

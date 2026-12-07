@@ -42,6 +42,8 @@ mod config_read_rule_tests;
 #[cfg(test)]
 mod config_read_tests;
 #[cfg(test)]
+mod hex_keyword_tests;
+#[cfg(test)]
 mod next_words_tests;
 #[cfg(test)]
 mod number_keyword_tests;

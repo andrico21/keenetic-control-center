@@ -2,7 +2,10 @@
 
 use clap::{Subcommand, ValueEnum};
 
-use super::args_domains::Toggle;
+use super::{
+    args_dom_keendns::{BookAccess, KeenDnsAccessCommand},
+    args_domains::Toggle,
+};
 
 /// Access-list verdicts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -308,6 +311,13 @@ pub enum KeenDnsCommand {
         name: String,
         /// KeenDNS domain.
         domain: String,
+        /// How the router is reached under the name.
+        #[arg(long, value_enum)]
+        access: Option<BookAccess>,
+        /// Take over a name another router released: the transfer code is read from
+        /// `--password-file`, `KCC_PASSWORD` or a hidden prompt, never from an argument.
+        #[arg(long, conflicts_with = "access")]
+        transfer_code: bool,
     },
     /// Release a name.
     Drop {
@@ -343,4 +353,7 @@ pub enum KeenDnsCommand {
         #[arg(value_enum)]
         level: CloudLevelChoice,
     },
+    /// Published web applications and the transfer code.
+    #[command(flatten)]
+    Remote(KeenDnsAccessCommand),
 }

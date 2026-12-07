@@ -69,7 +69,6 @@ const DEFERRED: &[&str] = &[
     "IPsec transform set cli",
     "IPsec transform set domain",
     "IPsec transform set mcp",
-    "KeenDNS proxy entry web",
     "Schedule action web",
     "WireGuard allowed address cli",
     "WireGuard allowed address mcp",

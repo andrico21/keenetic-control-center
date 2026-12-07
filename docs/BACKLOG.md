@@ -44,8 +44,8 @@ the manuals and the fake router only.
   `crates/kcc-domain/tests/whole_config/item_ops.txt` and `item_exceptions.txt`): one allowed
   address of a WireGuard peer on the command line and over MCP (the peer's edit dialog on the
   Web UI removes it; over MCP `remove: true` on it is refused), the IKE policy, IKE proposal,
-  IPsec profile, IPsec transform set and crypto map objects, the DNS filter profiles, the
-  KeenDNS proxy entries and the actions of a schedule on the Web UI, a firewall rule kcc
+  IPsec profile, IPsec transform set and crypto map objects, the DNS filter profiles
+  and the actions of a schedule on the Web UI, a firewall rule kcc
   cannot place, a mesh member (`kcc mesh acquire` starts a join and nothing removes the
   member), a kcc account on the command line (`kcc user add` has no delete; the Web has one)
   and a stored backup over MCP (`kcc_backup_create`; the command line and the Web delete it).
@@ -196,6 +196,9 @@ Both rest on a capture of a KN-1811 on 5.1.10 that holds one profile with only
   last address of a whitelist, or clearing one, leaves the same empty whitelist and is still a
   plain write on an access point kcc does not reach the router through (the Web asks for the
   interface name typed before a clear); the CLI and MCP do not ask there.
+
+- Mesh settings and the B7 extras are built on the capture where it exists and on the catalog where it does not; check on a test router: `mws backhaul shutdown` (the captured `backhaul` object was empty, so the `shutdown` member of its read is assumed), the `schedule` member of `show rc components auto-update`, `mws member <id> update channel <channel>` (whether it is a node-identity-bound line a migration should not copy: migration copies it like any other line), `components list-sandboxes` (a POST typed as an action in the catalog, not in the standing live protocol; its answer shape is assumed), `ndns get-update` and its reply (the transfer-code issue side; the booking side `ndns book-name <name> <domain> <hex code>` follows the manual), `ip http proxy <name> security-level private|public` with `auth` (the entry shape is captured, the writes are from the manual), the `profile` rows of `dns-proxy filter assign host` (only `preset` rows were captured) and `show ip conntrack` (not in the catalog, never read; the IPv6 text table is captured).
+- Left out of B7: the application filter assignment (`ntce filter assign host`, family D1), the Storage and domain-name dashboard cards (the poller does not read them), the Dashboard settings and other cards that only restate what the UI draws.
 
 ## Entware: unverified on hardware
 

@@ -294,13 +294,32 @@ pub(crate) fn child_names(catalog: &Catalog, path: &str) -> BTreeSet<String> {
 /// type.
 const NUMBER_KIND: &str = "number";
 
+/// The keyword value that marks an argument written as hexadecimal digits (the manuals'
+/// `Hex`, such as a KeenDNS transfer code).
+const HEX_KIND: &str = "Hex";
+
+/// The most hexadecimal digits one such argument holds.
+const HEX_DIGITS: usize = 128;
+
 /// The keywords an argument takes as words: its documented values but the number kind.
 fn words(argument: &Argument) -> impl Iterator<Item = &str> {
     argument
         .values
         .iter()
         .map(String::as_str)
-        .filter(|value| *value != NUMBER_KIND)
+        .filter(|value| *value != NUMBER_KIND && *value != HEX_KIND)
+}
+
+/// Whether a keyword argument takes hexadecimal digits, as its documented values say.
+fn takes_hex(argument: &Argument) -> bool {
+    argument.kind == ArgumentKind::Keyword && argument.values.iter().any(|value| value == HEX_KIND)
+}
+
+/// Whether `value` is hexadecimal text of 1 to [`HEX_DIGITS`] digits.
+fn hex_text(value: &Value) -> bool {
+    value.as_str().is_some_and(|text| {
+        (1..=HEX_DIGITS).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_hexdigit())
+    })
 }
 
 /// Whether a keyword argument also takes a whole number, as its documented values say.
@@ -349,6 +368,10 @@ pub(crate) fn argument_schema(argument: &Argument) -> Value {
             { "type": "string", "enum": words(argument).collect::<Vec<_>>() },
             { "type": "integer", "minimum": 1 }
         ] }),
+        ArgumentKind::Keyword if takes_hex(argument) => json!({
+            "type": "string",
+            "pattern": format!("^[0-9A-Fa-f]{{1,{HEX_DIGITS}}}$")
+        }),
         ArgumentKind::Keyword => json!({ "type": "string", "enum": argument.values }),
         ArgumentKind::String => json!({ "type": "string" }),
         ArgumentKind::Password => json!({ "type": "string", "writeOnly": true, "maxLength": 256 }),
@@ -377,6 +400,7 @@ pub(crate) fn valid_argument(argument: &Argument, value: &Value) -> bool {
             value.as_str().is_some_and(|text| {
                 words(argument).any(|candidate| candidate.eq_ignore_ascii_case(text))
             }) || (takes_number(argument) && whole_number(value))
+                || (takes_hex(argument) && hex_text(value))
         }
         ArgumentKind::String => value.is_string(),
         ArgumentKind::Password => value

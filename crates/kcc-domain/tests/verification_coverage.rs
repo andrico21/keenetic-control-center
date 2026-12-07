@@ -41,6 +41,13 @@ mod execution;
     reason = "test helpers assert the real planner contract"
 )]
 mod leaves;
+#[path = "verification_coverage/tests/mesh.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    reason = "test helpers propagate planner failures"
+)]
+mod mesh_plans;
 #[path = "verification_coverage/tests/network.rs"]
 #[cfg(test)]
 #[expect(
@@ -167,6 +174,9 @@ mod tests {
                     let result = match domain.id {
                         DomainId::System if options::covers(operation.name) => {
                             options::check(fixture.context(), operation.name).await
+                        }
+                        DomainId::KeenDns if operation.name == "proxy_access" => {
+                            execution::check(firmware, domain.id, operation.name).await
                         }
                         DomainId::System
                         | DomainId::Services

@@ -489,6 +489,34 @@ All notable changes to this project are documented in this file. The format is b
   refusal. A migration copies the lists with the interface, an access point renamed through
   the map included.
 
+- **Mesh settings, the transition log and the automatic-update policy.** The mesh page lists
+  the Wi-Fi backhaul shutdown, the conditional broadcast, the automatic-update switch, channel
+  and schedule and each member's update channel, with a removal of a channel or schedule where
+  the router keeps one. Switching the backhaul or the broadcast on is a management change
+  (confirmation and the fail-safe timer), everything else a plain write, each read back as its
+  exact line; a removal of what the router does not list is refused with nothing sent. `/mesh/log`
+  and `kcc mesh log` read the newest client moves between access points (`show mws log`, at most
+  1000 lines, read once and ended by kcc). `kcc mesh settings|log|backhaul|auto-ap-shutdown|
+  member-channel|remove-member-channel`, `kcc components auto-update|auto-update-channel|
+  auto-update-schedule|reset-auto-update-channel|clear-auto-update-schedule`, MCP
+  `kcc_mesh_read` (`settings`, `log`), `kcc_mesh_write` and `kcc_components_write`.
+  `mws backhaul shutdown` and the update schedule member are assumed from the catalog.
+- **KeenDNS transfer code and access table, client DNS filter removal, connection tracking
+  tables, update channels and a dashboard card.** The KeenDNS page lists the published web
+  applications with who may reach each from the Internet and changes the mode (a management
+  change) or removes an entry, and booking can take over a released name with a transfer code
+  held as a secret (a write-only field, `--password-file`/`KCC_PASSWORD`/prompt on the command
+  line, `secret` over MCP; never in a reply, the audit log or a request record). The page's Get
+  transfer code issues one (`ndns get-update`, assumed) and shows it once to a role holding `Write` and
+  `RevealSecrets`; no MCP tool issues one. The DNS filtering tab lists the filter assigned to each
+  client and removes one (`kcc dns filter-assign --remove`, `kcc_dns_write` `remove`), read back
+  as that client's row gone. `/nat/conntrack/ipv4|ipv6`, `kcc nat conntrack` and `kcc_nat_read`
+  `conntrack_ipv4|conntrack_ipv6` show the router's connection tracking tables 200 a page (the
+  IPv4 table is an assumed shape). `kcc components sandboxes` and `kcc_components_read`
+  `sandboxes` list the update channels the router offers (assumed), which the mesh channel
+  dialog offers. The dashboard gains a "Clients by segment" card. The application filter
+  assignment is not built (it belongs to the unmodelled `ntce` family).
+
 ### Changed
 
 - **Secrets are masked in every log line.** `rmcp` writes the arguments of every MCP call
@@ -984,6 +1012,13 @@ All notable changes to this project are documented in this file. The format is b
   not name is gone. Such a forward is not put back (a route removal restores its routes);
   the follow-up is in `docs/BACKLOG.md`. A forward another client adds between kcc's read
   and its send is not covered: an unseen row cannot be compared.
+
+- **The manual's `Hex` placeholder was a keyword with the literal value `Hex`.** The catalog
+  checked `ndns book-name <name> <domain> <transfer-code>` and some `interface rf e2p set`
+  arguments against the word `Hex`, so no real code validated. It is now a value of 1 to 128
+  hexadecimal digits, `transfer-code` is a secret path (redacted in the configuration text,
+  never in an audit entry), and the command grammar expansion accepts a group around a leading
+  keyword.
 
 ### Upgrade notes
 

@@ -5,7 +5,7 @@ use kcc_app::permissions::Permission;
 use kcc_domain::{
     DomainError,
     configuration::SafetyNet,
-    keendns::{self, RemoteSecurityLevel},
+    keendns::{self, RemoteSecurityLevel, transfer::Claim},
     services::{self, HttpSslSetting, ManagementListener, SecurityLevel},
 };
 use kcc_i18n::keys;
@@ -16,8 +16,10 @@ use super::{
         ServicesCommand, UpstreamChoice,
     },
     context::Ctx,
+    dom_keendns,
     domains::Session,
     exit::{Exit, Failure, Outcome},
+    secret::read_secret,
 };
 
 /// Runs a `services` command; the listener changes are management changes.
@@ -106,9 +108,14 @@ fn own_listener(error: DomainError) -> Failure {
 /// Returns the command's failure with its exit code.
 // NOT cancel-safe: changes may apply before cancellation.
 pub(crate) async fn keendns(ctx: &Ctx, command: KeenDnsCommand) -> Outcome {
-    let permission = match command {
-        KeenDnsCommand::Status => Permission::Read,
-        KeenDnsCommand::Book { name: _, domain: _ }
+    let permissions: &[Permission] = match &command {
+        KeenDnsCommand::Status => &[Permission::Read],
+        KeenDnsCommand::Book {
+            name: _,
+            domain: _,
+            access: _,
+            transfer_code: _,
+        }
         | KeenDnsCommand::Drop { name: _, domain: _ }
         | KeenDnsCommand::Proxy { name: _, state: _ }
         | KeenDnsCommand::ProxyUpstream {
@@ -117,16 +124,42 @@ pub(crate) async fn keendns(ctx: &Ctx, command: KeenDnsCommand) -> Outcome {
             host: _,
             port: _,
         }
-        | KeenDnsCommand::CloudLevel { level: _ } => Permission::Write,
+        | KeenDnsCommand::CloudLevel { level: _ } => &[Permission::Write],
+        KeenDnsCommand::Remote(remote) => dom_keendns::permissions(remote),
     };
-    let session = Session::open(ctx, permission).await?;
+    let session = Session::open_permissions(ctx, permissions).await?;
     let router = session.router();
     let operation = match command {
         KeenDnsCommand::Status => return session.show(&keendns::read_status(router).await?),
-        KeenDnsCommand::Book { name, domain } => keendns::plan_book_name(router, &name, &domain)?,
+        KeenDnsCommand::Book {
+            name,
+            domain,
+            access,
+            transfer_code,
+        } => {
+            let claim = if transfer_code {
+                let prompt = ctx.out().tr(keys::CLI_PROMPT_TRANSFER_CODE, &[]);
+                Some(Claim::TransferCode(read_secret(
+                    ctx.globals().password_file(),
+                    &prompt,
+                )?))
+            } else {
+                access.map(|mode| Claim::Access {
+                    access: mode.word().to_owned(),
+                    ipv6: None,
+                })
+            };
+            match claim {
+                Some(wanted) => keendns::transfer::plan_book_with(router, &name, &domain, wanted)?,
+                None => keendns::plan_book_name(router, &name, &domain)?,
+            }
+        }
         KeenDnsCommand::Drop { name, domain } => keendns::plan_drop_name(router, &name, &domain)?,
-        KeenDnsCommand::Proxy { name, state } => {
-            keendns::plan_proxy(router, &name, state.enabled())?
+        KeenDnsCommand::Proxy { name, state } if state.enabled() => {
+            keendns::plan_proxy(router, &name, true)?
+        }
+        KeenDnsCommand::Proxy { name, state: _ } => {
+            keendns::access::plan_entry_removal(router, &name).await?
         }
         KeenDnsCommand::ProxyUpstream {
             name,
@@ -148,6 +181,7 @@ pub(crate) async fn keendns(ctx: &Ctx, command: KeenDnsCommand) -> Outcome {
             };
             keendns::plan_cloud_security_level(router, exposure)?
         }
+        KeenDnsCommand::Remote(remote) => return dom_keendns::run(ctx, &session, remote).await,
     };
     session
         .cli(&operation, keendns::change_request(&operation)?)

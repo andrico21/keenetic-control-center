@@ -19,8 +19,10 @@ use crate::{
     verification,
 };
 
+pub mod auto_update;
 pub(crate) mod commit;
 mod read;
+pub mod sandboxes;
 
 /// One component returned by `components list`.
 ///
@@ -136,6 +138,12 @@ const WRITES: &[OperationDescriptor] = &[
     operation(
         "auto_update_schedule",
         "components auto-update schedule",
+        Risk::Write,
+        Permission::Write,
+    ),
+    operation(
+        "auto_update",
+        "components auto-update disable",
         Risk::Write,
         Permission::Write,
     ),
@@ -283,10 +291,7 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
             None
         }
     });
-    let line = argument.map_or_else(
-        || request.path.clone(),
-        |value| format!("{} {value}", request.path),
-    );
+    let line = auto_update::line(&request.path, request.value())?;
     verification::complete(CliChangeRequest::new(
         vec![ValidatedCli::new(line, request.clone())?],
         if matches!(

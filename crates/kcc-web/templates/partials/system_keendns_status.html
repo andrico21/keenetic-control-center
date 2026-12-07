@@ -6,7 +6,7 @@
       <dt class="settings__label" id="keendns-name">{{ t(keys::WEB_SYSTEM_KEENDNS_NAME) }}</dt>
       <dd class="settings__value">{% if let Some(full) = name() %}<span class="mono">{{ full }}</span>{% else %}<span class="muted">{{ t(keys::WEB_SYSTEM_KEENDNS_NONE) }}</span>{% endif %}</dd>
       {%- if releases() %}
-      <dd class="settings__action"><button class="button button--danger-ghost" type="button" hx-post="/ui/r/{{ router }}/system/keendns/drop" hx-target="#page-outcome" aria-describedby="keendns-name">{{ t(keys::WEB_SYSTEM_KEENDNS_RELEASE) }}</button></dd>
+      <dd class="settings__action"><button class="button button--danger-ghost" type="button" hx-post="/ui/r/{{ router }}/system/keendns/drop" hx-target="#page-outcome" aria-describedby="keendns-name">{{ t(keys::WEB_SYSTEM_KEENDNS_RELEASE) }}</button>{% if code %} <button class="button button--secondary" type="button" hx-post="/ui/r/{{ router }}/system/keendns/transfer-code" hx-target="#dialog-content" aria-describedby="keendns-name">{{ t(keys::WEB_SYSTEM_KEENDNS_CODE_OBTAIN) }}</button>{% endif %}</dd>
       {%- else if books() %}
       <dd class="settings__action"><button class="button button--secondary" type="button" hx-get="/ui/r/{{ router }}/system/keendns/book" hx-target="#dialog-content" aria-describedby="keendns-name">{{ t(keys::WEB_SYSTEM_KEENDNS_BOOK) }}</button></dd>
       {%- endif %}

@@ -262,6 +262,7 @@ pub(crate) fn secret_path(path: &str) -> bool {
                 | "macpasswd"
                 | "secret"
                 | "credentials"
+                | "transfer-code"
         )
     }) || words.windows(2).any(|pair| {
         matches!(

@@ -91,8 +91,8 @@ pub enum DnsCommand {
         #[arg(long)]
         description: Option<String>,
     },
-    /// Assign a filtering preset or profile to a host or an interface, or take the one of an
-    /// interface off with `--remove`.
+    /// Assign a filtering preset or profile to a host or an interface, or take the one of a
+    /// host or an interface off with `--remove`.
     #[command(group = ArgGroup::new("who").required(true).multiple(false))]
     #[command(group = ArgGroup::new("what").required(true).multiple(false))]
     FilterAssign {
@@ -108,9 +108,9 @@ pub enum DnsCommand {
         /// Profile name.
         #[arg(long, group = "what")]
         profile: Option<String>,
-        /// Take the interface's profile or preset off instead of assigning it; the router
-        /// must list that profile or preset for the interface.
-        #[arg(long, requires = "interface", conflicts_with = "host")]
+        /// Take the profile or preset of the host or interface off instead of assigning it; the
+        /// router must list that profile or preset for it, and no other is removed.
+        #[arg(long)]
         remove: bool,
     },
     /// Intercept every DNS query of the LAN.

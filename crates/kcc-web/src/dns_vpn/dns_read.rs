@@ -13,6 +13,7 @@ use kcc_domain::{
     dns::{
         self, DnsConfiguration, DnsProxyState,
         configured::{self, FqdnList, ListRoute, StaticRecord},
+        host_filters::{self, HostFilter},
     },
 };
 use serde_json::Value;
@@ -144,21 +145,26 @@ impl DnsState {
             .collect()
     }
 
-    /// Profile assignments: the host or interface, its kind and the profile or preset.
-    pub(crate) fn assignments(&self) -> Vec<(bool, Entry)> {
+    /// The filters assigned to clients, as the router lists them; a row kcc cannot decode is
+    /// logged and left out.
+    pub(crate) fn host_filters(&self) -> Vec<HostFilter> {
+        host_filters::host_filters(&self.router, &self.config)
+            .inspect_err(|error| tracing::warn!(%error, "DNS client filters could not be read"))
+            .unwrap_or_default()
+    }
+
+    /// Profile assignments of interfaces: the interface and the profile or preset.
+    pub(crate) fn interface_assignments(&self) -> Vec<Entry> {
         let assign = self
             .proxy_tree("filter")
             .and_then(|filter| filter.get("assign"));
-        let mut found = Vec::new();
-        for (host, member) in [(true, "host"), (false, "interface")] {
-            for item in items(assign.and_then(|tree| tree.get(member))) {
-                if let Some(target) = text(item, &[member]) {
-                    let applied = text(item, &["profile", "preset"]);
-                    found.push((host, entry(target, vec![applied])));
-                }
-            }
-        }
-        found
+        items(assign.and_then(|tree| tree.get("interface")))
+            .into_iter()
+            .filter_map(|item| {
+                let target = text(item, &["interface"])?;
+                Some(entry(target, vec![text(item, &["profile", "preset"])]))
+            })
+            .collect()
     }
 
     /// The member `name` of the configured `dns-proxy` tree.

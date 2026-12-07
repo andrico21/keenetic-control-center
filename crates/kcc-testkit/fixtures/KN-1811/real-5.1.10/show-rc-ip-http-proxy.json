@@ -1,0 +1,23 @@
+{
+  "ip": {
+    "http": {
+      "proxy": {
+        "host-1": {
+          "auth": true,
+          "domain": {"ndns": true},
+          "security-level": {"public": true},
+          "ssl": {"redirect": true},
+          "upstream": {"port": "443", "proto": "https", "upstream": "host-2"}
+        },
+        "host-2": {
+          "security-level": {"public": true},
+          "upstream": {"port": "8080", "proto": "https", "upstream": "192.0.2.21"}
+        },
+        "host-3": {
+          "security-level": {},
+          "upstream": {"port": "80", "proto": "https", "upstream": "02:00:00:00:10:03"}
+        }
+      }
+    }
+  }
+}

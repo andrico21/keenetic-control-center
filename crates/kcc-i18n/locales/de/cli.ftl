@@ -346,3 +346,4 @@ cli-wifi-mdid-invalid = Die Mobilitätsdomäne besteht aus vier Hexadezimalziffe
 cli-dyndns-invalid = Der Wert von { $field } ist ungültig. Es wurde nichts gesendet.
 cli-dyndns-missing = Geben Sie { $field } an oder --clear, um die Option zu entfernen. Es wurde nichts gesendet.
 cli-wifi-acl-address-invalid = Das ist keine Client-MAC-Adresse: sechs hexadezimale Paare, durch Doppelpunkte getrennt, keine Multicast-Adresse. Es wurde nichts gesendet.
+cli-prompt-transfer-code = Übertragungscode:

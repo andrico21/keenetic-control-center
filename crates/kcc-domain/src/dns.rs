@@ -5,6 +5,8 @@ mod builders;
 mod change;
 pub mod configured;
 mod entries;
+/// The filters assigned to clients.
+pub mod host_filters;
 mod interface;
 mod operations;
 mod readback;
@@ -282,6 +284,20 @@ pub enum DnsChange {
         interface: String,
         /// `NextDNS` profile token.
         token: u32,
+    },
+    /// Remove the preset assigned to a client (`no dns-proxy filter assign host preset`).
+    RemoveAssignHostPreset {
+        /// The client's MAC address.
+        host: String,
+        /// The preset the router lists for the client: a different one is refused.
+        preset: String,
+    },
+    /// Remove the profile assigned to a client (`no dns-proxy filter assign host profile`).
+    RemoveAssignHostProfile {
+        /// The client's MAC address.
+        host: String,
+        /// The profile the router lists for the client: a different one is refused.
+        profile: String,
     },
     /// Remove the DNS-over-HTTPS upstream with this URL (`no dns-proxy https upstream`).
     RemoveHttpsUpstream {

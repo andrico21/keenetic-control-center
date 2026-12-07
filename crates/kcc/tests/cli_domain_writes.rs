@@ -33,6 +33,8 @@ mod gate;
 mod item_removals;
 #[path = "cli_domain_writes/jobs.rs"]
 mod jobs;
+#[path = "cli_domain_writes/keendns_access.rs"]
+mod keendns_access;
 #[path = "cli_domain_writes/lab.rs"]
 mod lab;
 #[path = "cli_domain_writes/lan.rs"]
@@ -41,6 +43,8 @@ mod lan;
 mod link;
 #[path = "support/master_key.rs"]
 mod master_key;
+#[path = "cli_domain_writes/mesh_settings.rs"]
+mod mesh_settings;
 #[path = "cli_domain_writes/nat_collateral.rs"]
 mod nat_collateral;
 #[path = "cli_domain_writes/ntce_assigned.rs"]

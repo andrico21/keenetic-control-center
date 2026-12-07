@@ -124,6 +124,16 @@ mod dns_entries;
     reason = "test code is not rendered API documentation"
 )]
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+#[path = "dns_vpn_pages/dns_assignment_removals.rs"]
+mod dns_assignment_removals;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 #[path = "dns_vpn_pages/vpn_peer_keys.rs"]
 mod vpn_peer_keys;
 

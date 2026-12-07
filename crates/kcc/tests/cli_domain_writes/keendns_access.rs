@@ -1,0 +1,190 @@
+//! `kcc keendns` remote access, entry removal and the transfer code.
+//!
+//! The access mode is a management change on a listed entry, and a transfer code is shown once
+//! to a role that may reveal secrets and appears in no audit entry, argument or router request.
+
+use kcc_app::permissions::Permission;
+use kcc_testkit::FaultInjection;
+use serde_json::{Value, json};
+
+use super::{lab::Lab, support::TestResult};
+
+/// The lines the router was sent, reads excluded.
+fn written(lab: &Lab) -> Vec<String> {
+    lab.fake
+        .request_log()
+        .iter()
+        .flat_map(|record| record.commands().flatten().map(str::to_owned))
+        .filter(|line| !line.starts_with("show "))
+        .collect()
+}
+
+/// A lab whose router publishes `app-1` and `app-2`.
+async fn publishing(faults: FaultInjection) -> TestResult<Lab> {
+    let lab = Lab::with_faults("", faults).await?;
+    for line in ["ip http proxy app-1", "ip http proxy app-2"] {
+        assert!(lab.fake.configure(line), "{line}");
+    }
+    Ok(lab)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_access_mode_is_a_management_change_on_a_listed_entry() -> TestResult {
+    let lab = publishing(FaultInjection::default()).await?;
+
+    let unconfirmed = lab.run(&["keendns", "set-access", "app-1", "unrestricted"])?;
+    assert_eq!(unconfirmed.code, 10_i32, "{unconfirmed:?}");
+    assert!(written(&lab).is_empty(), "nothing was sent");
+
+    drop(lab.json(&["--yes", "keendns", "set-access", "app-1", "password"])?);
+    let running = lab.fake.running_config_text();
+    assert!(
+        running.contains("ip http proxy app-1 security-level public"),
+        "{running}"
+    );
+    assert!(running.contains("ip http proxy app-1 auth"), "{running}");
+    assert!(!running.contains("app-2 security-level"), "{running}");
+
+    drop(lab.json(&["--yes", "keendns", "set-access", "app-1", "none"])?);
+    let closed = lab.fake.running_config_text();
+    assert!(
+        closed.contains("ip http proxy app-1 security-level private"),
+        "{closed}"
+    );
+    assert!(!closed.contains("app-1 auth"), "{closed}");
+
+    let access = lab.json(&["keendns", "access"])?;
+    let modes: Vec<(&str, &str)> = access
+        .as_array()
+        .ok_or("access is not an array")?
+        .iter()
+        .filter_map(|row| Some((row.get("name")?.as_str()?, row.get("mode")?.as_str()?)))
+        .collect();
+    assert_eq!(modes, [("app-1", "none"), ("app-2", "none")], "{access}");
+
+    let before = written(&lab);
+    let ghost = lab.run(&["--yes", "keendns", "set-access", "ghost", "none"])?;
+    assert_ne!(ghost.code, 0_i32, "{ghost:?}");
+    assert_eq!(written(&lab), before, "an unlisted entry sends nothing");
+    lab.shutdown().await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_entry_is_removed_by_name_and_an_unlisted_one_is_refused() -> TestResult {
+    let lab = publishing(FaultInjection::default()).await?;
+    let unconfirmed = lab.run(&["keendns", "remove-proxy", "app-1"])?;
+    assert_eq!(unconfirmed.code, 10_i32, "{unconfirmed:?}");
+
+    drop(lab.json(&["--yes", "keendns", "remove-proxy", "app-1"])?);
+    let running = lab.fake.running_config_text();
+    assert!(!running.contains("app-1"), "{running}");
+    assert!(running.contains("ip http proxy app-2"), "{running}");
+
+    let again = lab.run(&["--yes", "keendns", "remove-proxy", "app-1"])?;
+    assert_ne!(again.code, 0_i32, "{again:?}");
+    lab.shutdown().await
+}
+
+/// A transfer code made at run time: hexadecimal, like the router's, and unlike any value
+/// committed in the repository.
+fn marker() -> String {
+    format!("{:032x}", u128::from(u64::MAX) * 7_919)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_issued_transfer_code_is_shown_once_and_kept_out_of_the_audit_log() -> TestResult {
+    let code = marker();
+    let lab = Lab::with_faults("", FaultInjection::default().transfer_code(code.clone())).await?;
+
+    let issued = lab.json(&["keendns", "transfer-code"])?;
+
+    assert_eq!(issued.get("transfer_code"), Some(&json!(code)), "{issued}");
+    assert!(
+        !lab.audit_text()?.contains(&code),
+        "the audit log holds the code"
+    );
+    assert!(
+        !lab.fake.running_config_text().contains(&code),
+        "the configuration holds the code"
+    );
+    assert!(
+        lab.fake
+            .request_log()
+            .iter()
+            .flat_map(|record| record.commands().flatten())
+            .all(|line| !line.contains(&code)),
+        "a request line holds the code"
+    );
+    lab.shutdown().await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_role_without_reveal_secrets_is_refused_the_transfer_code() -> TestResult {
+    let code = marker();
+    for role in [
+        vec![Permission::Read],
+        vec![Permission::Read, Permission::Write],
+    ] {
+        let lab = Lab::with_faults(
+            "role = \"holder\"",
+            FaultInjection::default().transfer_code(code.clone()),
+        )
+        .await?;
+        lab.add_role("holder", role.clone())?;
+
+        let refused = lab.run(&["keendns", "transfer-code"])?;
+
+        assert_eq!(refused.code, 10_i32, "{role:?}: {refused:?}");
+        assert!(!refused.stdout.contains(&code) && !refused.stderr.contains(&code));
+        assert!(
+            written(&lab).is_empty(),
+            "{role:?}: the refusal asked the router nothing"
+        );
+        lab.shutdown().await?;
+    }
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_booking_reads_its_transfer_code_from_the_password_file_only() -> TestResult {
+    let code = marker();
+    let lab = Lab::spawn("").await?;
+    let file = lab.env.write("booking.code", &code)?;
+    let path = file.to_str().ok_or("non-UTF-8 path")?;
+
+    let booked = lab.run(&[
+        "--password-file",
+        path,
+        "keendns",
+        "book",
+        "label-1",
+        "example.invalid",
+        "--transfer-code",
+    ])?;
+
+    assert_eq!(booked.code, 0_i32, "{booked:?}");
+    for (what, text) in [("stdout", &booked.stdout), ("stderr", &booked.stderr)] {
+        assert!(!text.contains(&code), "{what} leaks the code");
+    }
+    assert!(
+        !lab.audit_text()?.contains(&code),
+        "the audit log leaks the code"
+    );
+    let running = lab.fake.running_config_text();
+    assert!(!running.contains(&code), "{running}");
+    assert!(
+        running.contains("ndns book-name label-1 example.invalid"),
+        "{running}"
+    );
+    assert!(
+        lab.fake
+            .request_log()
+            .iter()
+            .flat_map(|record| record.commands().flatten())
+            .all(|line| !line.contains(&code)),
+        "the recorded request lines leak the code"
+    );
+    let status: Value = lab.json(&["keendns", "status"])?;
+    assert!(!status.to_string().contains(&code), "{status}");
+    lab.shutdown().await
+}

@@ -154,3 +154,36 @@ fn a_named_wireguard_peer_has_its_keys_redacted() {
         "benign words stay: {lines:?}"
     );
 }
+
+/// A booking's transfer code (hexadecimal) is redacted; its access mode and a booking
+/// without either are not.
+///
+/// # Panics
+///
+/// Panics when the code leaks or a benign word is redacted.
+#[test]
+fn a_transfer_code_is_redacted_and_an_access_mode_is_not() {
+    let code = format!("{}{}", "c0de".repeat(4), 9_u8);
+    let input = format!(
+        "ndns book-name label-1 zone-1 {code}\nndns book-name label-2 zone-2 direct ipv6 cloud\nndns book-name label-3 zone-3\n"
+    );
+    let parsed = parse(&input);
+    assert!(parsed.is_ok(), "the fixture parses");
+    let lines: Vec<String> = parsed
+        .as_ref()
+        .map(redact)
+        .map_or_default(|ast| flatten(&ast))
+        .into_iter()
+        .map(|line| line.to_string())
+        .collect();
+    let shown = lines.join("\n");
+    assert!(!shown.contains(&code), "the code is masked: {shown}");
+    assert_eq!(
+        lines,
+        [
+            format!("ndns book-name label-1 zone-1 {REDACTED}"),
+            "ndns book-name label-2 zone-2 direct ipv6 cloud".to_owned(),
+            "ndns book-name label-3 zone-3".to_owned(),
+        ]
+    );
+}

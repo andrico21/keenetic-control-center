@@ -131,7 +131,11 @@ async fn real_members_show_what_the_router_reports() -> TestResult {
     let page = mesh_page(serde_json::from_str(REAL_MEMBERS)?).await?;
 
     let rows = body_rows(&page);
-    let shown: Vec<&[String]> = rows.iter().map(|row| row.get(..8).unwrap_or(row)).collect();
+    let shown: Vec<&[String]> = rows
+        .iter()
+        .take(2)
+        .map(|row| row.get(..8).unwrap_or(row))
+        .collect();
     let yes = said(Locale::En, keys::COMMON_YES);
     let no = said(Locale::En, keys::COMMON_NO);
     assert_eq!(

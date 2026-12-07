@@ -3,7 +3,7 @@
 
 use kcc_app::permissions::built_in_roles;
 use kcc_domain::{
-    DomainError, DomainId, components, keendns, logging, mesh, schedules,
+    DomainId, components, keendns, logging, schedules,
     services::{self, HttpSslSetting, ManagementListener},
     system,
 };
@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::{
     capture::TestResult,
-    outcome,
+    replay_mesh,
     replay_ops::{Outcomes, Replayed, go, keys, send_rci},
     replay_options::system_options,
     support::Fixture,
@@ -155,6 +155,25 @@ async fn keendns_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
         )
         .await?;
     }
+    for entry in keendns::access::read_access(router)
+        .await
+        .unwrap_or_default()
+    {
+        for mode in [
+            keendns::access::AccessMode::None,
+            keendns::access::AccessMode::Unrestricted,
+            keendns::access::AccessMode::PasswordProtected,
+        ] {
+            let planned = keendns::access::plan_access(router, &entry.name, mode).await;
+            go(
+                fixture,
+                out,
+                (domain, "proxy_access"),
+                planned.and_then(|planned_op| keendns::change_request(&planned_op)),
+            )
+            .await?;
+        }
+    }
     Ok(())
 }
 
@@ -166,42 +185,6 @@ async fn schedule_actions(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> 
         let planned = schedules::plan_action(router, &name, action)
             .and_then(|planned_op| schedules::change_request(&planned_op));
         go(fixture, out, (DomainId::Schedules, "action"), planned).await?;
-    }
-    Ok(())
-}
-
-/// Every mesh operation on every member of the mesh read.
-async fn mesh_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
-    let router = fixture.context();
-    let domain = DomainId::Mesh;
-    for member in mesh::read_members(router).await.unwrap_or_default() {
-        let Some(id) = member.id.clone().or_else(|| member.mac.clone()) else {
-            continue;
-        };
-        let plans = [
-            ("acquire", mesh::plan_acquire(router, &id)),
-            ("update_check", mesh::plan_update_check(router, &id)),
-            ("update_start", mesh::plan_update_start(router, &id)),
-        ];
-        for (op, planned) in plans {
-            go(
-                fixture,
-                out,
-                (domain, op),
-                planned.and_then(|planned_op| mesh::change_request(&planned_op)),
-            )
-            .await?;
-        }
-        let mut changes = fixture.changes().await?;
-        let rebooted = mesh::reboot_member(&mut changes, router, &id, &id).await;
-        drop(changes);
-        let result = match rebooted {
-            Ok(_done) => Ok(()),
-            Err(mesh::RebootError::Domain(error)) => Err(error),
-            Err(mesh::RebootError::Workflow(error)) => Err(error.into()),
-            Err(_other) => Err(DomainError::ConfirmationRequired),
-        };
-        out.push(Replayed::new(domain, "member_reboot", outcome::of(&result)));
     }
     Ok(())
 }
@@ -219,6 +202,10 @@ async fn components_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
         (
             "auto_update_schedule",
             components::plan_auto_update_schedule(router, "schedule-1"),
+        ),
+        (
+            "auto_update",
+            components::auto_update::plan_enabled(router, false),
         ),
     ];
     for state in components::read_components(router)
@@ -255,6 +242,6 @@ pub(crate) async fn replay(fixture: &Fixture, rc: &Value, out: &mut Outcomes) ->
     services_more(fixture, out).await?;
     keendns_ops(fixture, out).await?;
     schedule_actions(fixture, rc, out).await?;
-    mesh_ops(fixture, out).await?;
+    replay_mesh::mesh_ops(fixture, out).await?;
     components_ops(fixture, out).await
 }

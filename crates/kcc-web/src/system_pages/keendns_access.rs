@@ -18,7 +18,8 @@ use kcc_i18n::keys;
 
 use super::{
     keendns::Viewer,
-    keendns_forms::{NameDialog, PROTOCOLS, is_label, planned},
+    keendns_dialog::{NameDialog, PROTOCOLS, is_label},
+    keendns_forms::planned,
     shared::{NoDialog, merged, value},
 };
 use crate::{

@@ -216,6 +216,9 @@ fn is_allowed_ip(words: &[String]) -> bool {
 /// Classifies top-level command families.
 fn classify_top_level(command: &[String]) -> Option<Shape> {
     maintenance::shape(command)
+        .or_else(|| super::mesh_rules::shape(command))
+        .or_else(|| super::proxy_rules::shape(command))
+        .or_else(|| super::filter_rules::shape(command))
         .or_else(|| ordinary_shape(command))
         .or_else(|| options::shape(command))
         .or_else(|| super::opkg_rules::shape(command))

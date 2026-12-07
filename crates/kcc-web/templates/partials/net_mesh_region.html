@@ -1,4 +1,18 @@
-{#- The mesh members with the actions the role may run; a change sends them again out of band. -#}
+{#- The mesh members with the actions the role may run, then the settings of the mesh as a whole and the link to the transition log; a change sends them again out of band. -#}
 <div class="net-region" id="net-region"{% if oob %} hx-swap-oob="true"{% endif %}>
   {%- include "partials/kit_table.html" %}
+  {%- if let Some(settings) = settings %}
+  <section class="panel" id="mesh-settings" aria-labelledby="mesh-settings-title">
+    <h2 class="panel__title" id="mesh-settings-title">{{ t(keys::WEB_MESH_SETTINGS_TITLE) }}</h2>
+    <p class="page__text">{{ t(keys::WEB_MESH_SETTINGS_TEXT) }}</p>
+    {%- let table = settings.flags() %}
+    {%- include "partials/kit_table.html" %}
+    {%- if let Some(channels) = settings.members() %}
+    <h3 class="panel__subtitle">{{ t(keys::WEB_MESH_MEMBER_CHANNELS) }}</h3>
+    {%- let table = channels %}
+    {%- include "partials/kit_table.html" %}
+    {%- endif %}
+  </section>
+  {%- endif %}
+  <p class="page__text"><a href="{{ log_href }}">{{ t(keys::WEB_MESH_LOG_LINK) }}</a></p>
 </div>

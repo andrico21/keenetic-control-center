@@ -21,7 +21,12 @@ use alloc::{format, vec};
 use kcc_app::workflow::VerificationSpec;
 use serde_json::{Map, Value, json};
 
-use super::{DnsChange, DnsRoute, configured, configured::FilterKind, readback, rebind};
+use super::{
+    DnsChange, DnsRoute, configured,
+    configured::FilterKind,
+    host_filters::{HostFilterKind, host_filters},
+    readback, rebind,
+};
 use crate::{DomainError, Result, RouterCtx, cli_token};
 
 /// The line of a change written inside its context or with keywords the catalog body does
@@ -93,6 +98,10 @@ pub(super) fn verify(change: &DnsChange) -> Vec<VerificationSpec> {
         member_removed(name, "include", address)
     } else if let DnsChange::RemoveFqdnExclude { name, address } = change {
         member_removed(name, "exclude", address)
+    } else if let DnsChange::RemoveAssignHostPreset { host, preset } = change {
+        host_removed(host, ("preset", preset))
+    } else if let DnsChange::RemoveAssignHostProfile { host, profile } = change {
+        host_removed(host, ("profile", profile))
     } else if let DnsChange::Route(route) = change {
         VerificationSpec::holding(
             resource(&["dns-proxy"]),
@@ -125,6 +134,8 @@ enum Need<'change> {
     /// The content filter assigned to an interface, a profile or a preset, and the name the
     /// caller expects it to have.
     Filter(FilterKind, &'change str, Option<&'change str>),
+    /// A client's assigned preset (`false`) or profile (`true`), by name.
+    HostFilter(&'change str, bool, &'change str),
 }
 
 /// Refuses a change the router's listing contradicts; any other change passes unread.
@@ -152,6 +163,10 @@ pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<()>
         (Need::Member(name, true, address), true)
     } else if let DnsChange::RemoveRoute { group, interface } = change {
         (Need::Route(group, Some(interface)), true)
+    } else if let DnsChange::RemoveAssignHostPreset { host, preset } = change {
+        (Need::HostFilter(host, false, preset), true)
+    } else if let DnsChange::RemoveAssignHostProfile { host, profile } = change {
+        (Need::HostFilter(host, true, profile), true)
     } else if let DnsChange::Route(route) = change {
         (Need::Route(&route.group, route.interface.as_deref()), false)
     } else if let DnsChange::RemoveAssignInterfaceProfile { interface, profile } = change {
@@ -198,6 +213,16 @@ pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<()>
                         && row.interface == interface
                         && name.is_none_or(|wanted| row.name == wanted)
                 })
+        }
+        Need::HostFilter(host, profile, name) => {
+            let wanted = if profile {
+                HostFilterKind::Profile
+            } else {
+                HostFilterKind::Preset
+            };
+            host_filters(log, &configuration)?.iter().any(|row| {
+                row.kind == wanted && row.name == name && row.host.eq_ignore_ascii_case(host)
+            })
         }
     };
     match (removal, found) {
@@ -267,6 +292,17 @@ fn member_removed(name: &str, kind: &str, address: &str) -> VerificationSpec {
         json!({ "address": address }),
     )
     .keyed(vec!["address".to_owned()])
+}
+
+/// The read-back of a client's filter removal: no row of the kind's list names the client
+/// with that filter (the router prints a MAC address in lower case).
+fn host_removed(host: &str, (kind, name): (&str, &str)) -> VerificationSpec {
+    VerificationSpec::lacking(
+        resource(&["dns-proxy"]),
+        format!("/filter/assign/host/{kind}"),
+        json!({ "host": host.to_ascii_lowercase(), kind: name }),
+    )
+    .keyed(vec!["host".to_owned()])
 }
 
 /// The `show rc` resource of `nodes`.

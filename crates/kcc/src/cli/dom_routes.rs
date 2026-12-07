@@ -16,8 +16,8 @@ use serde_json::json;
 
 use super::{
     args_domains_net::{
-        ForwardArgs, ForwardProtocol, NatCommand, RemoveForwardArgs, RemovedProtocol, RouteArgs,
-        RoutesCommand,
+        ConntrackTable, ForwardArgs, ForwardProtocol, NatCommand, RemoveForwardArgs,
+        RemovedProtocol, RouteArgs, RoutesCommand,
     },
     change::{Gate, applied},
     context::Ctx,
@@ -128,7 +128,11 @@ pub(crate) async fn nat(ctx: &Ctx, command: NatCommand) -> Outcome {
         NatCommand::Forwards
         | NatCommand::StartupForwards
         | NatCommand::Interfaces
-        | NatCommand::Sessions { offset: _ } => Permission::Read,
+        | NatCommand::Sessions { offset: _ }
+        | NatCommand::Conntrack {
+            table: _,
+            offset: _,
+        } => Permission::Read,
         NatCommand::AddForward(_)
         | NatCommand::RemoveForward(_)
         | NatCommand::AddInterface { name: _ }
@@ -147,6 +151,13 @@ pub(crate) async fn nat(ctx: &Ctx, command: NatCommand) -> Outcome {
             let rows = page.rows.iter().map(|row| &row.fields).collect::<Vec<_>>();
             return session
                 .show(&json!({ "offset": page.offset, "total": page.total, "rows": rows }));
+        }
+        NatCommand::Conntrack { table, offset } => {
+            let family = match table {
+                ConntrackTable::Ipv4 => nat::conntrack::Family::Ipv4,
+                ConntrackTable::Ipv6 => nat::conntrack::Family::Ipv6,
+            };
+            return session.show(&nat::conntrack::read_page(router, family, offset).await?);
         }
         NatCommand::AddForward(rule) => nat::change::plan_add_forward(router, &forward(&rule))?,
         NatCommand::RemoveForward(rule) => {

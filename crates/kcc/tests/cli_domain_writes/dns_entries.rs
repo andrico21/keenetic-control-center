@@ -203,3 +203,47 @@ async fn an_unlisted_removal_or_a_listed_add_exits_four() -> Result<(), Box<dyn 
     lab.shutdown().await?;
     Ok(())
 }
+
+/// `kcc dns filter-assign --remove` takes one client's filter off by the name the router lists.
+///
+/// The neighbour's row stays, and a client or a name the router does not list is refused
+/// before anything is sent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_client_filter_is_removed_by_the_row_the_router_lists() -> Result<(), Box<dyn Error>> {
+    let lab = Lab::spawn("").await?;
+    for line in [
+        "dns-proxy filter assign host preset 02:00:00:00:25:01 preset-1",
+        "dns-proxy filter assign host preset 02:00:00:00:25:02 preset-1",
+    ] {
+        assert!(lab.fake.configure(line), "{line}");
+    }
+    let before = written(&lab.fake);
+
+    for args in [
+        ["--host", "02:00:00:00:25:09", "--preset", "preset-1"],
+        ["--host", "02:00:00:00:25:01", "--preset", "preset-2"],
+        ["--host", "02:00:00:00:25:01", "--profile", "preset-1"],
+    ] {
+        let mut all = vec!["dns", "filter-assign", "--remove"];
+        all.extend(args);
+        let run = lab.run(&all)?;
+        assert_ne!(run.code, 0_i32, "{args:?}: {run:?}");
+    }
+    assert_eq!(written(&lab.fake), before, "nothing sent");
+
+    drop(lab.json(&[
+        "dns",
+        "filter-assign",
+        "--remove",
+        "--host",
+        "02:00:00:00:25:01",
+        "--preset",
+        "preset-1",
+    ])?);
+
+    let running = lab.fake.running_config_text();
+    assert!(!running.contains("02:00:00:00:25:01 preset-1"), "{running}");
+    assert!(running.contains("02:00:00:00:25:02 preset-1"), "{running}");
+    lab.shutdown().await?;
+    Ok(())
+}

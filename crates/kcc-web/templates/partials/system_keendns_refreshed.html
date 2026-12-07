@@ -1,0 +1,5 @@
+{#- The KeenDNS panels a change sends again, each replacing its own out of band. -#}
+{{ status }}
+{%- if let Some(panel) = entries %}
+{{ panel }}
+{%- endif %}

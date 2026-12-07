@@ -14,7 +14,7 @@ use axum::{
     response::Response,
 };
 use kcc_app::workflow::WorkflowError;
-use kcc_domain::{ChangeOp, DomainError, RouterCtx, mesh};
+use kcc_domain::{ChangeOp, DomainError, RouterCtx, components, mesh};
 use kcc_i18n::keys;
 use kcc_rci::ObjectName;
 
@@ -23,6 +23,7 @@ use crate::{
     authz::{CurrentSession, CurrentUser},
     errors,
     markup::Rendered,
+    net_mesh_settings::{Gates, SettingsTables, tables},
     net_mesh_table::mesh_view,
     net_pages::{Call, Tab, Tabs, Viewer},
     page::{Localize as _, Shell},
@@ -102,8 +103,10 @@ pub(crate) async fn page(
         Ok((facts, domain)) => {
             let controls = Controls::new(user.role(), &router)
                 .with_operations(mesh::DESCRIPTOR.write_ops, Some(facts.catalog()));
+            let updates = Controls::new(user.role(), &router)
+                .with_operations(components::DESCRIPTOR.write_ops, Some(facts.catalog()));
             let viewer = Call::new(&state, &user, &router, &headers).viewer(controls);
-            match Listing::read(&domain, viewer).await {
+            match Listing::read(&domain, viewer, &updates).await {
                 Ok(listing) => page.listing = Some(listing),
                 Err(error) => {
                     tracing::warn!(%error, "mesh page: router read failed");
@@ -122,7 +125,9 @@ pub(crate) async fn page(
 pub(crate) async fn refreshed(call: Call<'_>, domain: &RouterCtx) -> Option<Rendered> {
     let controls = Controls::new(call.user().role(), call.router())
         .with_operations(mesh::DESCRIPTOR.write_ops, Some(&domain.catalog));
-    let listing = Listing::read(domain, call.viewer(controls))
+    let updates = Controls::new(call.user().role(), call.router())
+        .with_operations(components::DESCRIPTOR.write_ops, Some(&domain.catalog));
+    let listing = Listing::read(domain, call.viewer(controls), &updates)
         .await
         .inspect_err(|error| tracing::warn!(%error, "mesh read-back failed"))
         .ok()?;
@@ -137,6 +142,11 @@ struct Listing {
     shell: Shell,
     /// The members.
     table: TableView,
+    /// The settings of the mesh as a whole; none when the router could not be read for
+    /// them.
+    settings: Option<SettingsTables>,
+    /// Where the transition log is.
+    log_href: String,
     /// Whether the region replaces the page's out of band.
     oob: bool,
 }
@@ -152,12 +162,26 @@ impl Listing {
     /// Returns the router's error.
     // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
     // router session. Apart from that, reads only.
-    async fn read(domain: &RouterCtx, viewer: Viewer) -> Result<Self, DomainError> {
+    async fn read(
+        domain: &RouterCtx,
+        viewer: Viewer,
+        updates: &Controls,
+    ) -> Result<Self, DomainError> {
         let members = mesh::read_members(domain).await?;
+        let settings = mesh::settings::read_settings(domain)
+            .await
+            .inspect_err(|error| tracing::warn!(%error, "mesh page: settings read failed"))
+            .ok();
         let (router, locale, controls) = viewer.into_parts();
+        let gates = Gates {
+            mesh: &controls,
+            components: updates,
+        };
         Ok(Self {
             shell: fragment_shell(locale),
             table: mesh_view(&router, &members, (&controls, locale)),
+            settings: settings.map(|found| tables(&router, &found, &members, (&gates, locale))),
+            log_href: format!("/ui/r/{router}/mesh/log"),
             oob: false,
         })
     }

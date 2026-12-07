@@ -34,10 +34,10 @@ pub(crate) struct ReadInput {
     /// Object name for `get` and `access_point`.
     #[serde(default)]
     name: Option<String>,
-    /// Session offset for `sessions`.
+    /// Row offset for `sessions` and the `conntrack_*` reads.
     #[serde(default)]
     offset: Option<u32>,
-    /// Log lines for `system_log`, 1 to 1000 (default 100).
+    /// Log lines for `system_log` and the mesh `log`, 1 to 1000 (default 100).
     #[serde(default)]
     max_lines: Option<u32>,
     /// Decimal offset cursor of a list read: the `next_cursor` of the previous page (for
@@ -78,10 +78,16 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::Dhcp => &["pools", "static_leases", "bindings", "neighbours"],
         Area::Segments => &["read_segments", "read_options"],
         Area::Routing => &["ipv4_routes", "ipv6_routes"],
-        Area::Nat => &["forwards", "interfaces", "sessions"],
+        Area::Nat => &[
+            "forwards",
+            "interfaces",
+            "sessions",
+            "conntrack_ipv4",
+            "conntrack_ipv6",
+        ],
         Area::Firewall => &["access_lists", "upnp_redirects"],
-        Area::Components => &["list", "pending"],
-        Area::KeenDns => &["status"],
+        Area::Components => &["list", "pending", "sandboxes"],
+        Area::KeenDns => &["status", "access"],
         Area::Dns => &["dns_proxy", "running_configuration"],
         Area::Dyndns => &["profiles", "state", "updaters"],
         Area::VpnClients => &["interfaces"],
@@ -89,7 +95,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::Interfaces => &["list", "get", "statistics", "traffic_history"],
         Area::Wan => &["connections"],
         Area::Wifi => &["access_point", "radios", "stations", "networks", "acl"],
-        Area::Mesh => &["members", "associations"],
+        Area::Mesh => &["members", "associations", "settings", "log"],
         Area::Ntce => read_ntce::OPS,
         Area::Storage | Area::Schedules | Area::Logging => &[],
     }
@@ -215,7 +221,9 @@ async fn dispatch(
         Area::Policies => json(policies::read::policies(ctx).await),
         Area::Services => json(services::read_services(ctx).await),
         Area::Components if input.op == "list" => json(components::read_components(ctx).await),
+        Area::Components if input.op == "sandboxes" => json(components::sandboxes::read(ctx).await),
         Area::Components => json(components::read_pending(ctx).await),
+        Area::KeenDns if input.op == "access" => json(keendns::access::read_access(ctx).await),
         Area::KeenDns => json(keendns::read_status(ctx).await),
         Area::Dns if input.op == "dns_proxy" => json(dns::read_dns_proxy(ctx).await),
         Area::Dns => json(dns::read_configuration(ctx).await),
@@ -316,6 +324,22 @@ async fn network_read(
         (Area::Routing, _) => json(routing::read::ipv6_table(ctx).await),
         (Area::Nat, "forwards") => json(nat::read::running_forwards(ctx).await),
         (Area::Nat, "interfaces") => json(nat::read::interfaces(ctx).await),
+        (Area::Nat, "conntrack_ipv4" | "conntrack_ipv6") => {
+            let family = if input.op == "conntrack_ipv4" {
+                nat::conntrack::Family::Ipv4
+            } else {
+                nat::conntrack::Family::Ipv6
+            };
+            let page = nat::conntrack::read_page(ctx, family, start)
+                .await
+                .map_err(map_domain)?;
+            Ok(serde_json::json!({
+                "offset": page.offset,
+                "total": page.total,
+                "unread": page.unread,
+                "rows": page.rows,
+            }))
+        }
         (Area::Nat, _) => {
             let page = nat::read::sessions_page(ctx, start)
                 .await
@@ -332,7 +356,11 @@ async fn network_read(
         (Area::Wifi, "acl") => json(wifi::acl::read(ctx).await),
         (Area::Wifi, _) => json(wifi::read_stations(ctx).await),
         (Area::Mesh, "members") => json(mesh::read_members(ctx).await),
-        (Area::Mesh, _) => json(mesh::read_associations(ctx).await),
+        (Area::Mesh, "associations") => json(mesh::read_associations(ctx).await),
+        (Area::Mesh, "settings") => json(mesh::settings::read_settings(ctx).await),
+        (Area::Mesh, _) => json(
+            mesh::log::read_log(ctx, input.max_lines.unwrap_or(mesh::log::DEFAULT_LINES)).await,
+        ),
         (
             Area::System
             | Area::Diagnostics

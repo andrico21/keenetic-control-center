@@ -144,6 +144,13 @@ fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
                 .into_iter()
                 .collect()
         }
+        // The access modes of a booking are words with letters outside the hexadecimal
+        // digits; a transfer code is hexadecimal.
+        ["ndns", "book-name", _, _, code, ..]
+            if !code.is_empty() && code.bytes().all(|byte| byte.is_ascii_hexdigit()) =>
+        {
+            vec![offset.saturating_add(4)]
+        }
         ["nextdns", "authenticate", _, rest @ ..] => {
             let password = secret_after_kind(argument_index(offset, command, rest), rest);
             password

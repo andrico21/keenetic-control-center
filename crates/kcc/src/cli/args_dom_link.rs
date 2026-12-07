@@ -7,6 +7,7 @@ use clap::{Subcommand, ValueEnum};
 use super::{
     args_dom_acl::AclCommand,
     args_dom_admin::LevelChoice,
+    args_dom_mesh::MeshSettingCommand,
     args_dom_options::LinkCommand,
     args_dom_wifi::{RadioOptionChoice, WifiNetworkCommand},
     args_domains::Toggle,
@@ -307,4 +308,7 @@ pub enum MeshCommand {
         #[arg(long)]
         confirm_member: String,
     },
+    /// Mesh settings, member update channels and the transition log.
+    #[command(flatten)]
+    Setting(MeshSettingCommand),
 }

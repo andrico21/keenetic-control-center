@@ -6,7 +6,9 @@
 //! - `type:<name>:<kind>,<kind>`, the entries of the captured item whose `type` is one of
 //!   the kinds (compared lowercase);
 //! - `config:<prefix>`, the lines of the running configuration, at any depth, that start
-//!   with the prefix.
+//!   with the prefix;
+//! - `shown:<n>`, `n` rows the page shows that are no item of the router (a fixed row of a
+//!   settings table).
 
 use kcc_testkit::capture::replay::Replay;
 use serde_json::Value;
@@ -55,6 +57,12 @@ fn term(replay: &Replay, rc: &Value, term: &str) -> Items {
                         .is_some_and(|found| wanted.contains(&found.to_ascii_lowercase().as_str()))
                 })
                 .collect()
+        }
+        "shown" => {
+            return Items {
+                count: rest.parse().unwrap_or_default(),
+                rows: Vec::new(),
+            };
         }
         "config" => {
             let lines = replay.running_config().map_or(0, |text| {

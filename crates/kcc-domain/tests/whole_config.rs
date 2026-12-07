@@ -54,6 +54,8 @@ mod replay_dyndns;
 mod replay_lan;
 #[path = "whole_config/replay_links.rs"]
 mod replay_links;
+#[path = "whole_config/replay_mesh.rs"]
+mod replay_mesh;
 #[path = "whole_config/replay_net.rs"]
 mod replay_net;
 #[path = "whole_config/replay_ntce.rs"]

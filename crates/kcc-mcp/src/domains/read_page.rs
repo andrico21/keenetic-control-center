@@ -11,9 +11,9 @@ use crate::{
 ///
 /// Without `cursor` and `limit` it is the whole answer. With either, a list `value` keeps the page from `cursor` (at most `limit`
 /// items, 50 by default) and the result adds the list's `total` and, while items follow,
-/// `next_cursor`; a page that holds `rows` (a `sessions` page, an `ntce` table page), already read from its
-/// offset, keeps at most `limit`
-/// rows and adds `next_cursor` while rows of the table follow. Any other answer is whole.
+/// `next_cursor`; a page that holds `rows` (a `sessions` page, a `conntrack_*` page, an `ntce`
+/// table page), already read from its offset, keeps at most `limit` rows and adds `next_cursor`
+/// while rows of the table follow. Any other answer is whole.
 ///
 /// # Errors
 ///

@@ -4,14 +4,14 @@ use core::net::Ipv4Addr;
 
 use kcc_app::workflow::{ChangeSet, WorkflowError};
 use kcc_domain::{
-    DomainError, DomainId, RouterCtx, clients, dhcp, dhcp::model::PoolConfig, interfaces, mesh,
-    nat, segments,
+    DomainError, DomainId, RouterCtx, clients, dhcp, dhcp::model::PoolConfig, interfaces, keendns,
+    mesh, nat, segments,
 };
 use kcc_testkit::{FaultInjection, model::Firmware};
 use serde_json::json;
 
 use crate::{
-    configuration, leaves, ntce, options, speed,
+    configuration, leaves, mesh_plans, ntce, options, speed,
     support::{Fixture, TestResult},
     tests::checked,
 };
@@ -72,13 +72,19 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
             );
         }
         DomainId::Mesh => {
-            if op != "acquire" {
-                return Err("uncovered mesh operation".into());
-            }
-            checked(mesh::change_request(&mesh::plan_acquire(
+            checked(mesh::change_request(
+                &mesh_plans::mesh_plan(router, op).await?,
+            )?)?;
+        }
+        DomainId::KeenDns => {
+            assert!(fixture.handle().configure("ip http proxy coverage67"));
+            let plan = keendns::access::plan_access(
                 router,
                 "coverage67",
-            )?)?)?;
+                keendns::access::AccessMode::Unrestricted,
+            )
+            .await?;
+            checked(keendns::change_request(&plan)?)?;
         }
         DomainId::Segments if matches!(op, "create" | "delete") => {
             drop(changes);
@@ -107,7 +113,6 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
         | DomainId::Components
         | DomainId::Storage
         | DomainId::Schedules
-        | DomainId::KeenDns
         | DomainId::Logging
         | DomainId::Dns
         | DomainId::VpnClients

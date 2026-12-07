@@ -60,7 +60,8 @@ pub(super) fn specs(operation: &ChangeOp) -> Result<Vec<VerificationSpec>> {
     Ok(vec![spec])
 }
 
-/// The read-back of one proxy's upstream, in the router's configuration shape.
+/// The read-back of one proxy's upstream, in the router's configuration shape: captured on
+/// KN-1811 5.1.10 as `{proto, upstream, port}` with the port as text.
 pub(super) fn upstream(proxy: &str, expected: Value) -> VerificationSpec {
     VerificationSpec::new(
         vec!["show".to_owned(), "rc".to_owned()],

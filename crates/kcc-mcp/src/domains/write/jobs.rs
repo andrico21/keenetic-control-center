@@ -5,6 +5,7 @@ use alloc::sync::Arc;
 use kcc_app::jobs::{JobEvent, JobProgress, JobStatus};
 use kcc_catalog::HttpMethod;
 use kcc_domain::{
+    ChangeOp, DomainError, RouterCtx,
     components::{self, CommitError, QueueAction},
     diagnostics::{self, DiagnosticKind},
 };
@@ -13,7 +14,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::sync::broadcast;
 
-use super::common::{apply_cli, begin, check_op, open, text};
+use super::common::{apply_cli, begin, check_op, check_remove, needed, open, text};
 use crate::{
     KccMcp, McpFailure,
     domains::table::Area,
@@ -36,7 +37,11 @@ pub(super) const COMPONENT_OPS: &[&str] = &[
     "commit",
     "auto_update_channel",
     "auto_update_schedule",
+    "auto_update",
 ];
+
+/// Component operations that remove what they set when `remove` is true.
+const COMPONENT_REMOVING: &[&str] = &["auto_update_channel", "auto_update_schedule"];
 
 /// Arguments of the diagnostics and components write tools.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -52,6 +57,13 @@ pub(super) struct JobInput {
     /// Component, update channel, or schedule name.
     #[serde(default)]
     value: Option<String>,
+    /// On or off for `auto_update`.
+    #[serde(default)]
+    enabled: Option<bool>,
+    /// With `auto_update_channel` or `auto_update_schedule`, removes the setting instead of
+    /// setting it.
+    #[serde(default)]
+    remove: bool,
     /// Diagnostic arguments, validated against the router's catalog (e.g. `{"host": "192.0.2.1"}`).
     #[serde(default = "empty_object")]
     arguments: Value,
@@ -115,6 +127,7 @@ pub(super) async fn diagnostics(
 ) -> Result<Value, McpFailure> {
     let input: JobInput = parse(arguments)?;
     check_op(DIAGNOSTIC_OPS, &input.op)?;
+    check_remove(&[], &input.op, input.remove)?;
     valid_value_size(&input.arguments)?;
     let opened = open(
         server,
@@ -158,6 +171,25 @@ pub(super) async fn diagnostics(
     Ok(done.record(server, result).await)
 }
 
+/// A removal plan, once the router is read to list what it removes: nothing is sent for a
+/// setting it does not keep.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` for a refused plan or an unlisted setting.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
+// router session. Apart from that, reads only.
+async fn removed(
+    ctx: &RouterCtx,
+    plan: Result<ChangeOp, DomainError>,
+) -> Result<Result<ChangeOp, DomainError>, McpFailure> {
+    let operation = plan.map_err(map_domain)?;
+    components::auto_update::require_listed(ctx, &operation)
+        .await
+        .map_err(map_domain)?;
+    Ok(Ok(operation))
+}
+
 /// Runs one component write; `commit` starts the confirmed install-and-reboot job.
 ///
 /// # Errors
@@ -172,6 +204,7 @@ pub(super) async fn components(
 ) -> Result<Value, McpFailure> {
     let input: JobInput = parse(arguments)?;
     check_op(COMPONENT_OPS, &input.op)?;
+    check_remove(COMPONENT_REMOVING, &input.op, input.remove)?;
     let opened = open(
         server,
         Area::Components,
@@ -185,12 +218,19 @@ pub(super) async fn components(
             components::plan_queue(ctx, QueueAction::Install, text(input.value.as_deref())?)
         }
         "remove" => components::plan_queue(ctx, QueueAction::Remove, text(input.value.as_deref())?),
+        "auto_update_channel" if input.remove => {
+            removed(ctx, components::auto_update::plan_channel_reset(ctx)).await?
+        }
         "auto_update_channel" => {
             components::plan_auto_update_channel(ctx, text(input.value.as_deref())?)
+        }
+        "auto_update_schedule" if input.remove => {
+            removed(ctx, components::auto_update::plan_schedule_clear(ctx)).await?
         }
         "auto_update_schedule" => {
             components::plan_auto_update_schedule(ctx, text(input.value.as_deref())?)
         }
+        "auto_update" => components::auto_update::plan_enabled(ctx, needed(input.enabled)?),
         _ => {
             let changes = begin(server, &opened).await?;
             let events = server.jobs.subscribe();

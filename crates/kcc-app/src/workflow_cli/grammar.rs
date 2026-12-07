@@ -159,9 +159,18 @@ fn command_forms<'defs>(
         .iter()
         .map_while(|node| match node {
             Grammar::Keyword(word) => Some(word.as_str()),
+            // A manual that writes the context word in parentheses, such as `(ndns)>
+            // book-name`, leads with a group around one keyword.
+            Grammar::Group(inner) => match inner.as_ref() {
+                Grammar::Keyword(word) => Some(word.as_str()),
+                Grammar::Sequence(_)
+                | Grammar::Optional(_)
+                | Grammar::Group(_)
+                | Grammar::Alternative(_)
+                | Grammar::Argument(_) => None,
+            },
             Grammar::Sequence(_)
             | Grammar::Optional(_)
-            | Grammar::Group(_)
             | Grammar::Alternative(_)
             | Grammar::Argument(_) => None,
         })

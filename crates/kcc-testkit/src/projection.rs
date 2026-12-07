@@ -10,6 +10,7 @@ mod hotspot_policy;
 mod interface;
 mod management;
 mod mesh;
+mod mesh_settings;
 mod net_rows;
 mod ntce;
 mod ntp;
@@ -92,6 +93,8 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     if !networks.is_empty() {
         insert_path(&mut root, &["mws", "wlan"], Value::Object(networks));
     }
+    mesh_settings::extend_mws(&mut root, &command_lines);
+    mesh_settings::extend_components(&mut root, &command_lines);
     management::extend(&mut root, &command_lines);
     remote::extend(&mut root, &command_lines);
     vpn_server::extend(&mut root, &command_lines);

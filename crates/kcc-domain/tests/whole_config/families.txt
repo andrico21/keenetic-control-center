@@ -10,7 +10,7 @@
 access-list | Firewall | web firewall; mcp firewall.access_lists | rule binding
 cifs | UNMODELLED | Windows file sharing settings have no kcc domain |
 cloud | KeenDns | web system KeenDNS; mcp keendns.status | cloud_security_level
-components | Components | web system components; mcp components.list | auto_update_channel auto_update_schedule
+components | Components | web system components; mcp components.list | auto_update_channel auto_update_schedule auto_update
 crypto | VpnServers | web vpn servers (IPsec); mcp vpn_servers.configuration | ipsec_service ipsec_virtual_ip ike_psk
 dns-proxy | Dns | web dns; mcp dns.dns_proxy, dns.running_configuration | tls_upstream https_upstream filter_engine filter_profile intercept rebind_protect max_ttl route nextdns_assign
 dyndns | Dyndns | web system DDNS; mcp dyndns.profiles | create remove service domain username password url send_address update_interval
@@ -43,7 +43,7 @@ ipv6 subnet | Segments | web segments options; mcp segments.read_options | ipv6_
 known | Clients | web clients; mcp clients.list | register remove
 mdns | Segments | web segments options; mcp segments.read_options | mdns
 monitor | UNMODELLED | packet capture sessions have no kcc domain |
-mws | Mesh | web mesh; mcp mesh.members | acquire member_reboot update_check update_start
+mws | Mesh | web mesh; mcp mesh.members mesh.settings mesh.log | acquire member_reboot update_check update_start backhaul_shutdown auto_ap_shutdown member_update_channel
 nextdns | Dns | web dns filtering; mcp dns.running_configuration | nextdns_assign
 ntce | Ntce | web network IntelliQoS and application filter; mcp ntce.configuration | qos qos_priority analyser_flag upstream_limit profile_add profile_edit profile_remove assign_host assign_interface
 nvox | UNMODELLED | telephony (FXS, SIP, DECT) has no kcc domain |

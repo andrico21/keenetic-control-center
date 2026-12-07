@@ -17,7 +17,7 @@ use crate::{
 };
 
 /// Every page of the family.
-const PAGES: [&str; 11] = [
+const PAGES: [&str; 13] = [
     "/ui/r/home/routing",
     "/ui/r/home/routing/ipv6",
     "/ui/r/home/routing/table",
@@ -26,6 +26,8 @@ const PAGES: [&str; 11] = [
     "/ui/r/home/nat",
     "/ui/r/home/nat/interfaces",
     "/ui/r/home/nat/sessions",
+    "/ui/r/home/nat/conntrack/ipv4",
+    "/ui/r/home/nat/conntrack/ipv6",
     "/ui/r/home/firewall",
     "/ui/r/home/firewall/interfaces",
     "/ui/r/home/firewall/upnp",

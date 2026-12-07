@@ -733,6 +733,7 @@ impl Shared {
                 tree::status("message", "rolling back.")
             }
             ["no", "system", "configuration", "fail-safe", "timer"] => self.disarm_fail_safe(),
+            ["ndns", "get-update", ..] => self.issue_transfer_code(),
             _ => {
                 if self.silent_noop("parse") {
                     return tree::status("message", "saved.");
@@ -745,6 +746,17 @@ impl Shared {
                 result
             }
         }
+    }
+
+    /// Answers `ndns get-update`: the issued transfer code in a message, as hexadecimal text
+    /// (an assumed answer).
+    fn issue_transfer_code(&self) -> Value {
+        let code = self
+            .faults
+            .transfer_code
+            .clone()
+            .unwrap_or_else(|| "00112233445566778899aabbccddeeff".to_owned());
+        tree::status("message", &format!("transfer code: {code}"))
     }
 
     /// Answers `no system configuration fail-safe timer`: the timer is disarmed unless the
@@ -1722,7 +1734,7 @@ async fn rci_post(
     }
     let component_read = matches!(
         path.trim_end_matches('/'),
-        continuation::COMPONENTS | "components/preview"
+        continuation::COMPONENTS | "components/preview" | "components/list-sandboxes"
     );
     if (path.starts_with("show/") || component_read) && shared.reject_read(&path) {
         return empty(StatusCode::INTERNAL_SERVER_ERROR);
@@ -1740,6 +1752,11 @@ async fn rci_post(
                 Json(shared.start_process(ProcessKind::Log, &path, shared.session_id(&headers)))
                     .into_response()
             };
+        }
+        if path == "show/mws/log" && shared.replay.verbatim().is_none() {
+            // A simulated router has no client moving between access points; a test
+            // seeds the transitions with `continued_fixture`.
+            return Json(serde_json::json!({"log": {}})).into_response();
         }
         let mut params = query;
         for (key, value) in parsed.as_object().into_iter().flatten() {
@@ -1763,6 +1780,17 @@ async fn rci_post(
         }
         "components/preview" => {
             return Json(lock(&shared.components).preview()).into_response();
+        }
+        "components/list-sandboxes" => {
+            // Assumed answer: the rows a mesh member's `fw-update-sandboxes` uses.
+            let listed = shared.show.get("components/list-sandboxes").cloned();
+            return Json(listed.unwrap_or_else(|| {
+                serde_json::json!([
+                    {"name": "stable", "version": "5.1.10"},
+                    {"name": "preview", "version": "5.1.11"},
+                ])
+            }))
+            .into_response();
         }
         _ => {}
     }

@@ -4,10 +4,7 @@ extern crate alloc;
 
 use alloc::sync::Arc;
 
-use kcc_app::{
-    jobs::{JobEvent, JobProgress, JobRunner, JobStatus},
-    permissions::Permission,
-};
+use kcc_app::{jobs::JobRunner, permissions::Permission};
 use kcc_catalog::{HttpMethod, Risk};
 use kcc_domain::{
     components::{self, CommitError, QueueAction},
@@ -15,14 +12,15 @@ use kcc_domain::{
     diagnostics::{self, DiagnosticKind},
 };
 use kcc_i18n::keys;
-use serde_json::{Map, Value, json};
-use tokio::sync::broadcast::{Receiver, error::RecvError};
+use serde_json::{Map, Value};
 
 use super::{
     args_dom_jobs::{ComponentsCommand, ConfigCommand, DiagnosticsCommand, ProbeArgs},
     args_domains_net::QueueChoice,
     change::{Gate, applied},
     context::{Ctx, Services},
+    dom_jobs_report::{follow, report},
+    dom_mesh,
     domains::Session,
     exit::{Detail, Exit, Failure, Outcome},
     persist,
@@ -141,8 +139,10 @@ fn probe_body(kind: DiagnosticKind, args: &ProbeArgs) -> Value {
 /// Returns the command's failure with its exit code.
 // NOT cancel-safe: changes, and the commit job, may run on after cancellation.
 pub(crate) async fn components(ctx: &Ctx, command: ComponentsCommand) -> Outcome {
-    let permission = match command {
-        ComponentsCommand::List | ComponentsCommand::Pending => Permission::Read,
+    let permission = match &command {
+        ComponentsCommand::List | ComponentsCommand::Pending | ComponentsCommand::Sandboxes => {
+            Permission::Read
+        }
         ComponentsCommand::Commit => Permission::Destructive,
         ComponentsCommand::CheckUpdate
         | ComponentsCommand::Queue {
@@ -151,6 +151,7 @@ pub(crate) async fn components(ctx: &Ctx, command: ComponentsCommand) -> Outcome
         }
         | ComponentsCommand::AutoUpdateChannel { channel: _ }
         | ComponentsCommand::AutoUpdateSchedule { schedule: _ } => Permission::Write,
+        ComponentsCommand::Policy(policy) => dom_mesh::policy_permission(policy),
     };
     let session = Session::open(ctx, permission).await?;
     let router = session.router();
@@ -161,7 +162,11 @@ pub(crate) async fn components(ctx: &Ctx, command: ComponentsCommand) -> Outcome
         ComponentsCommand::Pending => {
             return session.show(&components::read_pending(router).await?);
         }
+        ComponentsCommand::Sandboxes => {
+            return session.show(&components::sandboxes::read(router).await?);
+        }
         ComponentsCommand::Commit => return commit(ctx, &session).await,
+        ComponentsCommand::Policy(policy) => return dom_mesh::policy(&session, policy).await,
         ComponentsCommand::CheckUpdate => components::plan_check_update(router)?,
         ComponentsCommand::Queue { action, component } => {
             let staged = match action {
@@ -243,53 +248,4 @@ pub(crate) async fn runner(ctx: &Ctx, services: &Services) -> Outcome<Arc<JobRun
     )
     .await
     .map_err(|error| Failure::text(Exit::Generic, &error))
-}
-
-/// Collects `job`'s output lines until it ends.
-// cancel-safe: only receives events.
-async fn follow(job: &str, mut events: Receiver<JobEvent>) -> (JobStatus, Vec<String>) {
-    let mut lines = Vec::new();
-    loop {
-        match events.recv().await {
-            Ok(event) if event.id == job => {
-                match event.detail {
-                    Some(JobProgress::OutputLine(line)) => lines.push(line),
-                    Some(JobProgress::Structured(value)) => lines.push(value.to_string()),
-                    Some(_) | None => {}
-                }
-                if event.status != JobStatus::Running {
-                    return (event.status, lines);
-                }
-            }
-            Ok(_) | Err(RecvError::Lagged(_)) => {}
-            Err(RecvError::Closed) => return (JobStatus::Interrupted, lines),
-        }
-    }
-}
-
-/// Prints a finished job; a job that did not complete is a router failure.
-///
-/// # Errors
-///
-/// Returns output failures, or the router failure of an incomplete job.
-fn report(ctx: &Ctx, job: &str, (status, lines): (JobStatus, Vec<String>)) -> Outcome {
-    let out = ctx.out();
-    let completed = status == JobStatus::Completed;
-    let mut human = lines.clone();
-    if completed {
-        human.push(out.tr(keys::CLI_JOB_COMPLETED, &[("name", job)]));
-    }
-    out.emit(
-        &json!({ "job_id": job, "status": status, "lines": lines }),
-        &human.join("\n"),
-    )?;
-    if completed {
-        Ok(())
-    } else {
-        Err(Failure::message(
-            Exit::Router,
-            keys::CLI_JOB_FAILED,
-            &[("name", job)],
-        ))
-    }
 }

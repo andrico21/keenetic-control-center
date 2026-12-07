@@ -73,6 +73,8 @@ pub(super) fn catalog_input(change: &DnsChange) -> (&'static str, Value) {
         DnsChange::NextDnsInterface { interface, token } => {
             ("nextdns assign", json!({"iface":interface,"token":token}))
         }
+        DnsChange::RemoveAssignHostPreset { host, preset: _ } => host_removal(false, host),
+        DnsChange::RemoveAssignHostProfile { host, profile: _ } => host_removal(true, host),
         DnsChange::RemoveHttpsUpstream { url } => {
             ("dns-proxy https upstream", json!({"no":true,"url":url}))
         }
@@ -123,6 +125,16 @@ const ASSIGN_PRESET: &str = "dns-proxy filter assign interface preset";
 /// The removal of the content filter of `interface` at the catalog path `path`.
 fn unassign(path: &'static str, interface: &str) -> (&'static str, Value) {
     (path, json!({"no":true,"interface":interface}))
+}
+
+/// The catalog path and body of the removal of the preset (or `profile`) assigned to `host`.
+fn host_removal(profile: bool, host: &str) -> (&'static str, Value) {
+    let path = if profile {
+        "dns-proxy filter assign host profile"
+    } else {
+        "dns-proxy filter assign host preset"
+    };
+    (path, json!({"no":true,"host":host}))
 }
 
 /// The catalog path of an included domain of a list.

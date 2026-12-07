@@ -3,9 +3,13 @@
 mod acl_rules;
 mod dns_routes;
 pub(crate) mod engine;
+mod filter_rules;
+mod mesh_rules;
+mod ndns_rules;
 mod ntce_rules;
 mod opkg_rules;
 mod option_rules;
+mod proxy_rules;
 mod rules;
 mod secrets;
 mod tokens;
