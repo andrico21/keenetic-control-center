@@ -23,7 +23,7 @@ use kcc_app::{
     settings::OutboundConfig,
     workflow::{
         BatchChangeRequest, BatchItem, ChangeRequest, ChangeWorkflow, CliChangeRequest, CliCommand,
-        VerificationSpec, WorkflowError,
+        PresencePredicate, VerificationSpec, WorkflowError,
     },
 };
 use kcc_catalog::{Catalog, HttpMethod};
@@ -372,11 +372,18 @@ async fn delete_mutation_uses_backup_and_read_back_protection() -> Result<(), Bo
         "system description".to_owned(),
         vec!["system".to_owned(), "description".to_owned()],
         json!({}),
-        vec![VerificationSpec::new(
-            vec!["system".to_owned()],
-            String::new(),
-            json!({"name":"host-1"}),
-        )],
+        vec![
+            VerificationSpec::new(
+                vec!["system".to_owned()],
+                "/name".to_owned(),
+                json!("host-1"),
+            ),
+            VerificationSpec::presence(
+                vec!["system".to_owned()],
+                "/description".to_owned(),
+                PresencePredicate::Absent,
+            ),
+        ],
         Permission::Write,
         json!({"field":"description"}),
     );
