@@ -9,7 +9,11 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+extern crate alloc;
+
 mod support;
+
+use alloc::sync::Arc;
 
 use kcc_app::workflow::WorkflowError;
 use kcc_domain::{
@@ -146,4 +150,73 @@ async fn every_set_plan_fails_its_read_back_on_a_router_that_keeps_the_old_value
         );
     }
     fixture.shutdown().await
+}
+
+/// The running configuration of a router whose port `GigabitEthernet0/0` holds `lines`.
+fn port_text(lines: [&str; 2]) -> String {
+    format!(
+        "interface GigabitEthernet0/0\n {}\n {}\n!\n",
+        lines[0], lines[1]
+    )
+}
+
+/// A longer line of the same port setting (`flowcontrol on send`, `link-group 3`) is a
+/// different state that the written line satisfies by prefix: it must be gone afterwards.
+#[tokio::test]
+async fn a_port_line_that_stays_longer_than_the_written_one_fails_the_read_back() -> TestResult {
+    for firmware in PROFILES {
+        let faults = FaultInjection::default()
+            .silent_noop_path("parse")
+            .config_answers_text(
+                "running-config.txt",
+                port_text(["flowcontrol on send", "switchport link-group 3"]),
+            );
+        let fixture = Fixture::spawn_with_faults(firmware, faults).await?;
+        let name = ObjectName::try_from("GigabitEthernet0/0".to_owned())?;
+        for setting in [Setting::FlowControl, Setting::Aggregation] {
+            let plan = port_link::plan(fixture.context(), &name, setting).await?;
+
+            assert!(
+                is_caught(&fixture, &plan).await?,
+                "{setting:?} ({firmware})"
+            );
+        }
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// A router that replaced the longer line with the written one passes the same read-back.
+#[tokio::test]
+async fn a_port_line_replaced_by_the_written_one_reads_back() -> TestResult {
+    for firmware in PROFILES {
+        let before = Fixture::spawn_with_faults(
+            firmware,
+            FaultInjection::default().config_answers_text(
+                "running-config.txt",
+                port_text(["flowcontrol on send", "switchport link-group 3"]),
+            ),
+        )
+        .await?;
+        let after = Fixture::spawn_with_faults(
+            firmware,
+            FaultInjection::default().config_answers_text(
+                "running-config.txt",
+                port_text(["flowcontrol on", "switchport link-group"]),
+            ),
+        )
+        .await?;
+        let name = ObjectName::try_from("GigabitEthernet0/0".to_owned())?;
+        let client = Arc::clone(&after.context().client);
+        for setting in [Setting::FlowControl, Setting::Aggregation] {
+            let plan = port_link::plan(before.context(), &name, setting).await?;
+
+            for spec in &plan.verify {
+                spec.check(&client).await?;
+            }
+        }
+        before.shutdown().await?;
+        after.shutdown().await?;
+    }
+    Ok(())
 }

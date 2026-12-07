@@ -15,22 +15,31 @@
 mod support;
 
 use kcc_catalog::Risk;
-use kcc_domain::interfaces::port_link::{self, Duplex, Kind, Setting, Speed};
+use kcc_domain::{
+    DomainError,
+    interfaces::port_link::{self, Duplex, Kind, Setting, Speed},
+};
 use kcc_rci::ObjectName;
 use kcc_testkit::{
     FakeRouter,
     model::{Firmware, Model, Profile},
     vlan_ports,
 };
+use serde_json::Value;
 
 use crate::support::{Fixture, PROFILES, TestResult};
 
-/// A KN-1811 on `firmware` whose ports sit behind VLANs.
-async fn behind_vlans(firmware: Firmware) -> TestResult<Fixture> {
+/// A KN-1811 on `firmware` whose ports sit behind VLANs, listing `rows` of them.
+async fn listing_rows(firmware: Firmware, rows: Value) -> TestResult<Fixture> {
     let builder = FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?)
-        .show_fixture("interface", vlan_ports::listing())
+        .show_fixture("interface", rows)
         .faults(vlan_ports::faults());
     Fixture::spawn_builder(builder, None).await
+}
+
+/// A KN-1811 on `firmware` whose ports sit behind VLANs.
+async fn behind_vlans(firmware: Firmware) -> TestResult<Fixture> {
+    listing_rows(firmware, vlan_ports::listing()).await
 }
 
 /// The interface `name`.
@@ -177,6 +186,49 @@ async fn a_return_to_the_default_is_found_by_the_key() -> TestResult {
 
         assert_eq!(line(&reset)?, "no interface GigabitEthernet0/2 speed");
         fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// The rows of a `show interface` listing.
+fn rows_of(listing: &mut Value) -> TestResult<&mut serde_json::Map<String, Value>> {
+    Ok(listing.as_object_mut().ok_or("the listing is an object")?)
+}
+
+/// A name that two rows answer to (one `id` under two keys, or a key that is another row's
+/// `id`) names no port: the router's answer is inconsistent, so nothing is planned for either.
+#[tokio::test]
+async fn a_name_that_two_rows_answer_to_is_refused_unplanned() -> TestResult {
+    for firmware in PROFILES {
+        let mut same_id_twice = vlan_ports::listing();
+        let mut key_is_other_id = vlan_ports::listing();
+        let second = same_id_twice.get("2").cloned().ok_or("port 2 is listed")?;
+        drop(rows_of(&mut same_id_twice)?.insert("3".to_owned(), second));
+        let renamed = key_is_other_id
+            .get("3")
+            .cloned()
+            .ok_or("port 3 is listed")?;
+        drop(rows_of(&mut key_is_other_id)?.remove("3"));
+        drop(rows_of(&mut key_is_other_id)?.insert("GigabitEthernet0/2".to_owned(), renamed));
+
+        for listing in [same_id_twice, key_is_other_id] {
+            let fixture = listing_rows(firmware, listing).await?;
+            let router = fixture.context();
+            let name = named("GigabitEthernet0/2")?;
+
+            let change = port_link::plan(router, &name, Setting::Speed(Speed::Mbit100)).await;
+            let reset = port_link::plan_reset(router, &name, Kind::Speed).await;
+
+            assert!(
+                matches!(change, Err(DomainError::ItemAmbiguous)),
+                "{change:?} ({firmware})"
+            );
+            assert!(
+                matches!(reset, Err(DomainError::ItemAmbiguous)),
+                "{reset:?} ({firmware})"
+            );
+            fixture.shutdown().await?;
+        }
     }
     Ok(())
 }

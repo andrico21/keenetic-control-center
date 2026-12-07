@@ -19,7 +19,7 @@ use kcc_domain::{
     system::{setting, usb},
 };
 use kcc_testkit::model::Firmware;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::support::{Fixture, PROFILES, TestResult, served};
 
@@ -139,5 +139,39 @@ async fn a_usb_setting_is_changed_only_by_a_name_the_router_lists() -> TestResul
         drop(changes);
         fixture.shutdown().await?;
     }
+    Ok(())
+}
+
+/// A USB setting whose value is neither `0` nor `1` is not the router's switch: it is neither
+/// changed nor returned to the default, even when it is configured.
+#[tokio::test]
+async fn a_usb_setting_with_another_value_is_not_changed() -> TestResult {
+    let (router, handle) = served(
+        Firmware::V5_1,
+        |builder| {
+            builder.rc_fixture(
+                "/system",
+                json!({"set": {"usb.synthetic_9": {"value": "5"}}}),
+            )
+        },
+        "wb5-usb-other",
+    )
+    .await?;
+    assert!(handle.configure("system set usb.synthetic_9 5"));
+    let before = handle.request_count();
+
+    let change = usb::plan_mode(&router, "usb.synthetic_9", true).await;
+    let reset = usb::plan_mode_reset(&router, "usb.synthetic_9").await;
+
+    let commands = handle
+        .request_log()
+        .iter()
+        .skip(usize::try_from(before)?)
+        .filter(|record| record.command().is_some())
+        .count();
+    handle.shutdown().await?;
+    assert!(matches!(change, Err(DomainError::ItemAbsent)), "{change:?}");
+    assert!(matches!(reset, Err(DomainError::ItemAbsent)), "{reset:?}");
+    assert_eq!(commands, 0, "nothing was sent");
     Ok(())
 }

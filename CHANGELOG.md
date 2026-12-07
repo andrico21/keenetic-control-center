@@ -242,7 +242,8 @@ All notable changes to this project are documented in this file. The format is b
   proven by that port's line and a change that took a neighbour (the other port, the other
   engine, another limit, another LED, press or named setting) fails its read-back, and so
   does a router that ignored the line and kept the old value (an unsized zRAM line also
-  needs the sized one gone); each option the router can reset goes back to its default
+  needs the sized one gone, and a port's `flowcontrol on` or `switchport link-group` needs a
+  longer line of the same setting, such as `flowcontrol on send` or `link-group 3`, gone); each option the router can reset goes back to its default
   through a removal of the same permission, and removing what is not set is refused. Every
   link change of a port is a management change (confirmation and the fail-safe timer),
   because a router lists its ports behind VLANs and does not say which port carries kcc's

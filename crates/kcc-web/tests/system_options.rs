@@ -123,6 +123,23 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_zram_or_accelerator_change_says_the_router_must_restart() -> TestResult {
+        let fixture = Fixture::new().await?;
+        let operator = fixture.login("operator").await?;
+        for slug in ["zram", "ppe-hardware"] {
+            let response = fixture
+                .post(&option(slug), &operator, &form(&[("enabled", "on")]))
+                .await?;
+            let body = text(response).await?;
+            assert!(
+                body.contains(&en(keys::WEB_SYSTEM_OPTIONS_RESTART_NOTICE)),
+                "{slug}: {body}"
+            );
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn an_option_that_applies_at_once_shows_no_restart_notice() -> TestResult {
         let fixture = Fixture::new().await?;
         let operator = fixture.login("operator").await?;

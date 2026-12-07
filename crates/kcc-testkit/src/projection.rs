@@ -119,10 +119,12 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
             fixture.cloned().unwrap_or_else(empty_object),
             dns::shown(&command_lines),
         )),
-        "interface" => Some(overlay(
-            fixture.cloned().unwrap_or_else(empty_object),
-            interface::shown(&command_lines),
-        )),
+        "interface" => {
+            let listed = fixture.cloned().unwrap_or_else(empty_object);
+            let configured =
+                interface::keyed::keyed_like(&listed, interface::shown(&command_lines));
+            Some(overlay(listed, configured))
+        }
         "system" => Some(overlay(
             fixture.cloned().unwrap_or_else(empty_object),
             system_show(&command_lines),

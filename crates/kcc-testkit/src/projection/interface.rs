@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 
 use super::matching;
 
+pub(super) mod keyed;
 mod link;
 mod wan;
 

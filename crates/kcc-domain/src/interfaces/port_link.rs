@@ -19,11 +19,14 @@ use kcc_rci::ObjectName;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use self::lines::{longer, others};
 use super::read_interfaces;
 use crate::{
     ChangeOp, DomainError, Result, RouterCtx,
-    system::setting::{self, Lines, checked, invalid, without, words},
+    system::setting::{self, checked, invalid, without, words},
 };
+
+mod lines;
 
 /// A port speed the catalog documents.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -186,19 +189,23 @@ impl Setting {
 /// # Errors
 ///
 /// Returns [`DomainError::Validation`] when the interface is not an Ethernet port, or for
-/// aggregation when the router does not mark the port as able to join a group; and the
-/// read's error.
+/// aggregation when the router does not mark the port as able to join a group,
+/// [`DomainError::ItemAmbiguous`] when more than one row carries the name as its key or its
+/// `id` (an inconsistent answer: nothing says which port is meant), and the read's error.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a read request; cancellation changes nothing on the router.
 async fn require_port(router: &RouterCtx, name: &ObjectName, kind: Kind) -> Result<ObjectName> {
     let listed = read_interfaces(router).await?;
-    let (key, interface) = listed
-        .iter()
-        .find(|(key, row)| {
-            key.as_str() == name.as_str() || row.id.as_deref() == Some(name.as_str())
-        })
+    let mut named = listed.iter().filter(|(key, row)| {
+        key.as_str() == name.as_str() || row.id.as_deref() == Some(name.as_str())
+    });
+    let (key, interface) = named
+        .next()
         .filter(|(_key, row)| row.kind.as_deref() == Some("Port"))
         .ok_or_else(|| invalid("name"))?;
+    if named.next().is_some() {
+        return Err(DomainError::ItemAmbiguous);
+    }
     let supported = interface
         .extra
         .get("link-group")
@@ -210,26 +217,6 @@ async fn require_port(router: &RouterCtx, name: &ObjectName, kind: Kind) -> Resu
     }
     ObjectName::try_from(interface.id.clone().unwrap_or_else(|| key.clone()))
         .map_err(|_error| DomainError::InvalidResponse)
-}
-
-/// The link lines of every port other than `name`: the neighbours a change must not touch.
-fn others(lines: &Lines, name: &str) -> Vec<Vec<String>> {
-    lines
-        .iter()
-        .filter(|line| line.first().is_some_and(|word| word == "interface"))
-        .filter(|line| line.get(1).is_some_and(|port| port != name))
-        .filter(|line| {
-            matches!(
-                (
-                    line.get(2).map(String::as_str),
-                    line.get(3).map(String::as_str)
-                ),
-                (Some("speed" | "duplex" | "flowcontrol"), _)
-                    | (Some("switchport"), Some("link-group"))
-            )
-        })
-        .cloned()
-        .collect()
 }
 
 /// Plans giving the port `name` the link `setting`, as a management change.
@@ -247,7 +234,16 @@ pub async fn plan(router: &RouterCtx, name: &ObjectName, setting: Setting) -> Re
     let line = format!("interface {port} {}", setting.tail().join(" "));
     let mut operation = setting::plan(router, &line, Permission::Write)?;
     operation.risk = operation.risk.max(Risk::Management);
-    checked(operation, &others(&lines, port.as_str()))
+    let mut planned = checked(operation, &others(&lines, port.as_str()))?;
+    // A line that extends the written one (`flowcontrol on send` beside `flowcontrol on`) is a
+    // different state that the prefix check of the written line already satisfies: it must be
+    // gone, as the router keeps one line per setting. A router that kept both fails the check.
+    planned.verify.extend(
+        longer(&lines, port.as_str(), setting)
+            .iter()
+            .map(|extended| setting::present(extended, false)),
+    );
+    Ok(planned)
 }
 
 /// Plans returning the port `name`'s `kind` of setting to the router's default (its `no`
