@@ -186,37 +186,59 @@ async fn a_port_line_that_stays_longer_than_the_written_one_fails_the_read_back(
     Ok(())
 }
 
-/// A router that replaced the longer line with the written one passes the same read-back.
+/// The running configuration of a router whose port `GigabitEthernet0/0` holds `target` and
+/// whose neighbour `GigabitEthernet0/1` holds `neighbour`.
+fn two_ports(target: [&str; 2], neighbour: [&str; 2]) -> String {
+    format!(
+        "{}{}",
+        port_text(target),
+        port_text(neighbour).replace("GigabitEthernet0/0", "GigabitEthernet0/1")
+    )
+}
+
+/// A router that replaced the longer line of the written setting passes the same read-back,
+/// while the longer lines of the other setting of that port and of a neighbour port stay.
 #[tokio::test]
 async fn a_port_line_replaced_by_the_written_one_reads_back() -> TestResult {
+    let neighbour = ["flowcontrol on send", "switchport link-group 3"];
     for firmware in PROFILES {
         let before = Fixture::spawn_with_faults(
             firmware,
             FaultInjection::default().config_answers_text(
                 "running-config.txt",
-                port_text(["flowcontrol on send", "switchport link-group 3"]),
-            ),
-        )
-        .await?;
-        let after = Fixture::spawn_with_faults(
-            firmware,
-            FaultInjection::default().config_answers_text(
-                "running-config.txt",
-                port_text(["flowcontrol on", "switchport link-group"]),
+                two_ports(
+                    ["flowcontrol on send", "switchport link-group 3"],
+                    neighbour,
+                ),
             ),
         )
         .await?;
         let name = ObjectName::try_from("GigabitEthernet0/0".to_owned())?;
-        let client = Arc::clone(&after.context().client);
-        for setting in [Setting::FlowControl, Setting::Aggregation] {
+        for (setting, replaced) in [
+            (
+                Setting::FlowControl,
+                ["flowcontrol on", "switchport link-group 3"],
+            ),
+            (
+                Setting::Aggregation,
+                ["flowcontrol on send", "switchport link-group"],
+            ),
+        ] {
+            let after = Fixture::spawn_with_faults(
+                firmware,
+                FaultInjection::default()
+                    .config_answers_text("running-config.txt", two_ports(replaced, neighbour)),
+            )
+            .await?;
+            let client = Arc::clone(&after.context().client);
             let plan = port_link::plan(before.context(), &name, setting).await?;
 
             for spec in &plan.verify {
                 spec.check(&client).await?;
             }
+            after.shutdown().await?;
         }
         before.shutdown().await?;
-        after.shutdown().await?;
     }
     Ok(())
 }
