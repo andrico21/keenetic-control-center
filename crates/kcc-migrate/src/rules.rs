@@ -392,7 +392,7 @@ pub(crate) fn classify_settled(
     let redacted_lines = flatten(&redact(source));
     let target_lines = flatten(target.running_config);
     let known = known_clients(lines.iter().chain(&target_lines));
-    let target = target.with_known_clients(&known);
+    let classifying = target.with_known_clients(&known);
     let mappings = mappings(choices);
     // A saved configuration names its router only by the `Model` of its header, and that is
     // the realm its password hashes are bound to; a file without one has an unknown realm.
@@ -410,7 +410,7 @@ pub(crate) fn classify_settled(
                 line,
                 redacted_line,
                 source_realm,
-                &target,
+                &classifying,
                 choices,
                 &target_lines,
                 &BTreeSet::new(),
@@ -436,7 +436,7 @@ pub(crate) fn classify_settled(
                     line,
                     redacted_line,
                     source_realm,
-                    &target,
+                    &classifying,
                     choices,
                     &target_lines,
                     &planned_interfaces,
