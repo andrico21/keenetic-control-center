@@ -10223,6 +10223,160 @@ pub const WEB_SYSTEM_DEVICE_USB_HELP: MessageKey = MessageKey::new("web-system-d
 /// `web-system-device-none` in `web.ftl`.
 pub const WEB_SYSTEM_DEVICE_NONE: MessageKey = MessageKey::new("web-system-device-none");
 
+/// `web-wifi-option-tx-burst` in `web.ftl`.
+pub const WEB_WIFI_OPTION_TX_BURST: MessageKey = MessageKey::new("web-wifi-option-tx-burst");
+
+/// `web-wifi-option-beamforming-explicit` in `web.ftl`.
+pub const WEB_WIFI_OPTION_BEAMFORMING_EXPLICIT: MessageKey =
+    MessageKey::new("web-wifi-option-beamforming-explicit");
+
+/// `web-wifi-option-beamforming-implicit` in `web.ftl`.
+pub const WEB_WIFI_OPTION_BEAMFORMING_IMPLICIT: MessageKey =
+    MessageKey::new("web-wifi-option-beamforming-implicit");
+
+/// `web-wifi-option-downlink-mu-mimo` in `web.ftl`.
+pub const WEB_WIFI_OPTION_DOWNLINK_MU_MIMO: MessageKey =
+    MessageKey::new("web-wifi-option-downlink-mu-mimo");
+
+/// `web-wifi-option-uplink-mu-mimo` in `web.ftl`.
+pub const WEB_WIFI_OPTION_UPLINK_MU_MIMO: MessageKey =
+    MessageKey::new("web-wifi-option-uplink-mu-mimo");
+
+/// `web-wifi-option-downlink-ofdma` in `web.ftl`.
+pub const WEB_WIFI_OPTION_DOWNLINK_OFDMA: MessageKey =
+    MessageKey::new("web-wifi-option-downlink-ofdma");
+
+/// `web-wifi-option-uplink-ofdma` in `web.ftl`.
+pub const WEB_WIFI_OPTION_UPLINK_OFDMA: MessageKey =
+    MessageKey::new("web-wifi-option-uplink-ofdma");
+
+/// `web-wifi-option-target-wake-time` in `web.ftl`.
+pub const WEB_WIFI_OPTION_TARGET_WAKE_TIME: MessageKey =
+    MessageKey::new("web-wifi-option-target-wake-time");
+
+/// `web-wifi-option-spatial-reuse` in `web.ftl`.
+pub const WEB_WIFI_OPTION_SPATIAL_REUSE: MessageKey =
+    MessageKey::new("web-wifi-option-spatial-reuse");
+
+/// `web-wifi-option-qam256` in `web.ftl`.
+pub const WEB_WIFI_OPTION_QAM256: MessageKey = MessageKey::new("web-wifi-option-qam256");
+
+/// `web-wifi-option-default` in `web.ftl`.
+pub const WEB_WIFI_OPTION_DEFAULT: MessageKey = MessageKey::new("web-wifi-option-default");
+
+/// `web-wifi-option-title` in `web.ftl`.
+pub const WEB_WIFI_OPTION_TITLE: MessageKey = MessageKey::new("web-wifi-option-title");
+
+/// `web-wifi-option-error` in `web.ftl`.
+pub const WEB_WIFI_OPTION_ERROR: MessageKey = MessageKey::new("web-wifi-option-error");
+
+/// `web-wifi-standard` in `web.ftl`.
+pub const WEB_WIFI_STANDARD: MessageKey = MessageKey::new("web-wifi-standard");
+
+/// `web-wifi-standard-title` in `web.ftl`.
+pub const WEB_WIFI_STANDARD_TITLE: MessageKey = MessageKey::new("web-wifi-standard-title");
+
+/// `web-wifi-standard-error` in `web.ftl`.
+pub const WEB_WIFI_STANDARD_ERROR: MessageKey = MessageKey::new("web-wifi-standard-error");
+
+/// `web-wifi-networks` in `web.ftl`.
+pub const WEB_WIFI_NETWORKS: MessageKey = MessageKey::new("web-wifi-networks");
+
+/// `web-wifi-network` in `web.ftl`.
+pub const WEB_WIFI_NETWORK: MessageKey = MessageKey::new("web-wifi-network");
+
+/// `web-wifi-networks-none` in `web.ftl`.
+pub const WEB_WIFI_NETWORKS_NONE: MessageKey = MessageKey::new("web-wifi-networks-none");
+
+/// `web-wifi-network-title` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_TITLE: MessageKey = MessageKey::new("web-wifi-network-title");
+
+/// `web-wifi-bands` in `web.ftl`.
+pub const WEB_WIFI_BANDS: MessageKey = MessageKey::new("web-wifi-bands");
+
+/// `web-wifi-network-band-steering` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_BAND_STEERING: MessageKey =
+    MessageKey::new("web-wifi-network-band-steering");
+
+/// `web-wifi-network-fast-transition` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_FAST_TRANSITION: MessageKey =
+    MessageKey::new("web-wifi-network-fast-transition");
+
+/// `web-wifi-network-multi-link` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_MULTI_LINK: MessageKey = MessageKey::new("web-wifi-network-multi-link");
+
+/// `web-wifi-network-client-isolation` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_CLIENT_ISOLATION: MessageKey =
+    MessageKey::new("web-wifi-network-client-isolation");
+
+/// `web-wifi-network-radio-measurement` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_RADIO_MEASUREMENT: MessageKey =
+    MessageKey::new("web-wifi-network-radio-measurement");
+
+/// `web-wifi-network-protected-setup` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_PROTECTED_SETUP: MessageKey =
+    MessageKey::new("web-wifi-network-protected-setup");
+
+/// `web-wifi-mdid` in `web.ftl`.
+pub const WEB_WIFI_MDID: MessageKey = MessageKey::new("web-wifi-mdid");
+
+/// `web-wifi-mdid-title` in `web.ftl`.
+pub const WEB_WIFI_MDID_TITLE: MessageKey = MessageKey::new("web-wifi-mdid-title");
+
+/// `web-wifi-mdid-help` in `web.ftl`.
+pub const WEB_WIFI_MDID_HELP: MessageKey = MessageKey::new("web-wifi-mdid-help");
+
+/// `web-wifi-mdid-error` in `web.ftl`.
+pub const WEB_WIFI_MDID_ERROR: MessageKey = MessageKey::new("web-wifi-mdid-error");
+
+/// `web-wifi-ft-key` in `web.ftl`.
+pub const WEB_WIFI_FT_KEY: MessageKey = MessageKey::new("web-wifi-ft-key");
+
+/// `web-wifi-ft-key-clear` in `web.ftl`.
+pub const WEB_WIFI_FT_KEY_CLEAR: MessageKey = MessageKey::new("web-wifi-ft-key-clear");
+
+/// `web-wifi-network-add` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_ADD: MessageKey = MessageKey::new("web-wifi-network-add");
+
+/// `web-wifi-network-add-title` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_ADD_TITLE: MessageKey = MessageKey::new("web-wifi-network-add-title");
+
+/// `web-wifi-network-id` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_ID: MessageKey = MessageKey::new("web-wifi-network-id");
+
+/// `web-wifi-network-id-help` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_ID_HELP: MessageKey = MessageKey::new("web-wifi-network-id-help");
+
+/// `web-wifi-network-id-error` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_ID_ERROR: MessageKey = MessageKey::new("web-wifi-network-id-error");
+
+/// `web-wifi-network-id-exists` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_ID_EXISTS: MessageKey = MessageKey::new("web-wifi-network-id-exists");
+
+/// `web-wifi-network-segment-error` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_SEGMENT_ERROR: MessageKey =
+    MessageKey::new("web-wifi-network-segment-error");
+
+/// `web-wifi-network-remove-title` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-wifi-network-remove-title");
+
+/// `web-wifi-network-remove-text` in `web.ftl`.
+pub const WEB_WIFI_NETWORK_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-wifi-network-remove-text");
+
+/// `web-secret-ft-title` in `web.ftl`.
+pub const WEB_SECRET_FT_TITLE: MessageKey = MessageKey::new("web-secret-ft-title");
+
+/// `web-secret-ft-intro` in `web.ftl`.
+pub const WEB_SECRET_FT_INTRO: MessageKey = MessageKey::new("web-secret-ft-intro");
+
+/// `web-secret-ft-help` in `web.ftl`.
+pub const WEB_SECRET_FT_HELP: MessageKey = MessageKey::new("web-secret-ft-help");
+
+/// `web-secret-ft-rule` in `web.ftl`.
+pub const WEB_SECRET_FT_RULE: MessageKey = MessageKey::new("web-secret-ft-rule");
+
 /// `web-wifi-network-ssid-exists` in `web.ftl`.
 pub const WEB_WIFI_NETWORK_SSID_EXISTS: MessageKey =
     MessageKey::new("web-wifi-network-ssid-exists");
@@ -10234,7 +10388,7 @@ pub const WEB_WIFI_NETWORK_PSK_HELP: MessageKey = MessageKey::new("web-wifi-netw
 pub const WEB_WIFI_NETWORK_PSK_RULE: MessageKey = MessageKey::new("web-wifi-network-psk-rule");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3130] = [
+pub static ALL: [MessageKey; 3188] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13374,4 +13528,53 @@ pub static ALL: [MessageKey; 3130] = [
     WEB_SYSTEM_DEVICE_USB_TITLE,
     WEB_SYSTEM_DEVICE_USB_HELP,
     WEB_SYSTEM_DEVICE_NONE,
+    WEB_WIFI_OPTION_TX_BURST,
+    WEB_WIFI_OPTION_BEAMFORMING_EXPLICIT,
+    WEB_WIFI_OPTION_BEAMFORMING_IMPLICIT,
+    WEB_WIFI_OPTION_DOWNLINK_MU_MIMO,
+    WEB_WIFI_OPTION_UPLINK_MU_MIMO,
+    WEB_WIFI_OPTION_DOWNLINK_OFDMA,
+    WEB_WIFI_OPTION_UPLINK_OFDMA,
+    WEB_WIFI_OPTION_TARGET_WAKE_TIME,
+    WEB_WIFI_OPTION_SPATIAL_REUSE,
+    WEB_WIFI_OPTION_QAM256,
+    WEB_WIFI_OPTION_DEFAULT,
+    WEB_WIFI_OPTION_TITLE,
+    WEB_WIFI_OPTION_ERROR,
+    WEB_WIFI_STANDARD,
+    WEB_WIFI_STANDARD_TITLE,
+    WEB_WIFI_STANDARD_ERROR,
+    WEB_WIFI_NETWORKS,
+    WEB_WIFI_NETWORK,
+    WEB_WIFI_NETWORKS_NONE,
+    WEB_WIFI_NETWORK_TITLE,
+    WEB_WIFI_BANDS,
+    WEB_WIFI_NETWORK_BAND_STEERING,
+    WEB_WIFI_NETWORK_FAST_TRANSITION,
+    WEB_WIFI_NETWORK_MULTI_LINK,
+    WEB_WIFI_NETWORK_CLIENT_ISOLATION,
+    WEB_WIFI_NETWORK_RADIO_MEASUREMENT,
+    WEB_WIFI_NETWORK_PROTECTED_SETUP,
+    WEB_WIFI_MDID,
+    WEB_WIFI_MDID_TITLE,
+    WEB_WIFI_MDID_HELP,
+    WEB_WIFI_MDID_ERROR,
+    WEB_WIFI_FT_KEY,
+    WEB_WIFI_FT_KEY_CLEAR,
+    WEB_WIFI_NETWORK_ADD,
+    WEB_WIFI_NETWORK_ADD_TITLE,
+    WEB_WIFI_NETWORK_ID,
+    WEB_WIFI_NETWORK_ID_HELP,
+    WEB_WIFI_NETWORK_ID_ERROR,
+    WEB_WIFI_NETWORK_ID_EXISTS,
+    WEB_WIFI_NETWORK_SEGMENT_ERROR,
+    WEB_WIFI_NETWORK_REMOVE_TITLE,
+    WEB_WIFI_NETWORK_REMOVE_TEXT,
+    WEB_SECRET_FT_TITLE,
+    WEB_SECRET_FT_INTRO,
+    WEB_SECRET_FT_HELP,
+    WEB_SECRET_FT_RULE,
+    WEB_WIFI_NETWORK_SSID_EXISTS,
+    WEB_WIFI_NETWORK_PSK_HELP,
+    WEB_WIFI_NETWORK_PSK_RULE,
 ];
