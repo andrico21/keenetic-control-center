@@ -1,9 +1,9 @@
 //! (B) The speed limits and the segment options, replayed on the items of the configuration
 //! and on one synthetic item of each kind.
 
+use kcc_app::workflow::WorkflowError;
 use kcc_domain::{
     ChangeOp, DomainId,
-    interfaces::{ManagementVerdict, detect_management},
     segments::options::{
         self,
         model::{IgmpRole, IgmpVersion, Ipv6Mode, Ipv6Subnet, SegmentOption},
@@ -59,7 +59,7 @@ async fn shapes(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult
         replay_limit(
             fixture,
             client,
-            traffic_shape::plan_client(router, mac.parse()?, &limit(5_000)?),
+            traffic_shape::plan_client(router, mac.parse()?, &limit(5_000)?).await,
             out,
         )
         .await?;
@@ -74,7 +74,7 @@ async fn shapes(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult
     replay_limit(
         fixture,
         unregistered,
-        traffic_shape::plan_unregistered(router, &limit(2_000)?),
+        traffic_shape::plan_unregistered(router, &limit(2_000)?).await,
         out,
     )
     .await?;
@@ -92,14 +92,12 @@ async fn shapes(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult
     bridges.dedup();
     for name in bridges {
         let interface: ObjectName = name.parse()?;
-        let verdict = interfaces_verdict(fixture, &interface).await;
         replay_limit(
             fixture,
             segment,
             traffic_shape::plan_segment(
                 router,
                 &SegmentLimit::new(interface.clone(), limit(4_000)?),
-                verdict,
             )
             .await,
             out,
@@ -108,20 +106,12 @@ async fn shapes(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult
         replay_limit(
             fixture,
             segment,
-            traffic_shape::plan_remove_segment(router, &interface, verdict).await,
+            traffic_shape::plan_remove_segment(router, &interface).await,
             out,
         )
         .await?;
     }
     Ok(())
-}
-
-/// The management verdict of `interface`, as the front ends read it before planning a segment
-/// limit; the fail-closed one when the router cannot say.
-async fn interfaces_verdict(fixture: &Fixture, interface: &ObjectName) -> ManagementVerdict {
-    detect_management(fixture.context(), interface)
-        .await
-        .unwrap_or(ManagementVerdict::Unknown)
 }
 
 /// The options of the configuration: each IGMP role and IPv6 subnet it has, and one synthetic
@@ -171,8 +161,10 @@ async fn segment_options(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> T
     }
     for option in planned {
         let plan = options::plan_option(router, &option).await;
-        let outcome = applied(fixture, plan, async |changes, _ctx, operation| {
-            options::apply(changes, operation).await
+        let outcome = applied(fixture, plan, async |changes, ctx, _operation| {
+            options::apply(changes, ctx, &option)
+                .await
+                .map_err(WorkflowError::from)
         })
         .await?;
         out.push(Replayed::of_change(DomainId::Segments, &option, outcome));

@@ -1,9 +1,9 @@
 //! The typed values of the segment options page that more than one setting checks: a router
-//! name, the kind of content filter and an IPv6 subnet.
+//! name, an on or off choice, the kind of content filter and an IPv6 subnet.
 
 use kcc_domain::{
     dns::configured::FilterKind,
-    segments::options::model::{Ipv6Mode, Ipv6Subnet},
+    segments::options::model::{IgmpRole, IgmpVersion, Ipv6Mode, Ipv6Subnet},
 };
 use kcc_i18n::{bundle::MessageKey, keys};
 use kcc_rci::ObjectName;
@@ -17,6 +17,49 @@ pub(super) fn object(text: &str) -> Option<ObjectName> {
     (value.chars().count() <= NAME_CHARS)
         .then(|| value.parse().ok())
         .flatten()
+}
+
+/// The choice `field` posts as `on` or `off`, in any letter case, or the finding at its field:
+/// a word that is neither is refused, never taken for off.
+///
+/// # Errors
+///
+/// Returns the finding for a word that is neither.
+pub(super) fn toggle(params: &Params, field: &'static str) -> Result<bool, Invalid> {
+    match params.text(field).to_ascii_lowercase().as_str() {
+        "on" => Ok(true),
+        "off" => Ok(false),
+        _ => Err(Invalid::at(field, keys::WEB_ROUTING_ERROR_CHOICE)),
+    }
+}
+
+/// The IGMP version the request names (`auto` leaves the router to negotiate), or the finding
+/// at its field for any other word.
+///
+/// # Errors
+///
+/// Returns the finding for a word that is no version.
+pub(super) fn version(params: &Params) -> Result<Option<IgmpVersion>, Invalid> {
+    match params.text("version").to_ascii_lowercase().as_str() {
+        "auto" => Ok(None),
+        "igmp-v1" => Ok(Some(IgmpVersion::V1)),
+        "igmp-v2" => Ok(Some(IgmpVersion::V2)),
+        _ => Err(Invalid::at("version", keys::WEB_ROUTING_ERROR_CHOICE)),
+    }
+}
+
+/// The IGMP role the request names, or the finding at its field for any other word.
+///
+/// # Errors
+///
+/// Returns the finding for a word that is no role.
+pub(super) fn role(params: &Params) -> Result<IgmpRole, Invalid> {
+    match params.text("role").to_ascii_lowercase().as_str() {
+        "upstream" => Ok(IgmpRole::Upstream),
+        "downstream" => Ok(IgmpRole::Downstream),
+        "fork" => Ok(IgmpRole::Fork),
+        _ => Err(Invalid::at("role", keys::WEB_ROUTING_ERROR_CHOICE)),
+    }
 }
 
 /// The kind of content filter the request names: `profile` or `preset`.
@@ -83,6 +126,15 @@ pub(super) fn ipv6_subnet(params: &Params) -> Result<Ipv6Subnet, Invalid> {
         keys::WEB_OPTIONS_ERROR_NUMBER,
         &mut findings,
     );
+    let mode = match params.text("mode").trim().to_ascii_lowercase().as_str() {
+        "" => None,
+        "slaac" => Some(Ipv6Mode::Slaac),
+        "dhcp" => Some(Ipv6Mode::Dhcp),
+        _ => {
+            findings.push(("mode", keys::WEB_ROUTING_ERROR_CHOICE));
+            None
+        }
+    };
     let (Some(subnet_name), Some(subnet_bind)) = (name, bind) else {
         return Err(Invalid::from(findings));
     };
@@ -90,11 +142,7 @@ pub(super) fn ipv6_subnet(params: &Params) -> Result<Ipv6Subnet, Invalid> {
         return Err(Invalid::from(findings));
     }
     let mut subnet = Ipv6Subnet::new(subnet_name, subnet_bind);
-    subnet.mode = match params.text("mode") {
-        "slaac" => Some(Ipv6Mode::Slaac),
-        "dhcp" => Some(Ipv6Mode::Dhcp),
-        _ => None,
-    };
+    subnet.mode = mode;
     subnet.prefix_length = prefix.and_then(|length| u8::try_from(length).ok());
     subnet.delegate = delegate.and_then(|found| u16::try_from(found).ok());
     subnet.number = number.and_then(|found| u16::try_from(found).ok());

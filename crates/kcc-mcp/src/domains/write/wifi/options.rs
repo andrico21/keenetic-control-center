@@ -107,7 +107,7 @@ fn add_failure(name: &ObjectName, error: NetworkAddError) -> McpFailure {
     let left = error.left();
     let cause = map_workflow(WorkflowError::from(error));
     match left {
-        Some(message) => McpFailure::NetworkAdd {
+        Some(message) => McpFailure::Incomplete {
             left: message,
             name: name.as_str().to_owned(),
             cause: Box::new(cause),

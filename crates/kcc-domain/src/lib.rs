@@ -9,6 +9,7 @@
 
 extern crate alloc;
 
+mod beside;
 mod cli_token;
 mod config_tree;
 mod decode;

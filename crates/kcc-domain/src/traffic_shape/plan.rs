@@ -1,5 +1,7 @@
-//! Planners for the speed limits: set, change and remove, each refused before anything is
-//! sent when it names a row the router does not keep.
+//! Planners for the speed limits: set, change and remove.
+//!
+//! Each is refused before anything is sent when it names a row the router does not keep, and
+//! each is read back as the complete line with the rows beside it.
 
 use kcc_app::{permissions::Permission, workflow::CliCommand};
 use kcc_catalog::Risk;
@@ -12,10 +14,38 @@ use super::{
     read,
 };
 use crate::{
-    ChangeOp, Result, RouterCtx,
-    interfaces::{ManagementVerdict, listed},
+    ChangeOp, DomainError, Result, RouterCtx,
+    beside::{Scope, beside},
+    interfaces::{self, listed},
     planning,
     planning::validate,
+};
+
+/// The lines of the client and unregistered limits: `ip traffic-shape ...`.
+const IP_FAMILY: &[Option<&str>] = &[Some("ip"), Some("traffic-shape")];
+
+/// The lines of the segment limits: `interface <name> traffic-shape ...`.
+const SEGMENT_FAMILY: &[Option<&str>] = &[Some("interface"), None, Some("traffic-shape")];
+
+/// A client's limit is named by `ip traffic-shape host <mac>`.
+const CLIENT: Scope<'static> = Scope {
+    family: IP_FAMILY,
+    identity: 4,
+    complete: true,
+};
+
+/// The unregistered limit is named by `ip traffic-shape unknown-host`.
+const UNREGISTERED: Scope<'static> = Scope {
+    family: IP_FAMILY,
+    identity: 3,
+    complete: true,
+};
+
+/// A segment's limit is named by `interface <name> traffic-shape`.
+const SEGMENT: Scope<'static> = Scope {
+    family: SEGMENT_FAMILY,
+    identity: 3,
+    complete: true,
 };
 
 /// The catalog body of `shape`: its rate, upload rate and schedule.
@@ -58,58 +88,74 @@ fn planned(
 /// # Errors
 ///
 /// Returns [`crate::DomainError::Validation`] for an address no client has (a broadcast, a
-/// multicast or an all-zero address) and when the catalog refuses the request.
-pub(super) fn host(router: &RouterCtx, mac: Mac, shape: &Shape) -> Result<ChangeOp> {
+/// multicast or an all-zero address) and when the catalog refuses the request, and the
+/// read's errors.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+pub(super) async fn host(router: &RouterCtx, mac: Mac, shape: &Shape) -> Result<ChangeOp> {
     let octets = mac.octets();
     if octets.first().is_some_and(|first| first & 1 == 1) || octets == [0; 6] {
         return Err(invalid("mac"));
     }
     let mut members = body(shape);
     drop(members.insert("mac".to_owned(), json!(mac.to_string())));
-    planned(router, HOST, &Value::Object(members), None, Risk::Write)
+    let operation = planned(router, HOST, &Value::Object(members), None, Risk::Write)?;
+    beside(router, operation, CLIENT).await
 }
 
 /// The limit of every unregistered client; it has no schedule.
 ///
+/// Whether it covers the router's own traffic, and so kcc's own path to it, is not known, so
+/// a limit is a management change: confirmed and run under the router's recovery timer, which
+/// takes back a limit that locks kcc out.
+///
 /// # Errors
 ///
 /// Returns [`crate::DomainError::Validation`] for a schedule, which that limit has none of, and
-/// when the catalog refuses the request.
-pub(super) fn unregistered(router: &RouterCtx, shape: &Shape) -> Result<ChangeOp> {
+/// when the catalog refuses the request, and the read's errors.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+pub(super) async fn unregistered(router: &RouterCtx, shape: &Shape) -> Result<ChangeOp> {
     if shape.schedule.is_some() {
         return Err(invalid("schedule"));
     }
-    planned(
+    let operation = planned(
         router,
         UNKNOWN_HOST,
         &Value::Object(body(shape)),
         None,
-        Risk::Write,
-    )
+        Risk::Management,
+    )?;
+    beside(router, operation, UNREGISTERED).await
 }
 
-/// The limit of a segment, at the risk of `verdict` for its interface.
+/// The limit of a segment, at the management risk of its interface.
+///
+/// Only a bridge is a segment: a limit on a port or any other interface is refused, since
+/// kcc cannot tell that it does not carry its connection. The line, the verdict and the
+/// neighbour set use the id of the row the name resolves to.
 ///
 /// # Errors
 ///
-/// Returns [`crate::DomainError::ItemAbsent`] when the router does not list the interface
-/// under exactly that name, [`crate::DomainError::Validation`] when the catalog refuses the
+/// Returns [`crate::DomainError::ItemAbsent`] when the router does not list the interface,
+/// [`crate::DomainError::Validation`] when it is not a bridge and when the catalog refuses the
 /// request, and the read's errors.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
-pub(super) async fn interface(
-    router: &RouterCtx,
-    limit: &SegmentLimit,
-    verdict: ManagementVerdict,
-) -> Result<ChangeOp> {
-    listed::require(router, &[limit.interface.as_str()]).await?;
-    planned(
+pub(super) async fn interface(router: &RouterCtx, limit: &SegmentLimit) -> Result<ChangeOp> {
+    let row = listed::read(router).await?.row(limit.interface.as_str())?;
+    if !row.is_bridge() {
+        return Err(invalid("interface"));
+    }
+    let verdict = interfaces::detect_management(router, &row.id).await?;
+    let operation = planned(
         router,
         INTERFACE,
         &Value::Object(body(&limit.shape)),
-        Some(&limit.interface),
+        Some(&row.id),
         verdict.risk(),
-    )
+    )?;
+    beside(router, operation, SEGMENT).await
 }
 
 /// Removes the limit of the client `mac`, named by the MAC address as the router lists it.
@@ -129,13 +175,14 @@ pub(super) async fn remove_host(router: &RouterCtx, mac: Mac) -> Result<ChangeOp
             .as_deref()
             .filter(|found| found.eq_ignore_ascii_case(&wanted))
     }))?;
-    planned(
+    let operation = planned(
         router,
         HOST,
         &json!({"mac": held, "no": true}),
         None,
         Risk::Write,
-    )
+    )?;
+    beside(router, operation, CLIENT).await
 }
 
 /// Removes the limit of every unregistered client.
@@ -149,16 +196,21 @@ pub(super) async fn remove_host(router: &RouterCtx, mac: Mac) -> Result<ChangeOp
 pub(super) async fn remove_unregistered(router: &RouterCtx) -> Result<ChangeOp> {
     let shapes = read::shapes(router).await?;
     let _held: &Limit = planning::only(shapes.unregistered.iter())?;
-    planned(
+    let operation = planned(
         router,
         UNKNOWN_HOST,
         &json!({"no": true}),
         None,
         Risk::Write,
-    )
+    )?;
+    beside(router, operation, UNREGISTERED).await
 }
 
-/// Removes the limit of the segment `interface`, at the risk of `verdict`.
+/// Removes the limit of the segment `interface`.
+///
+/// A name the router lists resolves to its row, and a bridge takes its own management risk; a
+/// limit left on a port or on a name the router no longer lists is removed at management risk
+/// too, since kcc cannot tell that it does not carry its connection.
 ///
 /// # Errors
 ///
@@ -170,20 +222,27 @@ pub(super) async fn remove_unregistered(router: &RouterCtx) -> Result<ChangeOp> 
 pub(super) async fn remove_interface(
     router: &RouterCtx,
     interface: &ObjectName,
-    verdict: ManagementVerdict,
 ) -> Result<ChangeOp> {
+    let (name, bridge) = match listed::read(router).await?.row(interface.as_str()) {
+        Ok(row) => {
+            let bridge = row.is_bridge();
+            (row.id, bridge)
+        }
+        Err(DomainError::ItemAbsent) => (interface.clone(), false),
+        Err(error) => return Err(error),
+    };
     let shapes = read::shapes(router).await?;
     let _held: &InterfaceLimit = planning::only(
         shapes
             .interfaces
             .iter()
-            .filter(|row| row.name == interface.as_str()),
+            .filter(|row| row.name == name.as_str()),
     )?;
-    planned(
-        router,
-        INTERFACE,
-        &json!({"no": true}),
-        Some(interface),
-        verdict.risk(),
-    )
+    let risk = if bridge {
+        interfaces::detect_management(router, &name).await?.risk()
+    } else {
+        Risk::Management
+    };
+    let operation = planned(router, INTERFACE, &json!({"no": true}), Some(&name), risk)?;
+    beside(router, operation, SEGMENT).await
 }

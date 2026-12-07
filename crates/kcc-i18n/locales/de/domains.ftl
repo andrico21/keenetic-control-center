@@ -21,3 +21,7 @@ domains-wifi-network-not-removed-enabled = Das WLAN-Netzwerk { $name } wurde ers
 domains-wifi-network-not-ours = Der Router hat ein WLAN-Netzwerk { $name }, das diese Änderung nicht erstellt hat oder das nach dem Anlegen geändert wurde; es wurde nicht angetastet. Prüfen Sie es am Router.
 domains-wifi-network-unread = Der Router konnte nach dem Fehler nicht gelesen werden, daher ist nicht bekannt, ob das WLAN-Netzwerk { $name } existiert. Falls ja, hat kcc es nicht aktiviert. Prüfen Sie den Router und entfernen Sie das Netzwerk von Hand.
 domains-wifi-network-unread-enabled = Der Router konnte nach dem Fehler nicht gelesen werden, daher ist nicht bekannt, ob das WLAN-Netzwerk { $name } existiert. Falls ja, ist es vollständig eingerichtet und kann aktiviert sein. Prüfen Sie den Router und entfernen Sie das Netzwerk von Hand.
+domains-ipv6-subnet-not-created = Das IPv6-Subnetz { $name } wurde nicht erstellt.
+domains-ipv6-subnet-existing = Das IPv6-Subnetz { $name } gab es schon, daher wurde es nicht entfernt. Es kann nur teilweise geändert sein: Prüfen Sie es am Router.
+domains-ipv6-subnet-removed = Das IPv6-Subnetz { $name } wurde erstellt und wieder entfernt, sodass auf dem Router keines übrig ist.
+domains-ipv6-subnet-not-removed = Das IPv6-Subnetz { $name } wurde erstellt und konnte nicht wieder entfernt werden. Entfernen Sie es am Router von Hand.

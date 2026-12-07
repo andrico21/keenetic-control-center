@@ -112,7 +112,11 @@ pub(crate) async fn set(
     Ok(Submission::new(action, &params, form_dialog, resubmit)
         .submit(
             |typed| checked_shape(typed, false),
-            async |shape, domain| Ok(applied(traffic_shape::plan_unregistered(domain, &shape)?)),
+            async |shape, domain| {
+                Ok(applied(
+                    traffic_shape::plan_unregistered(domain, &shape).await?,
+                ))
+            },
             async |domain| SpeedRegion::read_back(domain, &router, locale).await,
         )
         .await)

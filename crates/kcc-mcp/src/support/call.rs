@@ -72,17 +72,21 @@ where
         .await
 }
 
-/// The sentence that says what a failed Wi-Fi network addition left on the router.
-fn network_message(error: &McpFailure) -> Option<String> {
-    if let McpFailure::NetworkAdd {
-        left,
-        name,
-        cause: _,
-    } = error
+/// Adds the sentence that says what a failed change of several steps left on the router.
+fn say_left(error: &McpFailure, reply: &mut Value) {
+    if let (
+        McpFailure::Incomplete {
+            left,
+            name,
+            cause: _,
+        },
+        Value::Object(object),
+    ) = (error, reply)
     {
-        Some(tr_named(Locale::En, *left, name))
-    } else {
-        None
+        drop(object.insert(
+            "message".to_owned(),
+            json!(tr_named(Locale::En, *left, name)),
+        ));
     }
 }
 
@@ -101,7 +105,7 @@ async fn answer(
             tracing::warn!(request_id, code = error.code(), "MCP tool request failed");
             super::audit::failure(server, context, &error, request_id).await;
             let cause = if let McpFailure::NotApplied { cause }
-            | McpFailure::NetworkAdd {
+            | McpFailure::Incomplete {
                 left: _,
                 name: _,
                 cause,
@@ -147,7 +151,7 @@ async fn answer(
                 McpFailure::ManagementNotCommittedFailSafeArmed => {
                     Some(keys::MIGRATE_COMMIT_NOT_SENT_ARMED)
                 }
-                McpFailure::NetworkAdd {
+                McpFailure::Incomplete {
                     left: _,
                     name: _,
                     cause: _,
@@ -171,9 +175,7 @@ async fn answer(
             {
                 drop(object.insert("message".to_owned(), json!(tr(Locale::En, key, None))));
             }
-            if let (Some(message), Value::Object(object)) = (network_message(&error), &mut reply) {
-                drop(object.insert("message".to_owned(), json!(message)));
-            }
+            say_left(&error, &mut reply);
             if let (McpFailure::VerificationFailed { field }, Value::Object(object)) =
                 (cause, &mut reply)
             {

@@ -10,6 +10,12 @@
 
 #[path = "segment_options/guards.rs"]
 mod guards;
+#[path = "segment_options/neighbours.rs"]
+mod neighbours;
+#[path = "segment_options/single_lines.rs"]
+mod single_lines;
+#[path = "segment_options/subnet_add.rs"]
+mod subnet_add;
 #[path = "segment_options/subnets.rs"]
 mod subnets;
 mod support;
@@ -19,6 +25,7 @@ use kcc_domain::{
     DomainError,
     segments::options::{
         self,
+        error::OptionError,
         model::{IgmpRole, IgmpVersion, Ipv6Mode, Ipv6Subnet, SegmentOption},
     },
 };
@@ -85,12 +92,10 @@ async fn the_mdns_relay_is_switched_off_and_on_and_enforced() -> TestResult {
         let router = fixture.context();
         let mut changes = fixture.changes().await?;
 
-        let off =
-            options::plan_option(router, &SegmentOption::MdnsRelay { enabled: false }).await?;
-        drop(options::apply(&mut changes, &off).await?);
-        let enforce =
-            options::plan_option(router, &SegmentOption::MdnsEnforce { enabled: true }).await?;
-        drop(options::apply(&mut changes, &enforce).await?);
+        let off = SegmentOption::MdnsRelay { enabled: false };
+        drop(options::apply(&mut changes, router, &off).await?);
+        let enforce = SegmentOption::MdnsEnforce { enabled: true };
+        drop(options::apply(&mut changes, router, &enforce).await?);
 
         let state = options::read_options(router).await?.mdns;
         assert_eq!(
@@ -103,8 +108,8 @@ async fn the_mdns_relay_is_switched_off_and_on_and_enforced() -> TestResult {
             ["mdns", "reflector disable", "reflector enforce"]
         );
 
-        let on = options::plan_option(router, &SegmentOption::MdnsRelay { enabled: true }).await?;
-        drop(options::apply(&mut changes, &on).await?);
+        let on = SegmentOption::MdnsRelay { enabled: true };
+        drop(options::apply(&mut changes, router, &on).await?);
 
         assert_eq!(removals(&fixture), ["no mdns reflector disable"]);
         assert!(!options::read_options(router).await?.mdns.disabled);
@@ -127,8 +132,7 @@ async fn the_igmp_proxy_fast_leave_and_forced_version_are_set_and_cleared() -> T
             SegmentOption::IgmpFastLeave { enabled: true },
             SegmentOption::IgmpForce(Some(IgmpVersion::V2)),
         ] {
-            let plan = options::plan_option(router, &option).await?;
-            drop(options::apply(&mut changes, &plan).await?);
+            drop(options::apply(&mut changes, router, &option).await?);
         }
 
         let pinned = options::read_options(router).await?.igmp;
@@ -142,8 +146,7 @@ async fn the_igmp_proxy_fast_leave_and_forced_version_are_set_and_cleared() -> T
             SegmentOption::IgmpFastLeave { enabled: false },
             SegmentOption::IgmpForce(None),
         ] {
-            let plan = options::plan_option(router, &option).await?;
-            drop(options::apply(&mut changes, &plan).await?);
+            drop(options::apply(&mut changes, router, &option).await?);
         }
 
         assert_eq!(
@@ -177,8 +180,7 @@ async fn an_igmp_role_is_written_on_its_own_interface_and_read_back_from_its_row
             enabled: true,
         };
 
-        let plan = options::plan_option(router, &downstream).await?;
-        drop(options::apply(&mut changes, &plan).await?);
+        drop(options::apply(&mut changes, router, &downstream).await?);
 
         let roles = options::read_options(router).await?.igmp_roles;
         let listed: Vec<_> = roles
@@ -196,8 +198,7 @@ async fn an_igmp_role_is_written_on_its_own_interface_and_read_back_from_its_row
             role: IgmpRole::Downstream,
             enabled: false,
         };
-        let taken_off = options::plan_option(router, &off).await?;
-        drop(options::apply(&mut changes, &taken_off).await?);
+        drop(options::apply(&mut changes, router, &off).await?);
 
         assert_eq!(removals(&fixture), ["no interface Bridge0 igmp downstream"]);
         assert_eq!(
@@ -229,12 +230,16 @@ async fn a_neighbours_igmp_role_never_verifies_the_written_one() -> TestResult {
             role: IgmpRole::Downstream,
             enabled: true,
         };
-        let plan = options::plan_option(fixture.context(), &option).await?;
 
-        let outcome = options::apply(&mut changes, &plan).await;
+        let outcome = options::apply(&mut changes, fixture.context(), &option).await;
 
         assert!(
-            matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+            matches!(
+                outcome,
+                Err(OptionError::Workflow(WorkflowError::VerificationFailed {
+                    field: _
+                }))
+            ),
             "{firmware:?}: {outcome:?}"
         );
         drop(changes);
@@ -260,8 +265,7 @@ async fn the_pppoe_pass_through_is_set_read_and_removed() -> TestResult {
             wan: name("GigabitEthernet0/1")?,
             lan: name("Bridge0")?,
         };
-        let plan = options::plan_option(router, &set).await?;
-        drop(options::apply(&mut changes, &plan).await?);
+        drop(options::apply(&mut changes, router, &set).await?);
 
         let pass = options::read_options(router).await?.pppoe_pass;
         assert_eq!(
@@ -277,8 +281,7 @@ async fn the_pppoe_pass_through_is_set_read_and_removed() -> TestResult {
             ["pppoe pass through GigabitEthernet0/1 Bridge0"]
         );
 
-        let removal = options::plan_option(router, &SegmentOption::RemovePppoePass).await?;
-        drop(options::apply(&mut changes, &removal).await?);
+        drop(options::apply(&mut changes, router, &SegmentOption::RemovePppoePass).await?);
 
         assert_eq!(removals(&fixture), ["no pppoe pass through"]);
         assert_eq!(options::read_options(router).await?.pppoe_pass, None);

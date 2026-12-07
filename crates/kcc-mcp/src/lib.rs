@@ -147,14 +147,14 @@ pub enum McpFailure {
         /// Why the arm was refused.
         cause: Box<Self>,
     },
-    /// A Wi-Fi network addition failed; what it left on the router is in the message. The
+    /// A change of several steps failed; what it left on the router is in the message. The
     /// wire code is the cause's.
-    NetworkAdd {
+    Incomplete {
         /// The message that says what the router holds.
         left: MessageKey,
-        /// The network's id, the message's `name`.
+        /// The name of the item the message names.
         name: String,
-        /// Why the addition failed.
+        /// Why the change failed.
         cause: Box<Self>,
     },
     /// The live configuration was committed, but startup configuration was not saved.
@@ -193,7 +193,7 @@ impl McpFailure {
     fn code(&self) -> &'static str {
         match self {
             Self::NotApplied { cause }
-            | Self::NetworkAdd {
+            | Self::Incomplete {
                 left: _,
                 name: _,
                 cause,

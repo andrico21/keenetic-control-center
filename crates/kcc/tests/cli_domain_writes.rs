@@ -57,6 +57,8 @@ mod spawning;
 mod speed_guards;
 #[path = "cli_domain_writes/speed_options.rs"]
 mod speed_options;
+#[path = "cli_domain_writes/speed_topology.rs"]
+mod speed_topology;
 #[path = "cli/support.rs"]
 mod support;
 #[path = "cli_domain_writes/surface_adds.rs"]

@@ -402,7 +402,7 @@ pub(crate) fn classify_settled(
         .zip(redacted_lines.iter())
         .enumerate()
         .map(|(source_index, (line, redacted_line))| {
-            if bridge_member(line).is_some() {
+            if !referenced_interfaces(line).is_empty() {
                 return None;
             }
             Some(classify_line(
@@ -541,11 +541,10 @@ fn classify_line(
     rules: &[Rule],
 ) -> ClassifiedItem {
     let words = expanded_words(&line.tokens);
-    if let Some(member) = bridge_member(line)
-        && let mapped_member = mapped(mappings, member)
-        && !planned_interfaces.contains(mapped_member.as_ref())
-        && !target.has_member(mapped_member.as_ref())
-    {
+    if referenced_interfaces(line).into_iter().any(|name| {
+        let named = mapped(mappings, name);
+        !planned_interfaces.contains(named.as_ref()) && !target.has_member(named.as_ref())
+    }) {
         return bound::missing_member(source_index, line, redacted_line, target, choices, mappings);
     }
     for rule in rules {
@@ -653,11 +652,17 @@ fn planned_interfaces(
         .collect()
 }
 
-/// Extracts the member from a flattened bridge-membership line.
-fn bridge_member(line: &CliLine) -> Option<&str> {
+/// The interfaces a flattened line points at without being a setting of them.
+///
+/// They are the member of a bridge membership, the segment an IPv6 subnet is bound to and the
+/// two interfaces of a PPPoE pass-through. Each must exist on the target, be created by the
+/// migration or be mapped to one that does, or the line is held.
+fn referenced_interfaces(line: &CliLine) -> Vec<&str> {
     match expanded_words(&line.tokens).as_slice() {
-        ["interface", _bridge, "include" | "inherit", member] => Some(*member),
-        [_, ..] | [] => None,
+        ["interface", _bridge, "include" | "inherit", member] => vec![*member],
+        ["ipv6", "subnet", _name, "bind", segment] => vec![*segment],
+        ["pppoe", "pass", "through", wan, lan] => vec![*wan, *lan],
+        [_, ..] | [] => Vec::new(),
     }
 }
 

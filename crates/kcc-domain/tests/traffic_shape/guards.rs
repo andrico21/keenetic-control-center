@@ -6,7 +6,6 @@
 use kcc_catalog::ValidationIssue;
 use kcc_domain::{
     DomainError,
-    interfaces::ManagementVerdict,
     traffic_shape::{self, model::SegmentLimit},
 };
 use kcc_rci::ObjectName;
@@ -55,9 +54,7 @@ async fn a_segment_limit_is_removed_only_by_the_exact_interface_name() -> TestRe
 
     for typed in ["Bridge1", "ridge10", "bridge10", "BRIDGE10"] {
         let name: ObjectName = typed.parse()?;
-        let refused =
-            traffic_shape::plan_remove_segment(router, &name, ManagementVerdict::NotManagement)
-                .await;
+        let refused = traffic_shape::plan_remove_segment(router, &name).await;
         assert!(
             matches!(refused, Err(DomainError::ItemAbsent)),
             "{typed}: {refused:?}"
@@ -65,8 +62,7 @@ async fn a_segment_limit_is_removed_only_by_the_exact_interface_name() -> TestRe
     }
 
     let exact: ObjectName = "Bridge10".parse()?;
-    let removal =
-        traffic_shape::plan_remove_segment(router, &exact, ManagementVerdict::NotManagement).await;
+    let removal = traffic_shape::plan_remove_segment(router, &exact).await;
     assert!(removal.is_ok(), "{removal:?}");
     assert_eq!(fixture.commands_sent(), Vec::<String>::new());
     fixture.shutdown().await?;
@@ -84,7 +80,8 @@ async fn a_limit_for_an_address_no_client_has_is_refused_before_any_request() ->
         "33:33:00:00:00:01",
         "00:00:00:00:00:00",
     ] {
-        let refused = traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(5000)?);
+        let refused =
+            traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(5000)?).await;
         assert!(
             matches!(&refused, Err(DomainError::Validation { issues })
                 if issues == &[ValidationIssue::InvalidValue { field: "mac".to_owned() }]),
@@ -92,7 +89,8 @@ async fn a_limit_for_an_address_no_client_has_is_refused_before_any_request() ->
         );
     }
     for mac in ["02:00:00:00:44:01", "fc:aa:14:00:00:01"] {
-        let accepted = traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(5000)?);
+        let accepted =
+            traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(5000)?).await;
         assert!(accepted.is_ok(), "{mac}: {accepted:?}");
     }
     assert_eq!(fixture.commands_sent(), Vec::<String>::new());
@@ -111,9 +109,7 @@ async fn a_segment_limit_is_set_only_on_an_interface_the_router_lists() -> TestR
         let router = fixture.context();
         for typed in ["bridge0", "BRIDGE0", "Bridge", "ridge0", "Bridge99"] {
             let segment = SegmentLimit::new(typed.parse()?, limit(4000)?);
-            let refused =
-                traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement)
-                    .await;
+            let refused = traffic_shape::plan_segment(router, &segment).await;
             assert!(
                 matches!(refused, Err(DomainError::ItemAbsent)),
                 "{firmware:?} {typed}: {refused:?}"
@@ -121,13 +117,16 @@ async fn a_segment_limit_is_set_only_on_an_interface_the_router_lists() -> TestR
         }
         assert_eq!(fixture.commands_sent(), Vec::<String>::new());
 
-        for listed in ["Bridge0", "ISP"] {
-            let segment = SegmentLimit::new(listed.parse()?, limit(4000)?);
-            let accepted =
-                traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement)
-                    .await;
-            assert!(accepted.is_ok(), "{firmware:?} {listed}: {accepted:?}");
-        }
+        let segment = SegmentLimit::new("Bridge0".parse()?, limit(4000)?);
+        let accepted = traffic_shape::plan_segment(router, &segment).await;
+        assert!(accepted.is_ok(), "{firmware:?}: {accepted:?}");
+        let port = SegmentLimit::new("ISP".parse()?, limit(4000)?);
+        let not_a_segment = traffic_shape::plan_segment(router, &port).await;
+        assert!(
+            matches!(&not_a_segment, Err(DomainError::Validation { issues })
+                if issues == &[ValidationIssue::InvalidValue { field: "interface".to_owned() }]),
+            "{firmware:?} a listed interface that is not a bridge: {not_a_segment:?}"
+        );
         fixture.shutdown().await?;
     }
     Ok(())

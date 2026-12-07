@@ -38,6 +38,15 @@ mod permissions;
 )]
 #[path = "speed_options/segment_options.rs"]
 mod segment_options;
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "acceptance assertions establish the MCP tool contract"
+)]
+#[path = "speed_options/topology.rs"]
+mod topology;
 
 #[cfg(test)]
 #[expect(

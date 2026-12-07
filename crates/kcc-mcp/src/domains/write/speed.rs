@@ -1,7 +1,7 @@
 //! The speed limits of the clients and of the segments: set, change and remove.
 
 use kcc_domain::{
-    ChangeOp, interfaces,
+    ChangeOp,
     traffic_shape::{
         self,
         model::{SegmentLimit, Shape, SpeedLimit},
@@ -69,20 +69,16 @@ async fn plan(opened: &Opened, limit: &Limit<'_>) -> Result<ChangeOp, McpFailure
     let planned = match (&limit.whose, limit.remove) {
         (Whose::Client(found), true) => traffic_shape::plan_remove_client(ctx, mac(*found)?).await,
         (Whose::Client(found), false) => {
-            traffic_shape::plan_client(ctx, mac(*found)?, &shape(limit)?)
+            traffic_shape::plan_client(ctx, mac(*found)?, &shape(limit)?).await
         }
         (Whose::Unregistered, true) => traffic_shape::plan_remove_unregistered(ctx).await,
-        (Whose::Unregistered, false) => traffic_shape::plan_unregistered(ctx, &shape(limit)?),
+        (Whose::Unregistered, false) => traffic_shape::plan_unregistered(ctx, &shape(limit)?).await,
         (Whose::Segment(found), remove) => {
             let name = object(*found)?;
-            let verdict = interfaces::detect_management(ctx, &name)
-                .await
-                .map_err(map_domain)?;
             if remove {
-                traffic_shape::plan_remove_segment(ctx, &name, verdict).await
+                traffic_shape::plan_remove_segment(ctx, &name).await
             } else {
-                traffic_shape::plan_segment(ctx, &SegmentLimit::new(name, shape(limit)?), verdict)
-                    .await
+                traffic_shape::plan_segment(ctx, &SegmentLimit::new(name, shape(limit)?)).await
             }
         }
     };

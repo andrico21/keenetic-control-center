@@ -239,7 +239,7 @@ async fn unlisted(
     };
     let ctx = action.context().await?;
     match dns::require_listed(&ctx, change).await {
-        Ok(()) => Ok(Ok(planned)),
+        Ok(_spelled) => Ok(Ok(planned)),
         Err(DomainError::DnsEntryExists) => {
             let field = if form == DnsForm::Route {
                 "list"

@@ -277,7 +277,7 @@ impl SpeedRegion {
 }
 
 /// The work of applying a planned speed-limit change and reading it back.
-fn applied(operation: ChangeOp) -> Planned {
+pub(super) fn applied(operation: ChangeOp) -> Planned {
     let operations = [operation.clone()];
     Planned::working(&operations, move |changes, _context| {
         Box::pin(async move {

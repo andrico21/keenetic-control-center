@@ -1,10 +1,12 @@
 //! The `segments` commands beyond the lifecycle: the multicast, PPPoE and IPv6 options and the
 //! speed limit of a segment.
 
+use kcc_app::workflow::WorkflowError;
 use kcc_domain::{
-    ChangeOp, DomainError, interfaces,
+    ChangeOp, DomainError,
     segments::options::{
         self,
+        error::OptionError,
         model::{IgmpRole, IgmpVersion, Ipv6Mode, Ipv6Subnet, SegmentOption},
     },
     traffic_shape::{
@@ -18,7 +20,7 @@ use super::{
     args_dom_speed::{IgmpRoleChoice, IgmpVersionChoice, Ipv6ModeChoice, SegmentOptionCommand},
     change::{Gate, applied},
     domains::Session,
-    exit::Outcome,
+    exit::{Failure, Outcome},
 };
 
 /// `text` as a router object name.
@@ -115,6 +117,17 @@ fn changes(command: SegmentOptionCommand) -> Result<Vec<SegmentOption>, DomainEr
     Ok(found)
 }
 
+/// The failure of an option change: the error that stopped it under its exit code, with the
+/// sentence that says what it left on the router.
+fn failure(error: OptionError) -> Failure {
+    let left = error.left().map(|(key, subnet)| (key, subnet.to_owned()));
+    let failure = Failure::from(WorkflowError::from(error));
+    match left {
+        Some((key, subnet)) => Failure::message(failure.exit(), key, &[("name", &subnet)]),
+        None => failure,
+    }
+}
+
 /// Plans the speed-limit command `command` at the risk of the segment's interface.
 ///
 /// # Errors
@@ -140,13 +153,10 @@ async fn plan_speed(session: &Session<'_>, command: SegmentOptionCommand) -> Out
             if let Some(schedule_name) = schedule {
                 shape = shape.with_schedule(name(&schedule_name)?);
             }
-            let verdict = interfaces::detect_management(router, &segment).await?;
-            traffic_shape::plan_segment(router, &SegmentLimit::new(segment, shape), verdict).await?
+            traffic_shape::plan_segment(router, &SegmentLimit::new(segment, shape)).await?
         }
         SegmentOptionCommand::RemoveSpeedLimit { interface } => {
-            let segment = name(&interface)?;
-            let verdict = interfaces::detect_management(router, &segment).await?;
-            traffic_shape::plan_remove_segment(router, &segment, verdict).await?
+            traffic_shape::plan_remove_segment(router, &name(&interface)?).await?
         }
         SegmentOptionCommand::Options
         | SegmentOptionCommand::Mdns {
@@ -207,18 +217,22 @@ pub(crate) async fn run(session: &Session<'_>, command: SegmentOptionCommand) ->
             })
             .await;
     }
+    let wanted = changes(command)?;
     let mut operations = Vec::new();
-    for option in changes(command)? {
-        operations.push(options::plan_option(router, &option).await?);
+    for option in &wanted {
+        operations.push(options::plan_option(router, option).await?);
     }
     let Some(first) = operations.first() else {
         return Err(DomainError::InvalidResponse.into());
     };
     session
-        .change(Gate::of(first), async |changes, _context| {
+        .change(Gate::of(first), async |changes, context| {
             let mut unsaved = false;
-            for operation in &operations {
-                unsaved = options::apply(changes, operation).await?.unsaved;
+            for option in &wanted {
+                unsaved = options::apply(changes, context, option)
+                    .await
+                    .map_err(failure)?
+                    .unsaved;
             }
             Ok(applied(unsaved))
         })

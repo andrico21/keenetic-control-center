@@ -52,7 +52,8 @@ async fn a_neighbours_row_with_the_same_rate_never_verifies_the_written_limit() 
         fixture.context(),
         "02:00:00:00:44:01".parse()?,
         &limit(5000)?,
-    )?;
+    )
+    .await?;
 
     let outcome = traffic_shape::apply(&mut changes, &plan).await;
 

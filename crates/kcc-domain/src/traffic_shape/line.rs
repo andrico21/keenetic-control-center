@@ -112,8 +112,11 @@ fn host_row(request: &ValidatedRequest) -> Result<Option<VerificationSpec>> {
     }))
 }
 
-/// The protected request of a speed-limit plan: the planned lines, each verified in the
-/// running configuration, and the row of a client's limit read back by MAC address.
+/// The protected request of a speed-limit plan.
+///
+/// The planned lines are each verified in the running configuration, with the expectations the
+/// plan added beside them (the complete line, the rows of the family that stay) and the row of
+/// a client's limit read back by MAC address.
 ///
 /// # Errors
 ///
@@ -122,10 +125,11 @@ fn host_row(request: &ValidatedRequest) -> Result<Option<VerificationSpec>> {
 pub(super) fn request(operation: &ChangeOp) -> Result<CliChangeRequest> {
     let mut request = verification::complete(CliChangeRequest::new(
         operation.commands.clone(),
-        operation.verify.clone(),
+        Vec::new(),
         operation.permission,
         json!({"operation": "traffic-shape"}),
     ))?;
+    request.verify.extend(operation.verify.clone());
     for validated in &operation.requests {
         request.verify.extend(host_row(validated)?);
     }

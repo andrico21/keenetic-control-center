@@ -159,8 +159,7 @@ async fn the_last_item_of_a_kind_is_removed_and_verified() -> TestResult {
             SegmentOption::MdnsRelay { enabled: false },
         ];
         for option in &set {
-            let plan = options::plan_option(router, option).await?;
-            drop(options::apply(&mut changes, &plan).await?);
+            drop(options::apply(&mut changes, router, option).await?);
         }
 
         let unset = [
@@ -175,8 +174,7 @@ async fn the_last_item_of_a_kind_is_removed_and_verified() -> TestResult {
             SegmentOption::MdnsRelay { enabled: true },
         ];
         for option in &unset {
-            let plan = options::plan_option(router, option).await?;
-            let outcome = options::apply(&mut changes, &plan).await;
+            let outcome = options::apply(&mut changes, router, option).await;
             assert!(outcome.is_ok(), "{firmware:?}: {option:?}: {outcome:?}");
         }
 
@@ -193,6 +191,48 @@ async fn the_last_item_of_a_kind_is_removed_and_verified() -> TestResult {
         assert_eq!(left.igmp_roles.len(), 0, "{firmware:?}");
         assert!(!left.mdns.disabled);
         drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// A subnet is not named like a keyword of the commands that follow a subnet's name.
+///
+/// `no`, `bind`, `mode`, `prefix`, `length` and the other words of the catalog's `ipv6 subnet`
+/// commands, in any letter case, are refused before any request; an ordinary name is accepted.
+#[tokio::test]
+async fn a_subnet_is_not_named_after_a_keyword_of_its_own_commands() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        let router = fixture.context();
+        for keyword in [
+            "no",
+            "bind",
+            "mode",
+            "prefix",
+            "length",
+            "delegate",
+            "number",
+            "dns-server",
+            "BIND",
+            "Mode",
+        ] {
+            let option =
+                SegmentOption::Ipv6Subnet(Ipv6Subnet::new(name(keyword)?, name("Bridge0")?));
+            let refused = options::plan_option(router, &option).await;
+            assert!(
+                matches!(&refused, Err(DomainError::Validation { issues })
+                    if issues == &[ValidationIssue::InvalidValue { field: "name".to_owned() }]),
+                "{firmware:?} {keyword}: {refused:?}"
+            );
+        }
+        for ordinary in ["Home", "binding", "node"] {
+            let option =
+                SegmentOption::Ipv6Subnet(Ipv6Subnet::new(name(ordinary)?, name("Bridge0")?));
+            let accepted = options::plan_option(router, &option).await;
+            assert!(accepted.is_ok(), "{firmware:?} {ordinary}: {accepted:?}");
+        }
+        assert_eq!(fixture.commands_sent(), Vec::<String>::new());
         fixture.shutdown().await?;
     }
     Ok(())

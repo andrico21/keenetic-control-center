@@ -22,7 +22,7 @@ use kcc_app::workflow::VerificationSpec;
 use serde_json::{Map, Value, json};
 
 use super::{DnsChange, DnsRoute, configured, configured::FilterKind, readback, rebind};
-use crate::{DomainError, Result, RouterCtx, cli_token, interfaces};
+use crate::{DomainError, Result, RouterCtx, cli_token};
 
 /// The line of a change written inside its context or with keywords the catalog body does
 /// not carry; `None` for a change the catalog renderer writes.
@@ -129,29 +129,17 @@ enum Need<'change> {
 
 /// Refuses a change the router's listing contradicts; any other change passes unread.
 ///
-/// That is a removal whose row the router does not list, an addition of a domain list or
-/// route it already lists, and the assignment of a content filter to an interface the router
-/// does not list.
+/// That is a removal whose row the router does not list and an addition of a domain list or
+/// route it already lists. The interface of a content-filter assignment is checked where
+/// it is spelled, by `interface::spelled`.
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::DnsEntryAbsent`], [`DomainError::DnsEntryExists`],
-/// [`DomainError::ItemAbsent`] for an interface the router does not list under exactly that
-/// name, and the read's error when the router cannot be read or its rows do not decode.
+/// Returns [`DomainError::DnsEntryAbsent`], [`DomainError::DnsEntryExists`], and the read's
+/// error when the router cannot be read or its rows do not decode.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<()> {
-    if let DnsChange::AssignInterfaceProfile {
-        interface,
-        profile: _,
-    }
-    | DnsChange::AssignInterfacePreset {
-        interface,
-        preset: _,
-    } = change
-    {
-        return interfaces::listed::require(router, &[interface.as_str()]).await;
-    }
     let (need, removal) = if let DnsChange::RemoveStaticHost { domain, address } = change {
         (Need::Record(domain, address), true)
     } else if let DnsChange::RemoveFqdnGroup { name } = change {

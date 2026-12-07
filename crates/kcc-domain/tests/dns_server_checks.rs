@@ -123,7 +123,7 @@ async fn a_plain_server_removed_by_its_interface_names_the_empty_domain() -> Tes
             domain: None,
             interface: Some("ISP".to_owned()),
         };
-        dns::require_listed(fixture.context(), &change).await?;
+        drop(dns::require_listed(fixture.context(), &change).await?);
         assert_eq!(
             sent_line(&fixture, &change)?,
             "no ip name-server 198.51.100.54 \"\" on ISP",

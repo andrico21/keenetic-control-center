@@ -155,7 +155,10 @@ the command line: `kcc clients speed-limits`, `speed-limit --mac <mac> --rate <k
 [--upstream <kbit/s>] [--schedule <name>]`, `remove-speed-limit --mac <mac>`,
 `speed-limit-unregistered --rate <kbit/s>` and `remove-speed-limit-unregistered`; over MCP,
 `kcc_clients_read` with `speed_limits` and `kcc_clients_write` with `speed_limit` or
-`unregistered_speed_limit` (`remove: true` removes). All of them need Write.
+`unregistered_speed_limit` (`remove: true` removes). All of them need Write. Setting the limit
+of every unregistered client asks for the confirmation and runs inside the router's recovery
+timer, as any change that can cut kcc off does (it is not known whether that limit covers
+kcc's own path, and a limit that locks kcc out is rolled back by the timer); removing it does not.
 
 ## DHCP
 
@@ -209,10 +212,14 @@ pass-through pair and the IPv6 subnets (name, the segment's interface it is boun
 DHCPv6, prefix length, delegated prefix, number). The name servers a subnet lists are shown,
 but kcc does not set them: the command catalog types the addresses as a keyword. A change is
 applied on the router now and is saved to the startup configuration only when you save the
-configuration. A segment limit on the segment kcc reaches the router through asks for the same
-confirmation, inside the router's recovery timer, as any change that can cut kcc off. A removal
-(a limit, a filter, a subnet, the pass-through) names a row the router lists, or nothing is
-sent. On the command line: `kcc segments options`, `mdns`, `igmp-proxy`, `igmp-role`,
+configuration. A segment limit is for a bridge (a port is refused), and one on the segment kcc
+reaches the router through asks for the same confirmation, inside the router's recovery timer,
+as any change that can cut kcc off. A removal (a limit, a filter, a subnet, the pass-through)
+names a row the router lists, or nothing is sent. A subnet is added as two changes, built and
+verified first and bound to its segment second; if either fails, kcc removes the subnet it
+created and tells you whether it was not created, was created and removed again, or could not
+be removed (then remove it on the router by hand). A subnet that was there before is changed,
+never removed. On the command line: `kcc segments options`, `mdns`, `igmp-proxy`, `igmp-role`,
 `pppoe-pass` / `remove-pppoe-pass`, `ipv6-subnet` / `remove-ipv6-subnet`, `speed-limit` /
 `remove-speed-limit`, and `kcc dns filter-assign --interface <name> --profile <name>` (with
 `--remove` to take it off); over MCP, `kcc_segments_read` with `read_options` and

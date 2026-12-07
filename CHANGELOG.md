@@ -348,11 +348,21 @@ All notable changes to this project are documented in this file. The format is b
   nothing is sent. The router's `ipv6 subnet ... dns-server` is not offered: the catalog types
   its addresses as a keyword, so no address validates; the servers a router lists are shown. A
   migration copies `mdns`, `igmp-proxy` and `pppoe pass` and sends an `ipv6 subnet` with the
-  segment interface the operator mapped. A setting names only an interface the router lists,
-  spelled exactly as it lists it (`bridge0` is refused where the router lists `Bridge0`, and
-  nothing is sent), a pass-through joins two different interfaces, a filter is taken off only by
-  the exact interface name, and the Web dialog refuses a filter kind that is neither profile nor
-  preset.
+  segment interface the operator mapped; a subnet bind or a pass-through that names an interface
+  the target does not have, the plan does not create and the interface map does not send to
+  one that does is left out with that reason and can be included by its number. A setting names
+  only an interface the router lists, by its id or by the number a port row is keyed by (a
+  real router keys its ports by number), and is sent under the id (`bridge0` is refused where the
+  router lists `Bridge0`, and nothing is sent), a pass-through joins two different interfaces,
+  a filter is taken off only by the exact interface name, and the Web dialog refuses a filter
+  kind, an on or off choice, a role, an IGMP version or an IPv6 mode it does not know. An IPv6
+  subnet is added as two verified changes, built first and bound to its segment second; when
+  either fails kcc removes the subnet this call created and says on the Web, the command line
+  and over MCP whether it was not created, created and removed again, or could not be removed
+  (remove it by hand), and a subnet that was there before is never removed. A subnet is not
+  named like a keyword of its own commands (`no`, `bind`, `mode`, `prefix`, `length`, ...).
+  Every change is read back as the complete line, with the other lines of its family still
+  configured.
 - **Speed limits: per client, for every unregistered client and per segment.** kcc could not
   set the limits the router's client and segment pages have. The Clients page now lists the
   limits under its table (a client by MAC address, with its name, rate, upload rate and
@@ -367,8 +377,14 @@ All notable changes to this project are documented in this file. The format is b
   `speed_limit`, each with `remove: true` to remove. A change is read back from the running
   configuration and a client's limit also from its row of `show rc ip traffic-shape` keyed by
   the MAC address, so a neighbour's row with the same rate never verifies it; a removal names
-  the one row the router lists and refuses an unlisted one unsent. A segment kcc reaches the
-  router through is planned at management risk like any change to it. A migration copies the
+  the one row the router lists and refuses an unlisted one unsent. A segment limit is for a
+  bridge, which is a segment: a port is refused (a limit left on a port is removed as a
+  management change), and a limit on the bridge kcc reaches the router through is a management
+  change like any change to it. Setting the limit of every unregistered client is a management
+  change too (a confirmation and the router's recovery timer), because whether it covers
+  kcc's own path is not known; removing it stays an ordinary write. A change is read back as
+  the complete line (a shorter limit over a longer configured row does not verify) with the
+  other limits still configured. A migration copies the
   limits and holds a client's limit whose client neither the target nor the source registers.
   Removing the last client limit is verified and reported as applied (the router leaves the
   `traffic-shape` node out with its last row, which was reported as not applied), and a limit

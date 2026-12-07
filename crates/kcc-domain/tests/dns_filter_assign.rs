@@ -73,7 +73,7 @@ async fn an_assignment_is_removed_by_its_interface_and_a_neighbour_stays() -> Te
         };
         let mut changes = fixture.changes().await?;
 
-        dns::require_listed(router, &change).await?;
+        drop(dns::require_listed(router, &change).await?);
         let request = dns::change_request(&dns::plan_change(router, &change)?)?;
         let [command] = request.commands.as_slice() else {
             return Err("one command".into());

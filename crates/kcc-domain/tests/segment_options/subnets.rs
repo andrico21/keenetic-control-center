@@ -8,6 +8,7 @@ use kcc_domain::{
         self,
         options::{
             self,
+            error::OptionError,
             model::{IgmpRole, IgmpVersion, Ipv6Mode, SegmentOption},
         },
     },
@@ -20,6 +21,21 @@ use crate::{
     support::{Fixture, PROFILES, TestResult},
 };
 
+/// Whether `outcome` is a change whose read-back the router failed: the workflow's own
+/// verification error, or the one that ended an IPv6 subnet addition the router never kept or
+/// that was removed again.
+fn verification_failed<T>(outcome: &Result<T, OptionError>) -> bool {
+    let failed =
+        |source: &WorkflowError| matches!(source, WorkflowError::VerificationFailed { field: _ });
+    match outcome {
+        Err(OptionError::Workflow(source)) => failed(source),
+        Err(
+            OptionError::NotCreated { name: _, source } | OptionError::Removed { name: _, source },
+        ) => failed(source),
+        Ok(_) | Err(_) => false,
+    }
+}
+
 /// Todo 44 (B3): an IPv6 subnet is created with its members, changed in place and removed by
 /// its name, a second subnet staying as it was.
 #[tokio::test]
@@ -30,14 +46,10 @@ async fn an_ipv6_subnet_is_created_changed_and_removed_by_its_name() -> TestResu
         assert!(fixture.handle().configure("ipv6 subnet Guest bind Bridge1"));
         let router = fixture.context();
         let mut changes = fixture.changes().await?;
-        let created =
-            options::plan_option(router, &SegmentOption::Ipv6Subnet(subnet(Ipv6Mode::Slaac)?))
-                .await?;
-        drop(options::apply(&mut changes, &created).await?);
-        let switched =
-            options::plan_option(router, &SegmentOption::Ipv6Subnet(subnet(Ipv6Mode::Dhcp)?))
-                .await?;
-        drop(options::apply(&mut changes, &switched).await?);
+        let created = SegmentOption::Ipv6Subnet(subnet(Ipv6Mode::Slaac)?);
+        drop(options::apply(&mut changes, router, &created).await?);
+        let switched = SegmentOption::Ipv6Subnet(subnet(Ipv6Mode::Dhcp)?);
+        drop(options::apply(&mut changes, router, &switched).await?);
 
         let rows = options::read_options(router).await?.ipv6_subnets;
         let listed: Vec<_> = rows
@@ -63,8 +75,7 @@ async fn an_ipv6_subnet_is_created_changed_and_removed_by_its_name() -> TestResu
         let gone = SegmentOption::RemoveIpv6Subnet {
             name: name("Home")?,
         };
-        let removal = options::plan_option(router, &gone).await?;
-        drop(options::apply(&mut changes, &removal).await?);
+        drop(options::apply(&mut changes, router, &gone).await?);
 
         assert_eq!(removals(&fixture), ["no ipv6 subnet Home"]);
         assert_eq!(
@@ -140,18 +151,11 @@ async fn a_neighbour_subnet_with_the_same_members_never_verifies_the_written_one
             assert!(fixture.handle().configure(line), "{line}");
         }
         let mut changes = fixture.changes().await?;
-        let plan = options::plan_option(
-            fixture.context(),
-            &SegmentOption::Ipv6Subnet(subnet(Ipv6Mode::Slaac)?),
-        )
-        .await?;
+        let added = SegmentOption::Ipv6Subnet(subnet(Ipv6Mode::Slaac)?);
 
-        let outcome = options::apply(&mut changes, &plan).await;
+        let outcome = options::apply(&mut changes, fixture.context(), &added).await;
 
-        assert!(
-            matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
-            "{firmware:?}: {outcome:?}"
-        );
+        assert!(verification_failed(&outcome), "{firmware:?}: {outcome:?}");
         drop(changes);
         fixture.shutdown().await?;
     }
@@ -233,30 +237,26 @@ async fn a_role_and_a_subnet_are_read_back_from_their_own_row() -> TestResult {
 
     for option in [role, subnet_option] {
         let mut changes = fixture.changes().await?;
-        let plan = options::plan_option(fixture.context(), &option).await?;
 
-        let outcome = options::apply(&mut changes, &plan).await;
+        let outcome = options::apply(&mut changes, fixture.context(), &option).await;
 
-        assert!(
-            matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
-            "{option:?}: {outcome:?}"
-        );
+        assert!(verification_failed(&outcome), "{option:?}: {outcome:?}");
     }
-    let applied = lines_of(
-        &fixture.handle().running_config_text(),
-        &["interface", "ipv6"],
-    );
+    let sent = fixture.commands_sent();
     for line in [
-        "igmp downstream",
-        "ipv6 subnet Home",
-        "bind Bridge0",
-        "mode slaac",
+        "interface Bridge0 igmp downstream",
+        "ipv6 subnet Home mode slaac",
     ] {
         assert!(
-            applied.iter().any(|found| found == line),
-            "{line}: both lines were applied, only the read-back differs: {applied:?}"
+            sent.iter().any(|found| found == line),
+            "{line}: the line was sent and applied, only the read-back differs: {sent:?}"
         );
     }
+    assert_eq!(
+        removals(&fixture),
+        ["no ipv6 subnet Home"],
+        "the subnet the read-back did not show is removed again, the role is not"
+    );
     fixture.shutdown().await?;
     Ok(())
 }

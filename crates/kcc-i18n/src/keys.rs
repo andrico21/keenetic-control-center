@@ -1411,6 +1411,21 @@ pub const DOMAINS_WIFI_NETWORK_UNREAD: MessageKey = MessageKey::new("domains-wif
 pub const DOMAINS_WIFI_NETWORK_UNREAD_ENABLED: MessageKey =
     MessageKey::new("domains-wifi-network-unread-enabled");
 
+/// `domains-ipv6-subnet-not-created` in `domains.ftl`.
+pub const DOMAINS_IPV6_SUBNET_NOT_CREATED: MessageKey =
+    MessageKey::new("domains-ipv6-subnet-not-created");
+
+/// `domains-ipv6-subnet-existing` in `domains.ftl`.
+pub const DOMAINS_IPV6_SUBNET_EXISTING: MessageKey =
+    MessageKey::new("domains-ipv6-subnet-existing");
+
+/// `domains-ipv6-subnet-removed` in `domains.ftl`.
+pub const DOMAINS_IPV6_SUBNET_REMOVED: MessageKey = MessageKey::new("domains-ipv6-subnet-removed");
+
+/// `domains-ipv6-subnet-not-removed` in `domains.ftl`.
+pub const DOMAINS_IPV6_SUBNET_NOT_REMOVED: MessageKey =
+    MessageKey::new("domains-ipv6-subnet-not-removed");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -10650,7 +10665,7 @@ pub const WEB_CLIENTS_SPEED_REMOVE_TITLE: MessageKey =
     MessageKey::new("web-clients-speed-remove-title");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3272] = [
+pub static ALL: [MessageKey; 3276] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -11094,6 +11109,10 @@ pub static ALL: [MessageKey; 3272] = [
     DOMAINS_WIFI_NETWORK_NOT_OURS,
     DOMAINS_WIFI_NETWORK_UNREAD,
     DOMAINS_WIFI_NETWORK_UNREAD_ENABLED,
+    DOMAINS_IPV6_SUBNET_NOT_CREATED,
+    DOMAINS_IPV6_SUBNET_EXISTING,
+    DOMAINS_IPV6_SUBNET_REMOVED,
+    DOMAINS_IPV6_SUBNET_NOT_REMOVED,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,

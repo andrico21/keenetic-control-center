@@ -193,3 +193,66 @@ async fn a_limit_for_an_address_no_client_has_is_refused() -> TestResult {
     assert_eq!(commands_since(&fixture, before), Vec::<String>::new());
     Ok(())
 }
+
+/// Todo 44 (B3), the class of the unknown `kind`: a choice the dialog does not offer is refused.
+///
+/// An on or off choice, a role, an IGMP version or an IPv6 mode it does not know is refused under
+/// its field with nothing sent, never taken for off, downstream or automatic; the offered words
+/// are accepted in any letter case.
+#[tokio::test]
+async fn a_choice_the_dialog_does_not_know_is_refused_and_nothing_is_sent() -> TestResult {
+    let fixture = Fixture::new().await?;
+    let admin = fixture.login("admin").await?;
+    let base = "/ui/r/home/segments/options";
+    let before = fixture.handle().request_log().len();
+
+    for (slug, pairs) in [
+        ("mdns", vec![("relay", "maybe"), ("enforce", "off")]),
+        ("mdns", vec![("relay", "true"), ("enforce", "off")]),
+        ("mdns", vec![("relay", "on"), ("enforce", "1")]),
+        (
+            "igmp-proxy",
+            vec![("fast_leave", "on"), ("version", "igmp-v3")],
+        ),
+        (
+            "igmp-role",
+            vec![("name", "Bridge0"), ("role", "sideways"), ("state", "on")],
+        ),
+        (
+            "igmp-role",
+            vec![("name", "Bridge0"), ("role", "upstream"), ("state", "yes")],
+        ),
+        (
+            "ipv6-subnet",
+            vec![("name", "Home"), ("bind", "Bridge0"), ("mode", "bogus")],
+        ),
+    ] {
+        let refused = fixture
+            .post(
+                &format!("{base}/{slug}"),
+                &admin,
+                &form(&[pairs.clone(), vec![("confirm", "yes")]].concat()),
+            )
+            .await?;
+        assert_eq!(
+            refused.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{slug} {pairs:?}"
+        );
+    }
+    assert_eq!(commands_since(&fixture, before), Vec::<String>::new());
+
+    let accepted = fixture
+        .post(
+            &format!("{base}/mdns"),
+            &admin,
+            &form(&[("relay", "OFF"), ("enforce", "On"), ("confirm", "yes")]),
+        )
+        .await?;
+    assert_eq!(accepted.status(), StatusCode::OK);
+    assert_eq!(
+        running(&fixture, "reflector"),
+        ["reflector disable", "reflector enforce"]
+    );
+    Ok(())
+}

@@ -41,8 +41,8 @@ pub(crate) async fn dns(ctx: &Ctx, command: DnsCommand) -> Outcome {
         Request::Change(change) => change,
     };
     let session = Session::open(ctx, Permission::Write).await?;
-    dns::require_listed(session.router(), &change).await?;
-    let operation = dns::plan_change(session.router(), &change)?;
+    let spelled = dns::require_listed(session.router(), &change).await?;
+    let operation = dns::plan_change(session.router(), &spelled)?;
     session
         .cli(&operation, dns::change_request(&operation)?)
         .await

@@ -8,10 +8,14 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "traffic_shape/complete_line.rs"]
+mod complete_line;
 #[path = "traffic_shape/guards.rs"]
 mod guards;
 #[path = "traffic_shape/last_row.rs"]
 mod last_row;
+#[path = "traffic_shape/risk.rs"]
+mod risk;
 #[path = "traffic_shape/rows.rs"]
 mod rows;
 #[path = "traffic_shape/segments.rs"]
@@ -21,7 +25,6 @@ mod support;
 use kcc_app::workflow::WorkflowError;
 use kcc_domain::{
     DomainError,
-    interfaces::ManagementVerdict,
     traffic_shape::{
         self,
         model::{Shape, SpeedLimit},
@@ -81,7 +84,8 @@ async fn a_client_limit_is_written_by_mac_and_read_back_from_its_own_row() -> Te
             fixture.context(),
             "02:00:00:00:44:01".parse()?,
             &limit(5000)?,
-        )?;
+        )
+        .await?;
         drop(traffic_shape::apply(&mut changes, &plan).await?);
 
         assert_eq!(
@@ -128,7 +132,8 @@ async fn a_neighbours_row_with_the_same_rate_never_stands_in_for_the_written_one
             fixture.context(),
             "02:00:00:00:44:01".parse()?,
             &limit(5000)?,
-        )?;
+        )
+        .await?;
 
         let outcome = traffic_shape::apply(&mut changes, &plan).await;
 
@@ -151,7 +156,8 @@ async fn a_client_limit_is_changed_in_place() -> TestResult {
         let mac = "02:00:00:00:44:01";
         for kilobits in [5000, 8000] {
             let plan =
-                traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(kilobits)?)?;
+                traffic_shape::plan_client(fixture.context(), mac.parse()?, &limit(kilobits)?)
+                    .await?;
             drop(traffic_shape::apply(&mut changes, &plan).await?);
         }
 
@@ -177,7 +183,8 @@ async fn an_asymmetric_scheduled_client_limit_keeps_its_words() -> TestResult {
             .with_upstream(SpeedLimit::new(1000)?)
             .with_schedule("night".parse()?);
         let plan =
-            traffic_shape::plan_client(fixture.context(), "02:00:00:00:44:01".parse()?, &shape)?;
+            traffic_shape::plan_client(fixture.context(), "02:00:00:00:44:01".parse()?, &shape)
+                .await?;
 
         drop(traffic_shape::apply(&mut changes, &plan).await?);
 
@@ -274,9 +281,7 @@ async fn removing_a_limit_that_is_not_there_is_refused_before_anything_is_sent()
 
         let client = traffic_shape::plan_remove_client(router, "02:00:00:00:44:09".parse()?).await;
         let unregistered = traffic_shape::plan_remove_unregistered(router).await;
-        let segment =
-            traffic_shape::plan_remove_segment(router, &bridge, ManagementVerdict::NotManagement)
-                .await;
+        let segment = traffic_shape::plan_remove_segment(router, &bridge).await;
 
         for refused in [client, unregistered, segment] {
             assert!(

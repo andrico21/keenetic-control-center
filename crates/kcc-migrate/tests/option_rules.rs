@@ -47,7 +47,7 @@ mod tests {
         let source_ast = parse(source)?;
         let target_ast = parse(target)?;
         let installed = BTreeSet::new();
-        let known = BTreeSet::from(["Bridge0".to_owned(), "Bridge1".to_owned()]);
+        let known = BTreeSet::from(["Bridge0".to_owned(), "Bridge1".to_owned(), "ISP".to_owned()]);
         let view = ClassificationTarget::new(
             Some(&catalog),
             &target_ast,

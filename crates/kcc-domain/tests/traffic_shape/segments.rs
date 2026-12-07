@@ -2,11 +2,9 @@
 //! and the registry's permission.
 
 use kcc_app::permissions::Permission;
-use kcc_catalog::{Risk, ValidationIssue};
+use kcc_catalog::ValidationIssue;
 use kcc_domain::{
-    DomainError, clients,
-    interfaces::ManagementVerdict,
-    segments,
+    DomainError, clients, segments,
     traffic_shape::{
         self,
         model::{SegmentLimit, SpeedLimit},
@@ -28,7 +26,7 @@ async fn the_unregistered_client_limit_is_set_changed_and_removed() -> TestResul
         let mut changes = fixture.changes().await?;
 
         for kilobits in [1000, 3000] {
-            let plan = traffic_shape::plan_unregistered(router, &limit(kilobits)?)?;
+            let plan = traffic_shape::plan_unregistered(router, &limit(kilobits)?).await?;
             drop(traffic_shape::apply(&mut changes, &plan).await?);
         }
         assert_eq!(
@@ -66,7 +64,7 @@ async fn an_unregistered_client_limit_with_a_schedule_is_refused() -> TestResult
     let before = fixture.handle().request_log().len();
     let shape = limit(1000)?.with_schedule("night".parse()?);
 
-    let refused = traffic_shape::plan_unregistered(fixture.context(), &shape);
+    let refused = traffic_shape::plan_unregistered(fixture.context(), &shape).await;
 
     assert!(
         matches!(&refused, Err(DomainError::Validation { issues })
@@ -92,8 +90,7 @@ async fn a_segment_limit_is_set_and_removed_on_its_interface() -> TestResult {
             limit(4000)?.with_upstream(SpeedLimit::new(500)?),
         );
 
-        let plan =
-            traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement).await?;
+        let plan = traffic_shape::plan_segment(router, &segment).await?;
         drop(traffic_shape::apply(&mut changes, &plan).await?);
 
         assert_eq!(
@@ -114,9 +111,7 @@ async fn a_segment_limit_is_set_and_removed_on_its_interface() -> TestResult {
             .collect();
         assert_eq!(listed, [("Bridge0", Some(4000))]);
 
-        let removal =
-            traffic_shape::plan_remove_segment(router, &bridge, ManagementVerdict::NotManagement)
-                .await?;
+        let removal = traffic_shape::plan_remove_segment(router, &bridge).await?;
         drop(traffic_shape::apply(&mut changes, &removal).await?);
 
         assert_eq!(removals(&fixture), ["no interface Bridge0 traffic-shape"]);
@@ -127,45 +122,6 @@ async fn a_segment_limit_is_set_and_removed_on_its_interface() -> TestResult {
         drop(changes);
         fixture.shutdown().await?;
     }
-    Ok(())
-}
-
-/// Todo 44 (B4): a segment kcc may reach the router through is planned at management risk,
-/// the others at ordinary risk, and every limit needs the `Write` permission.
-#[tokio::test]
-async fn a_segment_limit_takes_the_management_risk_of_its_interface() -> TestResult {
-    let fixture = Fixture::spawn(PROFILES[1]).await?;
-    let router = fixture.context();
-    let segment = SegmentLimit::new("Bridge0".parse()?, limit(4000)?);
-
-    let ordinary =
-        traffic_shape::plan_segment(router, &segment, ManagementVerdict::NotManagement).await?;
-    let reaching =
-        traffic_shape::plan_segment(router, &segment, ManagementVerdict::Management).await?;
-    let unknown = traffic_shape::plan_segment(router, &segment, ManagementVerdict::Unknown).await?;
-    let client = traffic_shape::plan_client(router, "02:00:00:00:44:01".parse()?, &limit(4000)?)?;
-    let unregistered = traffic_shape::plan_unregistered(router, &limit(4000)?)?;
-
-    assert_eq!(
-        [
-            ordinary.risk,
-            reaching.risk,
-            unknown.risk,
-            client.risk,
-            unregistered.risk
-        ],
-        [
-            Risk::Write,
-            Risk::Management,
-            Risk::Management,
-            Risk::Write,
-            Risk::Write
-        ]
-    );
-    for plan in [&ordinary, &reaching, &unknown, &client, &unregistered] {
-        assert_eq!(plan.permission, Permission::Write);
-    }
-    fixture.shutdown().await?;
     Ok(())
 }
 
@@ -185,13 +141,9 @@ async fn removing_one_segment_limit_leaves_the_neighbour_segment_limit() -> Test
     let first: ObjectName = "Bridge0".parse()?;
     let unlisted: ObjectName = "Bridge2".parse()?;
 
-    let removal =
-        traffic_shape::plan_remove_segment(router, &first, ManagementVerdict::NotManagement)
-            .await?;
+    let removal = traffic_shape::plan_remove_segment(router, &first).await?;
     drop(traffic_shape::apply(&mut changes, &removal).await?);
-    let refused =
-        traffic_shape::plan_remove_segment(router, &unlisted, ManagementVerdict::NotManagement)
-            .await;
+    let refused = traffic_shape::plan_remove_segment(router, &unlisted).await;
 
     assert_eq!(removals(&fixture), ["no interface Bridge0 traffic-shape"]);
     assert_eq!(
@@ -203,38 +155,6 @@ async fn removing_one_segment_limit_leaves_the_neighbour_segment_limit() -> Test
         "{refused:?}"
     );
     drop(changes);
-    fixture.shutdown().await?;
-    Ok(())
-}
-
-/// Todo 44 (B4): removing a segment's limit takes the management risk of its interface, as
-/// setting it does, and needs the `Write` permission.
-#[tokio::test]
-async fn removing_a_segment_limit_takes_the_management_risk_of_its_interface() -> TestResult {
-    let fixture = Fixture::spawn(PROFILES[1]).await?;
-    assert!(
-        fixture
-            .handle()
-            .configure("interface Bridge0 traffic-shape rate 4000")
-    );
-    let router = fixture.context();
-    let bridge: ObjectName = "Bridge0".parse()?;
-
-    let ordinary =
-        traffic_shape::plan_remove_segment(router, &bridge, ManagementVerdict::NotManagement)
-            .await?;
-    let reaching =
-        traffic_shape::plan_remove_segment(router, &bridge, ManagementVerdict::Management).await?;
-    let unknown =
-        traffic_shape::plan_remove_segment(router, &bridge, ManagementVerdict::Unknown).await?;
-
-    assert_eq!(
-        [ordinary.risk, reaching.risk, unknown.risk],
-        [Risk::Write, Risk::Management, Risk::Management]
-    );
-    for plan in [&ordinary, &reaching, &unknown] {
-        assert_eq!(plan.permission, Permission::Write);
-    }
     fixture.shutdown().await?;
     Ok(())
 }

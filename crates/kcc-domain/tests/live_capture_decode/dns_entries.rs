@@ -137,7 +137,7 @@ async fn live_dns_routes() -> TestResult {
 /// The outcome of `require_listed` for `change`, as a word.
 async fn listed(router: &RouterCtx, change: &DnsChange) -> &'static str {
     match dns::require_listed(router, change).await {
-        Ok(()) => "passes",
+        Ok(_spelled) => "passes",
         Err(DomainError::DnsEntryAbsent) => "absent",
         Err(DomainError::DnsEntryExists) => "exists",
         Err(_) => "failed",

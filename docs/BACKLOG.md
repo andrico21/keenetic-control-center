@@ -487,7 +487,8 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   against the fake.
 - The router may resolve an interface name in another letter case: kcc therefore refuses every
   setting that names a segment (a limit, an IGMP role, a pass-through pair, an IPv6 subnet's
-  segment, a content filter) unless `show interface` lists that name in exactly that spelling.
+  segment, a content filter) unless `show interface` lists that name in exactly that spelling (a
+  row's `id`, or the number a port row is keyed by, which is sent as the `id`).
   Whether a router would have accepted the other spelling, and whether a line naming an
   unlisted interface creates a context or fails, is not captured. The catalog types
   `pppoe pass through <wan> <lan>` as two interfaces and does not say which side is the WAN, so
@@ -504,8 +505,30 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - The catalog types the addresses of `ipv6 subnet dns-server` as the keyword `IPv6-address` and has
   no member for its `disable` form, so kcc cannot set the IPv6 name servers a subnet announces;
   the catalog data needs a correction before it can.
-- A segment's per-segment speed limit is classed management when the interface carries kcc's own
-  connection (or the router cannot say): a very low limit on that segment can still stall kcc.
+- A segment's speed limit is accepted only for a bridge (the router's own segment page and the
+  capture put it on bridges); a limit left on a port or another interface is shown and can be
+  removed, as a management change, because kcc cannot place a port in the bridge that carries its
+  connection (a real router's bridges list VLAN interfaces, never ports). On a bridge it is
+  classed management when the bridge carries kcc's own connection (or the router cannot say):
+  a very low limit on that segment can still stall kcc.
+- Setting the limit of every unregistered client is a management change (a confirmation and the
+  router's recovery timer) because it is not known whether that limit also shapes the router's
+  own traffic: the timer rolls a limit that locks kcc out back. A hardware read can settle it,
+  after which the class can be relaxed; removing it stays an ordinary write.
+- The addition of an IPv6 subnet (built, then bound, removed again on failure) is proven against
+  the fake router with each line refused in turn; what a real router leaves after a refused
+  `ipv6 subnet <name> mode` or `bind` line, and whether it creates the context implicitly, is
+  not captured. A subnet that was there before the call is never removed by it.
+- A set is read back as the complete line it planned (a longer configured line of the same item
+  must be gone) and with the other rows of its family still configured. Whether a second `ip
+  traffic-shape host <mac>` line replaces the row (assumed) or adds a second is not captured:
+  on a router that adds a second row the read-back of the shorter line fails and says so.
+  The content-filter assignment (`dns-proxy filter assign`) is read back as its own line only: its
+  planner reads no configuration, so the assignments of the other interfaces are not read back
+  beside it.
+- The migration holds an `ipv6 subnet ... bind` and a `pppoe pass through` that name an interface
+  the target lacks; whether the target's `show interface` lists the base ports of a factory
+  router the pass-through names is not captured.
 - The mutation proof of the migration rule that holds the speed limit of a client neither the
   target nor the source registers rests on the target's `known host` lines; a router that keeps
   a client only in `ip hotspot host` lines reads as lacking it.

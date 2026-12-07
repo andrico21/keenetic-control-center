@@ -1,8 +1,10 @@
 //! The options of `kcc_segments_write`: the multicast DNS relay, the IGMP proxy and its roles,
 //! the PPPoE pass-through and the IPv6 subnets.
 
+use kcc_app::workflow::WorkflowError;
 use kcc_domain::segments::options::{
     self,
+    error::OptionError,
     model::{IgmpRole, IgmpVersion, Ipv6Mode, Ipv6Subnet, SegmentOption},
 };
 use serde_json::Value;
@@ -100,6 +102,21 @@ pub(super) fn options_of(input: &SegmentInput) -> Result<Vec<SegmentOption>, Mcp
     Ok(found)
 }
 
+/// The failure of an option change: the error that stopped it, with the sentence that says what
+/// it left on the router.
+fn failure(error: OptionError) -> McpFailure {
+    let said = error.left().map(|(key, name)| (key, name.to_owned()));
+    let cause = map_workflow(WorkflowError::from(error));
+    match said {
+        Some((left, name)) => McpFailure::Incomplete {
+            left,
+            name,
+            cause: Box::new(cause),
+        },
+        None => cause,
+    }
+}
+
 /// Plans and applies each of `options`, one change each, and answers with the last.
 ///
 /// # Errors
@@ -121,9 +138,9 @@ pub(super) async fn change_options(
             server,
             opened,
             (&operation, confirm, async |changes| {
-                options::apply(changes, &operation)
+                options::apply(changes, &opened.2, option)
                     .await
-                    .map_err(map_workflow)
+                    .map_err(failure)
             }),
         )
         .await?;

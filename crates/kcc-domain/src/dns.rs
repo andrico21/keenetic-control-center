@@ -5,6 +5,7 @@ mod builders;
 mod change;
 pub mod configured;
 mod entries;
+mod interface;
 mod operations;
 mod readback;
 mod rebind;
@@ -409,32 +410,31 @@ pub fn plan_change(router: &RouterCtx, change: &DnsChange) -> Result<ChangeOp> {
 }
 
 /// Refuses a removal of a DNS entry the router does not list, and an addition of one it
-/// already lists, before anything is sent.
+/// already lists, before anything is sent, and returns the change to plan.
 ///
-/// A removal needs the row it names: an HTTPS upstream by URL, a TLS upstream by address
-/// and port, a plain server by its exact address, domain and interface, a static record by
-/// domain and address, a domain list by name, a list entry by list, kind and domain, a
-/// route by list and interface, a content filter of an interface by the interface, the kind
-/// and, when the removal names it, the profile or preset. A domain list, or a route of a list
-/// through an interface, is added only when the router does not list it yet, and a content
-/// filter is assigned only to an interface the router lists under exactly that name. Any
-/// other change passes without a read.
+/// A removal needs the row it names: an HTTPS upstream by URL, a TLS upstream by address and
+/// port, a plain server by its exact address, domain and interface, a static record by domain
+/// and address, a domain list by name, a list entry by list, kind and domain, a route by list
+/// and interface, a content filter of an interface by the interface, the kind and, when the
+/// removal names it, the profile or preset. A domain list, or a route of a list through an
+/// interface, is added only when the router does not list it yet, and a content filter is
+/// assigned only to an interface the router lists, by its id or its row key, and the change
+/// returned names that id. Any other change passes without a read.
 ///
 /// # Errors
 ///
 /// Returns [`crate::DomainError::DnsServerAbsent`] when the router lists no such server,
 /// [`crate::DomainError::DnsEntryAbsent`] when it lists no such record, list, entry, route or
 /// content filter, [`crate::DomainError::DnsEntryExists`] when it already lists the list or
-/// route, [`crate::DomainError::ItemAbsent`] when a content filter is assigned to an
-/// interface the router does not list, and [`crate::DomainError::Workflow`],
-/// [`crate::DomainError::Rci`] or [`crate::DomainError::UnreadableAnswer`] when the router
-/// cannot be read.
+/// route, [`crate::DomainError::ItemAbsent`] for an interface it does not list, and the
+/// read's errors ([`crate::DomainError::Rci`], [`crate::DomainError::UnreadableAnswer`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only; cancellation changes nothing on the router.
 #[inline]
-pub async fn require_listed(router: &RouterCtx, change: &DnsChange) -> Result<()> {
+pub async fn require_listed(router: &RouterCtx, change: &DnsChange) -> Result<DnsChange> {
     readback::listed(router, change).await?;
-    entries::listed(router, change).await
+    entries::listed(router, change).await?;
+    interface::spelled(router, change).await
 }
 
 /// Converts a DNS plan into the only supported protected execution request.

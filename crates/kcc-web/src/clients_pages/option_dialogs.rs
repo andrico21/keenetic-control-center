@@ -11,22 +11,48 @@ use axum::{
 };
 use fluent_bundle::FluentArgs;
 use kcc_domain::segments::options::{self, model::Options};
-use kcc_i18n::{bundle::tr, keys};
+use kcc_i18n::{bundle::tr, keys, locale::Locale};
 
-use super::{option_fields::Setting, option_forms, segment_options::OptionsRegion};
+use super::{answer, option_fields::Setting, option_forms, segment_options::OptionsRegion};
 use crate::{
     WebState,
     authz::CurrentUser,
+    markup::Rendered,
     net_change::unread as net_unread,
     page_kit::{
         confirm::Resubmit,
+        form::FormDialog,
+        outcome::{Failure, Outcome},
         read_failure::domain_problem,
         request::{Params, missing, with_query},
         respond::Answer,
-        submit::{Formless, Submission, rejected::Rejected},
+        submit::{self, Formless, Invalid, Submission, rejected::Rejected},
     },
     routing_page::reply::{ConfirmDialog, Replying, unread},
 };
+
+/// A setting's dialog, answering a change that ran with the note of its work beside the
+/// outcome, such as what a failed subnet addition left on the router.
+struct Noted(FormDialog);
+
+impl submit::Form for Noted {
+    fn answer_invalid(self, invalid: Invalid, locale: Locale) -> Response {
+        submit::Form::answer_invalid(self.0, invalid, locale)
+    }
+
+    fn answer_refused(self, failure: Failure, locale: Locale) -> Response {
+        submit::Form::answer_refused(self.0, failure, locale)
+    }
+
+    fn answer_changed(
+        self,
+        outcome: Outcome,
+        refreshed: Option<Rendered>,
+        locale: Locale,
+    ) -> Response {
+        answer(outcome, refreshed, locale)
+    }
+}
 
 /// The address of the removal of `setting` for what `params` name.
 fn removal_address(router: &str, setting: Setting, params: &Params) -> String {
@@ -110,7 +136,7 @@ pub(crate) async fn change(
                         }
                         setting.check(sent).map_err(|_invalid| Rejected::Missing)
                     },
-                    async |checked, domain| checked.plan(domain).await,
+                    async |checked, domain| checked.plan(domain, locale).await,
                     async |domain| OptionsRegion::read_back(domain, &router, locale).await,
                 )
                 .await,
@@ -121,10 +147,11 @@ pub(crate) async fn change(
         format!("/ui/r/{router}/segments/options/{}", setting.slug()),
         "#page-outcome",
     );
-    Ok(Submission::new(action, &params, typed, resubmit)
+    Ok(Submission::new(action, &params, Noted(typed), resubmit)
+        .refreshing_after_failure()
         .submit(
             |sent| setting.check(sent),
-            async |checked, domain| checked.plan(domain).await,
+            async |checked, domain| checked.plan(domain, locale).await,
             async |domain| OptionsRegion::read_back(domain, &router, locale).await,
         )
         .await)

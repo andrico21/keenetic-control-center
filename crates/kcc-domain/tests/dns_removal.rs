@@ -234,7 +234,7 @@ async fn a_server_the_router_does_not_list_is_refused_before_anything_is_sent() 
         let added = DnsChange::NameServer {
             address: "192.0.2.99".to_owned(),
         };
-        dns::require_listed(fixture.context(), &added).await?;
+        drop(dns::require_listed(fixture.context(), &added).await?);
         let sent = fixture
             .handle()
             .request_log()

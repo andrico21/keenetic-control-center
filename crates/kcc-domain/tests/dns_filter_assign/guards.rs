@@ -14,8 +14,8 @@ use crate::support::{Fixture, PROFILES, TestResult};
 
 /// Todo 44 (B3): an assignment is removed by the exact interface name and kind.
 ///
-/// A prefix, a piece and the other letter case of a listed interface name no assignment, for a
-/// profile and for a preset, and nothing is sent.
+/// A prefix, a piece, the other letter case and the name with white space around it name no
+/// assignment, for a profile and for a preset, and nothing is sent.
 #[tokio::test]
 async fn an_assignment_is_removed_only_by_the_exact_interface_name() -> TestResult {
     for firmware in PROFILES {
@@ -32,9 +32,13 @@ async fn an_assignment_is_removed_only_by_the_exact_interface_name() -> TestResu
             ("Bridge1", "Bridge10"),
             ("ridge10", "Bridge10"),
             ("bridge10", "Bridge10"),
+            ("Bridge10 ", "Bridge10"),
+            (" Bridge10", "Bridge10"),
             ("Bridge2", "Bridge20"),
             ("ridge20", "Bridge20"),
             ("bridge20", "Bridge20"),
+            ("Bridge20\t", "Bridge20"),
+            ("Bridge20\n", "Bridge20"),
         ] {
             let change = if listed == "Bridge10" {
                 DnsChange::RemoveAssignInterfaceProfile {
@@ -64,7 +68,7 @@ async fn an_assignment_is_removed_only_by_the_exact_interface_name() -> TestResu
                 preset: None,
             },
         ] {
-            dns::require_listed(router, &change).await?;
+            drop(dns::require_listed(router, &change).await?);
         }
         assert_eq!(fixture.commands_sent(), Vec::<String>::new());
         fixture.shutdown().await?;
@@ -90,7 +94,7 @@ async fn the_only_assignment_is_removed_and_verified() -> TestResult {
         };
         let mut changes = fixture.changes().await?;
 
-        dns::require_listed(router, &change).await?;
+        drop(dns::require_listed(router, &change).await?);
         let request = dns::change_request(&dns::plan_change(router, &change)?)?;
         let outcome = changes.apply_cli(request).await;
 
@@ -105,14 +109,24 @@ async fn the_only_assignment_is_removed_and_verified() -> TestResult {
 
 /// Todo 44 (B3): a content filter is assigned only to an interface the router lists.
 ///
-/// A case variant, a prefix, a piece and an unknown name are refused before any request, for a
-/// profile and for a preset, and a listed interface passes.
+/// A case variant, a prefix, a piece, an unknown name and a name with white space around it are
+/// refused before any request, for a profile and for a preset, and a listed interface passes.
 #[tokio::test]
 async fn a_filter_is_assigned_only_to_an_interface_the_router_lists() -> TestResult {
     for firmware in PROFILES {
         let fixture = Fixture::spawn(firmware).await?;
         let router = fixture.context();
-        for typed in ["bridge0", "BRIDGE0", "Bridge", "ridge0", "Bridge99"] {
+        for typed in [
+            "bridge0",
+            "BRIDGE0",
+            "Bridge",
+            "ridge0",
+            "Bridge99",
+            "Bridge0 ",
+            " Bridge0",
+            "Bridge0\t",
+            "Bridge0\n",
+        ] {
             for change in [
                 DnsChange::AssignInterfaceProfile {
                     interface: typed.to_owned(),
@@ -136,7 +150,7 @@ async fn a_filter_is_assigned_only_to_an_interface_the_router_lists() -> TestRes
             interface: "Bridge0".to_owned(),
             profile: "profile-1".to_owned(),
         };
-        dns::require_listed(router, &listed).await?;
+        drop(dns::require_listed(router, &listed).await?);
         fixture.shutdown().await?;
     }
     Ok(())
@@ -179,7 +193,7 @@ async fn a_removal_naming_another_filter_than_the_assigned_one_is_refused() -> T
             .into_iter()
             .chain(removal(None, None))
         {
-            dns::require_listed(router, &change).await?;
+            drop(dns::require_listed(router, &change).await?);
         }
         assert_eq!(fixture.commands_sent(), Vec::<String>::new());
         fixture.shutdown().await?;

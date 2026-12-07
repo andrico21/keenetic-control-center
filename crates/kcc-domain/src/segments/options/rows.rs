@@ -3,25 +3,31 @@
 use kcc_app::workflow::VerificationSpec;
 use serde_json::json;
 
-use super::model::SegmentOption;
+use super::{model::SegmentOption, steps::Part};
 use crate::pointer;
 
 /// The `show rc` rows an option leaves behind, read back by their own key.
 ///
 /// An IPv6 subnet is read by its name, an IGMP role by its interface. The key is a member of
 /// the node the read returns, never a path segment, because a path segment cannot spell a
-/// router's names.
-pub(super) fn rows(option: &SegmentOption) -> Vec<VerificationSpec> {
-    let resource = |parts: &[&str]| parts.iter().map(|part| (*part).to_owned()).collect();
+/// router's names. The bind of a subnet is the row of its own change, `part` says which.
+pub(super) fn rows(option: &SegmentOption, part: Part) -> Vec<VerificationSpec> {
+    let resource = |parts: &[&str]| parts.iter().map(|word| (*word).to_owned()).collect();
     match option {
         SegmentOption::Ipv6Subnet(subnet) => {
             let path: Vec<String> = resource(&["show", "rc", "ipv6", "subnet"]);
             let key = pointer::escape(subnet.name.as_str());
-            let mut specs = vec![VerificationSpec::new(
-                path.clone(),
-                format!("/{key}/bind"),
-                json!(subnet.bind.as_str()),
-            )];
+            let mut specs = Vec::new();
+            if part != Part::Build {
+                specs.push(VerificationSpec::new(
+                    path.clone(),
+                    format!("/{key}/bind"),
+                    json!(subnet.bind.as_str()),
+                ));
+            }
+            if part == Part::Bind {
+                return specs;
+            }
             if let Some(mode) = subnet.mode {
                 specs.push(VerificationSpec::new(
                     path.clone(),

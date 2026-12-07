@@ -240,6 +240,12 @@ renamed `GigabitEthernet0/4` does not give the target that port. An alias answer
 lookup only, the member of a bridge (`interface <bridge> include <member>`), which a router
 lists by the name the member has.
 
+The segment an IPv6 subnet is bound to (`ipv6 subnet <name> bind <interface>`) and the two
+interfaces of a PPPoE pass-through (`pppoe pass through <wan> <lan>`) follow the same rule: the
+line is copied when the target reports each interface, the same plan creates it or the
+interface map sends it to one that does, and otherwise it is left out with the target-lacks
+reason and can be included by its number.
+
 | Evidence | The target | Default |
 |---|---|---|
 | `migration-evidence-matches` | has the hardware the line names, under the name your maps give it (for a VLAN: the switch it hangs on, or the VLAN itself) | copied (`remap` when a map renamed it); a radio whose bands were not compared is copied "by name" |

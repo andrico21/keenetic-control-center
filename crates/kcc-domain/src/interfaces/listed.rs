@@ -1,30 +1,72 @@
-//! The interfaces a router lists, by the exact name it lists them under.
+//! The interfaces a router lists, and the row a typed name is.
+//!
+//! A real router keys the rows of its Ethernet ports by number and names them in `id`
+//! (`2` for `GigabitEthernet0/2`), and keys the rest by their name. Every planner that
+//! names an interface resolves the name to its row and builds its line, its management
+//! verdict and its neighbour set from the row's own `id`, so the key spelling of a port never
+//! reaches the router and never earns a lower verdict than the port itself.
 
-use crate::{DomainError, Result, RouterCtx, interfaces};
+use alloc::collections::BTreeMap;
 
-/// Refuses a name the router does not list as an interface in exactly that spelling.
-///
-/// A router may resolve an interface name in another letter case, so a name that is only a
-/// case variant of a listed one is not accepted: the line that names it would reach the
-/// listed interface under a verdict computed for another name.
+use kcc_rci::ObjectName;
+
+use crate::{
+    DomainError, Result, RouterCtx,
+    interfaces::{self, Interface},
+};
+
+/// The interfaces the router lists, read once.
+pub(crate) struct Listing(BTreeMap<String, Interface>);
+
+/// One listed interface as a planner uses it.
+pub(crate) struct Row {
+    /// The row's own `id`: the name every line of a plan carries.
+    pub id: ObjectName,
+    /// The type the router gives the interface.
+    pub kind: Option<String>,
+}
+
+impl Row {
+    /// Whether the interface is a bridge, which is a segment.
+    pub(crate) fn is_bridge(&self) -> bool {
+        self.kind.as_deref() == Some("Bridge")
+    }
+}
+
+/// Reads the interfaces the router lists.
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::ItemAbsent`] when a name is not listed, and the read's errors
-/// ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
+/// Returns the read's errors ([`DomainError::Rci`], [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
-pub(crate) async fn require(router: &RouterCtx, names: &[&str]) -> Result<()> {
-    let listed = interfaces::read_interfaces(router).await?;
-    let known = |name: &str| {
-        listed.contains_key(name)
-            || listed
-                .values()
-                .any(|interface| interface.id.as_deref() == Some(name))
-    };
-    if names.iter().all(|name| known(name)) {
-        Ok(())
-    } else {
-        Err(DomainError::ItemAbsent)
+pub(crate) async fn read(router: &RouterCtx) -> Result<Listing> {
+    Ok(Listing(interfaces::read_interfaces(router).await?))
+}
+
+impl Listing {
+    /// The row `name` is: the one whose `id` is exactly `name`, else the one keyed by `name`.
+    ///
+    /// A router may resolve a name in another letter case or by a prefix, so neither is
+    /// accepted: the line that names it would reach the listed interface under a verdict
+    /// computed for another name.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DomainError::ItemAbsent`] when no row is `name`, and
+    /// [`DomainError::InvalidResponse`] when the row's id is not one object name.
+    pub(crate) fn row(&self, name: &str) -> Result<Row> {
+        let (key, interface) = self
+            .0
+            .iter()
+            .find(|(_key, interface)| interface.id.as_deref() == Some(name))
+            .or_else(|| self.0.get_key_value(name))
+            .ok_or(DomainError::ItemAbsent)?;
+        let id = interface.id.as_deref().unwrap_or(key);
+        Ok(Row {
+            id: ObjectName::try_from(id.to_owned())
+                .map_err(|_error| DomainError::InvalidResponse)?,
+            kind: interface.kind.clone(),
+        })
     }
 }

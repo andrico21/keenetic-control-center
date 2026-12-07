@@ -182,16 +182,19 @@ async fn plan_speed(session: &Session<'_>, command: ClientSpeedCommand) -> Outco
             rate,
             upstream,
             schedule,
-        } => traffic_shape::plan_client(
-            router,
-            typed_mac(&mac)?,
-            &shape(rate, upstream, schedule.as_deref())?,
-        )?,
+        } => {
+            traffic_shape::plan_client(
+                router,
+                typed_mac(&mac)?,
+                &shape(rate, upstream, schedule.as_deref())?,
+            )
+            .await?
+        }
         ClientSpeedCommand::RemoveSpeedLimit { mac } => {
             traffic_shape::plan_remove_client(router, typed_mac(&mac)?).await?
         }
         ClientSpeedCommand::SpeedLimitUnregistered { rate, upstream } => {
-            traffic_shape::plan_unregistered(router, &shape(rate, upstream, None)?)?
+            traffic_shape::plan_unregistered(router, &shape(rate, upstream, None)?).await?
         }
         ClientSpeedCommand::RemoveSpeedLimitUnregistered => {
             traffic_shape::plan_remove_unregistered(router).await?

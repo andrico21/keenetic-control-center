@@ -1,17 +1,23 @@
 //! What a checked dialog plans: the domain's plan of each option, and the work that runs it.
 
+use fluent_bundle::FluentArgs;
+use kcc_app::workflow::WorkflowError;
 use kcc_domain::{
-    ChangeOp, DomainError, RouterCtx,
+    DomainError, RouterCtx,
     dns::{self, DnsChange},
-    interfaces,
-    segments::options::{self, model::SegmentOption},
+    segments::options::{self, error::OptionError, model::SegmentOption},
     traffic_shape::{self, model::SegmentLimit},
 };
+use kcc_i18n::{bundle::tr, locale::Locale};
 use kcc_rci::ObjectName;
 
+use super::speed::applied;
 use crate::page_kit::{
     change::{Applied, Change},
-    submit::Planned,
+    submit::{
+        Planned,
+        work::{Report, Stopped},
+    },
 };
 
 /// What a dialog's values come to once checked.
@@ -35,32 +41,46 @@ impl Checked {
     /// refuses.
     // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
     // router session. Apart from that, reads only.
-    pub(super) async fn plan(self, domain: &RouterCtx) -> Result<Planned, DomainError> {
+    pub(super) async fn plan(
+        self,
+        domain: &RouterCtx,
+        locale: Locale,
+    ) -> Result<Planned, DomainError> {
         match self {
             Self::Options(wanted) => {
                 let mut operations = Vec::new();
                 for option in &wanted {
                     operations.push(options::plan_option(domain, option).await?);
                 }
-                Ok(working(operations, Runs::Options))
+                Ok(Planned::reporting(&operations, move |changes, context| {
+                    Box::pin(async move {
+                        let mut last = None;
+                        for option in &wanted {
+                            let done = options::apply(changes, context, option)
+                                .await
+                                .map_err(|error| failure(error, locale))?;
+                            last = Some(done);
+                        }
+                        Ok(
+                            last.map_or(Applied::Done { unsaved: false }, |result| Applied::Cli {
+                                unsaved: result.unsaved,
+                                responses: result.responses,
+                            }),
+                        )
+                    })
+                }))
             }
             Self::Speed(limit) => {
-                let verdict = interfaces::detect_management(domain, &limit.interface).await?;
-                Ok(working(
-                    vec![traffic_shape::plan_segment(domain, &limit, verdict).await?],
-                    Runs::Speed,
-                ))
+                let operation = traffic_shape::plan_segment(domain, &limit).await?;
+                Ok(applied(operation))
             }
             Self::SpeedRemoval(interface) => {
-                let verdict = interfaces::detect_management(domain, &interface).await?;
-                Ok(working(
-                    vec![traffic_shape::plan_remove_segment(domain, &interface, verdict).await?],
-                    Runs::Speed,
-                ))
+                let operation = traffic_shape::plan_remove_segment(domain, &interface).await?;
+                Ok(applied(operation))
             }
             Self::Filter(change) => {
-                dns::require_listed(domain, &change).await?;
-                let operation = dns::plan_change(domain, &change)?;
+                let spelled = dns::require_listed(domain, &change).await?;
+                let operation = dns::plan_change(domain, &spelled)?;
                 let request = dns::change_request(&operation)?;
                 Ok(Planned::of(&[operation], Change::Cli(request)))
             }
@@ -68,33 +88,13 @@ impl Checked {
     }
 }
 
-/// Which domain runs a planned operation.
-#[derive(Clone, Copy)]
-enum Runs {
-    /// The segment options.
-    Options,
-    /// The speed limits.
-    Speed,
-}
-
-/// The planned `operations`, run in order by their domain on the leased change set.
-fn working(operations: Vec<ChangeOp>, runs: Runs) -> Planned {
-    let planned = operations.clone();
-    Planned::working(&planned, move |changes, _context| {
-        Box::pin(async move {
-            let mut last = None;
-            for operation in &operations {
-                last = Some(match runs {
-                    Runs::Options => options::apply(changes, operation).await?,
-                    Runs::Speed => traffic_shape::apply(changes, operation).await?,
-                });
-            }
-            Ok(
-                last.map_or(Applied::Done { unsaved: false }, |result| Applied::Cli {
-                    unsaved: result.unsaved,
-                    responses: result.responses,
-                }),
-            )
-        })
-    })
+/// The workflow error that stopped an option change, shown with the sentence that says what it
+/// left on the router.
+fn failure(error: OptionError, locale: Locale) -> Stopped {
+    let said = error.left().map(|(key, name)| {
+        let mut args = FluentArgs::new();
+        args.set("name", name.to_owned());
+        Report::Note(tr(locale, key, Some(&args)))
+    });
+    Stopped::reporting(WorkflowError::from(error), said)
 }

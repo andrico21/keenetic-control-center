@@ -9,14 +9,14 @@ use kcc_domain::{
     dns::{self, DnsChange, configured::FilterKind},
     segments::{
         self,
-        options::model::{IgmpRole, IgmpVersion, Options, SegmentOption},
+        options::model::{Options, SegmentOption},
     },
     traffic_shape::model::SegmentLimit,
 };
 use kcc_i18n::{bundle::MessageKey, keys};
 
 use super::{
-    option_checks::{filter_kind, ipv6_subnet, object, required_kind},
+    option_checks::{filter_kind, ipv6_subnet, object, required_kind, role, toggle, version},
     option_plan::Checked,
     speed::checked_shape,
 };
@@ -202,34 +202,25 @@ impl Setting {
         let named = |field: &'static str, rule: MessageKey| {
             object(params.text(field)).ok_or_else(|| Invalid::at(field, rule))
         };
-        let on = |field: &str| params.text(field) == "on";
         Ok(match self {
             Self::Mdns => Checked::Options(vec![
                 SegmentOption::MdnsRelay {
-                    enabled: on("relay"),
+                    enabled: toggle(params, "relay")?,
                 },
                 SegmentOption::MdnsEnforce {
-                    enabled: on("enforce"),
+                    enabled: toggle(params, "enforce")?,
                 },
             ]),
             Self::IgmpProxy => Checked::Options(vec![
                 SegmentOption::IgmpFastLeave {
-                    enabled: on("fast_leave"),
+                    enabled: toggle(params, "fast_leave")?,
                 },
-                SegmentOption::IgmpForce(match params.text("version") {
-                    "igmp-v1" => Some(IgmpVersion::V1),
-                    "igmp-v2" => Some(IgmpVersion::V2),
-                    _ => None,
-                }),
+                SegmentOption::IgmpForce(version(params)?),
             ]),
             Self::IgmpRole => Checked::Options(vec![SegmentOption::IgmpRole {
                 interface: named("name", keys::WEB_OPTIONS_ERROR_NAME)?,
-                role: match params.text("role") {
-                    "upstream" => IgmpRole::Upstream,
-                    "fork" => IgmpRole::Fork,
-                    _ => IgmpRole::Downstream,
-                },
-                enabled: on("state"),
+                role: role(params)?,
+                enabled: toggle(params, "state")?,
             }]),
             Self::PppoePass => Checked::Options(vec![SegmentOption::PppoePass {
                 wan: named("wan", keys::WEB_OPTIONS_ERROR_NAME)?,

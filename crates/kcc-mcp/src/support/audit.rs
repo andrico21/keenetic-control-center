@@ -118,7 +118,7 @@ pub(crate) async fn failure(
         return;
     };
     let error = if let McpFailure::NotApplied { cause }
-    | McpFailure::NetworkAdd {
+    | McpFailure::Incomplete {
         left: _,
         name: _,
         cause,
@@ -191,7 +191,7 @@ pub(crate) async fn failure(
         | McpFailure::Internal
         | McpFailure::MigrationRollbackRestarting
         | McpFailure::NotApplied { cause: _ }
-        | McpFailure::NetworkAdd {
+        | McpFailure::Incomplete {
             left: _,
             name: _,
             cause: _,

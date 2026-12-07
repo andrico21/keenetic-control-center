@@ -5,7 +5,6 @@ use core::fmt::Debug;
 use kcc_app::workflow::{ChangeSet, WorkflowError};
 use kcc_domain::{
     RouterCtx,
-    interfaces::ManagementVerdict,
     segments::options::{
         self,
         model::{IgmpRole, Ipv6Mode, Ipv6Subnet, SegmentOption},
@@ -37,8 +36,10 @@ pub(super) async fn client_limit(
 ) -> TestResult {
     let shape = Shape::new(SpeedLimit::new(5_000)?);
     let plan = match op {
-        "speed_limit" => traffic_shape::plan_client(router, "02:00:00:00:67:01".parse()?, &shape)?,
-        "unregistered_speed_limit" => traffic_shape::plan_unregistered(router, &shape)?,
+        "speed_limit" => {
+            traffic_shape::plan_client(router, "02:00:00:00:67:01".parse()?, &shape).await?
+        }
+        "unregistered_speed_limit" => traffic_shape::plan_unregistered(router, &shape).await?,
         _ => return Err("uncovered client operation".into()),
     };
     refused(&traffic_shape::apply(changes, &plan).await, "speed limit");
@@ -54,8 +55,7 @@ pub(super) async fn segment_option(
     let bridge = "Bridge0".parse()?;
     if op == "speed_limit" {
         let limit = SegmentLimit::new(bridge, Shape::new(SpeedLimit::new(4_000)?));
-        let plan =
-            traffic_shape::plan_segment(router, &limit, ManagementVerdict::NotManagement).await?;
+        let plan = traffic_shape::plan_segment(router, &limit).await?;
         refused(&traffic_shape::apply(changes, &plan).await, "segment limit");
         return Ok(());
     }
@@ -78,7 +78,11 @@ pub(super) async fn segment_option(
         }
         _ => return Err("uncovered segment operation".into()),
     };
-    let plan = options::plan_option(router, &option).await?;
-    refused(&options::apply(changes, &plan).await, "segment option");
+    refused(
+        &options::apply(changes, router, &option)
+            .await
+            .map_err(WorkflowError::from),
+        "segment option",
+    );
     Ok(())
 }

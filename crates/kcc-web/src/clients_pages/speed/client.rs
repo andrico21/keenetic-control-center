@@ -121,7 +121,9 @@ pub(crate) async fn set(
                 }
             },
             async |(client, shape), domain| {
-                Ok(applied(traffic_shape::plan_client(domain, client, &shape)?))
+                Ok(applied(
+                    traffic_shape::plan_client(domain, client, &shape).await?,
+                ))
             },
             async |domain| SpeedRegion::read_back(domain, &router, locale).await,
         )

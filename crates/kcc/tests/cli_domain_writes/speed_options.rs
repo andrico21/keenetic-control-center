@@ -122,6 +122,20 @@ async fn the_unregistered_and_segment_limits_and_the_rate_range() -> Result<(), 
             &lab,
             &["clients", "speed-limit-unregistered", "--rate", "1000"]
         )?,
+        10_i32,
+        "setting the limit of every unregistered client needs --yes"
+    );
+    assert_eq!(
+        run(
+            &lab,
+            &[
+                "--yes",
+                "clients",
+                "speed-limit-unregistered",
+                "--rate",
+                "1000"
+            ]
+        )?,
         0_i32
     );
     assert_eq!(
