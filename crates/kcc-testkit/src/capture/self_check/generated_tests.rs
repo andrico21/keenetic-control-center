@@ -20,6 +20,7 @@ use self::pieces::{Planted, next, pieces};
 use super::agreement_tests::accepted;
 use crate::anonymize::{Anonymizer, Identifier};
 
+mod hostile;
 mod pieces;
 
 /// Test result.
@@ -207,11 +208,11 @@ struct Case {
 }
 
 /// The generated cases, from the fixed seed.
-fn generate(pieces: &[String]) -> Result<Vec<Case>, Box<dyn Error>> {
+fn generate(pieces: &[String], total: u32) -> Result<Vec<Case>, Box<dyn Error>> {
     let count = u64::try_from(pieces.len())?;
     let mut state = SEED;
     let mut cases = Vec::new();
-    for number in 0..CASES {
+    for number in 0..total {
         let length = 1_u64.saturating_add(next(&mut state).rem_euclid(MAX_PIECES));
         let recipe: Vec<usize> = iter::repeat_with(|| {
             usize::try_from(next(&mut state).rem_euclid(count)).unwrap_or_default()
@@ -261,7 +262,7 @@ fn drive(mut run: Run, cases: &[&Case]) -> Result<(), String> {
 #[test]
 fn generated_strings_are_accepted_by_the_self_check_and_settle() -> TestResult {
     let planted = Planted::new();
-    let cases = generate(&pieces(&planted))?;
+    let cases = generate(&pieces(&planted), CASES)?;
     let (fresh, taught): (Vec<&Case>, Vec<&Case>) = cases
         .iter()
         .partition(|case| case.number.rem_euclid(2) == 0);

@@ -23,7 +23,7 @@ type TestResult = Result<(), Box<dyn Error>>;
 
 /// What the two checks said about a capture: the capture or the refusal, and whether the
 /// directory was gone afterwards.
-type Checked = (Result<Rendered, CaptureError>, bool);
+pub(super) type Checked = (Result<Rendered, CaptureError>, bool);
 
 /// The names a firmware answer has as a key, once, that a router can also register.
 const FIRMWARE_KEYS: [&str; 8] = [
@@ -38,7 +38,7 @@ const FIRMWARE_KEYS: [&str; 8] = [
 ];
 
 /// Renders `captured`, writes it and runs the two checks of `kcc-capture`.
-fn checked(captured: &[Captured]) -> Result<Checked, Box<dyn Error>> {
+pub(super) fn checked(captured: &[Captured]) -> Result<Checked, Box<dyn Error>> {
     let scratch = TempDir::new()?;
     let rendered = render(captured, "KN-1811", "5.1.10");
     let directory = rendered.write(scratch.path())?;
@@ -49,7 +49,7 @@ fn checked(captured: &[Captured]) -> Result<Checked, Box<dyn Error>> {
 
 /// The configuration tree that lists `name` as a user, a known host, a proxy or a schedule,
 /// by the number `kind`.
-fn tree(kind: usize, name: &str) -> Value {
+pub(super) fn tree(kind: usize, name: &str) -> Value {
     match kind {
         0 => json!({"user": {name: {"tag": ["cli"]}}}),
         1 => json!({"known": {"host": {name: {}}}}),
@@ -60,7 +60,7 @@ fn tree(kind: usize, name: &str) -> Value {
 
 /// Where an answer has `key`: as a field of a row, as a scalar next to another member, as an
 /// object next to another member, and as the only member, a scalar.
-fn places(key: &str) -> [Value; 4] {
+pub(super) fn places(key: &str) -> [Value; 4] {
     [
         json!({"rows": [{key: "up", "size": 1_u8}]}),
         json!({key: "up", "size": 1_u8}),
@@ -70,7 +70,7 @@ fn places(key: &str) -> [Value; 4] {
 }
 
 /// A capture of a router whose configuration lists `name` and whose `show` answer is `answer`.
-fn capture(kind: usize, name: &str, answer: Value) -> Vec<Captured> {
+pub(super) fn capture(kind: usize, name: &str, answer: Value) -> Vec<Captured> {
     vec![
         answered("rci-root", Request::Root, tree(kind, name)),
         answered("show-zz-one", Request::Show("show/zz/one"), answer),
@@ -78,7 +78,7 @@ fn capture(kind: usize, name: &str, answer: Value) -> Vec<Captured> {
 }
 
 /// Whether the self-check refused with exit code 3 and left no directory.
-fn refused(checked: &Checked) -> bool {
+pub(super) fn refused(checked: &Checked) -> bool {
     matches!(checked, (Err(error), false) if error.exit_code() == 3)
 }
 

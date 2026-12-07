@@ -12,9 +12,10 @@
 //! An object key that is exactly a name the router uses as the key of a name-keyed map (a
 //! proxy or a user that another answer lists as a plain key) is that name's alias, as
 //! everywhere else, unless a key of the firmware is spelled like it; the fidelity check reads
-//! the same names.
+//! the same names. A name of the alias shape that is also a key of the firmware is an error:
+//! the self-check lists no name of that shape, so it could not refuse the key left in the file.
 
-use super::{AnonymizeError, Anonymizer, Context, settle};
+use super::{AnonymizeError, Anonymizer, Context, is_synthetic, settle};
 
 /// How a credential's name ends, with `-` removed: the glued spellings (`apikey`,
 /// `authtoken`) are credentials too.
@@ -65,23 +66,30 @@ const fn names_keys(context: Context) -> bool {
 /// name-keyed map and no key of the firmware is spelled like it, else its settled shape-rule
 /// rewrite. A learned value inside a longer key, a key that is only a name some value taught (a
 /// client named like a firmware field), and a key of the firmware that is also a name are
-/// never rewritten, so the self-check refuses them instead.
+/// never rewritten, so the self-check refuses them instead. When that name has the shape of an
+/// alias the self-check cannot see it, so the key is an error.
 ///
 /// # Errors
 ///
 /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out;
-/// [`AnonymizeError::NotSettled`] when the key keeps changing.
+/// [`AnonymizeError::NotSettled`] when the key keeps changing;
+/// [`AnonymizeError::AliasShapedName`] for a learned name of the alias shape that is also a key
+/// of the firmware. The keys of the firmware are known from the second pass of a run on, so the
+/// learning pass never fails on one and learns every name.
 pub(super) fn key(anonymizer: &mut Anonymizer, key: &str) -> Result<String, AnonymizeError> {
+    let firmware = anonymizer.firmware.contains(key);
     let alias = anonymizer
         .learned
         .get(key)
-        .filter(|(_, context)| {
-            names_keys(*context)
-                && anonymizer.keyed.contains(key)
-                && !anonymizer.firmware.contains(key)
-        })
+        .filter(|(_, context)| names_keys(*context) && anonymizer.keyed.contains(key) && !firmware)
         .map(|(alias, _)| alias.clone());
-    alias.map_or_else(|| settle::key(anonymizer, key), Ok)
+    if let Some(replacement) = alias {
+        return Ok(replacement);
+    }
+    if firmware && anonymizer.learned.contains_key(key) && is_synthetic(key) {
+        return Err(AnonymizeError::AliasShapedName);
+    }
+    settle::key(anonymizer, key)
 }
 
 /// Whether the strings under the member `key` are published ids, left whole by the token

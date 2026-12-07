@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use self::hits::Explain;
 use super::{
-    CaptureError, INTERFACE_STAT_PREFIX, MANIFEST, Rendered, detector::Detector, items, unsettled,
+    CaptureError, INTERFACE_STAT_PREFIX, MANIFEST, Rendered, detector::Detector, items, withheld,
 };
 
 /// Scans every file this run wrote into `directory` (`rendered`'s files and the manifest)
@@ -28,8 +28,9 @@ use super::{
 /// Then every data file is read as the anonymizer's rules read it (see `survivors`): a
 /// credential or identity member that was not replaced, and any PEM block, URL userinfo or
 /// token that the shape rules would still replace, is a leak whether or not a run learned it.
-/// An item whose text never settled under those rules (the manifest lists it as
-/// `not-settled`) refuses the capture too.
+/// An item the anonymizer withheld (the manifest lists it as `not-settled`, its text never
+/// settled under those rules, or as `alias-shaped-name`, a name of the router has the shape of
+/// an alias this tool writes) refuses the capture too.
 ///
 /// # Errors
 ///
@@ -38,7 +39,7 @@ use super::{
 /// reading or deleting fails. Either way the directory is deleted first.
 #[inline]
 pub fn self_check(directory: &Path, rendered: &Rendered) -> Result<(), CaptureError> {
-    let outcome = unsettled::refuse(rendered)
+    let outcome = withheld::refuse(rendered)
         .and_then(|()| scan(directory, rendered))
         .and_then(|()| survivors::scan(directory, rendered));
     if outcome.is_err() {
@@ -165,9 +166,13 @@ mod hit_tests;
 #[cfg(test)]
 mod leak_tests;
 #[cfg(test)]
+mod lookalike_tests;
+#[cfg(test)]
 mod pipeline_tests;
 #[cfg(test)]
 mod render_tests;
+#[cfg(test)]
+mod residual_tests;
 #[cfg(test)]
 mod spelling_tests;
 #[cfg(test)]

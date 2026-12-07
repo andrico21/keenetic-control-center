@@ -245,9 +245,10 @@ run of 32 or more Base64 characters holding a letter and a digit (Base64 of 24 o
 hexadecimal digest or key of 128 bits or more) are replaced; the router's own `index` and
 `checksum` ids, which are such a run, stay whole. A rule can make text another rule reads
 differently (a learned secret inside a placeholder is no placeholder once replaced), so the
-secret and name rules run again on every string until the text no longer changes; the address
-rules run once, as they write documentation addresses. A text that never settles ends the run
-with status 3, nothing kept. After the files are written the self-check applies the same rules to every file again and
+secret and name rules run again on every string until the text no longer changes, so what it
+writes is a fixed point of the shape rules the self-check applies; the address rules run once,
+as they write documentation addresses. A text that never settles ends the run with status 3,
+nothing kept. After the files are written the self-check applies the same rules to every file again and
 exits with status 3, deleting the capture, when one would still change something, whether or not
 a run learned the value. What no rule can tell is a secret in plain words under an unknown
 member name, a Base64 run of letters only or with a hyphen or underscore, a short code, and a
@@ -257,13 +258,30 @@ shape of a new family (its keys and kinds, never its values) before a list names
 
 An object key is an alias only where the router keys a map by names (users, schedules, known
 hosts, proxies) or when it is exactly such a name that another answer keys a map by (the
-proxies of `show ip http proxy`). A name that is also a key of the firmware, a field of any
-answer of the capture or a word of the command catalog, is never an alias: a user, host, proxy
-or schedule called `state`, `printer` or `ssid` refuses the capture (exit 3), because renaming
-that key would corrupt every fixture built from it; rename the entry on the router, or leave
-that item out. A name that is both a proxy and a user gets two aliases, one per class (`host-N`
-in the proxy map, `user-N` in the user map; a `show` answer keyed by it takes the one learned
-last), so do not join two items by such a key.
+proxies of `show ip http proxy`). A name that is also a key of the firmware (a field of any
+answer of the capture, or a command word or argument name of the command catalog) is not an
+alias: a user, host, proxy or schedule called `state`, `printer` or `ssid` refuses the capture
+(exit 3), because renaming that key would corrupt every fixture built from it; rename the entry
+on the router, or leave that item out. A word of the firmware's vocabulary that the answers show
+(a row field at three or more places, a request word, the first word of a configuration line) is
+the exception: it is never learned as a name, so it is kept and the capture is not refused. A
+name spelled like an alias this tool writes (`host-7`, `user-3`, `0000-0000`) is replaced like
+any other, but the self-check lists no name of that shape, so the anonymizer refuses such a name
+that is also a key of the firmware itself (exit 3); a name that only starts like an alias
+(`host-printer`, `user-3a`) is an ordinary name. A name that is both a proxy and a user gets two
+aliases, one per class (`host-N` in the proxy map, `user-N` in the user map; a `show` answer
+keyed by it takes the one learned last), so do not join two items by such a key.
+
+What the tool does not replace is refused, never delivered: a name written percent- or
+plus-encoded in a URL (`My%20Phone`), a name of fewer than six characters next to a character
+whose case folding adds a mark, a name that is the start of text an alias makes, or part of the
+marker `<redacted>` or of an alias, and an address or MAC glued to other runs in a spelling it
+does not rewrite, make the self-check refuse the capture (exit 3), or the item is listed
+`not-settled` when its text never settles. The one silent rename is a firmware key that is the
+only member of an object that holds an object, is no catalog word and equals a registered name:
+it cannot be told from the one-entry answer of `show ip http proxy`, which must be delivered,
+so it is aliased. `anon(anon(x)) == anon(x)` is not claimed for text that holds addresses,
+which are rewritten once.
 
 Captures stay local, in directories created owner-only (`0700`; the files are `0600`). The
 default `--out` is the fixtures directory, so give another one for a router you don't want

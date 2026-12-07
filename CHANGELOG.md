@@ -402,18 +402,36 @@ All notable changes to this project are documented in this file. The format is b
   also lists as a map key (`show ip http proxy`: the proxies' names) now gets that name's alias
   as a key too, in any item and at any depth, and the fidelity check reads those keys alike on
   both sides. A name that is also a key of the firmware (a field of an answer, or a word of the
-  command catalog: a user, host, proxy or schedule called `state`, `printer` or `ssid`) is never
+  command catalog: a user, host, proxy or schedule called `state`, `printer` or `ssid`) is not
   written as an alias, so the capture is refused with exit 3 instead of renaming that key in
-  every answer; a key that only contains a learned name is refused the same way. A service's API
-  URL template (`show dyndns updaters`: `?hostname={hostname}&password=${password}`) keeps its
-  placeholders (`{name}`, `${name}`, `$name`) and a real value of a credential parameter is
-  still replaced. The anonymizer applies its secret and name rules to every string again until
-  the text no longer changes (the address rules run once: they write documentation addresses),
-  so what it writes is what the self-check's rules leave alone; a text that never settles ends
-  the run with exit 3, nothing kept. A test over tens of thousands of generated strings pins
-  both. Not covered: a real secret that looks like a template placeholder (`password={Hunter2}`,
-  `key=$secret`, `token=${abc}`, forty letters in braces) is kept, and the self-check cannot tell
-  it from the template.
+  every answer; a key that only contains a learned name is refused the same way. The exception
+  is a word of the firmware's vocabulary, derived from the answers (a field at three or more
+  places, a request word, the first word of a configuration line): it is never learned as a
+  name, so it is kept and the capture is not refused. A command word or argument name of the
+  command catalog that no answer shows as such a word is refused like any other key. A name
+  spelled like an alias the tool writes (`host-7`, `user-3`, `0000-0000`) is replaced like any
+  other, but the self-check lists no name of that shape, so such a name that is also a key of
+  the firmware is refused by the anonymizer itself (exit 3, "a name of the router has the shape
+  of an alias this tool writes"); a name that only starts like an alias (`host-printer`,
+  `user-3a`) is an ordinary name. A service's API URL template (`show dyndns updaters`:
+  `?hostname={hostname}&password=${password}`) keeps its placeholders (`{name}`, `${name}`,
+  `$name`) and a real value of a credential parameter is still replaced. The anonymizer applies
+  its secret and name rules to every string again until the text no longer changes (the address
+  rules run once: they write documentation addresses), so what it writes is a fixed point of the
+  shape rules the self-check applies; a text that never settles ends the run with exit 3,
+  nothing kept. Tests over tens of thousands of generated strings pin both. Not covered: a real
+  secret that looks like a template placeholder (`password={Hunter2}`, `key=$secret`,
+  `token=${abc}`, forty letters in braces) is kept, and the self-check cannot tell it from the
+  template; a firmware key that is the only member of an object that holds an object, is no
+  catalog word and equals a registered name cannot be told from the one-entry answer of `show ip
+  http proxy`, so it is renamed and the capture is delivered; a name written percent- or
+  plus-encoded in a URL, a name of fewer than six characters next to a character whose case
+  folding adds a mark, a name that is the start of text an alias makes, or part of the marker
+  `<redacted>` or of an alias, and an address or MAC glued
+  to other runs in a spelling the tool does not rewrite, are not replaced and refuse the capture
+  (exit 3; an item whose text never settles is listed `not-settled`); `anon(anon(x)) ==
+  anon(x)` is not claimed for text that holds addresses, which are rewritten once.
+
 - **Reading a router's saved configuration for a preset, a migration or an upload works on
   a real router.** A real KN-1811 on 5.1.10 sends `startup-config.txt` with CRLF line
   endings, six `! $$$ ` header lines and an `Md5 checksum` over the exact bytes after

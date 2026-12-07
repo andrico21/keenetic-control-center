@@ -3,6 +3,7 @@
 use serde_json::{Value, json};
 
 use super::super::agreement_tests::{hex, pem, token};
+use crate::anonymize::{fold::fold, is_synthetic};
 
 /// The next value of a fixed-seed generator (`SplitMix64`).
 pub(super) fn next(state: &mut u64) -> u64 {
@@ -174,4 +175,103 @@ pub(super) fn pieces(planted: &Planted) -> Vec<String> {
         ]);
     }
     found
+}
+
+/// The names a hostile run learns: the ones the rules cannot replace in every spelling.
+///
+/// They are percent- and plus-encodable names, a short one with punctuation, a name that is the
+/// prefix of text an alias makes, names spelled like an alias, names that only start like one, a name that is a substring of an alias or of the marker and an
+/// address.
+pub(super) struct Hostile {
+    /// Host names, in the order they are learned.
+    hosts: Vec<String>,
+    /// An address outside the kept ranges.
+    address: String,
+}
+
+impl Hostile {
+    /// The hostile names.
+    pub(super) fn new() -> Self {
+        let hosts = vec![
+            format!("labrador-gw{}x", 7_u8),
+            format!("labrador gw{}x", 7_u8),
+            format!("x={}&z", "y"),
+            format!("{}://h", "https"),
+            "$pw12".to_owned(),
+            format!("host-{}", 7_u8),
+            format!("user-{}", 3_u8),
+            format!("ssid-{}", 5_u8),
+            format!("schedule-{}", 2_u8),
+            format!("{0}-{0}", "0".repeat(4)),
+            "host-printer".to_owned(),
+            "ost-12".to_owned(),
+            "redacted".to_owned(),
+            format!("user-{}a", 3_u8),
+        ];
+        Self {
+            hosts,
+            address: format!("{}.0.0.1", 10_u8),
+        }
+    }
+
+    /// An answer that teaches a run every name.
+    pub(super) fn answer(&self) -> Value {
+        let rows: Vec<Value> = self
+            .hosts
+            .iter()
+            .map(|name| json!({"hostname": name}))
+            .collect();
+        json!({"rows": rows, "note": self.address})
+    }
+
+    /// The pieces of a generated string: the syntax, the marker and each name in the spellings
+    /// the rules do not replace (as is, encoded, glued to a letter, a scheme, an `@` or the
+    /// marker, and after a character that case folding turns into two), and the address glued.
+    pub(super) fn pieces(&self) -> Vec<String> {
+        let mut found = syntax();
+        let address = &self.address;
+        found.extend([
+            address.clone(),
+            format!("0{address}"),
+            format!("{address}:0{address}"),
+            format!("a{address}b"),
+        ]);
+        for name in &self.hosts {
+            found.extend([
+                name.clone(),
+                name.to_uppercase(),
+                encoded(name, "%20"),
+                encoded(name, "+"),
+                format!("{name}x"),
+                format!("x{name}"),
+                format!("https://{name}"),
+                format!("{name}@host"),
+                format!("<redacted>{name}"),
+                format!("\u{130}{name}"),
+            ]);
+        }
+        found
+    }
+
+    /// Every name a text must not hold: the hosts, folded, that are six or more characters and
+    /// have no shape of an alias (the self-check lists no other).
+    pub(super) fn listed(&self) -> Vec<String> {
+        self.hosts
+            .iter()
+            .filter(|name| name.chars().count() >= 6 && !is_synthetic(name))
+            .map(|name| fold(name))
+            .collect()
+    }
+}
+
+/// `name` with every character other than an ASCII letter or digit percent-encoded, a space as
+/// `space`.
+fn encoded(name: &str, space: &str) -> String {
+    name.chars()
+        .map(|character| match character {
+            ' ' => space.to_owned(),
+            other if other.is_ascii_alphanumeric() => other.to_string(),
+            other => format!("%{:02X}", u32::from(other)),
+        })
+        .collect()
 }

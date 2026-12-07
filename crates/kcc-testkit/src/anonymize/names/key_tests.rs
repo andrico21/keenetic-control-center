@@ -6,9 +6,11 @@
 //!
 //! Planted names are built at run time; no message carries one.
 
+use alloc::collections::BTreeSet;
+
 use serde_json::{Value, json};
 
-use crate::anonymize::{Anonymizer, vocabulary::Vocabulary};
+use crate::anonymize::{AnonymizeError, Anonymizer, vocabulary::Vocabulary};
 
 /// The keys of `value`, an object.
 fn keys(value: Option<&Value>) -> Vec<String> {
@@ -150,5 +152,50 @@ fn only_an_exact_name_of_a_map_key_is_aliased() {
     assert!(
         found.len() == kept.len().saturating_add(1) && !found.iter().any(|key| key == name),
         "the map-key name is aliased"
+    );
+}
+
+/// A name spelled like an alias that is also a key of the firmware is an error.
+///
+/// The self-check lists no name of that shape, so nothing could tell the key left as it is from
+/// an alias. An ordinary name in the same place stays the key, and the alias-shaped name is still
+/// its alias where no key of the firmware is spelled like it.
+///
+/// # Panics
+///
+/// Panics when the key is written, refused without the firmware key or an ordinary name is
+/// refused.
+#[test]
+fn a_name_spelled_like_an_alias_that_is_a_firmware_key_is_an_error() {
+    let (lookalike, ordinary) = (format!("host-{}", 7_u8), "planted-host-88".to_owned());
+    let mut anonymizer = Anonymizer::new();
+    for name in [&lookalike, &ordinary] {
+        assert!(
+            anonymizer
+                .json(&json!({"known": {"host": {name: {}}}}))
+                .is_ok(),
+            "learning"
+        );
+    }
+    let answer = json!({lookalike.clone(): 1_u8});
+    assert!(
+        keys(anonymizer.json(&answer).as_ref().ok()) != [lookalike.clone()],
+        "where no firmware key is spelled like it, the name is aliased"
+    );
+    anonymizer.set_firmware_keys(BTreeSet::from([lookalike, ordinary.clone()]));
+    assert_eq!(
+        anonymizer.json(&answer),
+        Err(AnonymizeError::AliasShapedName),
+        "the name of the alias shape"
+    );
+    assert_eq!(
+        keys(
+            anonymizer
+                .json(&json!({ordinary.clone(): 1_u8}))
+                .as_ref()
+                .ok()
+        ),
+        [ordinary],
+        "an ordinary name stays the key"
     );
 }

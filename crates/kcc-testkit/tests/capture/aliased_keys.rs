@@ -132,3 +132,10 @@ async fn a_proxy_named_like_a_firmware_key_refuses_the_capture() -> TestResult {
 async fn a_schedule_named_like_a_firmware_key_refuses_the_capture() -> TestResult {
     refused("/schedule", "type").await
 }
+
+/// A host spelled like an alias this tool writes, that is also a key a `show` answer has, is
+/// refused too: the self-check lists no name of that shape, so the anonymizer refuses it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_spelled_like_an_alias_refuses_the_capture() -> TestResult {
+    refused("/known/host", &format!("host-{}", 7_u8)).await
+}

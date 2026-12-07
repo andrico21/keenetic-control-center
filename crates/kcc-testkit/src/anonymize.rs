@@ -183,6 +183,9 @@ pub enum AnonymizeError {
     /// A text was still changing after the last round of the rules, so nothing of it is
     /// written.
     NotSettled,
+    /// A name of the alias shape (`host-7`) is also a key of the firmware: the self-check lists
+    /// no such name, so nothing of the answer is written.
+    AliasShapedName,
 }
 
 impl fmt::Display for AnonymizeError {
@@ -192,6 +195,9 @@ impl fmt::Display for AnonymizeError {
             Self::AddressSpaceExhausted => "documentation address space exhausted",
             Self::ConfigParse => "configuration text does not parse",
             Self::NotSettled => "text does not settle under the anonymizer's rules",
+            Self::AliasShapedName => {
+                "a name of the router has the shape of an alias this tool writes"
+            }
         })
     }
 }

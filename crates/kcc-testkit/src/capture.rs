@@ -9,10 +9,10 @@
 //!
 //! `manifest.json` lists every item with its file or with why it has none (`skipped`): a
 //! router error status (`not-found`, `Rci { ident, code }`, an error name), `anonymize: ..`
-//! for an answer the anonymizer could not scrub, `not-settled` for one whose text
-//! never settled (the self-check then refuses the whole capture), or
-//! [`downloads::NOT_REQUESTED`] for an item the capture was told not to request
-//! ([`downloads::Downloads::Skip`]): not an error and not a refusal by the router.
+//! for an answer the anonymizer could not scrub, `not-settled` or `alias-shaped-name` for one it
+//! withheld (the self-check then refuses the whole capture), or [`downloads::NOT_REQUESTED`]
+//! for an item the capture was told not to request ([`downloads::Downloads::Skip`]): not an
+//! error and not a refusal by the router.
 
 pub mod complete;
 mod continued;
@@ -28,8 +28,8 @@ pub mod replay;
 mod scrub;
 pub mod self_check;
 mod sources;
-mod unsettled;
 mod vocabulary;
+mod withheld;
 
 use alloc::collections::BTreeMap;
 use core::{error::Error, fmt, time::Duration};
@@ -989,7 +989,7 @@ pub fn render(captured: &[Captured], hw_id: &str, title: &str) -> Rendered {
         let mut entry = Map::new();
         drop(entry.insert("name".to_owned(), Value::from(item.name.as_str())));
         let outcome = match result {
-            Ok(raw) => anonymize(&mut anonymizer, item, raw).map_err(unsettled::reason),
+            Ok(raw) => anonymize(&mut anonymizer, item, raw).map_err(withheld::reason),
             Err(RciError::NotFound) => Err("not-found".to_owned()),
             Err(error) => Err(format!("{error:?}")),
         };
