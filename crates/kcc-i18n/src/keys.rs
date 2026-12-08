@@ -10676,7 +10676,7 @@ pub const WEB_CLIENTS_SPEED_REMOVE_TITLE: MessageKey =
     MessageKey::new("web-clients-speed-remove-title");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3277] = [
+pub static ALL: [MessageKey; 3279] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,

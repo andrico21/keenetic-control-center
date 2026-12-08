@@ -148,7 +148,10 @@ impl From<SegmentError> for WorkflowError {
 )]
 mod tests {
     use kcc_app::{
+        audit::AuditError,
         backups::BackupError,
+        persist::StateError,
+        registry::RegistryError,
         workflow::{SecretCommandError, WorkflowError, refusal::Refusal},
     };
     use kcc_catalog::ValidationIssue;
@@ -226,6 +229,23 @@ mod tests {
             },
             WorkflowError::UnexpectedBody,
             WorkflowError::InvalidResponse,
+            WorkflowError::RouterBusy {
+                actor: "somebody".to_owned(),
+            },
+            WorkflowError::CatalogValidation { issues: Vec::new() },
+            WorkflowError::State(StateError::StateLocked {
+                path: "state".into(),
+            }),
+            WorkflowError::Registry(RegistryError::PermissionDenied {
+                router: "router".to_owned(),
+            }),
+            WorkflowError::Audit(AuditError::WriterUnavailable),
+            WorkflowError::UnsupportedFirmware,
+            WorkflowError::UndecodableConfig,
+            WorkflowError::Refused(Refusal::Unsafe),
+            WorkflowError::SaveTimeout,
+            WorkflowError::RecoveryTimerInUse,
+            WorkflowError::Unowned,
         ] {
             assert!(!raised_before_the_send(&after), "{after:?}");
         }
