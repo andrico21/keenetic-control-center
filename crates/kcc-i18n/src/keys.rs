@@ -1430,6 +1430,13 @@ pub const DOMAINS_IPV6_SUBNET_REMOVED: MessageKey = MessageKey::new("domains-ipv
 pub const DOMAINS_IPV6_SUBNET_NOT_REMOVED: MessageKey =
     MessageKey::new("domains-ipv6-subnet-not-removed");
 
+/// `domains-ipv6-subnet-not-ours` in `domains.ftl`.
+pub const DOMAINS_IPV6_SUBNET_NOT_OURS: MessageKey =
+    MessageKey::new("domains-ipv6-subnet-not-ours");
+
+/// `domains-ipv6-subnet-unread` in `domains.ftl`.
+pub const DOMAINS_IPV6_SUBNET_UNREAD: MessageKey = MessageKey::new("domains-ipv6-subnet-unread");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -11118,6 +11125,8 @@ pub static ALL: [MessageKey; 3277] = [
     DOMAINS_IPV6_SUBNET_EXISTING,
     DOMAINS_IPV6_SUBNET_REMOVED,
     DOMAINS_IPV6_SUBNET_NOT_REMOVED,
+    DOMAINS_IPV6_SUBNET_NOT_OURS,
+    DOMAINS_IPV6_SUBNET_UNREAD,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,

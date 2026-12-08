@@ -1,4 +1,5 @@
-//! The one mapping of a domain failure met inside a change onto the workflow's words.
+//! The one mapping of a domain failure met inside a change onto the workflow's words, and which
+//! workflow failures are raised before a change sends its first line.
 
 use kcc_app::workflow::{WorkflowError, refusal::Refusal};
 
@@ -9,6 +10,28 @@ use crate::{
 
 /// The read-back field a firewall rule verification names.
 const FIREWALL_RULE_FIELD: &str = "/interface/ip/access-group";
+
+/// Whether `error` can only have been raised before the change sent its first line.
+///
+/// The change workflow refuses a change before it sends anything for a command that cannot be
+/// built, a role that lacks the permission, a router that changed since the change set last
+/// looked (the conflict check) and a backup that failed. Any other error may follow a
+/// partially applied batch: a line the router refused after others it ran, a read-back that
+/// does not show the lines, a dropped connection, an audit entry that was not written. The
+/// error that says "partially applied" is the refused line's own, so it cannot be told from
+/// one raised before the send: such an error is not in this list.
+///
+/// A multi-step addition (a Wi-Fi network, an IPv6 subnet) uses it for its first change only:
+/// a refusal before the later change is sent follows lines of the earlier one.
+pub(crate) const fn raised_before_the_send(error: &WorkflowError) -> bool {
+    matches!(
+        error,
+        WorkflowError::SecretCommand(_)
+            | WorkflowError::PermissionDenied { router: _ }
+            | WorkflowError::Conflict { agent: _ }
+            | WorkflowError::Backup(_)
+    )
+}
 
 impl From<DomainError> for WorkflowError {
     /// The one mapping of a domain failure met inside a change onto the workflow's words:
@@ -124,10 +147,14 @@ impl From<SegmentError> for WorkflowError {
     reason = "test assertions are not rendered API documentation"
 )]
 mod tests {
-    use kcc_app::workflow::{WorkflowError, refusal::Refusal};
+    use kcc_app::{
+        backups::BackupError,
+        workflow::{SecretCommandError, WorkflowError, refusal::Refusal},
+    };
     use kcc_catalog::ValidationIssue;
+    use kcc_rci::RciError;
 
-    use super::FIREWALL_RULE_FIELD;
+    use super::{FIREWALL_RULE_FIELD, raised_before_the_send};
     use crate::DomainError;
 
     /// W3-06: a domain failure keeps its kind inside a change.
@@ -168,5 +195,39 @@ mod tests {
             WorkflowError::from(DomainError::InvalidResponse),
             WorkflowError::UnexpectedBody
         ));
+    }
+
+    /// A failure raised before the first line is sent is told from one that may follow a line
+    /// the router already ran.
+    ///
+    /// The first kind means nothing of an addition is on the router, so nothing is looked for
+    /// and nothing is removed; the second may leave a half-made item, which the compensation
+    /// reads and removes only if it is the addition's.
+    #[test]
+    fn a_refusal_before_the_first_line_is_told_from_a_failure_that_may_follow_one() {
+        for before in [
+            WorkflowError::SecretCommand(SecretCommandError::Template),
+            WorkflowError::PermissionDenied {
+                router: "router".to_owned(),
+            },
+            WorkflowError::Conflict {
+                agent: "somebody".to_owned(),
+            },
+            WorkflowError::Backup(BackupError::NotFound {
+                name: "backup".to_owned(),
+            }),
+        ] {
+            assert!(raised_before_the_send(&before), "{before:?}");
+        }
+        for after in [
+            WorkflowError::Rci(RciError::Validation),
+            WorkflowError::VerificationFailed {
+                field: "field".to_owned(),
+            },
+            WorkflowError::UnexpectedBody,
+            WorkflowError::InvalidResponse,
+        ] {
+            assert!(!raised_before_the_send(&after), "{after:?}");
+        }
     }
 }

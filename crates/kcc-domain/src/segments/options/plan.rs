@@ -232,8 +232,8 @@ pub(super) async fn plan(router: &RouterCtx, option: &SegmentOption) -> Result<C
     change(router, &resolved(router, option).await?, Part::All).await
 }
 
-/// The two changes that add an IPv6 subnet: building it (the context and its members) and
-/// binding it to its segment.
+/// The subnet bound to the row its segment resolves to, and the two changes that add it:
+/// building it (the context and its members) and binding it to its segment.
 ///
 /// # Errors
 ///
@@ -243,9 +243,11 @@ pub(super) async fn plan(router: &RouterCtx, option: &SegmentOption) -> Result<C
 pub(super) async fn subnet_changes(
     router: &RouterCtx,
     subnet: &Ipv6Subnet,
-) -> Result<(ChangeOp, ChangeOp)> {
-    let option = SegmentOption::Ipv6Subnet(bound(router, subnet).await?);
+) -> Result<(Ipv6Subnet, ChangeOp, ChangeOp)> {
+    let placed = bound(router, subnet).await?;
+    let option = SegmentOption::Ipv6Subnet(placed.clone());
     Ok((
+        placed,
         change(router, &option, Part::Build).await?,
         change(router, &option, Part::Bind).await?,
     ))

@@ -51,6 +51,17 @@ impl Kind {
         }
     }
 
+    /// The line of another limit of the same family that holds the words of a 5000 limit and
+    /// more, which a change of this limit must not take for a stale version of its own row.
+    fn longer_neighbour(self) -> String {
+        match self {
+            Self::Client | Self::Unregistered => {
+                format!("ip traffic-shape host {OTHER} rate 5000 asymmetric 800")
+            }
+            Self::Segment => "interface Bridge1 traffic-shape rate 5000 asymmetric 800".to_owned(),
+        }
+    }
+
     /// Plans the limit of `kilobits`.
     async fn set(self, router: &RouterCtx, kilobits: u32) -> TestResult<ChangeOp> {
         match self {
@@ -176,6 +187,37 @@ async fn a_router_that_drops_a_neighbours_limit_does_not_verify_the_change() -> 
                 applier.shutdown().await?;
                 planner.shutdown().await?;
             }
+        }
+    }
+    Ok(())
+}
+
+/// A neighbour's longer limit is not a stale version of the row that is set.
+///
+/// Another client's or segment's limit that holds the words of the set row and more is that
+/// neighbour's own row: a router that replaces the row and keeps the neighbour verifies the
+/// change.
+#[tokio::test]
+async fn a_neighbours_longer_limit_is_not_a_stale_version_of_the_row_that_is_set() -> TestResult {
+    for firmware in PROFILES {
+        for kind in [Kind::Client, Kind::Unregistered, Kind::Segment] {
+            let fixture = Fixture::spawn(firmware).await?;
+            let own = format!("{} rate 4000", kind.name());
+            for line in [kind.longer_neighbour(), own] {
+                assert!(fixture.handle().configure(&line), "{line}");
+            }
+            let plan = kind.set(fixture.context(), 5000).await?;
+            let mut changes = fixture.changes().await?;
+
+            let outcome = traffic_shape::apply(&mut changes, &plan).await;
+
+            assert!(outcome.is_ok(), "{firmware:?} {kind:?}: {outcome:?}");
+            let running = fixture.handle().running_config_text();
+            assert!(running.contains("asymmetric 800"), "{kind:?}: {running}");
+            assert!(running.contains("rate 5000"), "{kind:?}: {running}");
+            assert!(!running.contains("rate 4000"), "{kind:?}: {running}");
+            drop(changes);
+            fixture.shutdown().await?;
         }
     }
     Ok(())

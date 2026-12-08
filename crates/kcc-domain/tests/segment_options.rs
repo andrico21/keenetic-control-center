@@ -8,6 +8,8 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "segment_options/foreign.rs"]
+mod foreign;
 #[path = "segment_options/guards.rs"]
 mod guards;
 #[path = "segment_options/neighbours.rs"]
@@ -16,6 +18,12 @@ mod neighbours;
 mod single_lines;
 #[path = "segment_options/subnet_add.rs"]
 mod subnet_add;
+#[path = "segment_options/subnet_compensation.rs"]
+mod subnet_compensation;
+#[path = "segment_options/subnet_foreign.rs"]
+mod subnet_foreign;
+#[path = "segment_options/subnet_sweep.rs"]
+mod subnet_sweep;
 #[path = "segment_options/subnets.rs"]
 mod subnets;
 mod support;

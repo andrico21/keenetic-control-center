@@ -216,10 +216,24 @@ configuration. A segment limit is for a bridge (a port is refused), and one on t
 reaches the router through asks for the same confirmation, inside the router's recovery timer,
 as any change that can cut kcc off. A removal (a limit, a filter, a subnet, the pass-through)
 names a row the router lists, or nothing is sent. A subnet is added as two changes, built and
-verified first and bound to its segment second; if either fails, kcc removes the subnet it
-created and tells you whether it was not created, was created and removed again, or could not
-be removed (then remove it on the router by hand). A subnet that was there before is changed,
-never removed. On the command line: `kcc segments options`, `mdns`, `igmp-proxy`, `igmp-role`,
+verified first and bound to its segment second. A subnet that was there before is changed,
+never removed. If a change fails after it may have sent its lines, kcc removes the subnet it
+created, but only when the router lists it still holding the mode, prefix length, delegated
+prefix and number that were set, not bound before kcc sent the bind and bound to no segment but
+the one it was bound to, and nothing changed on the router after kcc took its state to check
+that; it tells you whether the
+subnet was not created, was created and removed again, was left alone because it is not the
+one that was built (or somebody changed it meanwhile: look at it on the router), could not be
+removed (then remove it on the router by hand) or may exist because the router could not be
+read after the failure (check it). A build that failed before kcc sent anything (somebody
+else changed the router meanwhile, for instance) removes nothing. A subnet somebody else made
+that holds exactly what was set cannot be told from the one kcc built. Two windows stay open,
+because the router has no create-if-absent and no conditional delete: a subnet somebody else
+creates under the same name in the moment between kcc's last check and the router running the
+build is overwritten by it, and if a line is then refused it is removed with the one kcc
+built unless it holds another value (a bind to another segment, for one); and a change that
+reaches the router while the removal is on its way is removed with the subnet. On the command
+line: `kcc segments options`, `mdns`, `igmp-proxy`, `igmp-role`,
 `pppoe-pass` / `remove-pppoe-pass`, `ipv6-subnet` / `remove-ipv6-subnet`, `speed-limit` /
 `remove-speed-limit`, and `kcc dns filter-assign --interface <name> --profile <name>` (with
 `--remove` to take it off); over MCP, `kcc_segments_read` with `read_options` and

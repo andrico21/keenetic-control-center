@@ -516,9 +516,25 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   own traffic: the timer rolls a limit that locks kcc out back. A hardware read can settle it,
   after which the class can be relaxed; removing it stays an ordinary write.
 - The addition of an IPv6 subnet (built, then bound, removed again on failure) is proven against
-  the fake router with each line refused in turn; what a real router leaves after a refused
-  `ipv6 subnet <name> mode` or `bind` line, and whether it creates the context implicitly, is
-  not captured. A subnet that was there before the call is never removed by it.
+  the fake router with each line refused in turn and with somebody else acting at every request
+  of the addition; what a real router leaves after a refused `ipv6 subnet <name> mode` or `bind`
+  line, and whether it creates the context implicitly, is not captured. A subnet that was there
+  before the call is never removed by it. The removal runs only for a subnet that the router
+  lists still holding the mode, prefix length, delegation and number the addition set, not
+  bound before the addition sent its bind and bound to no segment but its own (so a router that
+  reports another spelling of one of them leaves kcc's own subnet in place as "not the one that
+  was built", never removes a foreign one), and
+  kcc takes the router's state before it reads the subnets, so a change made after that is
+  refused by the removal's own conflict check; a build refused before it sent anything
+  (a conflict, a permission, a backup) removes nothing, and a router that cannot be read after
+  the failure gets no removal. A subnet somebody else made that holds exactly what the addition
+  set cannot be told from the addition's, and a member the addition did not set is not
+  compared. Two windows stay open because RCI has no create-if-absent and no conditional
+  delete: a subnet somebody else creates under the name between the build's own conflict check
+  and the router running the build is overwritten by it, and when a line is then refused it is
+  removed with the subnet kcc built unless it holds another value (a bind to another segment,
+  for one); a change that lands while `no ipv6 subnet <name>` is on its way is removed with the
+  subnet.
 - A set is read back as the complete line it planned (a longer configured line of the same item
   must be gone) and with the other rows of its family still configured. Whether a second `ip
   traffic-shape host <mac>` line replaces the row (assumed) or adds a second is not captured:

@@ -10,7 +10,9 @@ use crate::pointer;
 ///
 /// An IPv6 subnet is read by its name, an IGMP role by its interface. The key is a member of
 /// the node the read returns, never a path segment, because a path segment cannot spell a
-/// router's names. The bind of a subnet is the row of its own change, `part` says which.
+/// router's names. The change that binds a subnet reads back what the build set too: the state
+/// is refreshed after the build's read-backs, which takes a change somebody else made
+/// meanwhile, so the bind's read-back is the one left to notice it. `part` says which change.
 pub(super) fn rows(option: &SegmentOption, part: Part) -> Vec<VerificationSpec> {
     let resource = |parts: &[&str]| parts.iter().map(|word| (*word).to_owned()).collect();
     match option {
@@ -24,9 +26,6 @@ pub(super) fn rows(option: &SegmentOption, part: Part) -> Vec<VerificationSpec> 
                     format!("/{key}/bind"),
                     json!(subnet.bind.as_str()),
                 ));
-            }
-            if part == Part::Bind {
-                return specs;
             }
             if let Some(mode) = subnet.mode {
                 specs.push(VerificationSpec::new(

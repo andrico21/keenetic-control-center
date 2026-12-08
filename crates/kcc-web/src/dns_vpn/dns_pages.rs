@@ -222,7 +222,7 @@ pub(crate) async fn intercept(
         .await)
 }
 
-/// `planned`, or the field error of a domain list or route the router already lists.
+/// `planned` with a filter's interface spelled as its row, or the field error of a listed entry.
 ///
 /// # Errors
 ///
@@ -239,7 +239,7 @@ async fn unlisted(
     };
     let ctx = action.context().await?;
     match dns::require_listed(&ctx, change).await {
-        Ok(_spelled) => Ok(Ok(planned)),
+        Ok(spelled) => Ok(Ok(Checked::Change(spelled))),
         Err(DomainError::DnsEntryExists) => {
             let field = if form == DnsForm::Route {
                 "list"

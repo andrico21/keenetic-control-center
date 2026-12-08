@@ -8,7 +8,7 @@
 //! pass-through, an IPv6 subnet) names a row the router lists, and an option that names an
 //! interface names a row the router lists, by its id or its key, and is sent under the id, or
 //! nothing is sent. An IPv6 subnet is added as two changes and removed again when either
-//! fails ([`error::OptionError`]).
+//! fails and the router still holds what the addition set ([`error::OptionError`]).
 
 pub mod error;
 pub mod model;
@@ -67,9 +67,9 @@ pub async fn plan_option(router: &RouterCtx, option: &SegmentOption) -> Result<C
 /// audits the change.
 ///
 /// An IPv6 subnet is built and read back first and bound to its segment as a second change;
-/// when either fails, a subnet this call created is removed again, and the error says what
-/// is left. The option is planned again here, so the lines sent are the ones of the router as
-/// it is now.
+/// when either fails, a subnet this call created is removed again if the router still holds
+/// what the call set, and the error says what is left. The option is planned again here, so
+/// the lines sent are the ones of the router as it is now.
 ///
 /// # Errors
 ///

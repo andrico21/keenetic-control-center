@@ -7,6 +7,7 @@ use super::NetworkAddError;
 use crate::{
     RouterCtx,
     wifi::{network_add_plan::NetworkAddPlan, network_spec::NetworkSpec, networks::read},
+    workflow_error::raised_before_the_send,
 };
 
 /// A change of an addition that failed, with what the compensation needs.
@@ -25,25 +26,6 @@ pub(super) struct Failed<'plan> {
     pub(super) enabling: bool,
     /// Why the change failed.
     pub(super) source: WorkflowError,
-}
-
-/// Whether `error` can only have been raised before the change sent its first line.
-///
-/// The change workflow refuses a change before it sends anything for a command that cannot be
-/// built, a role that lacks the permission, a router that changed since the change set last
-/// looked (the conflict check) and a backup that failed. Any other error may follow a
-/// partially applied batch: a line the router refused after others it ran, a read-back that
-/// does not show the lines, a dropped connection, an audit entry that was not written. The
-/// error that says "partially applied" is the refused line's own, so it cannot be told from
-/// one raised before the send: such an error is not in this list.
-pub(super) const fn raised_before_the_send(error: &WorkflowError) -> bool {
-    matches!(
-        error,
-        WorkflowError::SecretCommand(_)
-            | WorkflowError::PermissionDenied { router: _ }
-            | WorkflowError::Conflict { agent: _ }
-            | WorkflowError::Backup(_)
-    )
 }
 
 /// Removes the network of a failed addition, when it still holds what the addition set, and
@@ -110,10 +92,3 @@ pub(super) async fn run(
         },
     }
 }
-
-#[cfg(test)]
-#[expect(
-    clippy::missing_panics_doc,
-    reason = "test assertions are not rendered API documentation"
-)]
-mod tests;

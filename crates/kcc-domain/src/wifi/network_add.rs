@@ -29,7 +29,7 @@ use super::{
     network_add_plan::{plan, request},
     network_spec::NetworkSpec,
 };
-use crate::{DomainError, RouterCtx};
+use crate::{DomainError, RouterCtx, workflow_error::raised_before_the_send};
 
 mod undo;
 
@@ -168,7 +168,7 @@ pub(super) async fn apply(
     if let Err(source) = changes.apply_cli(build).await {
         // The change prepares again before it sends: somebody else's change since the first
         // check is a conflict raised before a line went out, whatever the router holds now.
-        if undo::raised_before_the_send(&source) {
+        if raised_before_the_send(&source) {
             return Err(NetworkAddError::NotCreated {
                 source: Box::new(source),
             });

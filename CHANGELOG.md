@@ -368,10 +368,27 @@ All notable changes to this project are documented in this file. The format is b
   router lists `Bridge0`, and nothing is sent), a pass-through joins two different interfaces,
   a filter is taken off only by the exact interface name, and the Web dialog refuses a filter
   kind, an on or off choice, a role, an IGMP version or an IPv6 mode it does not know. An IPv6
-  subnet is added as two verified changes, built first and bound to its segment second; when
-  either fails kcc removes the subnet this call created and says on the Web, the command line
-  and over MCP whether it was not created, created and removed again, or could not be removed
-  (remove it by hand), and a subnet that was there before is never removed. A subnet is not
+  subnet is added as two verified changes, built first and bound to its segment second, and a
+  subnet that was there before the call is changed, never removed. A change that fails after
+  it may have sent its lines is followed by the removal of the subnet, but only of one the
+  router lists still holding the mode, prefix length, delegation and number the addition set,
+  not bound before the addition sent its bind and bound to no segment but the one it binds it
+  to: kcc takes the router's state first,
+  reads the subnets second, and the removal is refused as a conflict when anything changed
+  after that. A build refused before it sent anything (somebody else changed the router
+  meanwhile, a permission lost, a backup that failed) sends nothing and removes nothing, and a
+  subnet of that name that holds other values (somebody else's, or edited after it was built)
+  is left alone. The Web, the command line and MCP say whether the subnet was not created, was
+  created and removed again, was left alone because it is not the one the addition built, or
+  could not be removed (remove it by hand); a router that cannot be read after the failure is
+  reported as such, and nothing is removed. A member the addition did not set is not compared,
+  so a subnet somebody else made that holds exactly what the addition set cannot be told from
+  the addition's. Two windows stay that no client can close, because the router has no
+  create-if-absent and no conditional delete: a subnet somebody else creates under the same
+  name between the build's own conflict check and the router running the build is overwritten
+  by it, and when a line of the addition is then refused it is removed with the subnet kcc
+  built unless it holds another value (a bind to another segment, for one); and a change that
+  reaches the router while the removal is on its way is removed with the subnet. A subnet is not
   named like a keyword of its own commands (`no`, `bind`, `mode`, `prefix`, `length`, ...).
   Every change is read back as the complete line, with the other lines of its family still
   configured.

@@ -8,8 +8,8 @@ use crate::DomainError;
 /// How a change of an option failed.
 ///
 /// An IPv6 subnet is added as two changes, and a failure of either is followed by the removal
-/// of the subnet this call created, so the variants after [`OptionError::Workflow`] say what
-/// the router holds now.
+/// of the subnet this call created, when the router still holds what the call set, so the
+/// variants after [`OptionError::Workflow`] say what the router holds now.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 #[expect(
@@ -23,7 +23,8 @@ pub enum OptionError {
     /// A change failed and no subnet addition is left behind: the workflow's own error.
     #[error(transparent)]
     Workflow(#[from] WorkflowError),
-    /// An addition failed and the router lists no subnet of that name.
+    /// An addition failed and no subnet of the addition is on the router: the failure was
+    /// raised before the first line was sent, or the router lists no subnet of that name.
     #[error("the IPv6 subnet {name} was not created")]
     NotCreated {
         /// The subnet's name.
@@ -64,6 +65,26 @@ pub enum OptionError {
         /// Why the removal failed.
         removal: Box<WorkflowError>,
     },
+    /// An addition failed and the router lists a subnet of that name that the call did not
+    /// create, or that was changed after it was built: nothing was removed.
+    #[error("an IPv6 subnet {name} exists that this change did not make")]
+    NotOurs {
+        /// The subnet's name.
+        name: String,
+        /// Why the change failed.
+        #[source]
+        source: Box<WorkflowError>,
+    },
+    /// An addition failed and the router could not be read afterwards, so it is not known
+    /// whether the subnet exists: nothing was removed.
+    #[error("it is not known whether the IPv6 subnet {name} exists")]
+    Unread {
+        /// The subnet's name.
+        name: String,
+        /// Why the change failed.
+        #[source]
+        source: Box<WorkflowError>,
+    },
 }
 
 impl OptionError {
@@ -83,6 +104,8 @@ impl OptionError {
                 source: _,
                 removal: _,
             } => Some((keys::DOMAINS_IPV6_SUBNET_NOT_REMOVED, name)),
+            Self::NotOurs { name, source: _ } => Some((keys::DOMAINS_IPV6_SUBNET_NOT_OURS, name)),
+            Self::Unread { name, source: _ } => Some((keys::DOMAINS_IPV6_SUBNET_UNREAD, name)),
             Self::Domain(_) | Self::Workflow(_) => None,
         }
     }
@@ -99,6 +122,8 @@ impl From<OptionError> for WorkflowError {
             OptionError::NotCreated { name: _, source }
             | OptionError::Existing { name: _, source }
             | OptionError::Removed { name: _, source }
+            | OptionError::NotOurs { name: _, source }
+            | OptionError::Unread { name: _, source }
             | OptionError::NotRemoved {
                 name: _,
                 source,

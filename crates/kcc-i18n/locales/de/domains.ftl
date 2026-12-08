@@ -26,3 +26,5 @@ domains-ipv6-subnet-not-created = Das IPv6-Subnetz { $name } wurde nicht erstell
 domains-ipv6-subnet-existing = Das IPv6-Subnetz { $name } gab es schon, daher wurde es nicht entfernt. Es kann nur teilweise geändert sein: Prüfen Sie es am Router.
 domains-ipv6-subnet-removed = Das IPv6-Subnetz { $name } wurde erstellt und wieder entfernt, sodass auf dem Router keines übrig ist.
 domains-ipv6-subnet-not-removed = Das IPv6-Subnetz { $name } wurde erstellt und konnte nicht wieder entfernt werden. Entfernen Sie es am Router von Hand.
+domains-ipv6-subnet-not-ours = Der Router hat ein IPv6-Subnetz { $name }, das diese Änderung nicht erstellt hat oder das nach dem Anlegen geändert wurde; es wurde nicht angetastet. Prüfen Sie es am Router.
+domains-ipv6-subnet-unread = Der Router konnte nach dem Fehler nicht gelesen werden, daher ist nicht bekannt, ob das IPv6-Subnetz { $name } existiert. Falls ja, prüfen Sie es am Router und entfernen Sie es von Hand, wenn kcc es erstellt hat.
