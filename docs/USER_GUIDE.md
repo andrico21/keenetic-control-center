@@ -286,17 +286,20 @@ The network area has tabs:
   segment. An id the router lists (up to letter case and leading zeros) or a name it lists is
   refused before anything is sent. The group, name, password, security, segment and bands go as
   one change that is read back, and the network is enabled by a second change only once that
-  is verified, and that change is read back against everything the first set; when a change
-  fails after it may have sent its lines, the network is removed again if the router lists it
-  with the name, segment and security that were set and nothing changed on the router after
-  kcc took its state to check that, and the page, the command and the MCP reply say whether
+  is verified, and that change is read back against everything the first set (of the password
+  only that one is stored is checked); when a change fails after it may have sent its lines,
+  the network is removed again if the router lists it with the name, segment and security that
+  were set (or lists none of them, a bare group) and nothing changed on the router after kcc
+  took its state to check that, and the page, the command and the MCP reply say whether
   the network was not created or is gone again, was created and removed again, was left alone
   because it is not the one that was built (or somebody changed it meanwhile: look at it on
   the router; the reply says whether it may be enabled), could not be removed (remove it on
   the router by hand; the reply says whether it may be enabled) or may exist because the
   router could not be read after the failure (check it). A change somebody else makes to
-  another setting before the enabling is sent is removed with the network kcc built; a network
-  somebody else creates under the same id in the moment between kcc's last check and the router
+  another setting is kept when it lands before kcc's last refresh of the router's state, is
+  removed with the network kcc built when it lands in the one request between that refresh and
+  the enabling's own conflict check, and is not noticed later; a network somebody else creates
+  under the same id in the moment between kcc's last check and the router
   running the addition is overwritten by it, and removed with it if a line is then refused: no
   client can close either, because the router has no create-if-absent and no conditional
   delete. Delete asks for the network's id and, when the network is bound to

@@ -13,8 +13,8 @@
 //! network somebody else creates under the id between the build's own conflict check and the
 //! router running the build is overwritten by it, and removed with it when a line of the
 //! addition is refused; a change that reaches the router while the removal is on its way is
-//! removed with the network; and a change made after the enabling was read back is not
-//! noticed.
+//! removed with the network; and a change made after the read-back of a line of the enabling is
+//! not noticed.
 
 use core::result::Result as CoreResult;
 

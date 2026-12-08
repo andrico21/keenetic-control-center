@@ -31,6 +31,11 @@ use crate::{
 /// come first.
 const ENABLING_POST: Moment = Moment::new("POST", "/rci/", 3);
 
+/// The running configuration is downloaded for the checks, the build's six read-backs and then
+/// the enabling's own: the eighth download of a clean addition is the enabling's first
+/// read-back.
+const ENABLING_FIRST_READ_BACK: Moment = Moment::new("GET", "/ci/running-config.txt", 8);
+
 /// A network somebody else deleted after the build is never left enabled without its password.
 ///
 /// The enabling line creates a bare group where the network was. The enabling's read-back
@@ -125,6 +130,67 @@ async fn a_network_somebody_else_edited_while_the_build_was_read_back_is_not_tak
         );
         assert!(kept, "{edit}");
     }
+    Ok(())
+}
+
+/// A network somebody else took the bands from while the build was read back is not enabled
+/// unchecked.
+///
+/// The network still holds the name, segment and security the build set, so it is the
+/// addition's: the enabling's read-back misses the band, and the network is removed again.
+#[tokio::test]
+async fn a_network_that_lost_its_bands_while_the_build_was_read_back_is_not_left_enabled()
+-> TestResult {
+    let fixture = slow_router(FaultInjection::default()).await?;
+
+    let outcome = add_while(
+        &fixture,
+        last_change(3),
+        &["no mws wlan network-5 band all"],
+    )
+    .await?;
+    let networks = wifi::networks::read(fixture.context()).await?;
+    fixture.shutdown().await?;
+
+    assert!(
+        matches!(
+            &outcome,
+            Err(NetworkAddError::Removed { source })
+                if matches!(**source, WorkflowError::VerificationFailed { field: _ })
+        ),
+        "{outcome:?}"
+    );
+    assert_eq!(networks, Vec::<wifi::Network>::new());
+    Ok(())
+}
+
+/// An enabling that did not apply is not reported as complete.
+///
+/// Somebody else disables the network just before the enabling's first read-back: the router
+/// acknowledged the `enable` line, yet the read-back finds the network disabled. The network is
+/// kcc's still, so it is removed again and the outcome is a failed verification.
+#[tokio::test]
+async fn an_enabling_that_somebody_else_undid_is_not_reported_as_complete() -> TestResult {
+    let fixture = slow_router(FaultInjection::default()).await?;
+
+    let outcome = add_while(
+        &fixture,
+        ENABLING_FIRST_READ_BACK,
+        &["no mws wlan network-5 enable"],
+    )
+    .await?;
+    let networks = wifi::networks::read(fixture.context()).await?;
+    fixture.shutdown().await?;
+
+    assert!(
+        matches!(
+            &outcome,
+            Err(NetworkAddError::Removed { source })
+                if matches!(**source, WorkflowError::VerificationFailed { field: _ })
+        ),
+        "{outcome:?}"
+    );
+    assert_eq!(networks, Vec::<wifi::Network>::new());
     Ok(())
 }
 

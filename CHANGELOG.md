@@ -295,16 +295,19 @@ All notable changes to this project are documented in this file. The format is b
   router lists already are refused on every surface before anything is sent; the group, name,
   password, security, segment and bands then go as one change that is read back, and the
   network is enabled by a second change only when that is verified; that change is read back
-  against everything the build set too, so a network somebody else deleted or edited in between
-  is not reported as complete. A change the router refuses (it runs the other lines of a batch
-  anyway) or whose read-back fails is followed by the removal of the network, but only of a
-  network the router lists with the name, segment and security the addition set: kcc takes the
-  router's state first, reads the networks second, and the removal is refused as a conflict
+  against everything the build set too, so a network somebody else deleted, or whose name,
+  security, segment or bands somebody else changed, is not reported as complete (a replaced
+  password is not noticed: only that one is stored). A change the router refuses (it runs the
+  other lines of a batch anyway) or whose read-back fails is followed by the removal of the
+  network, but only of a network the router lists with the name, segment and security the
+  addition set, or with none of them (a bare group): kcc takes the router's state first, reads the networks second, and the removal is refused as a conflict
   when anything changed after that. A build refused before it sent anything (somebody else
   changed the router meanwhile, a permission lost, a backup that failed) sends nothing and
-  removes nothing; a failure of the enabling is always followed by that check, so a change
-  somebody else makes to another setting before the enabling is sent ends with the network kcc
-  built removed again, that change included, and a network of that id that holds other values
+  removes nothing; a failure of the enabling is always followed by that check. A change
+  somebody else makes to another setting is adopted and kept when it lands before kcc's last
+  refresh of the router's state, ends with the network kcc built removed again (that change
+  included) when it lands in the one request between that refresh and the enabling's conflict
+  check, and is not noticed when it lands later; a network of that id that holds other values
   (somebody else's, or edited after it was built) is left alone. The error says whether the
   network was not created or is gone again, was created and removed again, was left alone
   because it is not the one the addition built (when the enabling may have been sent, that it
@@ -317,8 +320,8 @@ All notable changes to this project are documented in this file. The format is b
   under the same id between the build's own conflict check and the router running the build is
   overwritten by it, and removed with it when a line of the addition is refused; a change that
   reaches the router while the removal is on its way is removed with the network; and a change
-  made after the enabling was read back is not noticed. Hardware verification of the written
-  lines is pending (docs/BACKLOG.md).
+  made after the read-back of a line of the enabling is not noticed. Hardware verification of
+  the written lines is pending (docs/BACKLOG.md).
 - **Radio options: Wi-Fi standard, TX burst, beamforming, MU-MIMO, OFDMA, target wake time and
   spatial reuse.** A radio's settings dialog showed its band, channel, width, power and country
   only. It now also shows the options a 5.1 router keeps in its configuration (read from

@@ -1,5 +1,5 @@
-//! The compensation of a failed Wi-Fi network addition removes only a network the addition
-//! made.
+//! The compensation of a failed Wi-Fi network addition removes only a network that holds what the
+//! addition set.
 //!
 //! Somebody else may create a network of the same id, or change the one the addition built,
 //! while the addition prepares (the startup configuration is backed up first) or between its

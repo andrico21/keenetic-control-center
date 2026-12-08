@@ -1,6 +1,6 @@
 //! What a failed Wi-Fi network addition leaves on the router and says it left.
 //!
-//! The removal that follows a failure runs only for a network the addition made. A network
+//! The removal that follows a failure runs only for a network that holds what the addition set. A network
 //! the router fails to remove, or a router that cannot be read after the failure, is reported
 //! with what is known about it.
 
