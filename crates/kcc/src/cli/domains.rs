@@ -87,7 +87,7 @@ impl<'ctx> Session<'ctx> {
         Self::open_permissions(ctx, &[permission]).await
     }
 
-    /// Authorizes every required permission before router discovery.
+    /// Authorizes every required permission, and `Read`, before router discovery.
     ///
     /// # Errors
     /// Returns policy or connection failures.
@@ -98,7 +98,10 @@ impl<'ctx> Session<'ctx> {
         permissions: &[Permission],
     ) -> Outcome<Self> {
         let services = ctx.services().await?;
-        let target = ctx.target(&services, permissions).await?;
+        // Every domain command reads the router first, and a change set needs `Read` to begin:
+        // a role without it is refused here, before the session's own reads are sent.
+        let needed = [&[Permission::Read][..], permissions].concat();
+        let target = ctx.target(&services, &needed).await?;
         Ok(Self {
             ctx,
             services,

@@ -1,5 +1,7 @@
 //! The value dialog of the mesh settings: what it sets (`Kind`), its form and its options.
 
+use kcc_app::permissions::Permission;
+use kcc_catalog::Risk;
 use kcc_domain::{DomainError, RouterCtx, components, mesh, schedules};
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_rci::ObjectName;
@@ -32,6 +34,14 @@ const UPDATE_SCHEDULE: Operation = Operation::write(
     &components::DESCRIPTOR,
     "auto_update_schedule",
     "web.mesh_update_schedule",
+);
+
+/// Asking the router which update channels it offers, audited as `web.mesh_channel_list`: a
+/// write-class command that the channel dialog runs as a change of its own.
+const CHANNEL_LIST: Operation = Operation::planned(
+    "components list-sandboxes",
+    (Permission::Write, Risk::Write),
+    "web.mesh_channel_list",
 );
 
 /// The catalog command whose keywords are the update channels.
@@ -68,6 +78,15 @@ impl Kind {
             Self::Channel => UPDATE_CHANNEL,
             Self::Schedule => UPDATE_SCHEDULE,
             Self::Member => MEMBER_CHANNEL,
+        }
+    }
+
+    /// The operation that opens this kind's dialog: the channel dialog asks the router which
+    /// channels it offers, an action audited on its own; the others open what they change.
+    pub(super) const fn dialog_operation(self) -> Operation {
+        match self {
+            Self::Channel => CHANNEL_LIST,
+            Self::Schedule | Self::Member => self.operation(),
         }
     }
 
@@ -111,11 +130,20 @@ pub(super) fn dialog(
     .with_input(Input::new("value", label, value).select(choices))
 }
 
+/// The update channels the catalog accepts: the keywords of `components auto-update channel`.
+pub(super) fn channel_words(domain: &RouterCtx) -> Vec<String> {
+    domain
+        .catalog
+        .lookup(CHANNEL_COMMAND)
+        .and_then(|command| command.arguments.get("channel"))
+        .map_or_else(Vec::new, |argument| argument.values.clone())
+}
+
 /// The options of the value dialog of `kind`.
 ///
-/// That is the channels the router offers (its `components list-sandboxes`, an assumed read)
-/// that the catalog accepts as a channel word, else the catalog's words; the schedules the
-/// router has; or the channels a member reports.
+/// That is the catalog's channel words (the router's own list is asked for once, by the
+/// dialog that opens, and audited); the schedules the router has; or the channels a member
+/// reports.
 ///
 /// # Errors
 ///
@@ -128,22 +156,10 @@ pub(super) async fn choices(
     member: Option<&ObjectName>,
 ) -> Result<Vec<Choice>, DomainError> {
     Ok(match kind {
-        Kind::Channel => {
-            let words: Vec<String> = domain
-                .catalog
-                .lookup(CHANNEL_COMMAND)
-                .and_then(|command| command.arguments.get("channel"))
-                .map_or_else(Vec::new, |argument| argument.values.clone());
-            let offered: Vec<String> = components::sandboxes::read(domain)
-                .await
-                .unwrap_or_default()
-                .into_iter()
-                .map(|sandbox| sandbox.name)
-                .filter(|name| words.contains(name))
-                .collect();
-            let shown = if offered.is_empty() { &words } else { &offered };
-            shown.iter().map(|word| Choice::plain(word)).collect()
-        }
+        Kind::Channel => channel_words(domain)
+            .iter()
+            .map(|word| Choice::plain(word))
+            .collect(),
         Kind::Schedule => schedules::read_schedules(domain)
             .await?
             .iter()

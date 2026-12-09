@@ -1734,7 +1734,7 @@ async fn rci_post(
     }
     let component_read = matches!(
         path.trim_end_matches('/'),
-        continuation::COMPONENTS | "components/preview" | "components/list-sandboxes"
+        continuation::COMPONENTS | "components/preview"
     );
     if (path.starts_with("show/") || component_read) && shared.reject_read(&path) {
         return empty(StatusCode::INTERNAL_SERVER_ERROR);
@@ -1780,17 +1780,6 @@ async fn rci_post(
         }
         "components/preview" => {
             return Json(lock(&shared.components).preview()).into_response();
-        }
-        "components/list-sandboxes" => {
-            // Assumed answer: the rows a mesh member's `fw-update-sandboxes` uses.
-            let listed = shared.show.get("components/list-sandboxes").cloned();
-            return Json(listed.unwrap_or_else(|| {
-                serde_json::json!([
-                    {"name": "stable", "version": "5.1.10"},
-                    {"name": "preview", "version": "5.1.11"},
-                ])
-            }))
-            .into_response();
         }
         _ => {}
     }

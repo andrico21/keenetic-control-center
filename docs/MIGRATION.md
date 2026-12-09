@@ -339,8 +339,7 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
 ### Never migrated, and why
 
 - **Identity**: KeenDNS registration and booking, cloud registration, ACME and other
-  certificates and PKI material, mesh pairing and a mesh member's update channel (it
-  names that member's node), interface MAC addresses, kernel
+  certificates and PKI material, mesh pairing, interface MAC addresses, kernel
   tunables set with `system set`. Copying them would clone the source's identity.
 - **Agreements**: `dpn accept` and `eula accept` aren't replayed; the target's own
   agreement texts are shown for you to accept.

@@ -1,7 +1,7 @@
 //! The one mapping of a domain failure met inside a change onto the workflow's words, and which
 //! workflow failures are raised before a change sends its first line.
 
-use kcc_app::workflow::{WorkflowError, refusal::Refusal};
+use kcc_app::workflow::{WorkflowError, refusal::Refusal, write_cause::WriteCause};
 
 use crate::{
     DomainError, keendns::access::apply::AccessError, mesh::RebootError,
@@ -32,6 +32,19 @@ pub(crate) const fn raised_before_the_send(error: &WorkflowError) -> bool {
             | WorkflowError::Conflict { agent: _ }
             | WorkflowError::Backup(_)
     )
+}
+
+/// Whether `error`, the failure of a ONE-line change, is the router's refusal of that line.
+///
+/// The router answered the line with an error status, so nothing of the change was applied and
+/// nothing of it is there to undo. A refusal of a line of a multi-line batch cannot use it: the
+/// router may have run the lines before it.
+///
+/// An error status that a read around the line answers is not told apart from the line's own:
+/// after its line a change reads the configuration text and `show last-change`, which a router
+/// that has just accepted a write does not answer with an error status.
+pub(crate) const fn refused_one_line(error: &WorkflowError) -> bool {
+    matches!(WriteCause::of(error), Some(WriteCause::Refused))
 }
 
 impl From<DomainError> for WorkflowError {
@@ -202,9 +215,10 @@ mod tests {
         workflow::{SecretCommandError, WorkflowError, refusal::Refusal},
     };
     use kcc_catalog::ValidationIssue;
-    use kcc_rci::RciError;
+    use kcc_rci::{RciError, RciResponse};
+    use serde_json::json;
 
-    use super::{FIREWALL_RULE_FIELD, raised_before_the_send};
+    use super::{FIREWALL_RULE_FIELD, raised_before_the_send, refused_one_line};
     use crate::DomainError;
 
     /// W3-06: a domain failure keeps its kind inside a change.
@@ -295,6 +309,31 @@ mod tests {
             WorkflowError::Unowned,
         ] {
             assert!(!raised_before_the_send(&after), "{after:?}");
+        }
+    }
+
+    /// The router's own refusal of a line is told from every other failure of a one-line change:
+    /// only it says that nothing of the change was applied.
+    #[test]
+    fn only_the_routers_error_status_says_that_a_one_line_change_was_not_applied() {
+        let refusal = RciResponse::from_value(
+            json!({"status": [{"status": "error", "code": "1", "ident": "Command", "message": "no"}]}),
+        )
+        .err()
+        .map(WorkflowError::Rci);
+        assert!(
+            refusal.as_ref().is_some_and(refused_one_line),
+            "{refusal:?}"
+        );
+        for after in [
+            WorkflowError::Rci(RciError::Timeout),
+            WorkflowError::Rci(RciError::Http { status: 500 }),
+            WorkflowError::VerificationFailed {
+                field: "field".to_owned(),
+            },
+            WorkflowError::UnexpectedBody,
+        ] {
+            assert!(!refused_one_line(&after), "{after:?}");
         }
     }
 }

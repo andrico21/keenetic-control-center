@@ -21,6 +21,9 @@ pub(super) fn intercept(shared: &Shared, line: &str) -> Option<Value> {
         return Some(response);
     }
     let words = line.split_whitespace().collect::<Vec<_>>();
+    if let ["components", "list-sandboxes"] = words.as_slice() {
+        return Some(list_sandboxes(shared));
+    }
     if let ["interface", _bridge, "include" | "inherit", member] = words.as_slice()
         && !shared.interface_exists(member)
     {
@@ -43,4 +46,19 @@ pub(super) fn intercept(shared: &Shared, line: &str) -> Option<Value> {
     shared
         .wipe_routes(line)
         .or_else(|| shared.wipe_forwards(line))
+}
+
+/// Answers `components list-sandboxes`: the rows a mesh member's `fw-update-sandboxes` uses, or
+/// the answer a test planted (an assumed answer).
+fn list_sandboxes(shared: &Shared) -> Value {
+    shared
+        .show
+        .get("components/list-sandboxes")
+        .cloned()
+        .unwrap_or_else(|| {
+            serde_json::json!([
+                {"name": "stable", "version": "5.1.10"},
+                {"name": "preview", "version": "5.1.11"},
+            ])
+        })
 }

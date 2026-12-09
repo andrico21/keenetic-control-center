@@ -19,9 +19,14 @@ use kcc_domain::{
 };
 use kcc_i18n::keys;
 
+mod channel_list;
 mod dialog;
+mod removal;
 
-use self::dialog::{Kind, choices, dialog};
+use self::{
+    dialog::{Kind, choices, dialog},
+    removal::removed,
+};
 use crate::{
     WebState,
     authz::CurrentUser,
@@ -139,8 +144,11 @@ pub(crate) async fn value_dialog(
     let member = (kind == Kind::Member)
         .then(|| params.object("name"))
         .transpose()?;
-    let action = kind.operation().open(&state, &user, &router).await?;
+    let action = kind.dialog_operation().open(&state, &user, &router).await?;
     let domain = action.context().await?;
+    if kind == Kind::Channel {
+        return Ok(channel_list::show(action, &router, &domain).await);
+    }
     let options = choices(&domain, kind, member.as_ref())
         .await
         .map_err(|error| unread(action.locale(), &error))?;
@@ -279,20 +287,4 @@ pub(crate) async fn remove(
             async |ctx| refreshed(call, ctx).await,
         )
         .await)
-}
-
-/// A removal of an automatic-update value, once the router is read to keep it.
-///
-/// # Errors
-///
-/// Returns [`DomainError::ItemAbsent`] when the router keeps no such value.
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, reads only.
-async fn removed(
-    domain: &RouterCtx,
-    planned: kcc_domain::ChangeOp,
-) -> Result<Planned, DomainError> {
-    components::auto_update::require_listed(domain, &planned).await?;
-    let request = components::change_request(&planned)?;
-    Ok(Planned::of(&[planned], Change::Cli(request)))
 }

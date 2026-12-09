@@ -495,7 +495,8 @@ All notable changes to this project are documented in this file. The format is b
   the router keeps one. Switching the backhaul or the broadcast on is a management change
   (confirmation and the fail-safe timer), everything else a plain write, each read back as its
   exact line, with the other members' channels read back as they were; a removal of what the
-  router does not list is refused with nothing sent. `/mesh/log`
+  router does not list is refused with nothing sent, and a member's channel is one name of at
+  most 64 characters. `/mesh/log`
   and `kcc mesh log` read the newest client moves between access points (`show mws log`, at most
   1000 lines, read once and ended by kcc); a read that reaches its 10 second deadline returns the
   records it has with `cut: true` (and a note on the page) instead of an error. A mesh member's
@@ -519,24 +520,40 @@ All notable changes to this project are documented in this file. The format is b
   needs `--yes` and prints the code once on stdout; no MCP tool issues one. A published entry's
   access mode is changed as two changes read back one after the other: an entry is protected
   (`auth`) before it is published (`security-level public`) and closed before its `auth` is
-  removed, so a refused line never leaves it more exposed than it was; when the second change
-  fails the first is put back only when the router still shows exactly what it set, and the Web,
-  command line and MCP say what is left (unchanged, restored, left private, not ours, unread).
-  A line that sets what the entry already holds is not sent, and the other entries' lines are
-  read back as they were. The DNS filtering tab lists the filter assigned to each
+  removed, so a refused line never leaves it more exposed than it was. A first line the router
+  refuses means kcc set nothing: the change ends unchanged without reading or undoing anything,
+  so an edit somebody else made meanwhile is never put back. The entry is read again right
+  before the second change, which is not sent to an entry that no longer holds what the first
+  made; when the second change fails the first is put back only when the router still shows
+  exactly what it set, and the Web, command line and MCP say what is left (unchanged, restored,
+  left private, not ours, unread). RCI has no conditional write, so four windows stay open: an
+  edit between a change's own conflict check and the router running its line, an edit while the
+  restoring change is on its way, an edit after the second change's read-back, and a first change
+  that failed after the router accepted its line (a read-back, the connection), which is put back
+  when the entry then holds exactly what it set and so cannot be told from somebody else's
+  identical edit made in the same instant. A line that sets what the entry already holds is not
+  sent, and the other entries' lines are read back as they were. The DNS filtering tab lists the filter assigned to each
   client and removes one (`kcc dns filter-assign --remove`, `kcc_dns_write` `remove`), read back
   as that client's row gone and the other clients' rows kept; the line names the client in the
   router's own spelling, whatever case was typed. `/nat/conntrack/ipv4|ipv6`, `kcc nat conntrack` and `kcc_nat_read`
   `conntrack_ipv4|conntrack_ipv6` show the router's connection tracking tables 200 a page (the
   IPv4 table is an assumed shape); a table over the 8 MiB the client reads is `response_too_large`
-  over MCP. The mesh channel dialog offers what the router's `components list-sandboxes` lists
-  (an assumed read of a write-class action): only that dialog, opened by a role that can write,
-  asks for it; no page load, command or MCP read does. The dashboard gains a "Clients by segment"
-  card whose label does not depend on the order of the hosts. The application filter
+  over MCP. The mesh channel dialog offers what the router's `components list-sandboxes` names
+  among the catalog's channel words. That command is a write-class action of an assumed answer,
+  so it runs as an audited change (`web.mesh_channel_list` and the workflow's own entry; a role
+  that cannot write is refused, and the refusal is audited): only that dialog, opened by a role
+  that can write, sends it, and no page load, command or MCP read does. A router whose catalog
+  lacks the command is not asked, and one that refuses it is offered the catalog's words. The
+  dashboard gains a "Clients by segment" card whose label does not depend on the order of the
+  hosts. The application filter
   assignment is not built (it belongs to the unmodelled `ntce` family).
 
 ### Changed
 
+- **A command-line role without `Read` is refused before the router is contacted.** Every
+  domain command opens a change set, which needs `Read`; a role holding `Write` alone was
+  refused only after the session's own reads had been sent, and is now refused first, with no
+  request.
 - **Secrets are masked in every log line.** `rmcp` writes the arguments of every MCP call
   at DEBUG and every message at TRACE, so a password typed into a write tool, or into the
   completion tool's `prefix`, reached a log line under a bare `debug` or `trace`. Every line

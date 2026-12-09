@@ -20,13 +20,14 @@ mod tests {
 
     use crate::support::{Fixture, PROFILES, TestResult};
 
-    /// A member or channel that is more than one word, or carries a control character, never
-    /// becomes a second command.
+    /// A member or channel that is more than one word, carries a control character, or is a
+    /// channel too long to be one name, never becomes a second command or a huge line.
     #[tokio::test]
     async fn hostile_words_are_refused_before_any_request() -> TestResult {
         for firmware in PROFILES {
             let fixture = Fixture::spawn(firmware).await?;
             let before = fixture.handle().request_count();
+            let (too_long, huge) = ("x".repeat(65), "x".repeat(1 << 20));
             for (member, channel) in [
                 (
                     "Extender0 update channel x\nmws backhaul shutdown",
@@ -34,6 +35,8 @@ mod tests {
                 ),
                 ("Extender0", "stable\nmws backhaul shutdown"),
                 ("Extender0", "two words"),
+                ("Extender0", too_long.as_str()),
+                ("Extender0", huge.as_str()),
                 ("", "stable"),
             ] {
                 let setting = MeshSetting::MemberChannel {
@@ -49,6 +52,11 @@ mod tests {
                 );
             }
             assert_eq!(fixture.handle().request_count(), before);
+            let longest = MeshSetting::MemberChannel {
+                member: "Extender0".to_owned(),
+                channel: Some("x".repeat(64)),
+            };
+            drop(mesh::settings::plan_setting(fixture.context(), &longest).await?);
             fixture.shutdown().await?;
         }
         Ok(())

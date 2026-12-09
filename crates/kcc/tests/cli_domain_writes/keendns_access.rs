@@ -187,12 +187,26 @@ async fn a_transfer_code_asks_first_and_the_human_output_shows_it_once() -> Test
     lab.shutdown().await
 }
 
+/// A confirmed transfer code (`--yes`) still needs `RevealSecrets` as well as `Write`: without
+/// it the role is refused and the router is not contacted at all, with it the code is issued.
+///
+/// The confirmation is asked for first, so a run without `--yes` is refused with the same exit
+/// code and proves nothing about the permission.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_role_without_reveal_secrets_is_refused_the_transfer_code() -> TestResult {
+async fn a_confirmed_transfer_code_needs_reveal_secrets_as_well_as_write() -> TestResult {
     let code = marker();
-    for role in [
-        vec![Permission::Read],
-        vec![Permission::Read, Permission::Write],
+    for (role, issued) in [
+        (vec![Permission::Read], false),
+        (vec![Permission::Write], false),
+        (vec![Permission::Read, Permission::Write], false),
+        (
+            vec![
+                Permission::Read,
+                Permission::Write,
+                Permission::RevealSecrets,
+            ],
+            true,
+        ),
     ] {
         let lab = Lab::with_faults(
             "role = \"holder\"",
@@ -201,14 +215,20 @@ async fn a_role_without_reveal_secrets_is_refused_the_transfer_code() -> TestRes
         .await?;
         lab.add_role("holder", role.clone())?;
 
-        let refused = lab.run(&["keendns", "transfer-code"])?;
+        let run = lab.run(&["--yes", "keendns", "transfer-code"])?;
 
-        assert_eq!(refused.code, 10_i32, "{role:?}: {refused:?}");
-        assert!(!refused.stdout.contains(&code) && !refused.stderr.contains(&code));
-        assert!(
-            written(&lab).is_empty(),
-            "{role:?}: the refusal asked the router nothing"
-        );
+        if issued {
+            assert_eq!(run.code, 0_i32, "{role:?}: {run:?}");
+            assert_eq!(run.stdout.matches(&code).count(), 1, "{role:?}: {run:?}");
+        } else {
+            assert_eq!(run.code, 10_i32, "{role:?}: {run:?}");
+            assert!(!run.stdout.contains(&code) && !run.stderr.contains(&code));
+            assert_eq!(
+                lab.fake.request_log().len(),
+                0,
+                "{role:?}: the refusal contacted the router"
+            );
+        }
         lab.shutdown().await?;
     }
     Ok(())

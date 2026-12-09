@@ -1,80 +1,94 @@
 //! The update channels the router offers: `components list-sandboxes`.
 //!
-//! ASSUMED, not captured: no run read the command, and the catalog types it as an action
-//! (a POST), so the standing live protocol does not send it. The answer is read as the rows
-//! the router already uses for a mesh member's `fw-update-sandboxes` (`{name, version}`):
-//! a list of rows, a name-keyed object of rows, or either one under a single wrapper
-//! member. A router whose catalog lacks the command is refused before any request.
+//! ASSUMED, not captured: no run read the command, and the catalog types it as an action, a
+//! write-class command that the standing live protocol does not send. It is sent as a change,
+//! through the change workflow (validated against the catalog, permission-checked, leased and
+//! audited, like `ndns get-update`), never as a read. Its answer is not known either, so the
+//! channels are the words of the answer, whatever its shape (text, rows, a name-keyed object),
+//! that the catalog accepts as an update channel.
 
-use kcc_catalog::ValidationIssue;
-use kcc_rci::{RciPath, decode_value};
-use serde::{Deserialize, Serialize};
+use alloc::vec;
+
+use kcc_app::{
+    permissions::Permission,
+    workflow::{ChangeSet, CliChangeRequest, CliCommand as ValidatedCli},
+};
+use kcc_rci::RciBody;
 use serde_json::{Value, json};
 
-use crate::{DomainError, Result, RouterCtx, decode, lenient};
+use crate::{DomainError, Result, RouterCtx, planning::validate};
 
-/// One update channel (sandbox) the router offers.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(default)]
-#[non_exhaustive]
-pub struct Sandbox {
-    /// The channel name, such as `stable`.
-    #[serde(deserialize_with = "lenient::text")]
-    pub name: String,
-    /// The firmware version the channel carries, when the router says.
-    #[serde(deserialize_with = "lenient::opt_text")]
-    pub version: Option<String>,
+/// The catalog command that lists the update channels.
+const PATH: &str = "components list-sandboxes";
+
+/// Whether the selected catalog has the command: one that lacks it can only be offered the
+/// catalog's own channel words.
+#[inline]
+#[must_use]
+pub fn known(router: &RouterCtx) -> bool {
+    router.catalog.lookup(PATH).is_some()
 }
 
-/// The rows of an answer: the rows themselves, or the name-keyed object of rows under a
-/// single wrapper member.
-fn shaped(answer: &Value) -> Value {
-    let inner = match answer {
-        Value::Object(members) if members.len() == 1 => members
-            .values()
-            .next()
-            .filter(|member| {
-                member
-                    .as_object()
-                    .is_some_and(|keyed| !keyed.is_empty() && keyed.values().all(Value::is_object))
-            })
-            .unwrap_or(answer),
-        Value::Null
-        | Value::Bool(_)
-        | Value::Number(_)
-        | Value::String(_)
-        | Value::Array(_)
-        | Value::Object(_) => answer,
-    };
-    lenient::keyed_rows(&lenient::listed(inner), "name")
-}
-
-/// Reads the update channels the router offers.
+/// Asks the router for its update channels and returns those of `words` that its answer
+/// names, spelled as `words` spell them, in the order the answer names them, once each.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::Validation`] before any request when the selected catalog lacks
-/// the command, [`DomainError::Rci`] when the request fails and
-/// [`DomainError::UnreadableAnswer`] when the answer is not rows of channels.
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, one request that changes nothing.
+/// the command, and [`DomainError::Workflow`] when the workflow refuses it (permission, a
+/// router that changed since the change set began, a backup) or the router rejects it.
+// NOT cancel-safe: dropped after the request is sent, the router has run a command whose
+// answer nobody read; nothing else changes.
 #[inline]
-pub async fn read(router: &RouterCtx) -> Result<Vec<Sandbox>> {
-    const PATH: &str = "components list-sandboxes";
-    if router.catalog.lookup(PATH).is_none() {
-        return Err(DomainError::Validation {
-            issues: vec![ValidationIssue::UnknownPath {
-                path: PATH.to_owned(),
-            }],
-        });
+pub async fn offered(
+    changes: &mut ChangeSet,
+    router: &RouterCtx,
+    words: &[String],
+) -> Result<Vec<String>> {
+    let validated = validate(router, PATH, &json!({}))?;
+    let request = CliChangeRequest::terminal(
+        vec![ValidatedCli::new(PATH.to_owned(), validated)?],
+        Permission::Write,
+        json!({"operation": PATH}),
+    );
+    let result = changes
+        .apply_cli(request)
+        .await
+        .map_err(DomainError::Workflow)?;
+    let mut texts = Vec::new();
+    for body in &result.responses {
+        match body {
+            RciBody::Json(response) => strings(&response.value, &mut texts),
+            RciBody::Text(text) => texts.push(text.as_str()),
+            _ => {}
+        }
     }
-    let path = RciPath::from_segments(["components", "list-sandboxes"])
-        .map_err(|_error| DomainError::InvalidResponse)?;
-    let answer = router.client.post(&path, &json!({})).await?;
-    decode::body_with(
-        router.client.log_id(),
-        "components list-sandboxes",
-        &answer,
-        |resource, value| decode_value(resource, &shaped(value)),
-    )
+    let mut found: Vec<String> = Vec::new();
+    for token in texts.into_iter().flat_map(|text| {
+        text.split(|character: char| {
+            !(character.is_ascii_alphanumeric() || matches!(character, '-' | '_'))
+        })
+    }) {
+        if let Some(word) = words.iter().find(|word| word.eq_ignore_ascii_case(token))
+            && !found.contains(word)
+        {
+            found.push(word.clone());
+        }
+    }
+    Ok(found)
+}
+
+/// Every member name and every text in `value`, in document order.
+fn strings<'value>(value: &'value Value, into: &mut Vec<&'value str>) {
+    match value {
+        Value::String(text) => into.push(text),
+        Value::Array(items) => items.iter().for_each(|item| strings(item, into)),
+        Value::Object(members) => {
+            for (name, member) in members {
+                into.push(name);
+                strings(member, into);
+            }
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
+    }
 }

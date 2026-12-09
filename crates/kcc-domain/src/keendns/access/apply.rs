@@ -2,15 +2,21 @@
 //! left when one fails.
 //!
 //! The lines and their order are in the plan: an entry is protected before it is published,
-//! and closed before its authentication is removed. A failure that may have sent a line is
-//! followed by a look at the entry and, for an opening only, by the change that puts the first
-//! line back, but only when the router shows the entry exactly as the first change made it
+//! and closed before its authentication is removed. A first change that the router refuses
+//! leaves nothing of the change on the entry, so nothing is read and nothing is undone. The
+//! entry is read again right before the second change is sent, and a second change is not sent
+//! to an entry that no longer holds what the first made. Any other failure that may have sent a
+//! line is followed by a look at the entry and, for an opening only, by the change that puts the
+//! first line back, but only when the router shows the entry exactly as the first change made it
 //! and nothing changed on the router after the compensation took its state.
 //!
-//! Three windows stay open, because RCI has no conditional write: somebody who edits the entry
-//! between the change's own conflict check and the router running its lines is overwritten;
-//! a change that reaches the router while the restoring change is on its way is overwritten
-//! with it; and a change made after the read-back of the second change is not noticed.
+//! Four windows stay open, because RCI has no conditional write: somebody who edits the entry
+//! between a change's own conflict check and the router running its line is overwritten; a change
+//! that reaches the router while the restoring change is on its way is overwritten with it; a
+//! change made after the read-back of the second change is not noticed; and a first change that
+//! failed after the router accepted its line (a read-back, a connection) is put back when the
+//! entry then holds exactly what it set, which cannot be told from somebody else's identical edit
+//! made in the same instant.
 
 use core::result::Result as CoreResult;
 
@@ -21,7 +27,10 @@ use kcc_app::{
 use kcc_i18n::{bundle::MessageKey, keys};
 
 use super::{AccessMode, plan::AccessPlan, undo};
-use crate::{DomainError, RouterCtx, workflow_error::raised_before_the_send};
+use crate::{
+    DomainError, RouterCtx,
+    workflow_error::{raised_before_the_send, refused_one_line},
+};
 
 /// How a change of an access mode that did not complete ended, and why.
 #[derive(Debug, thiserror::Error)]
@@ -30,8 +39,8 @@ pub enum AccessError {
     /// The change was refused before anything was sent.
     #[error(transparent)]
     Domain(#[from] DomainError),
-    /// A failure raised before the first line was sent, or one after which the router shows
-    /// the entry as it was: nothing of the change is there.
+    /// A failure raised before the first line was sent, the router's refusal of that line, or
+    /// one after which the router shows the entry as it was: nothing of the change is there.
     #[error("the access of the entry was not changed")]
     Unchanged {
         /// Why the change failed.
@@ -116,10 +125,11 @@ impl AccessError {
 /// # Errors
 ///
 /// As [`super::plan_access`], as [`AccessError::Domain`]; a change refused before it sent
-/// anything is [`AccessError::Unchanged`]; any other failure is followed by a look at the
-/// entry and ends as [`AccessError::Unchanged`], [`AccessError::Applied`],
-/// [`AccessError::Restored`], [`AccessError::LeftPrivate`], [`AccessError::NotRestored`],
-/// [`AccessError::NotOurs`] or [`AccessError::Unread`], saying what is left on the router.
+/// anything, or whose first line the router refused, is [`AccessError::Unchanged`]; any other
+/// failure is followed by a look at the entry and ends as [`AccessError::Unchanged`],
+/// [`AccessError::Applied`], [`AccessError::Restored`], [`AccessError::LeftPrivate`],
+/// [`AccessError::NotRestored`], [`AccessError::NotOurs`] or [`AccessError::Unread`], saying
+/// what is left on the router.
 // NOT cancel-safe: dropped between the changes, the router keeps what was sent and the
 // restoring change never runs.
 #[inline]
@@ -142,7 +152,7 @@ pub async fn apply_access(
         })?;
     let done = match changes.apply_cli(plan.first.clone()).await {
         Ok(result) => result,
-        Err(source) if raised_before_the_send(&source) => {
+        Err(source) if raised_before_the_send(&source) || refused_one_line(&source) => {
             return Err(AccessError::Unchanged {
                 source: Box::new(source),
             });
@@ -152,6 +162,7 @@ pub async fn apply_access(
     let Some(second) = &plan.second else {
         return Ok(done);
     };
+    undo::still_ours(changes, router, &plan).await?;
     match changes.apply_cli(second.clone()).await {
         Ok(result) => Ok(result),
         Err(source) => Err(undo::run(changes, router, &plan, source).await),

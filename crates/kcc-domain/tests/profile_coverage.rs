@@ -42,6 +42,18 @@ const SINGLE_PROFILE: &[(&str, &str)] = &[
         "races the compensation against somebody else on a slow router: its moments are found in the request log of one firmware line's flow",
     ),
     (
+        "keendns_access_refused_first",
+        "races a refused first line against somebody else on a slow router: its moments are found in the request log of one firmware line's flow",
+    ),
+    (
+        "keendns_access_read_back",
+        "fails one read-back download of a change on one firmware line's flow, found in the request log of a reference run",
+    ),
+    (
+        "keendns_access_second_change",
+        "races the second change against somebody else on a slow router: its moments are found in the request log of one firmware line's flow",
+    ),
+    (
         "whole_config",
         "replays one real KN-1811 5.1.10 configuration, the capture or its committed real-shape fixtures; its firmware is the capture's own",
     ),

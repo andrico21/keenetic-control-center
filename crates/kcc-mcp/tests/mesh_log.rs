@@ -32,7 +32,12 @@ mod tests {
             .router("lab-1")?
             .request_log()
             .iter()
-            .filter(|record| record.path().ends_with("components/list-sandboxes"))
+            .filter(|record| {
+                record
+                    .commands()
+                    .flatten()
+                    .any(|line| line == "components list-sandboxes")
+            })
             .count())
     }
 

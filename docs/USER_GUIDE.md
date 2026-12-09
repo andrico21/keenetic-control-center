@@ -345,8 +345,9 @@ nothing is sent. A first password, where none was stored, is checked for presenc
   schedule (`components auto-update ...`) and each member's update channel
   (`mws member <id> update channel`), with a removal of a channel or schedule only where the
   router keeps one (removing what is not there is refused, nothing sent). The channel dialog
-  offers what the router's `components list-sandboxes` lists (an assumed read of a write-class
-  action: only this dialog, opened by a role that can write, asks the router; when it fails the
+  offers what the router's `components list-sandboxes` names among the catalog's channel words
+  (a write-class action of an assumed answer, so it runs as an audited change: only this dialog,
+  opened by a role that can write, sends it; when the router lacks the command or fails it, the
   catalog's channel words are offered). `/mesh/log` lists the newest client moves between
   access points (`show mws log`, at most 1000 lines, read once and ended by kcc; a router that
   has not finished in 10 seconds gives the records it sent, marked as cut). On the

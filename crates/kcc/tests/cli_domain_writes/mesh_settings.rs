@@ -111,21 +111,22 @@ async fn the_update_channel_list_is_not_a_command_and_the_router_is_not_asked() 
 
     assert_ne!(run.code, 0_i32, "{run:?}");
     assert!(
-        lab.fake
-            .request_log()
-            .iter()
-            .all(|record| !record.path().ends_with("components/list-sandboxes")),
+        lab.fake.request_log().iter().all(|record| record
+            .commands()
+            .flatten()
+            .all(|line| line != "components list-sandboxes")),
         "the router was asked"
     );
     lab.shutdown().await
 }
 
-/// A role that may only read is refused every write command this unit adds before the router
-/// is contacted at all: not even the reads that plan the change are sent.
+/// A role that may only read, and one that may only write, are refused every write command this
+/// unit adds before the router is contacted at all.
+///
+/// Not even the reads that plan the change, or that a session opens with, are sent.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_read_only_role_is_refused_every_setting_before_the_router_is_contacted() -> TestResult {
-    let lab = Lab::spawn("role = \"holder\"").await?;
-    lab.add_role("holder", [Permission::Read])?;
+async fn a_role_that_cannot_both_read_and_write_is_refused_every_setting_before_the_router_is_contacted()
+-> TestResult {
     let commands: [&[&str]; 14] = [
         &["--yes", "mesh", "backhaul", "on"],
         &["mesh", "backhaul", "off"],
@@ -150,14 +151,19 @@ async fn a_read_only_role_is_refused_every_setting_before_the_router_is_contacte
             "preset-1",
         ],
     ];
-    for command in commands {
-        let run = lab.run(command)?;
-        assert_eq!(run.code, 10_i32, "{command:?}: {run:?}");
+    for role in [Permission::Read, Permission::Write] {
+        let lab = Lab::spawn("role = \"holder\"").await?;
+        lab.add_role("holder", [role])?;
+        for command in commands {
+            let run = lab.run(command)?;
+            assert_eq!(run.code, 10_i32, "{role:?} {command:?}: {run:?}");
+        }
+        assert_eq!(
+            lab.fake.request_log().len(),
+            0,
+            "{role:?}: a refused command contacted the router"
+        );
+        lab.shutdown().await?;
     }
-    assert_eq!(
-        lab.fake.request_log().len(),
-        0,
-        "a refused command contacted the router"
-    );
-    lab.shutdown().await
+    Ok(())
 }

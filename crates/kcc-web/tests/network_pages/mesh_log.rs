@@ -5,7 +5,10 @@
 
 use axum::http::StatusCode;
 use kcc_i18n::{keys, locale::Locale};
-use kcc_testkit::{FakeRouter, model::Profile};
+use kcc_testkit::{
+    FakeRouter, FaultInjection,
+    model::{Firmware, Model, Profile},
+};
 use serde_json::Value;
 
 use crate::support::{
@@ -80,6 +83,11 @@ async fn the_channel_dialog_offers_only_what_the_router_offers_and_the_catalog_a
             vec!["draft", "preview", "stable"],
             vec!["unheard-of"],
         ),
+        (
+            serde_json::json!("sandboxes: draft, stable"),
+            vec!["draft", "stable"],
+            vec!["preview"],
+        ),
     ] {
         let fake = FakeRouter::builder(Profile::default())
             .show_fixture("components/list-sandboxes", offered)
@@ -117,13 +125,20 @@ fn asked(fixture: &Fixture) -> usize {
         .handle()
         .request_log()
         .iter()
-        .filter(|record| record.path().ends_with("components/list-sandboxes"))
+        .filter(|record| {
+            record
+                .commands()
+                .flatten()
+                .any(|line| line == "components list-sandboxes")
+        })
         .count()
 }
 
-/// The update-channel list is a write-class action: only the dialog of a role that can write asks.
+/// The update-channel list is a write-class action: only the dialog of a role that can write
+/// asks, and the dialog's send and its refusal are audited.
 ///
-/// No page load sends it, and a role that cannot write is refused the dialog first.
+/// No page load sends it, a role that cannot write is refused the dialog first (audited, nothing
+/// sent), and an allowed dialog leaves its own audit entry and the workflow's.
 #[tokio::test]
 async fn the_update_channel_list_is_asked_only_by_the_channel_dialog_of_a_writing_role()
 -> TestResult {
@@ -143,6 +158,11 @@ async fn the_update_channel_list_is_asked_only_by_the_channel_dialog_of_a_writin
             "{account}: a page load asked the router"
         );
     }
+    assert_eq!(
+        fixture.outcomes("web.mesh_channel_list")?,
+        Vec::<String>::new(),
+        "a page load is audited as a channel list"
+    );
 
     let viewer = fixture.login("viewer").await?;
     let refused = fixture
@@ -153,6 +173,11 @@ async fn the_update_channel_list_is_asked_only_by_the_channel_dialog_of_a_writin
         asked(&fixture),
         0,
         "a viewer's refused dialog asked the router"
+    );
+    assert_eq!(
+        fixture.outcomes("web.mesh_channel_list")?,
+        ["forbidden"],
+        "the refusal is audited"
     );
 
     let operator = fixture.login("operator").await?;
@@ -165,5 +190,65 @@ async fn the_update_channel_list_is_asked_only_by_the_channel_dialog_of_a_writin
         .await?,
     );
     assert_eq!(asked(&fixture), 1, "the dialog asks once");
+    assert_eq!(
+        fixture.outcomes("web.mesh_channel_list")?,
+        ["forbidden", "success"],
+        "the send is audited"
+    );
+    assert!(
+        fixture.audit()?.iter().any(|entry| {
+            entry.action == "router.change_cli_terminal"
+                && entry.target.as_deref() == Some("components list-sandboxes")
+        }),
+        "the workflow audited the command"
+    );
+
+    drop(
+        text(
+            fixture
+                .get("/ui/r/home/mesh/value?do=member&name=Extender0", &operator)
+                .await?,
+        )
+        .await?,
+    );
+    assert_eq!(asked(&fixture), 1, "another dialog does not ask");
+    Ok(())
+}
+
+/// A router that cannot list its channels is offered the catalog's own words: one whose catalog
+/// lacks the command is not asked, and one whose answer is refused is, with the refusal audited.
+#[tokio::test]
+async fn a_router_that_cannot_list_its_channels_is_offered_the_catalogs_words() -> TestResult {
+    let old = FakeRouter::builder(Profile::new(Model::Kn1811, Firmware::V4_3)?)
+        .reached_directly()
+        .build()?;
+    let refusing = FakeRouter::builder(Profile::default())
+        .faults(FaultInjection::default().fail_parse_matching("components list-sandboxes", 1))
+        .reached_directly()
+        .build()?;
+    for (fake, sends) in [(old, 0), (refusing, 1)] {
+        let fixture = Fixture::with_router(fake).await?;
+        let operator = fixture.login("operator").await?;
+
+        let response = fixture
+            .get("/ui/r/home/mesh/value?do=channel", &operator)
+            .await?;
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let dialog = text(response).await?;
+        for channel in ["draft", "preview", "stable"] {
+            assert!(dialog.contains(&format!("value=\"{channel}\"")), "{dialog}");
+        }
+        assert_eq!(asked(&fixture), sends);
+        assert_eq!(
+            fixture.outcomes("web.mesh_channel_list")?.len(),
+            sends,
+            "only a send is audited"
+        );
+        assert!(
+            !fixture.audited("web.mesh_channel_list", "success")?,
+            "a router that could not list its channels reported success"
+        );
+    }
     Ok(())
 }

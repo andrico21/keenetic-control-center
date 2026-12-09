@@ -141,8 +141,8 @@ pub async fn read_settings(router: &RouterCtx) -> Result<MeshSettings> {
 ///
 /// # Errors
 ///
-/// Returns an error when an argument cannot be one safe router CLI word
-/// ([`DomainError::InvalidCliToken`]), when the catalog refuses the request
+/// Returns an error when an argument cannot be one safe router CLI word, or a channel is not
+/// one short name ([`DomainError::InvalidCliToken`]), when the catalog refuses the request
 /// ([`DomainError::Validation`]), when the member is not listed or has no channel to remove
 /// ([`DomainError::ItemAbsent`]) and when the router cannot be read.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
@@ -155,7 +155,7 @@ pub async fn plan_setting(router: &RouterCtx, setting: &MeshSetting) -> Result<C
         MeshSetting::MemberChannel { member, channel } => {
             cli_token::validate(member)?;
             if let Some(name) = channel {
-                cli_token::validate(name)?;
+                drop(cli_token::object_name(name)?);
             }
             let channels = require_member(router, member, channel.is_none()).await?;
             let body = channel.as_ref().map_or_else(
