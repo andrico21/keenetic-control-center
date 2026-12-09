@@ -180,16 +180,27 @@ pub(crate) enum Tab {
     Wifi,
     /// Mesh members.
     Mesh,
+    /// `IntelliQoS` and the traffic monitor.
+    Qos,
+    /// The application filter.
+    AppFilter,
 }
 
 impl Tab {
     /// Every tab, in bar order.
-    const ALL: [Self; 4] = [Self::Interfaces, Self::Internet, Self::Wifi, Self::Mesh];
+    const ALL: [Self; 6] = [
+        Self::Interfaces,
+        Self::Internet,
+        Self::Wifi,
+        Self::Mesh,
+        Self::Qos,
+        Self::AppFilter,
+    ];
 
     /// The navigation section the page belongs to.
     pub(crate) const fn section(self) -> Section {
         match self {
-            Self::Interfaces | Self::Internet => Section::Network,
+            Self::Interfaces | Self::Internet | Self::Qos | Self::AppFilter => Section::Network,
             Self::Wifi | Self::Mesh => Section::Wifi,
         }
     }
@@ -201,6 +212,8 @@ impl Tab {
             Self::Internet => "internet",
             Self::Wifi => "wifi",
             Self::Mesh => "mesh",
+            Self::Qos => "qos",
+            Self::AppFilter => "filter/applications",
         }
     }
 
@@ -211,6 +224,8 @@ impl Tab {
             Self::Internet => keys::WEB_INTERNET_LABEL,
             Self::Wifi => keys::DOMAINS_WIFI,
             Self::Mesh => keys::WEB_NETWORK_TAB_MESH,
+            Self::Qos => keys::WEB_NTCE_QOS_TITLE,
+            Self::AppFilter => keys::WEB_NTCE_FILTER_TITLE,
         }
     }
 }

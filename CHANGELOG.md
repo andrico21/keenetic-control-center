@@ -422,6 +422,33 @@ All notable changes to this project are documented in this file. The format is b
   `traffic-shape` node out with its last row, which was reported as not applied), and a limit
   for a broadcast, multicast or all-zero address is refused before a request.
 
+- **IntelliQoS, the traffic monitor and the application filter.** kcc had no page for the router's
+  `ntce` family. The Network section now has IntelliQoS (`/ui/r/<router>/qos`) and Application
+  filter (`/ui/r/<router>/filter/applications`) tabs, `kcc ntce ...` commands and the MCP tools
+  `kcc_ntce_read` and `kcc_ntce_write`. IntelliQoS shows and switches application
+  classification, sets or resets the priority of each category the router lists, switches the
+  analyser's memory watcher and debug log, and sets and removes the upstream rate limits of
+  Smart Queue Management; a limit is a management change (a confirmation and the router's
+  recovery timer) because it can cut kcc off, and removing one is an ordinary write. The traffic
+  monitor and the application tables (`applications`, `groups`, `groupsets`, `attributes`,
+  `oses`, `hosts`, `status`) are read one page at a time: a page holds at most 200 rows of a
+  table or 50 clients with their 30 busiest applications, so a table of thousands of rows never
+  becomes one answer. Application filter profiles are created with a kind (block or allow only),
+  an optional description and schedule and application and group rules the router's tables
+  list, changed rule by rule, and removed; a profile is built and read back first, switched on
+  second (firmware 5.1 and later), and a failed addition removes the profile only when the router
+  still lists it holding what the addition set, saying what is left. A profile is assigned to a
+  client (by MAC address, under the spelling the router lists) or to a segment (a management
+  change), and the assignment is taken away again; a profile a client or segment still uses is
+  not removed, and an empty whitelist is not assigned. Every change is read back from the running
+  configuration as the line it wrote, with up to eight of the other rows of its family still
+  configured and, for a replaced row, the old row gone. A migration copies `ntce` configuration,
+  holds a client's assignment whose client neither the target nor the source registers, holds an
+  assignment or upstream limit that names an interface the target lacks, and holds a profile and
+  its assignments as a whole when one of its lines is not sent; `ntce stats` is not copied. A
+  profile name with a space or quote, and the router's `show ntce chart`, `group-summary`, `rrd`
+  and `summary` (refused by a KN-1811 on 5.1.10), are not offered.
+
 ### Changed
 
 - **Secrets are masked in every log line.** `rmcp` writes the arguments of every MCP call

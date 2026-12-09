@@ -1,0 +1,17 @@
+{
+  "ntce": {
+    "memory-watcher": true,
+    "qos": {
+      "category": [
+        {"category": "surfing", "priority": 1},
+        {"category": "streaming", "priority": 2},
+        {"category": "calling", "priority": 3},
+        {"category": "gaming", "priority": 4},
+        {"category": "work", "priority": 5},
+        {"category": "other", "priority": 6}
+      ],
+      "enable": true
+    },
+    "stats": {"disable": false}
+  }
+}

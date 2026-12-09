@@ -4,8 +4,8 @@ use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::{
     DomainDescriptor, clients, components, dhcp, diagnostics, dns, firewall, interfaces, keendns,
-    logging, mesh, nat, policies, router_users, routing, schedules, segments, services, storage,
-    system, vpn_clients, vpn_servers, wan, wifi,
+    logging, mesh, nat, ntce, policies, router_users, routing, schedules, segments, services,
+    storage, system, vpn_clients, vpn_servers, wan, wifi,
 };
 
 use super::{
@@ -69,6 +69,8 @@ pub(crate) enum Area {
     Wifi,
     /// Mesh members.
     Mesh,
+    /// The traffic analyser, `IntelliQoS` and application filter profiles.
+    Ntce,
 }
 
 impl Area {
@@ -98,6 +100,7 @@ impl Area {
             Self::Wan => wan::DESCRIPTOR,
             Self::Wifi => wifi::DESCRIPTOR,
             Self::Mesh => mesh::DESCRIPTOR,
+            Self::Ntce => ntce::DESCRIPTOR,
         }
     }
 

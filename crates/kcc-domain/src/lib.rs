@@ -36,6 +36,7 @@ pub mod labels;
 pub mod logging;
 pub mod mesh;
 pub mod nat;
+pub mod ntce;
 pub mod policies;
 pub mod router_users;
 pub mod routing;
@@ -139,6 +140,8 @@ pub enum DomainId {
     Mesh,
     /// Entware (`opkg`) readiness, settings and eligible drives.
     Entware,
+    /// Traffic analyser, `IntelliQoS` and application filter profiles.
+    Ntce,
 }
 
 /// One operation exposed by a domain.
@@ -363,12 +366,21 @@ pub enum DomainError {
     /// The router lists no item with the key a removal or a setting names; nothing was sent.
     ///
     /// The item is a static lease, DHCP pool, schedule, schedule action, WireGuard peer, speed
-    /// limit, segment option or interface.
+    /// limit, segment option, interface, application filter profile, rule or assignment, or
+    /// `IntelliQoS` category.
     #[error("the router lists no such item")]
     ItemAbsent,
     /// More than one row the router keeps has the key a removal names; nothing was sent.
     #[error("the key names more than one row the router keeps")]
     ItemAmbiguous,
+    /// The router already lists the item an addition names (an application filter profile, a
+    /// rule of one, an assignment of the same profile); nothing was sent.
+    #[error("the router already lists this item")]
+    ItemExists,
+    /// A client or a segment is still assigned the application filter profile a removal
+    /// names; nothing was sent.
+    #[error("the application filter profile is still assigned")]
+    FilterProfileInUse,
     /// A DHCP pool still serves a static lease: no other pool holds the lease's address, so
     /// removing the pool would leave the lease outside every pool; nothing was sent.
     #[error("the DHCP pool still serves a static lease")]
@@ -466,5 +478,6 @@ pub const fn registry() -> &'static [DomainDescriptor] {
         wifi::DESCRIPTOR,
         mesh::DESCRIPTOR,
         entware::DESCRIPTOR,
+        ntce::DESCRIPTOR,
     ]
 }

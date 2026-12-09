@@ -10,6 +10,7 @@ mod interface;
 mod management;
 mod mesh;
 mod net_rows;
+mod ntce;
 mod ntp;
 mod options;
 mod policy;
@@ -91,6 +92,9 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     remote::extend(&mut root, &command_lines);
     vpn_server::extend(&mut root, &command_lines);
     insert_path(&mut root, &["ntp"], ntp::project(&command_lines));
+    if let Some(found) = ntce::node(&command_lines) {
+        insert_path(&mut root, &["ntce"], found);
+    }
     options::extend(&mut root, &command_lines);
     insert_path(
         &mut root,

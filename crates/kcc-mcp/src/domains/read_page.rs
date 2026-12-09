@@ -11,7 +11,8 @@ use crate::{
 ///
 /// Without `cursor` and `limit` it is the whole answer. With either, a list `value` keeps the page from `cursor` (at most `limit`
 /// items, 50 by default) and the result adds the list's `total` and, while items follow,
-/// `next_cursor`; a `sessions` page, already read from its offset, keeps at most `limit`
+/// `next_cursor`; a page that holds `rows` (a `sessions` page, an `ntce` table page), already read from its
+/// offset, keeps at most `limit`
 /// rows and adds `next_cursor` while rows of the table follow. Any other answer is whole.
 ///
 /// # Errors
@@ -36,7 +37,7 @@ pub(super) fn paged(
             following(&mut result, next, total);
             Ok(result)
         }
-        Value::Object(mut page) if op == "sessions" => {
+        Value::Object(mut page) if page.contains_key("rows") => {
             let (offset, total) = (count(&page, "offset"), count(&page, "total"));
             let kept = if let Some(Value::Array(rows)) = page.get_mut("rows") {
                 paginate(rows, None, limit)?;

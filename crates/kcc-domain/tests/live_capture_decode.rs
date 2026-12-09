@@ -26,6 +26,8 @@ mod firewall;
 mod interfaces;
 #[path = "live_capture_decode/item_removals.rs"]
 mod item_removals;
+#[path = "live_capture_decode/ntce.rs"]
+mod ntce;
 #[path = "live_capture_decode/options.rs"]
 mod options;
 #[path = "live_capture_decode/planned.rs"]

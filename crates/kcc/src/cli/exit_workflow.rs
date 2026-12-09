@@ -122,6 +122,8 @@ impl From<DomainError> for Failure {
             | DomainError::NatEntryAbsent
             | DomainError::ItemAbsent
             | DomainError::ItemAmbiguous
+            | DomainError::ItemExists
+            | DomainError::FilterProfileInUse
             | DomainError::DhcpPoolInUse
             | DomainError::ScheduleInUse
             | _ => Exit::Validation,

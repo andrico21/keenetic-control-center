@@ -117,6 +117,10 @@ pub enum Reason {
     /// network is never enabled without its password.
     #[serde(rename = "migration-reason-wifi-password-held")]
     WifiPasswordHeld,
+    /// A line of an application filter profile, or an assignment of it, held because another
+    /// line of the profile is not sent: a profile is sent whole or not at all.
+    #[serde(rename = "migration-reason-ntce-profile-held")]
+    NtceProfileHeld,
 }
 
 impl Reason {
@@ -157,6 +161,7 @@ impl Reason {
             Self::HardwareMissingOnTarget => "migration-reason-hardware-missing-on-target",
             Self::OperatorIncluded => "migration-reason-operator-included",
             Self::WifiPasswordHeld => "migration-reason-wifi-password-held",
+            Self::NtceProfileHeld => "migration-reason-ntce-profile-held",
         }
     }
 }

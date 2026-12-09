@@ -3,8 +3,8 @@
 
 use kcc_domain::DomainId::{
     self, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Entware, Firewall,
-    Interfaces, KeenDns, Logging, Mesh, Nat, Policies, RouterUsers, Routing, Schedules, Segments,
-    Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
+    Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Policies, RouterUsers, Routing, Schedules,
+    Segments, Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
 };
 
 /// One registry write operation and the CLI subcommand that runs it.
@@ -92,6 +92,15 @@ pub(crate) const EXPOSED: &[Exposure] = &[
     on(Segments, "pppoe_pass", "segments pppoe-pass"),
     on(Segments, "ipv6_subnet", "segments ipv6-subnet"),
     on(Segments, "speed_limit", "segments speed-limit"),
+    on(Ntce, "qos", "ntce qos"),
+    on(Ntce, "qos_priority", "ntce qos-priority"),
+    on(Ntce, "analyser_flag", "ntce analyser"),
+    on(Ntce, "upstream_limit", "ntce upstream-limit"),
+    on(Ntce, "profile_add", "ntce profile add"),
+    on(Ntce, "profile_edit", "ntce profile edit"),
+    on(Ntce, "profile_remove", "ntce profile remove"),
+    on(Ntce, "assign_host", "ntce assign host"),
+    on(Ntce, "assign_interface", "ntce assign interface"),
     on(RouterUsers, "create", "router-users add"),
     on(RouterUsers, "set_tag", "router-users tag"),
     on(RouterUsers, "set_password", "router-users passwd"),

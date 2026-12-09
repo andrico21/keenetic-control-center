@@ -6,8 +6,8 @@ use rmcp::model::JsonObject;
 use serde_json::Value;
 
 use super::{
-    clients, dns, filtering, housekeeping, interfaces, jobs, routing, segments, services, system,
-    vpn, vpn_servers, wifi,
+    clients, dns, filtering, housekeeping, interfaces, jobs, ntce, routing, segments, services,
+    system, vpn, vpn_servers, wifi,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -41,6 +41,7 @@ pub(crate) const fn write_ops(area: Area) -> &'static [&'static str] {
         Area::Wan => interfaces::WAN_OPS,
         Area::Wifi => wifi::WIFI_OPS,
         Area::Mesh => wifi::MESH_OPS,
+        Area::Ntce => ntce::NTCE_OPS,
     }
 }
 
@@ -70,6 +71,7 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         Area::Wan => schema_with_ops::<interfaces::WanInput>(ops),
         Area::Wifi => schema_with_ops::<wifi::WifiInput>(ops),
         Area::Mesh => schema_with_ops::<wifi::MeshInput>(ops),
+        Area::Ntce => schema_with_ops::<ntce::NtceInput>(ops),
     }
 }
 
@@ -111,5 +113,6 @@ pub(crate) async fn write(
         Area::Wan => interfaces::wan(server, arguments).await,
         Area::Wifi => wifi::wifi(server, arguments).await,
         Area::Mesh => wifi::mesh(server, arguments).await,
+        Area::Ntce => ntce::ntce(server, arguments).await,
     }
 }

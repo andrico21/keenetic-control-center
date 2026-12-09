@@ -1,0 +1,20 @@
+{
+  "group": [
+    {
+      "groupset-id": 2,
+      "groupset-long-id": "text-3",
+      "groupset-short-id": "text-4",
+      "id-num": 5,
+      "long": "text-6",
+      "short": "text-7"
+    },
+    {
+      "groupset-id": 8,
+      "groupset-long-id": "text-9",
+      "groupset-short-id": "text-1",
+      "id-num": 2,
+      "long": "text-3",
+      "short": "text-4"
+    }
+  ]
+}

@@ -54,3 +54,8 @@ Clients/unregistered_speed_limit | DomainError::ItemAbsent | every source | the 
 SegmentOption/RemoveIpv6Subnet | DomainError::ItemAbsent | every source | the replay removes a synthetic subnet the router does not list; the planner refuses it unsent
 SegmentOption/RemovePppoePass | DomainError::ItemAbsent | every source | the replayed router has no PPPoE pass-through, so its removal is refused unsent
 Segments/speed_limit | DomainError::ItemAbsent | every source | the replay removes the limit of segments the router lists no limit for; the planner refuses it unsent
+Ntce/upstream_limit | DomainError::ItemAbsent | every source | the replay removes the limit of interfaces the router lists no limit for; the planner refuses it unsent
+Ntce/profile_edit | DomainError::ItemAbsent | every source | the replayed router keeps no application filter profile, so a change of the synthetic one is refused unsent
+Ntce/profile_remove | DomainError::ItemAbsent | every source | the replayed router keeps no application filter profile, so the removal of the synthetic one is refused unsent
+Ntce/assign_host | DomainError::ItemAbsent | every source | the replayed router lists no profile to assign and no assignment of the synthetic client, so both are refused unsent
+Ntce/assign_interface | DomainError::ItemAbsent | every source | the replayed router lists no profile to assign and no assignment of the segment, so both are refused unsent

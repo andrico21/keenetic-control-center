@@ -39,6 +39,8 @@ mod link;
 mod master_key;
 #[path = "cli_domain_writes/nat_collateral.rs"]
 mod nat_collateral;
+#[path = "cli_domain_writes/ntce_commands.rs"]
+mod ntce_commands;
 #[path = "cli_domain_writes/own_accounts.rs"]
 mod own_accounts;
 #[path = "cli_domain_writes/peer_ambiguity.rs"]

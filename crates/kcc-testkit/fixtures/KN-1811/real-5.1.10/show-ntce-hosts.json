@@ -1,0 +1,300 @@
+{
+  "host": [
+    {
+      "application": [
+        {
+          "attributes": {
+            "attribute": [
+              {
+                "id-num": 2,
+                "short": "text-3"
+              },
+              {
+                "id-num": 4,
+                "short": "text-5"
+              }
+            ]
+          },
+          "blocked": true,
+          "group-id": 7,
+          "group-long": "text-8",
+          "groupset-id": 9,
+          "groupset-long-id": "text-1",
+          "groupset-priority": 2,
+          "groupset-short-id": "text-3",
+          "id-num": 4,
+          "long": "text-5",
+          "rxbytes": 6,
+          "short": "text-7",
+          "txbytes": 8
+        },
+        {
+          "attributes": {
+            "attribute": [
+              {
+                "id-num": 9,
+                "short": "text-1"
+              },
+              {
+                "id-num": 2,
+                "short": "text-3"
+              }
+            ]
+          },
+          "blocked": true,
+          "group-id": 5,
+          "group-long": "text-6",
+          "groupset-id": 7,
+          "groupset-long-id": "text-8",
+          "groupset-priority": 9,
+          "groupset-short-id": "text-1",
+          "id-num": 2,
+          "long": "text-3",
+          "rxbytes": 4,
+          "short": "text-5",
+          "txbytes": 6
+        }
+      ],
+      "host": {
+        "Odd Key 1": [
+          "text-7",
+          "text-8"
+        ],
+        "access": "permit",
+        "active": true,
+        "ap": "text-2",
+        "authenticated": true,
+        "auto-negotiation": true,
+        "dhcp": {
+          "expires": 5
+        },
+        "duplex": true,
+        "ebf": true,
+        "first-seen": 8,
+        "gi": 9,
+        "hostname": "host-1",
+        "ht": 2,
+        "interface": {
+          "description": "text-3",
+          "id": "text-4",
+          "name": "host-5"
+        },
+        "ip": "192.0.2.16",
+        "ip6": [
+          "2001:db8::17",
+          "2001:db8::18"
+        ],
+        "last-seen": 9,
+        "link": "up",
+        "mac": "02:00:00:00:41:02",
+        "mcs": 3,
+        "mld": true,
+        "mode": "11n",
+        "mws": {
+          "Odd Key 1": [
+            "text-6",
+            "text-7"
+          ],
+          "ap": "text-8",
+          "authenticated": true,
+          "cid": "text-1",
+          "dl-mu": true,
+          "dl-ofdma": true,
+          "ebf": true,
+          "gi": 5,
+          "ht": 6,
+          "mcs": 7,
+          "mld": true,
+          "mode": "11n",
+          "psm": true,
+          "roam": "text-2",
+          "rssi": 3,
+          "security": "wpa3-psk",
+          "txrate": 5,
+          "txss": 6,
+          "ul-mu": true,
+          "ul-ofdma": true,
+          "uptime": 9
+        },
+        "mws-backhaul": true,
+        "name": "host-2",
+        "pmf": true,
+        "policy": "text-4",
+        "port": "text-5",
+        "priority": 6,
+        "psm": true,
+        "registered": true,
+        "roam": "text-9",
+        "rssi": 1,
+        "rxbytes": 2,
+        "schedule": "text-3",
+        "security": "wpa3-psk",
+        "speed": 5,
+        "ssid": "ssid-6",
+        "system-mode": "text-7",
+        "traffic-shape": {
+          "mode": "mac",
+          "rx": 9,
+          "schedule": "text-1",
+          "tx": 2
+        },
+        "txbytes": 3,
+        "txrate": 4,
+        "txss": 5,
+        "uptime": 6,
+        "via": "text-7"
+      },
+      "mac": "02:00:00:00:41:08",
+      "os-id": 9,
+      "os-long": "text-1"
+    },
+    {
+      "application": [
+        {
+          "attributes": {
+            "attribute": [
+              {
+                "id-num": 2,
+                "short": "text-3"
+              },
+              {
+                "id-num": 4,
+                "short": "text-5"
+              }
+            ]
+          },
+          "blocked": true,
+          "group-id": 7,
+          "group-long": "text-8",
+          "groupset-id": 9,
+          "groupset-long-id": "text-1",
+          "groupset-priority": 2,
+          "groupset-short-id": "text-3",
+          "id-num": 4,
+          "long": "text-5",
+          "rxbytes": 6,
+          "short": "text-7",
+          "txbytes": 8
+        },
+        {
+          "attributes": {
+            "attribute": [
+              {
+                "id-num": 9,
+                "short": "text-1"
+              },
+              {
+                "id-num": 2,
+                "short": "text-3"
+              }
+            ]
+          },
+          "blocked": true,
+          "group-id": 5,
+          "group-long": "text-6",
+          "groupset-id": 7,
+          "groupset-long-id": "text-8",
+          "groupset-priority": 9,
+          "groupset-short-id": "text-1",
+          "id-num": 2,
+          "long": "text-3",
+          "rxbytes": 4,
+          "short": "text-5",
+          "txbytes": 6
+        }
+      ],
+      "host": {
+        "Odd Key 1": [
+          "text-7",
+          "text-8"
+        ],
+        "access": "permit",
+        "active": true,
+        "ap": "text-2",
+        "authenticated": true,
+        "auto-negotiation": true,
+        "dhcp": {
+          "expires": 5
+        },
+        "duplex": true,
+        "ebf": true,
+        "first-seen": 8,
+        "gi": 9,
+        "hostname": "host-1",
+        "ht": 2,
+        "interface": {
+          "description": "text-3",
+          "id": "text-4",
+          "name": "host-5"
+        },
+        "ip": "192.0.2.16",
+        "ip6": [
+          "2001:db8::17",
+          "2001:db8::18"
+        ],
+        "last-seen": 9,
+        "link": "up",
+        "mac": "02:00:00:00:41:02",
+        "mcs": 3,
+        "mld": true,
+        "mode": "11n",
+        "mws": {
+          "Odd Key 1": [
+            "text-6",
+            "text-7"
+          ],
+          "ap": "text-8",
+          "authenticated": true,
+          "cid": "text-1",
+          "dl-mu": true,
+          "dl-ofdma": true,
+          "ebf": true,
+          "gi": 5,
+          "ht": 6,
+          "mcs": 7,
+          "mld": true,
+          "mode": "11n",
+          "psm": true,
+          "roam": "text-2",
+          "rssi": 3,
+          "security": "wpa3-psk",
+          "txrate": 5,
+          "txss": 6,
+          "ul-mu": true,
+          "ul-ofdma": true,
+          "uptime": 9
+        },
+        "mws-backhaul": true,
+        "name": "host-2",
+        "pmf": true,
+        "policy": "text-4",
+        "port": "text-5",
+        "priority": 6,
+        "psm": true,
+        "registered": true,
+        "roam": "text-9",
+        "rssi": 1,
+        "rxbytes": 2,
+        "schedule": "text-3",
+        "security": "wpa3-psk",
+        "speed": 5,
+        "ssid": "ssid-6",
+        "system-mode": "text-7",
+        "traffic-shape": {
+          "mode": "mac",
+          "rx": 9,
+          "schedule": "text-1",
+          "tx": 2
+        },
+        "txbytes": 3,
+        "txrate": 4,
+        "txss": 5,
+        "uptime": 6,
+        "via": "text-7"
+      },
+      "mac": "02:00:00:00:41:08",
+      "os-id": 9,
+      "os-long": "text-1"
+    }
+  ]
+}

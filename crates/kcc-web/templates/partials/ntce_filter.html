@@ -1,0 +1,45 @@
+{#- The application filter: the profiles and the clients and segments they are assigned to; a change sends the region again out of band. -#}
+<div class="panels" id="ntce-filter"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <section class="panel" aria-labelledby="ntce-profiles-title">
+    <div class="panel__head">
+      <h2 class="panel__title" id="ntce-profiles-title">{{ t(keys::WEB_NTCE_PROFILES_TITLE) }}</h2>
+      {%- if let Some(href) = add_profile %}
+      <button class="button button--secondary" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_NTCE_PROFILE_ADD) }}</button>
+      {%- endif %}
+    </div>
+    {%- if profiles.is_empty() %}
+    <p class="page__text">{{ t(keys::WEB_NTCE_PROFILES_NONE) }}</p>
+    {%- else %}
+    <dl class="facts">
+      {%- for row in profiles %}
+      <div class="facts__row"><dt class="mono">{{ row.name }}</dt>
+        <dd>{{ row.kind }}; {{ row.rules }}{% if !row.schedule.is_empty() %}; {{ t(keys::WEB_NTCE_COL_SCHEDULE) }}: <span class="mono">{{ row.schedule }}</span>{% endif %}{% if !row.state.is_empty() %}; {{ row.state }}{% endif %}{% if !row.description.is_empty() %}<br><span class="muted">{{ row.description }}</span>{% endif %}
+          {%- if let Some(href) = row.edit %} <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>{% endif %}
+          {%- if let Some(href) = row.remove %} <button class="button button--danger-ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>{% endif %}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+  </section>
+  <section class="panel" aria-labelledby="ntce-assign-title">
+    <div class="panel__head">
+      <h2 class="panel__title" id="ntce-assign-title">{{ t(keys::WEB_NTCE_ASSIGN_TITLE) }}</h2>
+      {%- if let Some(href) = assign_host %}
+      <button class="button button--secondary" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_NTCE_ASSIGN_HOST_ADD) }}</button>
+      {%- endif %}
+      {%- if let Some(href) = assign_interface %}
+      <button class="button button--secondary" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_NTCE_ASSIGN_INTERFACE_ADD) }}</button>
+      {%- endif %}
+    </div>
+    {%- if assignments.is_empty() %}
+    <p class="page__text">{{ t(keys::WEB_NTCE_ASSIGN_NONE) }}</p>
+    {%- else %}
+    <dl class="facts">
+      {%- for row in assignments %}
+      <div class="facts__row"><dt><span class="mono">{{ row.whom }}</span> <span class="muted">{{ row.kind }}</span></dt>
+        <dd>{{ t(keys::WEB_NTCE_COL_PROFILE) }}: <span class="mono">{{ row.profile }}</span>
+          {%- if let Some(href) = row.remove %} <button class="button button--danger-ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>{% endif %}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+  </section>
+</div>

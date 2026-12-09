@@ -1437,6 +1437,37 @@ pub const DOMAINS_IPV6_SUBNET_NOT_OURS: MessageKey =
 /// `domains-ipv6-subnet-unread` in `domains.ftl`.
 pub const DOMAINS_IPV6_SUBNET_UNREAD: MessageKey = MessageKey::new("domains-ipv6-subnet-unread");
 
+/// `domains-ntce-profile-not-created` in `domains.ftl`.
+pub const DOMAINS_NTCE_PROFILE_NOT_CREATED: MessageKey =
+    MessageKey::new("domains-ntce-profile-not-created");
+
+/// `domains-ntce-profile-removed` in `domains.ftl`.
+pub const DOMAINS_NTCE_PROFILE_REMOVED: MessageKey =
+    MessageKey::new("domains-ntce-profile-removed");
+
+/// `domains-ntce-profile-not-removed` in `domains.ftl`.
+pub const DOMAINS_NTCE_PROFILE_NOT_REMOVED: MessageKey =
+    MessageKey::new("domains-ntce-profile-not-removed");
+
+/// `domains-ntce-profile-not-removed-enabled` in `domains.ftl`.
+pub const DOMAINS_NTCE_PROFILE_NOT_REMOVED_ENABLED: MessageKey =
+    MessageKey::new("domains-ntce-profile-not-removed-enabled");
+
+/// `domains-ntce-profile-not-ours` in `domains.ftl`.
+pub const DOMAINS_NTCE_PROFILE_NOT_OURS: MessageKey =
+    MessageKey::new("domains-ntce-profile-not-ours");
+
+/// `domains-ntce-profile-not-ours-enabled` in `domains.ftl`.
+pub const DOMAINS_NTCE_PROFILE_NOT_OURS_ENABLED: MessageKey =
+    MessageKey::new("domains-ntce-profile-not-ours-enabled");
+
+/// `domains-ntce-profile-unread` in `domains.ftl`.
+pub const DOMAINS_NTCE_PROFILE_UNREAD: MessageKey = MessageKey::new("domains-ntce-profile-unread");
+
+/// `domains-ntce-profile-unread-enabled` in `domains.ftl`.
+pub const DOMAINS_NTCE_PROFILE_UNREAD_ENABLED: MessageKey =
+    MessageKey::new("domains-ntce-profile-unread-enabled");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -1625,6 +1656,10 @@ pub const MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME: MessageKey =
 /// `migrate-reason-wifi-password-held` in `migrate.ftl`.
 pub const MIGRATE_REASON_WIFI_PASSWORD_HELD: MessageKey =
     MessageKey::new("migrate-reason-wifi-password-held");
+
+/// `migrate-reason-ntce-profile-held` in `migrate.ftl`.
+pub const MIGRATE_REASON_NTCE_PROFILE_HELD: MessageKey =
+    MessageKey::new("migrate-reason-ntce-profile-held");
 
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
@@ -10675,8 +10710,366 @@ pub const WEB_CLIENTS_SPEED_NONE: MessageKey = MessageKey::new("web-clients-spee
 pub const WEB_CLIENTS_SPEED_REMOVE_TITLE: MessageKey =
     MessageKey::new("web-clients-speed-remove-title");
 
+/// `web-ntce-qos-title` in `web.ftl`.
+pub const WEB_NTCE_QOS_TITLE: MessageKey = MessageKey::new("web-ntce-qos-title");
+
+/// `web-ntce-qos-text` in `web.ftl`.
+pub const WEB_NTCE_QOS_TEXT: MessageKey = MessageKey::new("web-ntce-qos-text");
+
+/// `web-ntce-filter-title` in `web.ftl`.
+pub const WEB_NTCE_FILTER_TITLE: MessageKey = MessageKey::new("web-ntce-filter-title");
+
+/// `web-ntce-filter-text` in `web.ftl`.
+pub const WEB_NTCE_FILTER_TEXT: MessageKey = MessageKey::new("web-ntce-filter-text");
+
+/// `web-ntce-unavailable` in `web.ftl`.
+pub const WEB_NTCE_UNAVAILABLE: MessageKey = MessageKey::new("web-ntce-unavailable");
+
+/// `web-ntce-qos-section` in `web.ftl`.
+pub const WEB_NTCE_QOS_SECTION: MessageKey = MessageKey::new("web-ntce-qos-section");
+
+/// `web-ntce-qos-state` in `web.ftl`.
+pub const WEB_NTCE_QOS_STATE: MessageKey = MessageKey::new("web-ntce-qos-state");
+
+/// `web-ntce-qos-turn-on` in `web.ftl`.
+pub const WEB_NTCE_QOS_TURN_ON: MessageKey = MessageKey::new("web-ntce-qos-turn-on");
+
+/// `web-ntce-qos-turn-off` in `web.ftl`.
+pub const WEB_NTCE_QOS_TURN_OFF: MessageKey = MessageKey::new("web-ntce-qos-turn-off");
+
+/// `web-ntce-qos-categories` in `web.ftl`.
+pub const WEB_NTCE_QOS_CATEGORIES: MessageKey = MessageKey::new("web-ntce-qos-categories");
+
+/// `web-ntce-qos-categories-none` in `web.ftl`.
+pub const WEB_NTCE_QOS_CATEGORIES_NONE: MessageKey =
+    MessageKey::new("web-ntce-qos-categories-none");
+
+/// `web-ntce-col-priority` in `web.ftl`.
+pub const WEB_NTCE_COL_PRIORITY: MessageKey = MessageKey::new("web-ntce-col-priority");
+
+/// `web-ntce-priority-reset` in `web.ftl`.
+pub const WEB_NTCE_PRIORITY_RESET: MessageKey = MessageKey::new("web-ntce-priority-reset");
+
+/// `web-ntce-analyser-title` in `web.ftl`.
+pub const WEB_NTCE_ANALYSER_TITLE: MessageKey = MessageKey::new("web-ntce-analyser-title");
+
+/// `web-ntce-flag-memory-watcher` in `web.ftl`.
+pub const WEB_NTCE_FLAG_MEMORY_WATCHER: MessageKey =
+    MessageKey::new("web-ntce-flag-memory-watcher");
+
+/// `web-ntce-flag-debug` in `web.ftl`.
+pub const WEB_NTCE_FLAG_DEBUG: MessageKey = MessageKey::new("web-ntce-flag-debug");
+
+/// `web-ntce-upstream-title` in `web.ftl`.
+pub const WEB_NTCE_UPSTREAM_TITLE: MessageKey = MessageKey::new("web-ntce-upstream-title");
+
+/// `web-ntce-upstream-text` in `web.ftl`.
+pub const WEB_NTCE_UPSTREAM_TEXT: MessageKey = MessageKey::new("web-ntce-upstream-text");
+
+/// `web-ntce-col-input` in `web.ftl`.
+pub const WEB_NTCE_COL_INPUT: MessageKey = MessageKey::new("web-ntce-col-input");
+
+/// `web-ntce-col-output` in `web.ftl`.
+pub const WEB_NTCE_COL_OUTPUT: MessageKey = MessageKey::new("web-ntce-col-output");
+
+/// `web-ntce-upstream-none` in `web.ftl`.
+pub const WEB_NTCE_UPSTREAM_NONE: MessageKey = MessageKey::new("web-ntce-upstream-none");
+
+/// `web-ntce-upstream-add` in `web.ftl`.
+pub const WEB_NTCE_UPSTREAM_ADD: MessageKey = MessageKey::new("web-ntce-upstream-add");
+
+/// `web-ntce-rate-auto` in `web.ftl`.
+pub const WEB_NTCE_RATE_AUTO: MessageKey = MessageKey::new("web-ntce-rate-auto");
+
+/// `web-ntce-monitor-title` in `web.ftl`.
+pub const WEB_NTCE_MONITOR_TITLE: MessageKey = MessageKey::new("web-ntce-monitor-title");
+
+/// `web-ntce-monitor-none` in `web.ftl`.
+pub const WEB_NTCE_MONITOR_NONE: MessageKey = MessageKey::new("web-ntce-monitor-none");
+
+/// `web-ntce-monitor-unreadable` in `web.ftl`.
+pub const WEB_NTCE_MONITOR_UNREADABLE: MessageKey = MessageKey::new("web-ntce-monitor-unreadable");
+
+/// `web-ntce-col-client` in `web.ftl`.
+pub const WEB_NTCE_COL_CLIENT: MessageKey = MessageKey::new("web-ntce-col-client");
+
+/// `web-ntce-col-address` in `web.ftl`.
+pub const WEB_NTCE_COL_ADDRESS: MessageKey = MessageKey::new("web-ntce-col-address");
+
+/// `web-ntce-col-received` in `web.ftl`.
+pub const WEB_NTCE_COL_RECEIVED: MessageKey = MessageKey::new("web-ntce-col-received");
+
+/// `web-ntce-col-sent` in `web.ftl`.
+pub const WEB_NTCE_COL_SENT: MessageKey = MessageKey::new("web-ntce-col-sent");
+
+/// `web-ntce-col-applications` in `web.ftl`.
+pub const WEB_NTCE_COL_APPLICATIONS: MessageKey = MessageKey::new("web-ntce-col-applications");
+
+/// `web-ntce-monitor-range` in `web.ftl`.
+pub const WEB_NTCE_MONITOR_RANGE: MessageKey = MessageKey::new("web-ntce-monitor-range");
+
+/// `web-ntce-monitor-previous` in `web.ftl`.
+pub const WEB_NTCE_MONITOR_PREVIOUS: MessageKey = MessageKey::new("web-ntce-monitor-previous");
+
+/// `web-ntce-monitor-next` in `web.ftl`.
+pub const WEB_NTCE_MONITOR_NEXT: MessageKey = MessageKey::new("web-ntce-monitor-next");
+
+/// `web-ntce-status-title` in `web.ftl`.
+pub const WEB_NTCE_STATUS_TITLE: MessageKey = MessageKey::new("web-ntce-status-title");
+
+/// `web-ntce-status-hosts` in `web.ftl`.
+pub const WEB_NTCE_STATUS_HOSTS: MessageKey = MessageKey::new("web-ntce-status-hosts");
+
+/// `web-ntce-status-applications` in `web.ftl`.
+pub const WEB_NTCE_STATUS_APPLICATIONS: MessageKey =
+    MessageKey::new("web-ntce-status-applications");
+
+/// `web-ntce-status-events` in `web.ftl`.
+pub const WEB_NTCE_STATUS_EVENTS: MessageKey = MessageKey::new("web-ntce-status-events");
+
+/// `web-ntce-status-memory` in `web.ftl`.
+pub const WEB_NTCE_STATUS_MEMORY: MessageKey = MessageKey::new("web-ntce-status-memory");
+
+/// `web-ntce-profiles-title` in `web.ftl`.
+pub const WEB_NTCE_PROFILES_TITLE: MessageKey = MessageKey::new("web-ntce-profiles-title");
+
+/// `web-ntce-profiles-none` in `web.ftl`.
+pub const WEB_NTCE_PROFILES_NONE: MessageKey = MessageKey::new("web-ntce-profiles-none");
+
+/// `web-ntce-profile-add` in `web.ftl`.
+pub const WEB_NTCE_PROFILE_ADD: MessageKey = MessageKey::new("web-ntce-profile-add");
+
+/// `web-ntce-col-schedule` in `web.ftl`.
+pub const WEB_NTCE_COL_SCHEDULE: MessageKey = MessageKey::new("web-ntce-col-schedule");
+
+/// `web-ntce-kind-deny` in `web.ftl`.
+pub const WEB_NTCE_KIND_DENY: MessageKey = MessageKey::new("web-ntce-kind-deny");
+
+/// `web-ntce-kind-permit` in `web.ftl`.
+pub const WEB_NTCE_KIND_PERMIT: MessageKey = MessageKey::new("web-ntce-kind-permit");
+
+/// `web-ntce-rules-count` in `web.ftl`.
+pub const WEB_NTCE_RULES_COUNT: MessageKey = MessageKey::new("web-ntce-rules-count");
+
+/// `web-ntce-assign-title` in `web.ftl`.
+pub const WEB_NTCE_ASSIGN_TITLE: MessageKey = MessageKey::new("web-ntce-assign-title");
+
+/// `web-ntce-assign-none` in `web.ftl`.
+pub const WEB_NTCE_ASSIGN_NONE: MessageKey = MessageKey::new("web-ntce-assign-none");
+
+/// `web-ntce-assign-host-add` in `web.ftl`.
+pub const WEB_NTCE_ASSIGN_HOST_ADD: MessageKey = MessageKey::new("web-ntce-assign-host-add");
+
+/// `web-ntce-assign-interface-add` in `web.ftl`.
+pub const WEB_NTCE_ASSIGN_INTERFACE_ADD: MessageKey =
+    MessageKey::new("web-ntce-assign-interface-add");
+
+/// `web-ntce-assign-client` in `web.ftl`.
+pub const WEB_NTCE_ASSIGN_CLIENT: MessageKey = MessageKey::new("web-ntce-assign-client");
+
+/// `web-ntce-assign-segment` in `web.ftl`.
+pub const WEB_NTCE_ASSIGN_SEGMENT: MessageKey = MessageKey::new("web-ntce-assign-segment");
+
+/// `web-ntce-col-profile` in `web.ftl`.
+pub const WEB_NTCE_COL_PROFILE: MessageKey = MessageKey::new("web-ntce-col-profile");
+
+/// `web-ntce-dialog-qos-on-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_QOS_ON_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-qos-on-title");
+
+/// `web-ntce-dialog-qos-off-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_QOS_OFF_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-qos-off-title");
+
+/// `web-ntce-dialog-qos-text` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_QOS_TEXT: MessageKey = MessageKey::new("web-ntce-dialog-qos-text");
+
+/// `web-ntce-dialog-flag-on-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_FLAG_ON_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-flag-on-title");
+
+/// `web-ntce-dialog-flag-off-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_FLAG_OFF_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-flag-off-title");
+
+/// `web-ntce-dialog-flag-text` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_FLAG_TEXT: MessageKey = MessageKey::new("web-ntce-dialog-flag-text");
+
+/// `web-ntce-dialog-reset-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_RESET_TITLE: MessageKey = MessageKey::new("web-ntce-dialog-reset-title");
+
+/// `web-ntce-dialog-reset-text` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_RESET_TEXT: MessageKey = MessageKey::new("web-ntce-dialog-reset-text");
+
+/// `web-ntce-dialog-priority-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_PRIORITY_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-priority-title");
+
+/// `web-ntce-dialog-upstream-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_UPSTREAM_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-upstream-title");
+
+/// `web-ntce-dialog-upstream-remove-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_UPSTREAM_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-upstream-remove-title");
+
+/// `web-ntce-dialog-upstream-remove-text` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_UPSTREAM_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-ntce-dialog-upstream-remove-text");
+
+/// `web-ntce-dialog-profile-add-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_PROFILE_ADD_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-profile-add-title");
+
+/// `web-ntce-dialog-profile-edit-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_PROFILE_EDIT_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-profile-edit-title");
+
+/// `web-ntce-dialog-profile-remove-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_PROFILE_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-profile-remove-title");
+
+/// `web-ntce-dialog-profile-remove-text` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_PROFILE_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-ntce-dialog-profile-remove-text");
+
+/// `web-ntce-dialog-assign-host-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_ASSIGN_HOST_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-assign-host-title");
+
+/// `web-ntce-dialog-assign-interface-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_ASSIGN_INTERFACE_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-assign-interface-title");
+
+/// `web-ntce-dialog-unassign-title` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_UNASSIGN_TITLE: MessageKey =
+    MessageKey::new("web-ntce-dialog-unassign-title");
+
+/// `web-ntce-dialog-unassign-text` in `web.ftl`.
+pub const WEB_NTCE_DIALOG_UNASSIGN_TEXT: MessageKey =
+    MessageKey::new("web-ntce-dialog-unassign-text");
+
+/// `web-ntce-error-exists` in `web.ftl`.
+pub const WEB_NTCE_ERROR_EXISTS: MessageKey = MessageKey::new("web-ntce-error-exists");
+
+/// `web-ntce-error-in-use` in `web.ftl`.
+pub const WEB_NTCE_ERROR_IN_USE: MessageKey = MessageKey::new("web-ntce-error-in-use");
+
+/// `web-ntce-field-priority` in `web.ftl`.
+pub const WEB_NTCE_FIELD_PRIORITY: MessageKey = MessageKey::new("web-ntce-field-priority");
+
+/// `web-ntce-field-priority-help` in `web.ftl`.
+pub const WEB_NTCE_FIELD_PRIORITY_HELP: MessageKey =
+    MessageKey::new("web-ntce-field-priority-help");
+
+/// `web-ntce-field-priority-error` in `web.ftl`.
+pub const WEB_NTCE_FIELD_PRIORITY_ERROR: MessageKey =
+    MessageKey::new("web-ntce-field-priority-error");
+
+/// `web-ntce-field-interface` in `web.ftl`.
+pub const WEB_NTCE_FIELD_INTERFACE: MessageKey = MessageKey::new("web-ntce-field-interface");
+
+/// `web-ntce-field-interface-error` in `web.ftl`.
+pub const WEB_NTCE_FIELD_INTERFACE_ERROR: MessageKey =
+    MessageKey::new("web-ntce-field-interface-error");
+
+/// `web-ntce-field-direction` in `web.ftl`.
+pub const WEB_NTCE_FIELD_DIRECTION: MessageKey = MessageKey::new("web-ntce-field-direction");
+
+/// `web-ntce-field-rate` in `web.ftl`.
+pub const WEB_NTCE_FIELD_RATE: MessageKey = MessageKey::new("web-ntce-field-rate");
+
+/// `web-ntce-field-rate-help` in `web.ftl`.
+pub const WEB_NTCE_FIELD_RATE_HELP: MessageKey = MessageKey::new("web-ntce-field-rate-help");
+
+/// `web-ntce-field-rate-error` in `web.ftl`.
+pub const WEB_NTCE_FIELD_RATE_ERROR: MessageKey = MessageKey::new("web-ntce-field-rate-error");
+
+/// `web-ntce-field-auto` in `web.ftl`.
+pub const WEB_NTCE_FIELD_AUTO: MessageKey = MessageKey::new("web-ntce-field-auto");
+
+/// `web-ntce-field-name` in `web.ftl`.
+pub const WEB_NTCE_FIELD_NAME: MessageKey = MessageKey::new("web-ntce-field-name");
+
+/// `web-ntce-field-name-error` in `web.ftl`.
+pub const WEB_NTCE_FIELD_NAME_ERROR: MessageKey = MessageKey::new("web-ntce-field-name-error");
+
+/// `web-ntce-field-kind` in `web.ftl`.
+pub const WEB_NTCE_FIELD_KIND: MessageKey = MessageKey::new("web-ntce-field-kind");
+
+/// `web-ntce-field-description` in `web.ftl`.
+pub const WEB_NTCE_FIELD_DESCRIPTION: MessageKey = MessageKey::new("web-ntce-field-description");
+
+/// `web-ntce-field-schedule` in `web.ftl`.
+pub const WEB_NTCE_FIELD_SCHEDULE: MessageKey = MessageKey::new("web-ntce-field-schedule");
+
+/// `web-ntce-field-applications` in `web.ftl`.
+pub const WEB_NTCE_FIELD_APPLICATIONS: MessageKey = MessageKey::new("web-ntce-field-applications");
+
+/// `web-ntce-field-groups` in `web.ftl`.
+pub const WEB_NTCE_FIELD_GROUPS: MessageKey = MessageKey::new("web-ntce-field-groups");
+
+/// `web-ntce-field-rules-help` in `web.ftl`.
+pub const WEB_NTCE_FIELD_RULES_HELP: MessageKey = MessageKey::new("web-ntce-field-rules-help");
+
+/// `web-ntce-field-enable` in `web.ftl`.
+pub const WEB_NTCE_FIELD_ENABLE: MessageKey = MessageKey::new("web-ntce-field-enable");
+
+/// `web-ntce-field-enable-help` in `web.ftl`.
+pub const WEB_NTCE_FIELD_ENABLE_HELP: MessageKey = MessageKey::new("web-ntce-field-enable-help");
+
+/// `web-ntce-field-change` in `web.ftl`.
+pub const WEB_NTCE_FIELD_CHANGE: MessageKey = MessageKey::new("web-ntce-field-change");
+
+/// `web-ntce-field-value` in `web.ftl`.
+pub const WEB_NTCE_FIELD_VALUE: MessageKey = MessageKey::new("web-ntce-field-value");
+
+/// `web-ntce-field-value-help` in `web.ftl`.
+pub const WEB_NTCE_FIELD_VALUE_HELP: MessageKey = MessageKey::new("web-ntce-field-value-help");
+
+/// `web-ntce-field-value-error` in `web.ftl`.
+pub const WEB_NTCE_FIELD_VALUE_ERROR: MessageKey = MessageKey::new("web-ntce-field-value-error");
+
+/// `web-ntce-field-profile` in `web.ftl`.
+pub const WEB_NTCE_FIELD_PROFILE: MessageKey = MessageKey::new("web-ntce-field-profile");
+
+/// `web-ntce-change-kind` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_KIND: MessageKey = MessageKey::new("web-ntce-change-kind");
+
+/// `web-ntce-change-description` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_DESCRIPTION: MessageKey = MessageKey::new("web-ntce-change-description");
+
+/// `web-ntce-change-clear-description` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_CLEAR_DESCRIPTION: MessageKey =
+    MessageKey::new("web-ntce-change-clear-description");
+
+/// `web-ntce-change-schedule` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_SCHEDULE: MessageKey = MessageKey::new("web-ntce-change-schedule");
+
+/// `web-ntce-change-clear-schedule` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_CLEAR_SCHEDULE: MessageKey =
+    MessageKey::new("web-ntce-change-clear-schedule");
+
+/// `web-ntce-change-add-application` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_ADD_APPLICATION: MessageKey =
+    MessageKey::new("web-ntce-change-add-application");
+
+/// `web-ntce-change-remove-application` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_REMOVE_APPLICATION: MessageKey =
+    MessageKey::new("web-ntce-change-remove-application");
+
+/// `web-ntce-change-add-group` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_ADD_GROUP: MessageKey = MessageKey::new("web-ntce-change-add-group");
+
+/// `web-ntce-change-remove-group` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_REMOVE_GROUP: MessageKey =
+    MessageKey::new("web-ntce-change-remove-group");
+
+/// `web-ntce-change-enable` in `web.ftl`.
+pub const WEB_NTCE_CHANGE_ENABLE: MessageKey = MessageKey::new("web-ntce-change-enable");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3279] = [
+pub static ALL: [MessageKey; 3398] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -11127,6 +11520,14 @@ pub static ALL: [MessageKey; 3279] = [
     DOMAINS_IPV6_SUBNET_NOT_REMOVED,
     DOMAINS_IPV6_SUBNET_NOT_OURS,
     DOMAINS_IPV6_SUBNET_UNREAD,
+    DOMAINS_NTCE_PROFILE_NOT_CREATED,
+    DOMAINS_NTCE_PROFILE_REMOVED,
+    DOMAINS_NTCE_PROFILE_NOT_REMOVED,
+    DOMAINS_NTCE_PROFILE_NOT_REMOVED_ENABLED,
+    DOMAINS_NTCE_PROFILE_NOT_OURS,
+    DOMAINS_NTCE_PROFILE_NOT_OURS_ENABLED,
+    DOMAINS_NTCE_PROFILE_UNREAD,
+    DOMAINS_NTCE_PROFILE_UNREAD_ENABLED,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -11185,6 +11586,7 @@ pub static ALL: [MessageKey; 3279] = [
     MIGRATE_EVIDENCE_NOT_ASKED,
     MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME,
     MIGRATE_REASON_WIFI_PASSWORD_HELD,
+    MIGRATE_REASON_NTCE_PROFILE_HELD,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,
@@ -13956,4 +14358,114 @@ pub static ALL: [MessageKey; 3279] = [
     WEB_CLIENTS_SPEED_UNREGISTERED_TITLE,
     WEB_CLIENTS_SPEED_NONE,
     WEB_CLIENTS_SPEED_REMOVE_TITLE,
+    WEB_NTCE_QOS_TITLE,
+    WEB_NTCE_QOS_TEXT,
+    WEB_NTCE_FILTER_TITLE,
+    WEB_NTCE_FILTER_TEXT,
+    WEB_NTCE_UNAVAILABLE,
+    WEB_NTCE_QOS_SECTION,
+    WEB_NTCE_QOS_STATE,
+    WEB_NTCE_QOS_TURN_ON,
+    WEB_NTCE_QOS_TURN_OFF,
+    WEB_NTCE_QOS_CATEGORIES,
+    WEB_NTCE_QOS_CATEGORIES_NONE,
+    WEB_NTCE_COL_PRIORITY,
+    WEB_NTCE_PRIORITY_RESET,
+    WEB_NTCE_ANALYSER_TITLE,
+    WEB_NTCE_FLAG_MEMORY_WATCHER,
+    WEB_NTCE_FLAG_DEBUG,
+    WEB_NTCE_UPSTREAM_TITLE,
+    WEB_NTCE_UPSTREAM_TEXT,
+    WEB_NTCE_COL_INPUT,
+    WEB_NTCE_COL_OUTPUT,
+    WEB_NTCE_UPSTREAM_NONE,
+    WEB_NTCE_UPSTREAM_ADD,
+    WEB_NTCE_RATE_AUTO,
+    WEB_NTCE_MONITOR_TITLE,
+    WEB_NTCE_MONITOR_NONE,
+    WEB_NTCE_MONITOR_UNREADABLE,
+    WEB_NTCE_COL_CLIENT,
+    WEB_NTCE_COL_ADDRESS,
+    WEB_NTCE_COL_RECEIVED,
+    WEB_NTCE_COL_SENT,
+    WEB_NTCE_COL_APPLICATIONS,
+    WEB_NTCE_MONITOR_RANGE,
+    WEB_NTCE_MONITOR_PREVIOUS,
+    WEB_NTCE_MONITOR_NEXT,
+    WEB_NTCE_STATUS_TITLE,
+    WEB_NTCE_STATUS_HOSTS,
+    WEB_NTCE_STATUS_APPLICATIONS,
+    WEB_NTCE_STATUS_EVENTS,
+    WEB_NTCE_STATUS_MEMORY,
+    WEB_NTCE_PROFILES_TITLE,
+    WEB_NTCE_PROFILES_NONE,
+    WEB_NTCE_PROFILE_ADD,
+    WEB_NTCE_COL_SCHEDULE,
+    WEB_NTCE_KIND_DENY,
+    WEB_NTCE_KIND_PERMIT,
+    WEB_NTCE_RULES_COUNT,
+    WEB_NTCE_ASSIGN_TITLE,
+    WEB_NTCE_ASSIGN_NONE,
+    WEB_NTCE_ASSIGN_HOST_ADD,
+    WEB_NTCE_ASSIGN_INTERFACE_ADD,
+    WEB_NTCE_ASSIGN_CLIENT,
+    WEB_NTCE_ASSIGN_SEGMENT,
+    WEB_NTCE_COL_PROFILE,
+    WEB_NTCE_DIALOG_QOS_ON_TITLE,
+    WEB_NTCE_DIALOG_QOS_OFF_TITLE,
+    WEB_NTCE_DIALOG_QOS_TEXT,
+    WEB_NTCE_DIALOG_FLAG_ON_TITLE,
+    WEB_NTCE_DIALOG_FLAG_OFF_TITLE,
+    WEB_NTCE_DIALOG_FLAG_TEXT,
+    WEB_NTCE_DIALOG_RESET_TITLE,
+    WEB_NTCE_DIALOG_RESET_TEXT,
+    WEB_NTCE_DIALOG_PRIORITY_TITLE,
+    WEB_NTCE_DIALOG_UPSTREAM_TITLE,
+    WEB_NTCE_DIALOG_UPSTREAM_REMOVE_TITLE,
+    WEB_NTCE_DIALOG_UPSTREAM_REMOVE_TEXT,
+    WEB_NTCE_DIALOG_PROFILE_ADD_TITLE,
+    WEB_NTCE_DIALOG_PROFILE_EDIT_TITLE,
+    WEB_NTCE_DIALOG_PROFILE_REMOVE_TITLE,
+    WEB_NTCE_DIALOG_PROFILE_REMOVE_TEXT,
+    WEB_NTCE_DIALOG_ASSIGN_HOST_TITLE,
+    WEB_NTCE_DIALOG_ASSIGN_INTERFACE_TITLE,
+    WEB_NTCE_DIALOG_UNASSIGN_TITLE,
+    WEB_NTCE_DIALOG_UNASSIGN_TEXT,
+    WEB_NTCE_ERROR_EXISTS,
+    WEB_NTCE_ERROR_IN_USE,
+    WEB_NTCE_FIELD_PRIORITY,
+    WEB_NTCE_FIELD_PRIORITY_HELP,
+    WEB_NTCE_FIELD_PRIORITY_ERROR,
+    WEB_NTCE_FIELD_INTERFACE,
+    WEB_NTCE_FIELD_INTERFACE_ERROR,
+    WEB_NTCE_FIELD_DIRECTION,
+    WEB_NTCE_FIELD_RATE,
+    WEB_NTCE_FIELD_RATE_HELP,
+    WEB_NTCE_FIELD_RATE_ERROR,
+    WEB_NTCE_FIELD_AUTO,
+    WEB_NTCE_FIELD_NAME,
+    WEB_NTCE_FIELD_NAME_ERROR,
+    WEB_NTCE_FIELD_KIND,
+    WEB_NTCE_FIELD_DESCRIPTION,
+    WEB_NTCE_FIELD_SCHEDULE,
+    WEB_NTCE_FIELD_APPLICATIONS,
+    WEB_NTCE_FIELD_GROUPS,
+    WEB_NTCE_FIELD_RULES_HELP,
+    WEB_NTCE_FIELD_ENABLE,
+    WEB_NTCE_FIELD_ENABLE_HELP,
+    WEB_NTCE_FIELD_CHANGE,
+    WEB_NTCE_FIELD_VALUE,
+    WEB_NTCE_FIELD_VALUE_HELP,
+    WEB_NTCE_FIELD_VALUE_ERROR,
+    WEB_NTCE_FIELD_PROFILE,
+    WEB_NTCE_CHANGE_KIND,
+    WEB_NTCE_CHANGE_DESCRIPTION,
+    WEB_NTCE_CHANGE_CLEAR_DESCRIPTION,
+    WEB_NTCE_CHANGE_SCHEDULE,
+    WEB_NTCE_CHANGE_CLEAR_SCHEDULE,
+    WEB_NTCE_CHANGE_ADD_APPLICATION,
+    WEB_NTCE_CHANGE_REMOVE_APPLICATION,
+    WEB_NTCE_CHANGE_ADD_GROUP,
+    WEB_NTCE_CHANGE_REMOVE_GROUP,
+    WEB_NTCE_CHANGE_ENABLE,
 ];

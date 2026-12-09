@@ -1,0 +1,24 @@
+{
+  "application": [
+    {
+      "group-id": 2,
+      "group-long": "text-3",
+      "groupset-id": 4,
+      "groupset-long-id": "text-5",
+      "groupset-short-id": "text-6",
+      "id-num": 7,
+      "long": "text-8",
+      "short": "text-9"
+    },
+    {
+      "group-id": 1,
+      "group-long": "text-2",
+      "groupset-id": 3,
+      "groupset-long-id": "text-4",
+      "groupset-short-id": "text-5",
+      "id-num": 6,
+      "long": "text-7",
+      "short": "text-8"
+    }
+  ]
+}

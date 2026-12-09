@@ -127,6 +127,17 @@ const WRITES: &[&[&str]] = &[
         "5000",
     ],
     &["segments", "remove-speed-limit", "--interface", "Bridge0"],
+    &["ntce", "qos", "on"],
+    &["ntce", "profile", "remove", "profile-1"],
+    &[
+        "ntce",
+        "assign",
+        "host",
+        "--mac",
+        "02:00:00:00:56:01",
+        "--profile",
+        "profile-1",
+    ],
     &["segments", "mdns", "--relay", "off"],
     &["segments", "igmp-proxy", "--fast-leave", "on"],
     &[

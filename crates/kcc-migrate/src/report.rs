@@ -315,6 +315,7 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         "migration-reason-hardware-missing-on-target" => keys::MIGRATE_REASON_HARDWARE_MISSING,
         "migration-reason-operator-included" => keys::MIGRATE_REASON_INCLUDED,
         "migration-reason-wifi-password-held" => keys::MIGRATE_REASON_WIFI_PASSWORD_HELD,
+        "migration-reason-ntce-profile-held" => keys::MIGRATE_REASON_NTCE_PROFILE_HELD,
         _ => keys::MIGRATE_REASON_UNSUPPORTED,
     };
     tr(locale, key, None)

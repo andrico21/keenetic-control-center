@@ -162,6 +162,7 @@ pub(super) fn reason(
         (None, Reason::HardwareMissingOnTarget) => keys::MIGRATE_REASON_HARDWARE_MISSING,
         (None, Reason::OperatorIncluded) => keys::MIGRATE_REASON_INCLUDED,
         (None, Reason::WifiPasswordHeld) => keys::MIGRATE_REASON_WIFI_PASSWORD_HELD,
+        (None, Reason::NtceProfileHeld) => keys::MIGRATE_REASON_NTCE_PROFILE_HELD,
     };
     tr(locale, key, Some(&args))
 }

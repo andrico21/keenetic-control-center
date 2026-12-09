@@ -166,3 +166,12 @@ Wifi | network_mlo | replayed
 Wifi | network_isolation | replayed
 Wifi | network_rrm | replayed
 Wifi | network_wps | replayed
+Ntce | qos | replayed
+Ntce | qos_priority | replayed
+Ntce | analyser_flag | replayed
+Ntce | upstream_limit | replayed
+Ntce | profile_add | replayed
+Ntce | profile_edit | replayed
+Ntce | profile_remove | replayed
+Ntce | assign_host | replayed
+Ntce | assign_interface | replayed

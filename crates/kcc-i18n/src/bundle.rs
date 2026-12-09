@@ -333,6 +333,8 @@ mod tests {
             "size",
             "active",
             "selected",
+            "applications",
+            "groups",
         ] {
             args.set(name, "x");
         }

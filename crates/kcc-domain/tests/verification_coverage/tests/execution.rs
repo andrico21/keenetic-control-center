@@ -14,7 +14,7 @@ use kcc_testkit::{FaultInjection, bracket::Recovery, model::Firmware};
 use serde_json::json;
 
 use crate::{
-    options, speed,
+    ntce, options, speed,
     support::{Fixture, TestResult},
     tests::checked,
 };
@@ -30,6 +30,9 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
         FaultInjection::default().silent_noop_path("parse")
     };
     let fixture = Fixture::spawn_with_faults(firmware, faults).await?;
+    if domain == DomainId::Ntce {
+        ntce::seed(&fixture);
+    }
     let router = fixture.context();
     let mut changes = fixture.changes().await?;
     match domain {
@@ -87,6 +90,7 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
         DomainId::Segments => {
             speed::segment_option(&mut changes, router, op).await?;
         }
+        DomainId::Ntce => ntce::write(&mut changes, router, op).await?,
         DomainId::System
         | DomainId::Internet
         | DomainId::Configuration

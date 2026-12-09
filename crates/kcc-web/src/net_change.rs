@@ -19,7 +19,7 @@ use crate::{
     markup::Rendered,
     net_interfaces, net_internet, net_mesh,
     net_pages::{Call, Tab},
-    net_wifi,
+    net_wifi, ntce_pages,
     page_kit::{
         action::Action,
         context,
@@ -135,6 +135,7 @@ pub(crate) async fn refreshed(call: Call<'_>, domain: &RouterCtx) -> Option<Rend
         Tab::Internet => net_internet::refreshed(call, domain).await,
         Tab::Wifi => net_wifi::refreshed(call, domain).await,
         Tab::Mesh => net_mesh::refreshed(call, domain).await,
+        Tab::Qos | Tab::AppFilter => ntce_pages::refreshed(call, domain).await,
     }
 }
 

@@ -45,7 +45,7 @@ mdns | Segments | web segments options; mcp segments.read_options | mdns
 monitor | UNMODELLED | packet capture sessions have no kcc domain |
 mws | Mesh | web mesh; mcp mesh.members | acquire member_reboot update_check update_start
 nextdns | Dns | web dns filtering; mcp dns.running_configuration | nextdns_assign
-ntce | UNMODELLED | traffic classification (QoS categories, statistics) has no kcc domain |
+ntce | Ntce | web network IntelliQoS and application filter; mcp ntce.configuration | qos qos_priority analyser_flag upstream_limit profile_add profile_edit profile_remove assign_host assign_interface
 nvox | UNMODELLED | telephony (FXS, SIP, DECT) has no kcc domain |
 object-group fqdn | Dns | web dns domain lists; mcp dns.running_configuration | fqdn_group
 oc-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | openconnect_service openconnect_interface openconnect_pool

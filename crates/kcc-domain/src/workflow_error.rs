@@ -4,8 +4,8 @@
 use kcc_app::workflow::{WorkflowError, refusal::Refusal};
 
 use crate::{
-    DomainError, mesh::RebootError, segments::SegmentError, system::FactoryResetError,
-    wifi::network_add::NetworkAddError,
+    DomainError, mesh::RebootError, ntce::profile_add::ProfileAddError, segments::SegmentError,
+    system::FactoryResetError, wifi::network_add::NetworkAddError,
 };
 
 /// The read-back field a firewall rule verification names.
@@ -62,6 +62,8 @@ impl From<DomainError> for WorkflowError {
             | DomainError::DnsEntryExists
             | DomainError::ItemAbsent
             | DomainError::ItemAmbiguous
+            | DomainError::ItemExists
+            | DomainError::FilterProfileInUse
             | DomainError::DhcpPoolInUse
             | DomainError::ScheduleInUse => Self::Refused(Refusal::InvalidInput),
             DomainError::ConfirmationMismatch => Self::Refused(Refusal::ConfirmationMismatch),
@@ -117,6 +119,32 @@ impl From<NetworkAddError> for WorkflowError {
                 may_be_enabled: _,
             }
             | NetworkAddError::Unread {
+                source,
+                may_be_enabled: _,
+            } => *source,
+        }
+    }
+}
+
+impl From<ProfileAddError> for WorkflowError {
+    /// The workflow's words for a failed application filter profile addition: the error that
+    /// stopped it, or the planning failure through the domain's one mapping.
+    #[inline]
+    fn from(error: ProfileAddError) -> Self {
+        match error {
+            ProfileAddError::Domain(domain) => domain.into(),
+            ProfileAddError::NotCreated { source }
+            | ProfileAddError::Removed { source }
+            | ProfileAddError::NotRemoved {
+                source,
+                removal: _,
+                may_be_enabled: _,
+            }
+            | ProfileAddError::NotOurs {
+                source,
+                may_be_enabled: _,
+            }
+            | ProfileAddError::Unread {
                 source,
                 may_be_enabled: _,
             } => *source,

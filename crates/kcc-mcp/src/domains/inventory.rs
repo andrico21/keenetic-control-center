@@ -42,6 +42,12 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         "Read internet connections",
     ),
     (
+        Area::Ntce,
+        "kcc_ntce_read",
+        "network-write",
+        "Read IntelliQoS, the traffic monitor, the application tables and the application filter profiles and assignments",
+    ),
+    (
         Area::Mesh,
         "kcc_mesh_read",
         "network-write",
@@ -146,6 +152,12 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         "kcc_wifi_write",
         "network-write",
         "Change Wi-Fi access point, radio and network settings, and add or remove a network",
+    ),
+    (
+        Area::Ntce,
+        "kcc_ntce_write",
+        "network-write",
+        "Change IntelliQoS and the upstream rate limits, or add, change or remove application filter profiles and their assignments",
     ),
     (
         Area::Mesh,

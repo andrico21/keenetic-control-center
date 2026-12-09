@@ -9,6 +9,7 @@ use super::{
     args_dom_jobs::{ComponentsCommand, DiagnosticsCommand},
     args_dom_lan::{ClientsCommand, DhcpCommand, SegmentsCommand},
     args_dom_link::{InterfacesCommand, MeshCommand, WanCommand, WifiCommand},
+    args_dom_ntce::NtceCommand,
     args_dom_options::OptionCommand,
     args_dom_policies::PoliciesCommand,
     args_dom_vpn::VpnCommand,
@@ -96,6 +97,9 @@ pub enum DomainCommand {
     /// Entware: the `opkg` package system on a drive.
     #[command(subcommand)]
     Entware(EntwareCommand),
+    /// `IntelliQoS`, the traffic monitor and the application filter.
+    #[command(subcommand)]
+    Ntce(NtceCommand),
 }
 
 /// An on or off switch.

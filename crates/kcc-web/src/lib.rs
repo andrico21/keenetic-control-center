@@ -204,6 +204,7 @@ mod net_wifi_standard;
 mod net_wifi_stations;
 mod net_wifi_tables;
 mod network;
+mod ntce_pages;
 mod oauth_consent;
 mod overview;
 mod page_kit;
@@ -731,6 +732,7 @@ pub fn web_router(state: WebState) -> Router {
         .merge(system_pages::routes())
         .merge(routing_page::wiring::routes())
         .merge(nat_page::wiring::routes())
+        .merge(ntce_pages::routes())
         .merge(firewall_page::wiring::routes())
         .merge(secret_pages::routes::routes())
         .route(

@@ -626,3 +626,32 @@ exit 1 for any other action. The `opkg` messages and exit codes (255 for an unkn
 package, `No packages removed.` with 0) are assumed, not captured from a router. Faults
 (hang, output over 256 KiB, no exit status, connection dropped after N commands) are
 injected, not observed behaviour.
+
+- Traffic analyser, IntelliQoS and application filter (**captured: KN-1811 5.1.10; assumed:
+  other models, 4.3, 5.0**): `show ntce applications|groups|groupsets|attributes|oses` answer
+  one object holding the list under `application`, `group`, `groupset`, `attribute` or `os`
+  with rows `{id-num, short, long}` and, for an application or a group, its group and
+  groupset (captured; the application table holds thousands of rows, the fixture two);
+  `show ntce hosts` answers `host[]` rows `{host{mac, name, ip, ...}, mac, os-id, os-long,
+  application[]{id-num, short, long, group-long, rxbytes, txbytes, blocked, ...}}`
+  (captured); `show ntce status` has `accounter`, `database` and `event` counters
+  (captured); `show ntce filter profile` and `show ntce group-chart` answer `{}` while no
+  profile exists and no chart is kept (captured). The router refused `show ntce chart`,
+  `group-summary`, `rrd` and `summary` (`Core::Configurator`/`Command::Root`), so the fake
+  answers them as the router did and kcc reads none of them. `show rc ntce` has `qos.enable`
+  (`true`), `qos.category[]` rows `{category, priority}` with the priority a number,
+  `stats.disable` and `memory-watcher` booleans (captured; the router keeps no profile,
+  assignment or upstream limit, so `debug`, `filter.profile` as a map keyed by name of
+  `{type, description, schedule, enable, application[], group[]}`, `filter.assign.host[]`
+  rows `{host, profile}`, `filter.assign.interface[]` rows `{interface, profile}` and
+  `upstream.rate-limit` as a map keyed by interface of `{input, output}` (a number or `auto`)
+  are **assumed** from the catalog's argument names). The node is absent, the router's
+  "not found", while no line configures anything under `ntce`. The lines are the children of
+  one `ntce` context (`qos enable`, `qos category <c> priority <n>`, `stats disable`,
+  `memory-watcher`, `debug`, `upstream rate-limit <interface> input|output <rate>|auto`,
+  `filter assign host|interface <key> <profile>`, each replacing the row of its key) and a
+  context per profile (`ntce filter profile <name>`, whose children `type`, `description`,
+  `schedule`, `enable`, `application <x>` and `group <x>` replace by their word and, for a
+  rule, by the rule); creating a profile again enters it and keeps its rules, and
+  `no ntce filter assign host` without an address removes every client's assignment, as the
+  catalog's optional argument says (assumed).

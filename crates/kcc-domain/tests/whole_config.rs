@@ -52,6 +52,8 @@ mod replay_lan;
 mod replay_links;
 #[path = "whole_config/replay_net.rs"]
 mod replay_net;
+#[path = "whole_config/replay_ntce.rs"]
+mod replay_ntce;
 #[path = "whole_config/replay_ops.rs"]
 mod replay_ops;
 #[path = "whole_config/replay_options.rs"]

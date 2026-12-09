@@ -33,6 +33,14 @@ mod execution;
     reason = "test helpers assert the real planner contract"
 )]
 mod network;
+#[path = "verification_coverage/tests/ntce.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "async test helpers assert the real execution contract"
+)]
+mod ntce;
 #[path = "verification_coverage/tests/options.rs"]
 #[cfg(test)]
 #[expect(
@@ -172,6 +180,7 @@ mod tests {
                         | DomainId::Interfaces
                         | DomainId::Nat
                         | DomainId::Configuration
+                        | DomainId::Ntce
                         | DomainId::Mesh => {
                             execution::check(firmware, domain.id, operation.name).await
                         }

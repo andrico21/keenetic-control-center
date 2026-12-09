@@ -38,6 +38,7 @@ mod bound;
 pub mod evidence;
 mod glob;
 mod network;
+mod profile;
 pub mod reason;
 
 /// Resulting treatment of one flattened source command.
@@ -447,6 +448,7 @@ pub(crate) fn classify_settled(
         })
         .collect::<Vec<_>>();
     network::hold_without_password(&lines, &mut classified);
+    profile::hold_incomplete(&lines, &mut classified);
     Ok(classified)
 }
 
@@ -654,14 +656,24 @@ fn planned_interfaces(
 
 /// The interfaces a flattened line points at without being a setting of them.
 ///
-/// They are the member of a bridge membership, the segment an IPv6 subnet is bound to and the
-/// two interfaces of a PPPoE pass-through. Each must exist on the target, be created by the
+/// They are the member of a bridge membership, the segment an IPv6 subnet is bound to, the
+/// two interfaces of a PPPoE pass-through, the segment an application filter profile is
+/// assigned to and the interface of an upstream rate limit. Each must exist on the target, be created by the
 /// migration or be mapped to one that does, or the line is held.
 fn referenced_interfaces(line: &CliLine) -> Vec<&str> {
     match expanded_words(&line.tokens).as_slice() {
         ["interface", _bridge, "include" | "inherit", member] => vec![*member],
         ["ipv6", "subnet", _name, "bind", segment] => vec![*segment],
         ["pppoe", "pass", "through", wan, lan] => vec![*wan, *lan],
+        ["ntce", "filter", "assign", "interface", segment, _profile] => vec![*segment],
+        [
+            "ntce",
+            "upstream",
+            "rate-limit",
+            interface,
+            _direction,
+            _rate,
+        ] => vec![*interface],
         [_, ..] | [] => Vec::new(),
     }
 }
@@ -851,13 +863,20 @@ fn condition_matches(
             .tokens
             .iter()
             .any(|token| word(token).is_some_and(|value| mapped(mappings, value) != value)),
-        Some(Condition::ClientUnknown) => expanded_words(&line.tokens)
-            .get(3)
+        Some(Condition::ClientUnknown) => client_of(&expanded_words(&line.tokens))
             .is_some_and(|mac| !target.known_clients.contains(&mac.to_ascii_lowercase())),
         Some(Condition::ScalarConflict) => {
             scalar_conflict(line, line, target_lines, choices.overwrite_scalars)
         }
     }
+}
+
+/// The client a line names: the word after `host`, as in `ip traffic-shape host <mac> ...` and
+/// `ntce filter assign host <mac> <profile>`.
+fn client_of<'words>(words: &'words [&str]) -> Option<&'words str> {
+    let mut rest = words.iter().copied().skip_while(|word| *word != "host");
+    let _host = rest.next()?;
+    rest.next()
 }
 
 /// The MAC addresses (lower case) the `known host <name> <mac>` lines of `lines` register.

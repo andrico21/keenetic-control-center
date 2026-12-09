@@ -11,7 +11,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{read_page::paged, table::Area};
+use super::{read_ntce, read_page::paged, table::Area};
 use crate::{
     KccMcp, McpFailure,
     support::{
@@ -89,6 +89,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::Wan => &["connections"],
         Area::Wifi => &["access_point", "radios", "stations", "networks"],
         Area::Mesh => &["members", "associations"],
+        Area::Ntce => read_ntce::OPS,
         Area::Storage | Area::Schedules | Area::Logging => &[],
     }
 }
@@ -98,7 +99,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
-fn json<T>(result: Result<T, DomainError>) -> Result<Value, McpFailure>
+pub(super) fn json<T>(result: Result<T, DomainError>) -> Result<Value, McpFailure>
 where
     T: Serialize,
 {
@@ -222,6 +223,7 @@ async fn dispatch(
             Keys::Hidden => json(vpn_clients::read_clients(ctx).await),
         },
         Area::VpnServers => json(vpn_servers::read_servers(ctx).await),
+        Area::Ntce => read_ntce::read(ctx, &input.op, input.limit, start).await,
         Area::Dhcp
         | Area::Segments
         | Area::Routing
@@ -340,7 +342,8 @@ async fn network_read(
             | Area::VpnServers
             | Area::Storage
             | Area::Schedules
-            | Area::Logging,
+            | Area::Logging
+            | Area::Ntce,
             _,
         ) => Err(McpFailure::InvalidArguments),
     }

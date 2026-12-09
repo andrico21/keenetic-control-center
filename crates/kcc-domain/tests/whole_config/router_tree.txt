@@ -42,7 +42,7 @@ more | F29 | catalog-only | file view: the file manager is not modelled
 mws | F12 F14 | modelled | Mesh Wifi
 ndns | F24 | modelled | KeenDns
 no | - | unmodelled | the negation prefix belongs to each command (prefix_no), it is not a family
-ntce | F02 F03 F15 F17 | catalog-only | IntelliQoS, traffic analyser and application filter have no kcc domain
+ntce | F02 F03 F15 F17 | modelled | Ntce
 ntp | F28 | modelled | System
 nvox | F43 F44 F45 | catalog-only | telephony has no kcc domain
 object-group | F23 | modelled | Dns

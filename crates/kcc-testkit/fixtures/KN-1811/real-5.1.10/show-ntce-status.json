@@ -1,0 +1,30 @@
+{
+  "accounter": {
+    "applications-events": 2,
+    "groups-events": 3,
+    "memory": {
+      "applications-events": 4,
+      "groups-events": 5,
+      "total": 6
+    }
+  },
+  "database": {
+    "applications": 7,
+    "attributes": 8,
+    "groups": 9,
+    "hosts": 1,
+    "memory": {
+      "applications": 2,
+      "attributes": 3,
+      "groups": 4,
+      "limit": 5,
+      "total": 6
+    }
+  },
+  "event": {
+    "count": 7,
+    "memory": {
+      "total": 8
+    }
+  }
+}

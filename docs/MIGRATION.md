@@ -365,6 +365,14 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
   with it the group is copied, its password line as a router prints it (`wpa psk ns3 ...`)
   as a secret, and its `enable` line is held when the password line is not sent, so a network
   is never applied enabled without its password.
+- **IntelliQoS and the application filter**: `ntce` lines are copied. A client's assignment
+  (`ntce filter assign host <mac> <profile>`) whose client neither the target nor the source
+  registers is `needs-input`; an assignment to a segment, and an upstream rate limit, that name
+  an interface the target lacks are held like any line that names a missing interface. A profile
+  is sent whole or not at all: when a line of a profile is not sent (a firmware that has no
+  line to switch it on, an operator decision still open), every other line of that profile and
+  every assignment of it is held with its reason, and can be included by its number. `ntce stats`
+  is the analyser's own state and is skipped.
 - **Embedded save commands**: the plan never contains a save; finishing is your choice.
 
 ### Lines that wait for you

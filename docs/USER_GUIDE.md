@@ -329,6 +329,40 @@ fails (see "When a page cannot read the router" above); nothing is preselected a
 is sent. This holds
 on the network, routing, NAT and firewall pages alike.
 
+### Network > IntelliQoS and Application filter
+
+- **IntelliQoS** (`/qos`): the IntelliQoS switch, the priority of each traffic category the router
+  lists (Set, Reset), the analyser's memory watcher and debug log, the upstream rate limits of
+  Smart Queue Management (Add a limit, Remove) and the traffic monitor. A limit is a number in the
+  router's unit from 1, or Automatic; setting one is a management change, so it asks for the
+  confirmation and runs inside the router's recovery timer, because a limit on the connection kcc
+  uses can cut it off. The traffic monitor lists the clients the analyser knows with what each
+  received and sent, 25 at a time, and the analyser's counters. Nothing here is saved to the
+  startup configuration until you save the configuration.
+- **Application filter** (`/filter/applications`): the profiles and the clients and segments they
+  are assigned to. Create rule builds a profile with a kind (Block, or Allow only), an optional
+  description and schedule and application and group rules, given by the short names in the
+  router's tables (separated by spaces or commas); a name the router does not list is refused
+  before anything is sent. The profile is built and read back first and switched on as a second
+  change when you tick the box (firmware 5.1 and later; the router has no line that switches a
+  profile off again). When a change fails, kcc removes the profile again only if the router still
+  lists it holding what kcc set, and the outcome says what is left on the router. Edit changes
+  one thing of a profile; Remove removes a profile no client or segment uses. Assign to a client
+  takes a MAC address and a profile the router lists; Assign to a segment takes an interface the
+  router lists and is a management change. A whitelist with no rules is not assigned, since it
+  would block everything. A profile name is one word of at most 64 characters, because the
+  catalog validates a command word by word and accepts no quoted word; a profile the router lists
+  under another name is shown, but cannot be changed from kcc.
+- On the command line: `kcc ntce show | status | table <applications|groups|groupsets|attributes|
+  oses> [--offset N] [--limit N] | hosts [--offset N] [--limit N] | qos on|off | qos-priority
+  <category> --priority N | --reset | analyser memory-watcher|debug on|off | upstream-limit
+  --interface I --direction input|output --rate N | --auto | remove-upstream-limit ... |
+  profile add|edit|remove ... | assign host|remove-host|interface|remove-interface ...`; over MCP,
+  `kcc_ntce_read` (`configuration`, `status`, the tables and `hosts`, with `cursor` and `limit`)
+  and `kcc_ntce_write` (`qos`, `qos_priority`, `analyser_flag`, `upstream_limit`, `profile_add`,
+  `profile_edit`, `profile_remove`, `assign_host`, `assign_interface`; `remove: true` removes).
+  All of them need Write, and an upstream limit and a segment assignment also need `confirm`.
+
 ## Routing
 
 The Routing section has tabs for static routes (IPv4 and IPv6, add and remove), the

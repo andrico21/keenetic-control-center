@@ -1,0 +1,97 @@
+{#- IntelliQoS: the switch, the category priorities, the analyser's switches, the upstream limits and the traffic monitor; a change sends the region again out of band. -#}
+<div class="panels" id="ntce-qos"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <section class="panel" aria-labelledby="ntce-qos-title">
+    <div class="panel__head">
+      <h2 class="panel__title" id="ntce-qos-title">{{ t(keys::WEB_NTCE_QOS_SECTION) }}</h2>
+      {%- if let Some(href) = switch %}
+      <button class="button button--secondary" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{% if enabled %}{{ t(keys::WEB_NTCE_QOS_TURN_OFF) }}{% else %}{{ t(keys::WEB_NTCE_QOS_TURN_ON) }}{% endif %}</button>
+      {%- endif %}
+    </div>
+    <p class="page__text">{{ t(keys::WEB_NTCE_QOS_STATE) }}: {% if enabled %}{{ t(keys::COMMON_ENABLED) }}{% else %}<span class="muted">{{ t(keys::COMMON_DISABLED) }}</span>{% endif %}</p>
+    <h3 class="page__subtitle">{{ t(keys::WEB_NTCE_QOS_CATEGORIES) }}</h3>
+    {%- if categories.is_empty() %}
+    <p class="page__text">{{ t(keys::WEB_NTCE_QOS_CATEGORIES_NONE) }}</p>
+    {%- else %}
+    <dl class="facts">
+      {%- for row in categories %}
+      <div class="facts__row"><dt class="mono">{{ row.name }}</dt>
+        <dd>{% if row.priority.is_empty() %}<span class="muted">{{ t(keys::WEB_OPTIONS_NONE) }}</span>{% else %}{{ t(keys::WEB_NTCE_COL_PRIORITY) }}: {{ row.priority }}{% endif %}
+          {%- if let Some(href) = row.set %} <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_SET) }}</button>{% endif %}
+          {%- if let Some(href) = row.reset %} <button class="button button--danger-ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_NTCE_PRIORITY_RESET) }}</button>{% endif %}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+  </section>
+  <section class="panel" aria-labelledby="ntce-analyser-title">
+    <div class="panel__head"><h2 class="panel__title" id="ntce-analyser-title">{{ t(keys::WEB_NTCE_ANALYSER_TITLE) }}</h2></div>
+    <dl class="facts">
+      {%- for row in flags %}
+      <div class="facts__row"><dt>{{ row.label }}</dt>
+        <dd>{% if row.on %}{{ t(keys::COMMON_ENABLED) }}{% else %}<span class="muted">{{ t(keys::COMMON_DISABLED) }}</span>{% endif %}
+          {%- if let Some(href) = row.toggle %} <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{% if row.on %}{{ t(keys::WEB_NTCE_QOS_TURN_OFF) }}{% else %}{{ t(keys::WEB_NTCE_QOS_TURN_ON) }}{% endif %}</button>{% endif %}</dd></div>
+      {%- endfor %}
+    </dl>
+  </section>
+  <section class="panel" aria-labelledby="ntce-upstream-title">
+    <div class="panel__head">
+      <h2 class="panel__title" id="ntce-upstream-title">{{ t(keys::WEB_NTCE_UPSTREAM_TITLE) }}</h2>
+      {%- if let Some(href) = add_limit %}
+      <button class="button button--secondary" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_NTCE_UPSTREAM_ADD) }}</button>
+      {%- endif %}
+    </div>
+    <p class="page__text">{{ t(keys::WEB_NTCE_UPSTREAM_TEXT) }}</p>
+    {%- if limits.is_empty() %}
+    <p class="page__text">{{ t(keys::WEB_NTCE_UPSTREAM_NONE) }}</p>
+    {%- else %}
+    <dl class="facts">
+      {%- for row in limits %}
+      <div class="facts__row"><dt class="mono">{{ row.interface }}</dt>
+        <dd>{{ t(keys::WEB_NTCE_COL_INPUT) }}: {% if row.input.is_empty() %}<span class="muted">{{ t(keys::WEB_OPTIONS_NONE) }}</span>{% else %}{{ row.input }}{% endif %}
+          {%- if let Some(href) = row.remove_input %} <button class="button button--danger-ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>{% endif %}
+          ; {{ t(keys::WEB_NTCE_COL_OUTPUT) }}: {% if row.output.is_empty() %}<span class="muted">{{ t(keys::WEB_OPTIONS_NONE) }}</span>{% else %}{{ row.output }}{% endif %}
+          {%- if let Some(href) = row.remove_output %} <button class="button button--danger-ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>{% endif %}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+  </section>
+  <section class="panel" aria-labelledby="ntce-monitor-title">
+    <div class="panel__head"><h2 class="panel__title" id="ntce-monitor-title">{{ t(keys::WEB_NTCE_MONITOR_TITLE) }}</h2></div>
+    {%- if let Some(page) = monitor %}
+    {%- if page.rows.is_empty() %}
+    <p class="page__text">{{ t(keys::WEB_NTCE_MONITOR_NONE) }}</p>
+    {%- else %}
+    <p class="page__text">{{ page.range }}</p>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th scope="col">{{ t(keys::WEB_NTCE_COL_CLIENT) }}</th>
+        <th scope="col">{{ t(keys::WEB_NTCE_COL_ADDRESS) }}</th>
+        <th scope="col">{{ t(keys::WEB_NTCE_COL_RECEIVED) }}</th>
+        <th scope="col">{{ t(keys::WEB_NTCE_COL_SENT) }}</th>
+        <th scope="col">{{ t(keys::WEB_NTCE_COL_APPLICATIONS) }}</th>
+      </tr></thead>
+      <tbody>
+        {%- for row in page.rows %}
+        <tr><td>{{ row.name }}</td><td class="mono">{{ row.address }}</td><td>{{ row.received }}</td><td>{{ row.sent }}</td><td>{{ row.applications }}</td></tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="page__text">
+      {%- if let Some(href) = page.previous %}<a class="button button--ghost" href="{{ href }}">{{ t(keys::WEB_NTCE_MONITOR_PREVIOUS) }}</a>{% endif %}
+      {%- if let Some(href) = page.next %} <a class="button button--ghost" href="{{ href }}">{{ t(keys::WEB_NTCE_MONITOR_NEXT) }}</a>{% endif %}
+    </p>
+    {%- endif %}
+    {%- else %}
+    <p class="notice" data-tone="warning">{{ t(keys::WEB_NTCE_MONITOR_UNREADABLE) }}</p>
+    {%- endif %}
+    {%- if !status.is_empty() %}
+    <h3 class="page__subtitle">{{ t(keys::WEB_NTCE_STATUS_TITLE) }}</h3>
+    <dl class="facts">
+      {%- for (label, value) in status %}
+      <div class="facts__row"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+  </section>
+</div>

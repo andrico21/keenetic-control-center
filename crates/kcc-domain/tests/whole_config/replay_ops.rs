@@ -18,7 +18,7 @@ use serde_json::Value;
 use crate::{
     capture::TestResult,
     outcome::{self, Outcome},
-    replay_admin, replay_dns, replay_lan, replay_links, replay_net, replay_segments,
+    replay_admin, replay_dns, replay_lan, replay_links, replay_net, replay_ntce, replay_segments,
     replay_servers, replay_system, replay_vpn, replay_wifi,
     support::Fixture,
 };
@@ -279,5 +279,6 @@ pub(crate) async fn replay(fixture: &Fixture, rc: &Value) -> TestResult<Outcomes
     replay_wifi::replay(fixture, rc, &mut out).await?;
     replay_dns::replay(fixture, rc, &mut out).await?;
     replay_segments::replay(fixture, rc, &mut out).await?;
+    replay_ntce::replay(fixture, rc, &mut out).await?;
     Ok(out)
 }

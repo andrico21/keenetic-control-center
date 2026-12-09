@@ -93,13 +93,14 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_clients_read` | read | yes | no | `list`, `speed_limits` | Read connected and known clients and their speed limits |
 | `kcc_routing_read` | read | yes | no | `ipv4_routes`, `ipv6_routes` | Read the IPv4 and IPv6 routing tables |
 
-## Toolset `network-write` (18 tools)
+## Toolset `network-write` (20 tools)
 
 Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments, routing, policies, NAT, firewall.
 
 | Tool | Permission | Read-only | Destructive | Operations | Description |
 |---|---|---|---|---|---|
 | `kcc_wan_read` | read | yes | no | `connections` | Read internet connections |
+| `kcc_ntce_read` | read | yes | no | `configuration`, `status`, `applications`, `groups`, `groupsets`, `attributes`, `oses`, `hosts` | Read IntelliQoS, the traffic monitor, the application tables and the application filter profiles and assignments |
 | `kcc_mesh_read` | read | yes | no | `members`, `associations` | Read mesh members and associations |
 | `kcc_dhcp_read` | read | yes | no | `pools`, `static_leases`, `bindings`, `neighbours` | Read DHCP pools, static leases, bindings and neighbours |
 | `kcc_segments_read` | read | yes | no | `read_segments`, `read_options` | Read network segments and their options |
@@ -109,6 +110,7 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_interfaces_write` | write | no | no | `up`, `down`, `description`, `security_level`, `speed`, `duplex`, `flowcontrol`, `link_group` | Change interface state, description or security level |
 | `kcc_wan_write` | write | no | no | `create`, `delete`, `address_static`, `address_dhcp`, `identity`, `password`, `connect_via`, `priority`, `mtu`, `default_route` | Create, delete or change internet connections |
 | `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering`, `standard`, `tx_burst`, `beamforming_explicit`, `beamforming_implicit`, `downlink_mumimo`, `uplink_mumimo`, `downlink_ofdma`, `uplink_ofdma`, `target_waketime`, `spatial_reuse`, `network_add`, `network_remove`, `network_band_steering`, `network_ft`, `network_ft_mdid`, `network_ft_key`, `network_mlo`, `network_isolation`, `network_rrm`, `network_wps` | Change Wi-Fi access point, radio and network settings, and add or remove a network |
+| `kcc_ntce_write` | write | no | no | `qos`, `qos_priority`, `analyser_flag`, `upstream_limit`, `profile_add`, `profile_edit`, `profile_remove`, `assign_host`, `assign_interface` | Change IntelliQoS and the upstream rate limits, or add, change or remove application filter profiles and their assignments |
 | `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `update_check`, `update_start` | Acquire, update or reboot mesh members |
 | `kcc_clients_write` | write | no | no | `register`, `remove`, `access`, `schedule`, `policy`, `priority`, `default_policy`, `interface_policy`, `wake`, `speed_limit`, `unregistered_speed_limit` | Register clients, change their access, policies and speed limits |
 | `kcc_dhcp_write` | write | no | no | `pool`, `static_lease` | Change or remove DHCP pools and static leases |
@@ -214,4 +216,4 @@ Entware packages and services over the enrolled router's pinned SSH session; eve
 | `kcc_entware_packages` | destructive | no | yes | `list`, `upgradable`, `update`, `install`, `remove`, `upgrade` | List installed or upgradable Entware packages, or update the package lists, install, remove or upgrade one package over the router's pinned SSH session; mutations run as jobs; every operation is destructive |
 | `kcc_entware_services` | destructive | no | yes | `list`, `status`, `start`, `stop`, `restart`, `log` | List Entware services, read one's state or its log records (none found and a log the router answers as text both read as no records), or start, stop or restart it over the router's pinned SSH session; actions run as jobs; every operation is destructive |
 
-Total: 73 tools.
+Total: 75 tools.
