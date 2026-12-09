@@ -564,13 +564,26 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   5.0 catalogs have none, so a profile is built and cannot be switched on from kcc there); (3)
   whether `no ntce filter assign host` without an address removes every assignment (the catalog's
   address is optional), which is why kcc always names the row; (4) the meaning of `permit` (kcc
-  treats it as a whitelist and refuses to assign one with no rules); (5) whether a profile that is
+  treats it as a whitelist, refuses to assign one with no rules and refuses to edit an
+  assigned profile into one); (5) whether a profile that is
   assigned can be removed (kcc refuses); (6) that none of these settings needs a restart; (7) the
   unit of an upstream limit (the catalog types it an integer with no bounds, the router's page
   shows megabits per second; kcc refuses zero) and whether a limit can cut off the connection kcc
   uses (it is planned as a management change, so a limit is confirmed and runs under the
   recovery timer); (8) that an assignment to a segment is a management change is a precaution,
   not an observed effect.
+- A profile addition plans twice: the caller's plan shows the lines and the risk, and the
+  addition plans again under the lease so the name check and the rows read back beside it are
+  current. Each plan reads each reference table once, so a profile with 100 rules costs two
+  reads of the application table, not two hundred; the addition does not reuse the caller's
+  plan on purpose.
+- Follow-ups: `ntce/line.rs::around` repeats what `beside::beside` does with a stale-row rule a
+  profile needs (it has several lines per name); `beside` still splits the planned line on white
+  space, so a quoted word of free text never equals its configured, unquoted row there and its
+  stale-row expectation cannot match, and a family that plans quoted text through it should
+  use the tokenizer `around` uses. A verifier saw a role that holds `Write` but not `Read` cause
+  the reads of a plan before it is refused over MCP (the generic open path, not compared with a
+  neighbour tool); it can tell whether an item exists.
 - The router refused `show ntce chart`, `group-summary`, `rrd` and `summary` with
   `Core::Configurator`/`Command::Root` errors, so kcc builds no reader for them; they are
   catalog-only. The analyser's per-application charts are therefore not shown.

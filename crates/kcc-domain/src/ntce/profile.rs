@@ -5,9 +5,11 @@
 //! the router's tables list, by its short name. A profile a client or a segment is assigned
 //! is not removed: the assignment would be left naming nothing.
 
+use alloc::collections::BTreeSet;
+
 use kcc_rci::ObjectName;
 
-use self::edit_line::planned;
+use self::{assigned::keep_nameable, edit_line::planned};
 use super::{
     browse::{self, Table},
     configured::{self, Configuration, Profile},
@@ -15,6 +17,7 @@ use super::{
 };
 use crate::{ChangeOp, DomainError, Result, RouterCtx, planning, schedules::read_schedules};
 
+mod assigned;
 mod edit_line;
 
 /// The lines of the profiles: `ntce filter profile <name> ...`.
@@ -87,6 +90,27 @@ pub enum ProfileEdit {
     Enable,
 }
 
+/// Whether a client or a segment is assigned `profile`.
+pub(super) fn is_assigned(held: &Configuration, profile: &Profile) -> bool {
+    held.assignments
+        .hosts
+        .iter()
+        .map(|row| row.profile.as_str())
+        .chain(
+            held.assignments
+                .interfaces
+                .iter()
+                .map(|row| row.profile.as_str()),
+        )
+        .any(|name| name == profile.name)
+}
+
+/// Whether a profile of `kind` that names `rules` applications and groups is a whitelist that
+/// allows nothing: it would block everything of its assignee.
+pub(super) fn allows_nothing(kind: Option<&str>, rules: usize) -> bool {
+    rules == 0 && kind.and_then(ProfileKind::from_word) == Some(ProfileKind::Permit)
+}
+
 /// The profile of `held` that is named exactly `name`.
 ///
 /// # Errors
@@ -97,13 +121,30 @@ pub(super) fn pick<'held>(held: &'held Configuration, name: &str) -> Result<&'he
     planning::only(held.profiles.iter().filter(|row| row.name == name))
 }
 
-/// `member` once the router's table lists a row of that short name.
+/// `member` once `listed`, the short names of a table, holds a row of that name.
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::InvalidCliToken`] for a name that is not one plain word,
-/// [`DomainError::Validation`] with an invalid `field` member when the table lists none, and
-/// the read's errors.
+/// Returns [`DomainError::InvalidCliToken`] for a name that is not one plain word and
+/// [`DomainError::Validation`] with an invalid `field` member when `listed` holds none.
+pub(super) fn named<'name>(
+    listed: &BTreeSet<String>,
+    field: &str,
+    member: &'name str,
+) -> Result<&'name str> {
+    let word = line::name(member)?;
+    if listed.contains(word) {
+        Ok(word)
+    } else {
+        Err(line::invalid(field))
+    }
+}
+
+/// `member` once the router's table lists a row of that short name: one read of the table.
+///
+/// # Errors
+///
+/// As [`named`], and the read's errors.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request.
 pub(super) async fn known<'name>(
@@ -113,11 +154,7 @@ pub(super) async fn known<'name>(
     member: &'name str,
 ) -> Result<&'name str> {
     let word = line::name(member)?;
-    if browse::short_names(router, table).await?.contains(word) {
-        Ok(word)
-    } else {
-        Err(line::invalid(field))
-    }
+    named(&browse::short_names(router, table).await?, field, word)
 }
 
 /// Refuses a schedule the router does not list.
@@ -146,16 +183,25 @@ pub(super) async fn scheduled(router: &RouterCtx, schedule: &ObjectName) -> Resu
 ///
 /// Returns [`DomainError::ItemAbsent`] when the router lists no such profile, or nothing to
 /// remove; [`DomainError::ItemExists`] for a rule it has or a profile already on;
-/// [`DomainError::Validation`] for an application, group or schedule the router does not list
-/// and when the catalog refuses the line; [`DomainError::InvalidCliToken`] for a word that is
-/// not one plain token; and the read's errors.
+/// [`DomainError::Validation`] for an application, group or schedule the router does not list,
+/// for a change that leaves an assigned profile a whitelist that names nothing and when the
+/// catalog refuses the line; [`DomainError::InvalidCliToken`] for a word that is not one plain
+/// token; and the read's errors.
+///
+/// The plan is a management change when the profile is assigned to a segment whose management
+/// verdict says so: the filter acts on every client behind it.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
 pub(super) async fn edit(router: &RouterCtx, name: &str, change: &ProfileEdit) -> Result<ChangeOp> {
     let held = configured::read(router).await?;
     let profile = pick(&held, name)?;
-    let (operation, identity) = planned(router, profile, change).await?;
-    line::around(router, operation, FAMILY, identity).await
+    let (line_plan, identity) = planned(router, profile, change).await?;
+    keep_nameable(&held, profile, change)?;
+    let mut operation = line::around(router, line_plan, FAMILY, identity).await?;
+    operation.risk = operation
+        .risk
+        .max(assigned::risk(router, &held, profile).await?);
+    Ok(operation)
 }
 
 /// Plans removing the profile `name`.
@@ -170,19 +216,7 @@ pub(super) async fn edit(router: &RouterCtx, name: &str, change: &ProfileEdit) -
 pub(super) async fn remove(router: &RouterCtx, name: &str) -> Result<ChangeOp> {
     let held = configured::read(router).await?;
     let profile = pick(&held, name)?;
-    let assigned = held
-        .assignments
-        .hosts
-        .iter()
-        .map(|row| row.profile.as_str())
-        .chain(
-            held.assignments
-                .interfaces
-                .iter()
-                .map(|row| row.profile.as_str()),
-        )
-        .any(|profile_name| profile_name == profile.name);
-    if assigned {
+    if is_assigned(&held, profile) {
         return Err(DomainError::FilterProfileInUse);
     }
     let operation = line::one(

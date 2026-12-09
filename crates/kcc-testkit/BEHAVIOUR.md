@@ -645,8 +645,10 @@ injected, not observed behaviour.
   `{type, description, schedule, enable, application[], group[]}`, `filter.assign.host[]`
   rows `{host, profile}`, `filter.assign.interface[]` rows `{interface, profile}` and
   `upstream.rate-limit` as a map keyed by interface of `{input, output}` (a number or `auto`)
-  are **assumed** from the catalog's argument names). The node is absent, the router's
-  "not found", while no line configures anything under `ntce`. The lines are the children of
+  are **assumed** from the catalog's argument names). The fake answers the node as absent, the
+  router's "not found", while no line configures anything under `ntce` (**assumed**: the
+  captured router has the node, and what a real router prints for a parent whose last item was
+  removed, absent, `{}` or `null`, is not observed; kcc reads all three as empty). The lines are the children of
   one `ntce` context (`qos enable`, `qos category <c> priority <n>`, `stats disable`,
   `memory-watcher`, `debug`, `upstream rate-limit <interface> input|output <rate>|auto`,
   `filter assign host|interface <key> <profile>`, each replacing the row of its key) and a

@@ -9,6 +9,7 @@ use kcc_app::{
     workflow::{CliChangeRequest, CliCommand},
 };
 use kcc_catalog::ValidationIssue;
+use kcc_config::config_text::{Token, flatten, parse};
 use serde_json::{Value, json};
 
 use crate::{
@@ -78,6 +79,27 @@ pub(super) fn bound(
     Ok(operation)
 }
 
+/// The words of the planned CLI `text` as the running configuration prints them: a quoted word
+/// is one word without its quotes, so a description compares equal to its configured row.
+///
+/// # Errors
+///
+/// Returns [`DomainError::InvalidResponse`] when `text` is not one CLI line.
+fn unquoted_words(text: &str) -> Result<Vec<String>> {
+    let lines = flatten(&parse(text).map_err(|_error| DomainError::InvalidResponse)?);
+    let [only] = lines.as_slice() else {
+        return Err(DomainError::InvalidResponse);
+    };
+    Ok(only
+        .tokens
+        .iter()
+        .filter_map(|token| match token {
+            Token::Word(word) => Some(word.clone()),
+            Token::Ns3(_) | _ => None,
+        })
+        .collect())
+}
+
 /// The most neighbour lines a plan reads back: every text read-back downloads the whole
 /// configuration, so a family of hundreds of rows is sampled in its configured order.
 const NEIGHBOURS: usize = 8;
@@ -110,10 +132,7 @@ pub(super) async fn around(
         let (positive, set) = text
             .strip_prefix("no ")
             .map_or((text.as_str(), true), |rest| (rest, false));
-        planned.push((
-            positive.split_whitespace().map(str::to_owned).collect(),
-            set,
-        ));
+        planned.push((unquoted_words(positive)?, set));
     }
     let lines = setting::running_lines(router).await?;
     let mut kept = Vec::new();

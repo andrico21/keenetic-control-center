@@ -14,8 +14,7 @@ use kcc_rci::{Mac, ObjectName};
 
 use super::{
     configured::{self, Configuration},
-    line,
-    profile::{self, ProfileKind},
+    line, profile,
 };
 use crate::{
     ChangeOp, DomainError, Result, RouterCtx,
@@ -39,13 +38,8 @@ const ROW_WORDS: usize = 5;
 /// nothing.
 fn assignable(held: &Configuration, name: &str) -> Result<String> {
     let found = profile::pick(held, name)?;
-    let empty = found.applications.is_empty() && found.groups.is_empty();
-    let whitelist = found
-        .kind
-        .as_deref()
-        .and_then(ProfileKind::from_word)
-        .is_some_and(|kind| kind == ProfileKind::Permit);
-    if empty && whitelist {
+    let rules = found.applications.len().saturating_add(found.groups.len());
+    if profile::allows_nothing(found.kind.as_deref(), rules) {
         return Err(line::invalid("profile"));
     }
     Ok(found.name.clone())
@@ -172,10 +166,32 @@ pub(super) async fn interface(
     line::around(router, operation, FAMILY, ROW_WORDS).await
 }
 
+/// The risk of changing what the filter does for the segment `interface` of an assignment.
+///
+/// It is the management risk of the interface when `listing` lists it, and a management change
+/// for a name the router no longer lists, since nothing proves it is not the segment kcc's
+/// connection runs through.
+///
+/// # Errors
+///
+/// Returns the read's errors.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+pub(super) async fn segment_risk(
+    router: &RouterCtx,
+    listing: &listed::Listing,
+    interface: &str,
+) -> Result<Risk> {
+    match listing.row(interface) {
+        Ok(row) => Ok(interfaces::detect_management(router, &row.id).await?.risk()),
+        Err(DomainError::ItemAbsent) => Ok(Risk::Management),
+        Err(error) => Err(error),
+    }
+}
+
 /// Plans removing the assignment of the segment `interface`.
 ///
-/// The risk is the management risk of the interface when the router lists it, and a management
-/// change for an assignment left on a name the router no longer lists.
+/// The risk is that of [`segment_risk`].
 ///
 /// # Errors
 ///
@@ -189,9 +205,10 @@ pub(super) async fn remove_interface(
     interface: &ObjectName,
     expected: Option<&str>,
 ) -> Result<ChangeOp> {
-    let (name, listed_row) = match listed::read(router).await?.row(interface.as_str()) {
-        Ok(row) => (row.id, true),
-        Err(DomainError::ItemAbsent) => (interface.clone(), false),
+    let listing = listed::read(router).await?;
+    let name = match listing.row(interface.as_str()) {
+        Ok(row) => row.id,
+        Err(DomainError::ItemAbsent) => interface.clone(),
         Err(error) => return Err(error),
     };
     let held = configured::read(router).await?;
@@ -211,10 +228,6 @@ pub(super) async fn remove_interface(
             line::name(&row.interface)?
         ),
     )?;
-    operation.risk = if listed_row {
-        interfaces::detect_management(router, &name).await?.risk()
-    } else {
-        Risk::Management
-    };
+    operation.risk = segment_risk(router, &listing, &row.interface).await?;
     line::around(router, operation, FAMILY, ROW_WORDS).await
 }

@@ -12,8 +12,8 @@ use crate::page_kit::{
 /// Longest name, schedule or interface typed, in characters.
 const NAME_CHARS: usize = 64;
 
-/// The largest number a field takes: the router's own number range.
-const NUMBER_MAX: i64 = 0x7FFF_FFFF;
+/// The largest number a field takes: the domain's `u32`, which every front end parses.
+const NUMBER_MAX: i64 = 0xFFFF_FFFF;
 
 /// What a builder needs to give a field its typed or current value.
 struct Fields<'call> {

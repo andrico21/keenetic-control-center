@@ -4,7 +4,11 @@
 use kcc_app::workflow::ChangeSet;
 
 use super::{Failed, ProfileAddError};
-use crate::{RouterCtx, ntce::configured, workflow_error::raised_before_the_send};
+use crate::{
+    RouterCtx,
+    ntce::{configured, profile::is_assigned},
+    workflow_error::raised_before_the_send,
+};
 
 /// Removes the profile of a failed addition, when it still holds what the addition set, and
 /// says what is left.
@@ -13,8 +17,9 @@ use crate::{RouterCtx, ntce::configured, workflow_error::raised_before_the_send}
 /// made after it. The profiles are read second, so the read sees every change made before the
 /// state was taken. No profile of that name listed: nothing of the addition is there. One that
 /// holds another kind, description, schedule or rule than the addition set is not the
-/// addition's, or was changed after it was built: it is left alone. A router that cannot be
-/// read leaves the question open, and nothing is removed.
+/// addition's, or was changed after it was built: it is left alone, and so is one a client or a
+/// segment was assigned meanwhile. A router that cannot be read leaves the question open, and
+/// nothing is removed.
 ///
 /// What nobody can close is the round trip of the removal itself: RCI has no conditional
 /// delete, so a change that lands while `no ntce filter profile` is on its way is removed with
@@ -54,7 +59,7 @@ pub(super) async fn run(
     else {
         return ProfileAddError::NotCreated { source };
     };
-    if !spec.describes(listed) {
+    if !spec.describes(listed) || is_assigned(&held, listed) {
         return ProfileAddError::NotOurs {
             source,
             may_be_enabled,

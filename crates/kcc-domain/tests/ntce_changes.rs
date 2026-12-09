@@ -21,7 +21,11 @@ use kcc_domain::{
     DomainError,
     ntce::{self, qos::Flag},
 };
-use kcc_testkit::FaultInjection;
+use kcc_testkit::{
+    FakeRouter, FaultInjection,
+    model::{Model, Profile},
+};
+use serde_json::json;
 
 use crate::{
     ntce_support::{held, sent},
@@ -213,6 +217,28 @@ async fn a_priority_reset_takes_its_own_row_and_the_sole_row_verifies() -> TestR
             "the node is gone, not an error"
         );
         drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// A category the router lists with no priority has none to return to the default: the reset is
+/// refused as absent and nothing is sent.
+#[tokio::test]
+async fn a_category_with_no_priority_is_not_reset() -> TestResult {
+    for firmware in PROFILES {
+        let faults = FaultInjection::default()
+            .rc_override("/ntce/qos/category", json!([{"category": "surfing"}]));
+        let builder = FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?).faults(faults);
+        let fixture = Fixture::spawn_builder(builder, None).await?;
+
+        let reset = ntce::plan_qos_priority_reset(fixture.context(), "surfing").await;
+
+        assert!(
+            matches!(reset, Err(DomainError::ItemAbsent)),
+            "{firmware:?}"
+        );
+        assert_eq!(sent(&fixture), Vec::<String>::new());
         fixture.shutdown().await?;
     }
     Ok(())

@@ -165,6 +165,12 @@ forwards these results to its model provider, whose retention policy then applie
   runs (a VPN server, a torrent client); the `entware-ssh` tools need `Destructive` and the
   server switch, but their results go to the model provider like any other. Enrolment, and
   with it the Entware password, is never reachable from MCP.
+- `kcc_ntce_read` with `hosts` (and `kcc ntce hosts` and the traffic monitor on the Web)
+  returns, for each client, the applications it used and how many bytes, and with
+  `configuration` the application filter profiles and who they are assigned to; a role
+  with `Read` sees them. With `redact_clients_in_mcp` the rows keep their per-application
+  usage under the client's pseudonym, and a profile's `description` stays, as any
+  `description` does.
 - Limit exposure with a narrow role and router scope for the API key, and fewer
   toolsets.
 

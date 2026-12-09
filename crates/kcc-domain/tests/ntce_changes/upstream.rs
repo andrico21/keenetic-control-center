@@ -110,3 +110,30 @@ async fn an_upstream_limit_is_set_replaced_and_removed_beside_its_neighbours() -
     }
     Ok(())
 }
+
+/// A limit is removed per direction: the direction that has none is refused as absent and
+/// nothing is sent, while the direction that has one is removed.
+#[tokio::test]
+async fn a_direction_with_no_limit_is_not_removed() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        assert!(
+            fixture
+                .handle()
+                .configure("ntce upstream rate-limit ISP output 50")
+        );
+        let isp = "ISP".parse()?;
+
+        let input = ntce::plan_upstream_remove(fixture.context(), &isp, Direction::Input).await;
+        let output = ntce::plan_upstream_remove(fixture.context(), &isp, Direction::Output).await;
+
+        assert!(
+            matches!(input, Err(DomainError::ItemAbsent)),
+            "{firmware:?}"
+        );
+        assert!(output.is_ok(), "{firmware:?}");
+        assert_eq!(sent(&fixture), Vec::<String>::new());
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}

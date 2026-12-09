@@ -349,10 +349,13 @@ on the network, routing, NAT and firewall pages alike.
   lists it holding what kcc set, and the outcome says what is left on the router. Edit changes
   one thing of a profile; Remove removes a profile no client or segment uses. Assign to a client
   takes a MAC address and a profile the router lists; Assign to a segment takes an interface the
-  router lists and is a management change. A whitelist with no rules is not assigned, since it
-  would block everything. A profile name is one word of at most 64 characters, because the
-  catalog validates a command word by word and accepts no quoted word; a profile the router lists
-  under another name is shown, but cannot be changed from kcc.
+  router lists and is a management change when that segment may carry kcc's connection. A
+  whitelist with no rules is not assigned, since it would block everything, and an assigned
+  profile is not edited into one: switching it to Allow only, or removing its last rule, is
+  refused. Editing a profile that is assigned to a segment takes the same risk as assigning it,
+  since the filter acts on every client behind the segment. A profile name is one word of at
+  most 64 characters, because the catalog validates a command word by word and accepts no quoted
+  word; a profile the router lists under another name is shown, but cannot be changed from kcc.
 - On the command line: `kcc ntce show | status | table <applications|groups|groupsets|attributes|
   oses> [--offset N] [--limit N] | hosts [--offset N] [--limit N] | qos on|off | qos-priority
   <category> --priority N | --reset | analyser memory-watcher|debug on|off | upstream-limit
@@ -361,7 +364,8 @@ on the network, routing, NAT and firewall pages alike.
   `kcc_ntce_read` (`configuration`, `status`, the tables and `hosts`, with `cursor` and `limit`)
   and `kcc_ntce_write` (`qos`, `qos_priority`, `analyser_flag`, `upstream_limit`, `profile_add`,
   `profile_edit`, `profile_remove`, `assign_host`, `assign_interface`; `remove: true` removes).
-  All of them need Write, and an upstream limit and a segment assignment also need `confirm`.
+  All of them need Write, and an upstream limit, a segment assignment and an edit of a profile
+  that is assigned to a segment also need `confirm` when the segment may carry kcc's connection.
 
 ## Routing
 

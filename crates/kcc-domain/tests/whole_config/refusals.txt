@@ -59,3 +59,4 @@ Ntce/profile_edit | DomainError::ItemAbsent | every source | the replayed router
 Ntce/profile_remove | DomainError::ItemAbsent | every source | the replayed router keeps no application filter profile, so the removal of the synthetic one is refused unsent
 Ntce/assign_host | DomainError::ItemAbsent | every source | the replayed router lists no profile to assign and no assignment of the synthetic client, so both are refused unsent
 Ntce/assign_interface | DomainError::ItemAbsent | every source | the replayed router lists no profile to assign and no assignment of the segment, so both are refused unsent
+Ntce/qos_priority | DomainError::Validation | capture only | the captured router lists IntelliQoS categories the catalog has no keyword for, so the catalog refuses the priority line unsent; kcc changes only the categories both know

@@ -10,7 +10,10 @@ use serde_json::json;
 use super::{MAX_DESCRIPTION, MAX_RULES, ProfileSpec};
 use crate::{
     ChangeOp, DomainError, Result, RouterCtx, cli_token,
-    ntce::{browse::Table, configured, line, profile},
+    ntce::{
+        browse::{self, Table},
+        configured, line, profile,
+    },
 };
 
 /// The lines of the profiles: `ntce filter profile <name> ...`.
@@ -86,7 +89,7 @@ impl AddPlan {
 }
 
 /// `rules` once each is one plain word the router's `table` lists, at most [`MAX_RULES`] and
-/// none twice.
+/// none twice. The table is read once, however many rules there are, and not at all for none.
 ///
 /// # Errors
 ///
@@ -94,7 +97,7 @@ impl AddPlan {
 /// or an unlisted rule, [`DomainError::InvalidCliToken`] for a word that is not one token, and
 /// the read's errors.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, read requests.
+// session. Apart from that, one read request.
 async fn rules<'name>(
     router: &RouterCtx,
     table: Table,
@@ -104,11 +107,14 @@ async fn rules<'name>(
     if rules.len() > MAX_RULES || rules.iter().collect::<BTreeSet<_>>().len() != rules.len() {
         return Err(line::invalid(field));
     }
-    let mut words = Vec::with_capacity(rules.len());
-    for rule in rules {
-        words.push(profile::known(router, table, field, rule).await?);
+    if rules.is_empty() {
+        return Ok(Vec::new());
     }
-    Ok(words)
+    let listed = browse::short_names(router, table).await?;
+    rules
+        .iter()
+        .map(|rule| profile::named(&listed, field, rule))
+        .collect()
 }
 
 /// Plans the addition of the profile `spec` describes.

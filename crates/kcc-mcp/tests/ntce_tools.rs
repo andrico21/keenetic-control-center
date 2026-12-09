@@ -18,6 +18,16 @@ mod lab;
     clippy::panic_in_result_fn,
     reason = "acceptance assertions establish the MCP tool contract"
 )]
+#[path = "ntce_tools/assigned.rs"]
+mod assigned;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "acceptance assertions establish the MCP tool contract"
+)]
 #[path = "ntce_tools/writes.rs"]
 mod writes;
 

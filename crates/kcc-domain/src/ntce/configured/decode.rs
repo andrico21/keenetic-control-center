@@ -12,6 +12,19 @@ use serde_json::Value;
 use super::{Assignments, Configuration, Qos};
 use crate::{Result, decode, lenient};
 
+/// An object member the router prints as `null` once nothing is left under it, as its default.
+///
+/// # Errors
+///
+/// Returns the member's own error for a value that is neither `null` nor what it decodes.
+fn or_default<'de, D, T>(deserializer: D) -> CoreResult<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
 /// `stats{disable}`.
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -38,6 +51,7 @@ struct Filter {
     /// The profiles.
     profile: Value,
     /// Who they are assigned to.
+    #[serde(deserialize_with = "or_default")]
     assign: Assign,
 }
 
@@ -55,8 +69,10 @@ struct Upstream {
 #[serde(default)]
 struct Node {
     /// `IntelliQoS`.
+    #[serde(deserialize_with = "or_default")]
     qos: Qos,
     /// The statistics switch.
+    #[serde(deserialize_with = "or_default")]
     stats: Stats,
     /// The memory watcher.
     #[serde(rename = "memory-watcher", deserialize_with = "lenient::boolean")]
@@ -65,8 +81,10 @@ struct Node {
     #[serde(deserialize_with = "lenient::boolean")]
     debug: bool,
     /// The application filter.
+    #[serde(deserialize_with = "or_default")]
     filter: Filter,
     /// The upstream rate limits.
+    #[serde(deserialize_with = "or_default")]
     upstream: Upstream,
 }
 
@@ -104,14 +122,14 @@ where
 
 impl Configuration {
     /// The configuration of the `ntce` node `node` of `show rc`, read from the router logged
-    /// as `router`; an absent node is an empty configuration.
+    /// as `router`; an absent or `null` node is an empty configuration.
     ///
     /// # Errors
     ///
     /// Returns [`crate::DomainError::UnreadableAnswer`] naming the first member that does not
     /// fit, by path.
     pub(crate) fn decode(router: &str, node: Option<&Value>) -> Result<Self> {
-        let parsed: Node = match node {
+        let parsed: Node = match node.filter(|found| !found.is_null()) {
             Some(found) => decode::value(router, "show rc ntce", found)?,
             None => Node::default(),
         };

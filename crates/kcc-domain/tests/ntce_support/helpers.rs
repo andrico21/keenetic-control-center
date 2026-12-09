@@ -39,6 +39,18 @@ pub(crate) fn held(fixture: &Fixture, prefix: &str) -> TestResult<Vec<String>> {
         .collect())
 }
 
+/// How many times the router was asked to list its `ntce` table `table` (`applications`,
+/// `groups`).
+pub(crate) fn table_reads(fixture: &Fixture, table: &str) -> usize {
+    let path = format!("/rci/show/ntce/{table}");
+    fixture
+        .handle()
+        .request_log()
+        .iter()
+        .filter(|record| record.path() == path)
+        .count()
+}
+
 /// A KN-1811 on `firmware` whose ports sit behind VLANs and are keyed by number.
 pub(crate) async fn behind_vlans(firmware: Firmware) -> TestResult<Fixture> {
     let builder = FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?)

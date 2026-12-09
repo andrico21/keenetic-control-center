@@ -11,6 +11,8 @@
 )]
 
 mod support;
+#[path = "ntce_reads/vanished.rs"]
+mod vanished;
 
 use kcc_domain::ntce::{
     self,

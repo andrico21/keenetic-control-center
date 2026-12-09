@@ -11,7 +11,7 @@ use kcc_domain::{
 use kcc_testkit::FaultInjection;
 
 use crate::{
-    ntce_support::{listing, listing_applications, seed, sent, with_schedule},
+    ntce_support::{held, listing, listing_applications, seed, sent, with_schedule},
     profile_lines, spec,
     support::{PROFILES, TestResult},
 };
@@ -117,6 +117,63 @@ async fn a_profile_changed_after_it_was_built_is_left_alone() -> TestResult {
     Ok(())
 }
 
+/// A profile that a client or a segment was assigned after it was built is not removed either:
+/// it holds what the addition set, but somebody uses it, and the outcome says it was left alone.
+#[tokio::test]
+async fn a_profile_somebody_assigned_after_it_was_built_is_left_alone() -> TestResult {
+    use core::time::Duration;
+
+    use tokio::time::timeout;
+
+    for assignment in [
+        "ntce filter assign host 02:00:00:00:61:01 profile-1",
+        "ntce filter assign interface Bridge0 profile-1",
+    ] {
+        let faults = FaultInjection::default()
+            .latency(Duration::from_millis(60))
+            .fail_parse_matching(" enable", 1);
+        let fixture = listing(PROFILES[1], faults).await?;
+        let handle = fixture.handle();
+        let mut changes = fixture.changes().await?;
+        let wanted = spec(true);
+        let meddling = async {
+            timeout(
+                Duration::from_secs(20),
+                handle.wait_for_requests("GET", "/rci/show/last-change", 5),
+            )
+            .await?;
+            assert!(handle.configure(assignment));
+            TestResult::Ok(())
+        };
+
+        let (outcome, meddled) = tokio::join!(
+            ntce::filter::apply_profile_add(&mut changes, fixture.context(), &wanted),
+            meddling
+        );
+        drop(changes);
+        meddled?;
+        let kept = held(&fixture, "ntce filter")?;
+        fixture.shutdown().await?;
+
+        assert!(
+            matches!(
+                &outcome,
+                Err(ProfileAddError::NotOurs {
+                    source: _,
+                    may_be_enabled: _
+                })
+            ),
+            "{assignment}: {outcome:?}"
+        );
+        assert!(
+            kept.iter().any(|line| line == assignment)
+                && kept.iter().any(|line| line.ends_with("type deny")),
+            "{assignment}: {kept:?}"
+        );
+    }
+    Ok(())
+}
+
 /// Every field is validated before anything is sent.
 ///
 /// A name that exists (in any letter case), a name or rule that is not one plain word, a rule
@@ -203,6 +260,32 @@ async fn a_profile_takes_at_most_the_capped_number_of_listed_rules() -> TestResu
         assert!(at_cap.is_ok(), "{firmware:?}");
         assert!(
             matches!(over, Err(DomainError::Validation { issues: _ })),
+            "{firmware:?}"
+        );
+        assert_eq!(sent(&fixture), Vec::<String>::new());
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// A profile name is at most 64 characters: that many are taken and one more is refused
+/// unsent.
+#[tokio::test]
+async fn a_profile_name_is_at_most_sixty_four_characters() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = listing(firmware, FaultInjection::default()).await?;
+        let named = |length: usize| {
+            let mut candidate = spec(false);
+            candidate.name = "n".repeat(length);
+            candidate
+        };
+
+        let longest = ntce::filter::plan_profile_add(fixture.context(), &named(64)).await;
+        let over = ntce::filter::plan_profile_add(fixture.context(), &named(65)).await;
+
+        assert!(longest.is_ok(), "{firmware:?}");
+        assert!(
+            matches!(over, Err(DomainError::InvalidCliToken)),
             "{firmware:?}"
         );
         assert_eq!(sent(&fixture), Vec::<String>::new());

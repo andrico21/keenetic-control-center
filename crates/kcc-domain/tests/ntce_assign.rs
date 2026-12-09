@@ -14,6 +14,8 @@
 mod ntce_support;
 #[path = "ntce_assign/plan.rs"]
 mod plan;
+#[path = "ntce_assign/rows.rs"]
+mod rows;
 mod support;
 
 use kcc_app::workflow::WorkflowError;

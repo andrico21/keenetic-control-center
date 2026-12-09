@@ -439,10 +439,13 @@ All notable changes to this project are documented in this file. The format is b
   second (firmware 5.1 and later), and a failed addition removes the profile only when the router
   still lists it holding what the addition set, saying what is left. A profile is assigned to a
   client (by MAC address, under the spelling the router lists) or to a segment (a management
-  change), and the assignment is taken away again; a profile a client or segment still uses is
-  not removed, and an empty whitelist is not assigned. Every change is read back from the running
-  configuration as the line it wrote, with up to eight of the other rows of its family still
-  configured and, for a replaced row, the old row gone. A migration copies `ntce` configuration,
+  change when the segment may carry kcc's connection), and the assignment is taken away again; a
+  profile a client or segment still uses is not removed, an empty whitelist is not assigned and
+  an assigned profile is not edited into one (switching it to Allow only, or removing its last
+  rule, is refused), and a change of a profile assigned to a segment is a management change like
+  the assignment. Every change is read back from the running configuration as the line it wrote,
+  with up to eight of the other rows of its family still configured and, for a replaced row, the
+  old row gone. A migration copies `ntce` configuration,
   holds a client's assignment whose client neither the target nor the source registers, holds an
   assignment or upstream limit that names an interface the target lacks, and holds a profile and
   its assignments as a whole when one of its lines is not sent; `ntce stats` is not copied. A

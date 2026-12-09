@@ -13,6 +13,8 @@
 mod guards;
 #[path = "ntce_support/helpers.rs"]
 mod ntce_support;
+#[path = "ntce_add/reads.rs"]
+mod reads;
 mod support;
 
 use kcc_domain::ntce::{
