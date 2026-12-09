@@ -130,4 +130,44 @@ mod tests {
         fixture.shutdown().await?;
         Ok(())
     }
+
+    /// A catalog that has no such command sends nothing: the refusal comes before any request,
+    /// and a catalog that has it sends exactly the one.
+    #[tokio::test]
+    async fn a_catalog_without_the_command_sends_nothing() -> TestResult {
+        let mut lacking = 0_usize;
+        for firmware in PROFILES {
+            let fixture = Fixture::spawn(firmware).await?;
+            let has = fixture
+                .context()
+                .catalog
+                .lookup("components list-sandboxes")
+                .is_some();
+            let before = fixture.handle().request_count();
+
+            let outcome = sandboxes::read(fixture.context()).await;
+
+            let sent = fixture.handle().request_count().saturating_sub(before);
+            let asked = fixture
+                .handle()
+                .request_log()
+                .iter()
+                .filter(|record| record.path().ends_with("components/list-sandboxes"))
+                .count();
+            if has {
+                assert!(outcome.is_ok(), "{firmware:?}: {outcome:?}");
+                assert_eq!(asked, 1, "{firmware:?}");
+            } else {
+                lacking += 1;
+                assert!(
+                    matches!(outcome, Err(DomainError::Validation { issues: _ })),
+                    "{firmware:?}: {outcome:?}"
+                );
+                assert_eq!(sent, 0, "{firmware:?}: the refusal sent a request");
+            }
+            fixture.shutdown().await?;
+        }
+        assert!(lacking > 0, "a profile lacks the command");
+        Ok(())
+    }
 }

@@ -1,5 +1,5 @@
-//! `kcc_mesh_read` `log` and `kcc_components_read` `sandboxes`: the continued exchange read and
-//! bounded, and the offered update channels listed without a configuration line.
+//! `kcc_mesh_read` `log`: the continued exchange read and bounded; and no read tool sends the
+//! update-channel list to the router.
 extern crate alloc;
 
 #[expect(
@@ -26,14 +26,14 @@ mod tests {
     const REAL_LOG: &str =
         include_str!("../../kcc-testkit/fixtures/KN-1811/real-5.1.10/show-mws-log.json");
 
-    /// The configuration lines the router `lab-1` was sent.
-    fn lines(lab: &Lab) -> TestResult<Vec<String>> {
+    /// How many times the router `lab-1` was asked for its update channels.
+    fn asked(lab: &Lab) -> TestResult<usize> {
         Ok(lab
             .router("lab-1")?
             .request_log()
             .iter()
-            .filter_map(|record| record.command().map(str::to_owned))
-            .collect())
+            .filter(|record| record.path().ends_with("components/list-sandboxes"))
+            .count())
     }
 
     #[tokio::test]
@@ -57,7 +57,7 @@ mod tests {
 
         let rows = read
             .value()?
-            .pointer("/value")
+            .pointer("/value/entries")
             .and_then(Value::as_array)
             .ok_or("rows")?;
         assert_eq!(
@@ -77,14 +77,14 @@ mod tests {
         lab.stop().await
     }
 
-    /// The update channels the router offers (an assumed read) come back as rows and the
-    /// read sends no configuration line.
+    /// No read tool asks the router for its update channels.
+    ///
+    /// The command is a write-class action in the catalog: no role can send it from
+    /// `kcc_components_read`.
     #[tokio::test]
-    async fn the_offered_update_channels_are_read() -> TestResult {
+    async fn no_read_tool_sends_the_update_channel_list_to_the_router() -> TestResult {
         let fake = FakeRouter::builder(Profile::default()).build()?;
         let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;
-        let before = lines(&lab)?.len();
-
         let reply = lab
             .call(
                 "kcc_components_read",
@@ -93,21 +93,8 @@ mod tests {
             )
             .await?;
 
-        let names: Vec<&str> = reply
-            .value()?
-            .pointer("/value")
-            .and_then(Value::as_array)
-            .map_or_default(|rows| {
-                rows.iter()
-                    .filter_map(|row| row.get("name")?.as_str())
-                    .collect()
-            });
-        assert_eq!(names, ["stable", "preview"], "{reply:?}");
-        assert_eq!(
-            lines(&lab)?.len(),
-            before,
-            "a read sends no configuration line"
-        );
+        assert_eq!(reply.error(), Some("invalid_arguments"), "{reply:?}");
+        assert_eq!(asked(&lab)?, 0, "the router was asked");
         lab.stop().await
     }
 }

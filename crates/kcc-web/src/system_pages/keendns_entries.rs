@@ -2,7 +2,8 @@
 //! Internet, and removing one.
 //!
 //! Every change of what the Internet reaches is a management change: it needs the change's
-//! own `Write`, asks first and runs inside the fail-safe timer.
+//! own `Write`, asks first and runs inside the fail-safe timer. A mode is changed in
+//! [`super::keendns_mode`].
 
 use askama::Template;
 use axum::{
@@ -13,16 +14,15 @@ use axum::{
 use kcc_catalog::Risk;
 use kcc_domain::keendns::{
     self,
-    access::{self, AccessMode, ProxyEntry},
+    access::{self, ProxyEntry},
 };
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     keys,
     locale::Locale,
 };
-use kcc_rci::ObjectName;
 
-use super::{keendns::Viewer, keendns_forms::planned, shared::NoDialog};
+use super::{keendns::Viewer, keendns_forms::planned, keendns_mode::mode_key, shared::NoDialog};
 use crate::{
     WebState,
     authz::CurrentUser,
@@ -32,11 +32,10 @@ use crate::{
         action::Operation,
         confirm::Resubmit,
         context::fragment_shell,
-        form::{Choice, FormDialog, Input},
         gate::Controls,
         request::{Params, rendered, with_query},
         respond::Answer,
-        submit::{Invalid, Submission},
+        submit::Submission,
     },
     table::{
         acts::Act,
@@ -45,13 +44,6 @@ use crate::{
         view::TableView,
     },
 };
-
-/// Changing who may reach an entry, audited as `web.keendns_access_mode`.
-const MODE: Operation = Operation::write(
-    &keendns::DESCRIPTOR,
-    "proxy_access",
-    "web.keendns_access_mode",
-);
 
 /// Removing an entry, audited as `web.keendns_proxy_remove`.
 const REMOVE: Operation =
@@ -146,104 +138,6 @@ impl EntriesPanel {
     pub(crate) fn out_of_band(self) -> Option<Rendered> {
         rendered(&Self { oob: true, ..self })
     }
-}
-
-/// The label of an access mode.
-const fn mode_key(mode: AccessMode) -> MessageKey {
-    match mode {
-        AccessMode::Unrestricted => keys::WEB_SYSTEM_KEENDNS_ACCESS_UNRESTRICTED,
-        AccessMode::PasswordProtected => keys::WEB_SYSTEM_KEENDNS_ACCESS_PASSWORD,
-        AccessMode::None | _ => keys::WEB_SYSTEM_KEENDNS_ACCESS_NONE,
-    }
-}
-
-/// The dialog that chooses the mode of the entry `name`, `chosen` selected.
-fn mode_dialog(router: &str, name: &ObjectName, locale: Locale, chosen: &str) -> FormDialog {
-    let choices = [
-        AccessMode::None,
-        AccessMode::Unrestricted,
-        AccessMode::PasswordProtected,
-    ]
-    .into_iter()
-    .map(|mode| Choice::word(locale, mode.name(), mode_key(mode)))
-    .collect();
-    FormDialog::network(
-        locale,
-        tr(locale, keys::WEB_SYSTEM_KEENDNS_ENTRY_MODE_TITLE, None),
-        with_query(
-            &format!("/ui/r/{router}/system/keendns/entry/mode"),
-            &[("name", name.as_str())],
-        ),
-    )
-    .with_input(
-        Input::new(
-            "mode",
-            keys::WEB_SYSTEM_KEENDNS_ENTRY_ACCESS,
-            chosen.to_owned(),
-        )
-        .select(choices)
-        .help(keys::WEB_SYSTEM_KEENDNS_ENTRY_MODE_HELP),
-    )
-}
-
-/// `GET /ui/r/{router}/system/keendns/entry/mode?name=`: the dialog.
-///
-/// # Errors
-///
-/// Answers 404 for a missing name, and what the kit answers when the router or the
-/// permission is missing.
-// NOT cancel-safe: a refused or failed open queues an audit entry that may be written after the
-// future is dropped; otherwise it only reads.
-pub(crate) async fn mode_form(
-    State(state): State<WebState>,
-    Path(router): Path<String>,
-    user: CurrentUser,
-    Query(query): Query<Vec<(String, String)>>,
-) -> Result<Response, Answer> {
-    let name = Params::new(query, Vec::new()).object("name")?;
-    let action = MODE.open(&state, &user, &router).await?;
-    Ok(mode_dialog(&router, &name, action.locale(), "").show())
-}
-
-/// `POST /ui/r/{router}/system/keendns/entry/mode?name=`: sets the entry's mode; asks
-/// first, and an entry the router does not list is refused unsent.
-///
-/// # Errors
-///
-/// Answers the dialog with its error (422) for a mode the page does not offer, and what
-/// the kit answers when the router or the permission is missing.
-// NOT cancel-safe: dropped after `submit` sends the change, the router may keep it without its
-// read-back, audit entry or timer cleanup.
-pub(crate) async fn mode(
-    State(state): State<WebState>,
-    Path(router): Path<String>,
-    user: CurrentUser,
-    Query(query): Query<Vec<(String, String)>>,
-    Form(form): Form<Vec<(String, String)>>,
-) -> Result<Response, Answer> {
-    let params = Params::new(query, form);
-    let name = params.object("name")?;
-    let action = MODE.open(&state, &user, &router).await?;
-    let dialog =
-        mode_dialog(&router, &name, action.locale(), params.text("mode")).refusing_at("mode");
-    let resubmit = Resubmit::new(
-        params.again(&format!("/ui/r/{router}/system/keendns/entry/mode")),
-        "#page-outcome",
-    );
-    let viewer = Viewer::new(&user, &router);
-    Ok(Submission::new(action, &params, dialog, resubmit)
-        .confirming(Risk::Management)
-        .submit(
-            |typed| {
-                AccessMode::from_name(typed.text("mode"))
-                    .ok_or_else(|| Invalid::at("mode", keys::WEB_SYSTEM_KEENDNS_ENTRY_MODE_ERROR))
-            },
-            async |chosen, domain| {
-                planned(access::plan_access(domain, name.as_str(), chosen).await?)
-            },
-            async |domain| viewer.refreshed(domain).await,
-        )
-        .await)
 }
 
 /// `POST /ui/r/{router}/system/keendns/entry/remove?name=`: removes a published entry; asks

@@ -8,6 +8,7 @@ mod entries;
 /// The filters assigned to clients.
 pub mod host_filters;
 mod interface;
+pub mod listed;
 mod operations;
 mod readback;
 mod rebind;
@@ -432,10 +433,11 @@ pub fn plan_change(router: &RouterCtx, change: &DnsChange) -> Result<ChangeOp> {
 /// port, a plain server by its exact address, domain and interface, a static record by domain
 /// and address, a domain list by name, a list entry by list, kind and domain, a route by list
 /// and interface, a content filter of an interface by the interface, the kind and, when the
-/// removal names it, the profile or preset. A domain list, or a route of a list through an
-/// interface, is added only when the router does not list it yet, and a content filter is
-/// assigned only to an interface the router lists, by its id or its row key, and the change
-/// returned names that id. Any other change passes without a read.
+/// removal names it, the profile or preset, and a client's filter by the client, the kind and the
+/// name. A domain list, or a route of a list through an interface, is added only when the router
+/// does not list it yet, and a content filter is assigned only to an interface the router lists,
+/// by its id or its row key, and the change returned names that id. Any other change passes
+/// without a read; the change returned names a client as the router lists it.
 ///
 /// # Errors
 ///
@@ -449,8 +451,8 @@ pub fn plan_change(router: &RouterCtx, change: &DnsChange) -> Result<ChangeOp> {
 #[inline]
 pub async fn require_listed(router: &RouterCtx, change: &DnsChange) -> Result<DnsChange> {
     readback::listed(router, change).await?;
-    entries::listed(router, change).await?;
-    interface::spelled(router, change).await
+    let spelled = listed::listed(router, change).await?;
+    interface::spelled(router, &spelled).await
 }
 
 /// Converts a DNS plan into the only supported protected execution request.

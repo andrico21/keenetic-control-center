@@ -11,6 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     Argument, ArgumentKind, Catalog, Command, CommandKind, ValidatedRequest,
+    hex_argument::{HEX_DIGITS, HEX_KIND, hex_text, takes_hex},
     secret_value::secret_path,
 };
 
@@ -294,32 +295,15 @@ pub(crate) fn child_names(catalog: &Catalog, path: &str) -> BTreeSet<String> {
 /// type.
 const NUMBER_KIND: &str = "number";
 
-/// The keyword value that marks an argument written as hexadecimal digits (the manuals'
-/// `Hex`, such as a KeenDNS transfer code).
-const HEX_KIND: &str = "Hex";
-
-/// The most hexadecimal digits one such argument holds.
-const HEX_DIGITS: usize = 128;
-
-/// The keywords an argument takes as words: its documented values but the number kind.
+/// The keywords an argument takes as words: its documented values but the number kind, and
+/// the hexadecimal kind of the argument that takes digits.
 fn words(argument: &Argument) -> impl Iterator<Item = &str> {
+    let digits = takes_hex(argument);
     argument
         .values
         .iter()
         .map(String::as_str)
-        .filter(|value| *value != NUMBER_KIND && *value != HEX_KIND)
-}
-
-/// Whether a keyword argument takes hexadecimal digits, as its documented values say.
-fn takes_hex(argument: &Argument) -> bool {
-    argument.kind == ArgumentKind::Keyword && argument.values.iter().any(|value| value == HEX_KIND)
-}
-
-/// Whether `value` is hexadecimal text of 1 to [`HEX_DIGITS`] digits.
-fn hex_text(value: &Value) -> bool {
-    value.as_str().is_some_and(|text| {
-        (1..=HEX_DIGITS).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_hexdigit())
-    })
+        .filter(move |value| *value != NUMBER_KIND && !(digits && *value == HEX_KIND))
 }
 
 /// Whether a keyword argument also takes a whole number, as its documented values say.

@@ -156,7 +156,7 @@ System changes, diagnostics, router users, services, components, storage, schedu
 | `kcc_diagnostics_read` | read | yes | no | `system_log` | Read the system log |
 | `kcc_router_users_read` | read | yes | no | `list` | Read router login accounts |
 | `kcc_services_read` | read | yes | no | `list` | Read router services |
-| `kcc_components_read` | read | yes | no | `list`, `pending`, `sandboxes` | Read installed and pending components and the update channels |
+| `kcc_components_read` | read | yes | no | `list`, `pending` | Read installed and pending components |
 | `kcc_system_write` | write | no | yes | `hostname`, `domainname`, `description`, `timezone`, `ntp_server`, `ntp_master`, `ntp_sync_period`, `reboot`, `factory_reset`, `caption`, `cdn`, `zram`, `accelerator`, `conntrack_max_entries`, `conntrack_lockout_disable`, `conntrack_lockout_duration`, `conntrack_lockout_threshold`, `conntrack_sweep_threshold`, `led`, `led_power`, `button`, `usb_mode` | Change system identity, clock and NTP; reboot or factory reset |
 | `kcc_diagnostics_write` | read | yes | no | `ping`, `ping6`, `traceroute`, `arping`, `iperf3` | Start a diagnostic job (ping, traceroute, arping, iperf3) |
 | `kcc_router_users_write` | manage_users | no | no | `create`, `set_tag`, `set_password`, `delete` | Create, tag, set the password of or delete router accounts |

@@ -140,9 +140,7 @@ fn probe_body(kind: DiagnosticKind, args: &ProbeArgs) -> Value {
 // NOT cancel-safe: changes, and the commit job, may run on after cancellation.
 pub(crate) async fn components(ctx: &Ctx, command: ComponentsCommand) -> Outcome {
     let permission = match &command {
-        ComponentsCommand::List | ComponentsCommand::Pending | ComponentsCommand::Sandboxes => {
-            Permission::Read
-        }
+        ComponentsCommand::List | ComponentsCommand::Pending => Permission::Read,
         ComponentsCommand::Commit => Permission::Destructive,
         ComponentsCommand::CheckUpdate
         | ComponentsCommand::Queue {
@@ -161,9 +159,6 @@ pub(crate) async fn components(ctx: &Ctx, command: ComponentsCommand) -> Outcome
         }
         ComponentsCommand::Pending => {
             return session.show(&components::read_pending(router).await?);
-        }
-        ComponentsCommand::Sandboxes => {
-            return session.show(&components::sandboxes::read(router).await?);
         }
         ComponentsCommand::Commit => return commit(ctx, &session).await,
         ComponentsCommand::Policy(policy) => return dom_mesh::policy(&session, policy).await,

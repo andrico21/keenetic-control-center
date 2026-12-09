@@ -347,3 +347,4 @@ cli-dyndns-invalid = Значэнне { $field } недапушчальнае. �
 cli-dyndns-missing = Укажыце { $field } або --clear, каб прыбраць параметр. Нічога не адпраўлена.
 cli-wifi-acl-address-invalid = Гэта не MAC-адрас кліента: шэсць шаснаццатковых пар праз двукроп'е, не шматадрасны адрас. Нічога не адпраўлена.
 cli-prompt-transfer-code = Код перадачы:
+cli-keendns-transfer-code = Код перадачы (паказаны адзін раз, kcc копію не захоўвае): { $value }

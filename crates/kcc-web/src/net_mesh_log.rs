@@ -42,6 +42,8 @@ struct Page {
     router: String,
     /// The log, when the router answered.
     table: Option<TableView>,
+    /// Whether the router had not finished sending the log when the read was cut off.
+    cut: bool,
     /// Why the router could not be read.
     problem: Option<ReadProblem>,
 }
@@ -123,11 +125,15 @@ pub(crate) async fn page(
         shell,
         router: router.clone(),
         table: None,
+        cut: false,
         problem: None,
     };
     match target.context(&state).await {
         Ok((_, domain)) => match mesh::log::read_log(&domain, mesh::log::DEFAULT_LINES).await {
-            Ok(entries) => page.table = Some(view(&entries, locale)),
+            Ok(log) => {
+                page.cut = log.cut;
+                page.table = Some(view(&log.entries, locale));
+            }
             Err(error) => {
                 tracing::warn!(%error, "mesh log page: router read failed");
                 page.problem = Some(domain_problem(&error));

@@ -179,6 +179,8 @@ pub enum McpFailure {
     Conflict,
     /// A background job could not be admitted; retrying is safe.
     JobUnavailable,
+    /// The router's answer is larger than kcc reads, such as a very large connection table.
+    ResponseTooLarge,
     /// An internal service failed.
     Internal,
     /// The target firmware is documentation-based and the caller did not acknowledge it.
@@ -223,6 +225,7 @@ impl McpFailure {
             Self::VerificationFailed { field: _ } => "verification_failed",
             Self::Conflict => "conflict",
             Self::JobUnavailable => "job_unavailable",
+            Self::ResponseTooLarge => "response_too_large",
             Self::Internal => "internal",
             Self::UnverifiedFirmwareTier => "unverified_firmware_tier",
             Self::MigrationRollbackRestarting => "migration_rollback_restarting",

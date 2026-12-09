@@ -65,36 +65,63 @@ mod tests {
         )?)
     }
 
+    /// What the planner makes of each line: its disposition and the rule that decided it.
+    fn decided(items: &[ClassifiedItem]) -> Vec<(Disposition, &str)> {
+        items
+            .iter()
+            .map(|item| (item.disposition, item.rule_id.as_str()))
+            .collect()
+    }
+
+    /// A member's update channel names that member's node id, so it is left out until it is
+    /// included by its number; the flags and the update policy are copied line for line.
     #[tokio::test]
-    async fn the_mesh_settings_and_the_update_policy_are_copied_line_for_line()
+    async fn the_mesh_settings_are_copied_and_a_members_channel_is_left_out()
     -> Result<(), Box<dyn Error>> {
         let items = classified(&format!("{}\n", LINES.join("\n"))).await?;
 
         assert_eq!(items.len(), LINES.len(), "one item per source line");
-        for (line, item) in LINES.iter().zip(&items) {
-            assert_eq!(
-                (item.disposition, item.rule_id.as_str()),
+        assert_eq!(
+            decided(&items),
+            [
                 (Disposition::Copy, "default-copy"),
-                "{line}"
-            );
-            assert_eq!(item.after.as_deref(), Some(*line), "{line}");
+                (Disposition::Copy, "default-copy"),
+                (Disposition::SkipHardware, "bound-mws-member-channel"),
+                (Disposition::Copy, "default-copy"),
+                (Disposition::Copy, "default-copy"),
+                (Disposition::Copy, "default-copy"),
+            ]
+        );
+        for (line, item) in LINES.iter().zip(&items) {
+            if item.disposition == Disposition::Copy {
+                assert_eq!(item.after.as_deref(), Some(*line), "{line}");
+            }
         }
         Ok(())
     }
 
+    /// A line that publishes an entry to the Internet is held for review; the entry's other
+    /// lines copy, so the target gets the entry private until the operator decides.
     #[tokio::test]
-    async fn the_client_filters_and_the_published_entry_access_are_copied_line_for_line()
+    async fn an_entry_that_is_published_is_held_and_the_rest_is_copied()
     -> Result<(), Box<dyn Error>> {
         let items = classified(&format!("{}\n", B7_LINES.join("\n"))).await?;
 
         assert_eq!(items.len(), B7_LINES.len(), "one item per source line");
-        for (line, item) in B7_LINES.iter().zip(&items) {
-            assert_eq!(
-                (item.disposition, item.rule_id.as_str()),
+        assert_eq!(
+            decided(&items),
+            [
                 (Disposition::Copy, "default-copy"),
-                "{line}"
-            );
-            assert_eq!(item.after.as_deref(), Some(*line), "{line}");
+                (Disposition::Copy, "default-copy"),
+                (Disposition::NeedsInput, "review-proxy-published"),
+                (Disposition::Copy, "default-copy"),
+                (Disposition::Copy, "default-copy"),
+            ]
+        );
+        for (line, item) in B7_LINES.iter().zip(&items) {
+            if item.disposition == Disposition::Copy {
+                assert_eq!(item.after.as_deref(), Some(*line), "{line}");
+            }
         }
         Ok(())
     }

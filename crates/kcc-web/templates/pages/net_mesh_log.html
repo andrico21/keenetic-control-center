@@ -11,6 +11,9 @@
   {%- if let Some(message) = problem %}
   {{ kit::read_problem(message) }}
   {%- endif %}
+  {%- if cut %}
+  <p class="notice" data-tone="warning" id="mesh-log-cut">{{ t(keys::WEB_MESH_LOG_CUT) }}</p>
+  {%- endif %}
   {%- if let Some(table) = table %}
   {%- include "partials/kit_table.html" %}
   {%- endif %}

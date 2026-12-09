@@ -196,6 +196,13 @@ reason_key = "migration-reason-hardware-printer"
 bound = "unasked"
 
 [[rule]]
+id = "bound-mws-member-channel"
+match = "mws member * update channel **"
+disposition = "skip-hardware"
+reason_key = "migration-reason-bound-mws-member"
+bound = "unasked"
+
+[[rule]]
 id = "hardware-nvox-dect"
 match = "nvox dect **"
 disposition = "skip-hardware"
@@ -252,6 +259,12 @@ id = "skip-ntce-stats"
 match = "ntce stats **"
 disposition = "skip-identity"
 reason_key = "migration-reason-source-action"
+
+[[rule]]
+id = "review-proxy-published"
+match = "ip http proxy * security-level public"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
 
 [[rule]]
 id = "action-update-acknowledge"

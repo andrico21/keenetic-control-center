@@ -152,6 +152,7 @@ pub(crate) async fn failure(
         | McpFailure::VerificationFailed { field: _ }
         | McpFailure::Conflict
         | McpFailure::JobUnavailable
+        | McpFailure::ResponseTooLarge
         | McpFailure::Internal
         | McpFailure::MigrationRollbackRestarting
             if !context.read_only() =>
@@ -188,6 +189,7 @@ pub(crate) async fn failure(
         | McpFailure::VerificationFailed { field: _ }
         | McpFailure::Conflict
         | McpFailure::JobUnavailable
+        | McpFailure::ResponseTooLarge
         | McpFailure::Internal
         | McpFailure::MigrationRollbackRestarting
         | McpFailure::NotApplied { cause: _ }

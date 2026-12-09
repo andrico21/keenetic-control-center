@@ -273,7 +273,7 @@ async fn a_transfer_code_is_shown_once_to_a_role_holding_reveal_secrets() -> Tes
 
     let admin = fixture.login("admin").await?;
     let shown = fixture
-        .post(&format!("{PAGE}/transfer-code"), &admin, "")
+        .post(&format!("{PAGE}/transfer-code"), &admin, "confirm=yes")
         .await?;
 
     assert_eq!(shown.status(), StatusCode::OK);

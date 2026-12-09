@@ -11,6 +11,10 @@ use serde_json::{Value, json};
 
 use super::command::SecretCommandError;
 
+/// The commands whose manual writes the context word in parentheses (`(ndns)> book-name`): a
+/// leading group around one keyword is that word for these and for no other command.
+const PARENTHESISED_CONTEXT: &[&str] = &["ndns book-name"];
+
 /// Generated synopsis nodes, including explicit alternatives and optional argument slots.
 #[derive(Deserialize)]
 #[serde(tag = "node", content = "value")]
@@ -159,18 +163,19 @@ fn command_forms<'defs>(
         .iter()
         .map_while(|node| match node {
             Grammar::Keyword(word) => Some(word.as_str()),
-            // A manual that writes the context word in parentheses, such as `(ndns)>
-            // book-name`, leads with a group around one keyword.
-            Grammar::Group(inner) => match inner.as_ref() {
-                Grammar::Keyword(word) => Some(word.as_str()),
-                Grammar::Sequence(_)
-                | Grammar::Optional(_)
-                | Grammar::Group(_)
-                | Grammar::Alternative(_)
-                | Grammar::Argument(_) => None,
-            },
+            Grammar::Group(inner) if PARENTHESISED_CONTEXT.contains(&path) => {
+                match inner.as_ref() {
+                    Grammar::Keyword(word) => Some(word.as_str()),
+                    Grammar::Sequence(_)
+                    | Grammar::Optional(_)
+                    | Grammar::Group(_)
+                    | Grammar::Alternative(_)
+                    | Grammar::Argument(_) => None,
+                }
+            }
             Grammar::Sequence(_)
             | Grammar::Optional(_)
+            | Grammar::Group(_)
             | Grammar::Alternative(_)
             | Grammar::Argument(_) => None,
         })
@@ -231,3 +236,11 @@ fn expand_sequence<'node>(nodes: &[&'node Grammar]) -> Vec<Vec<&'node Grammar>> 
             .collect()
     })
 }
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "test assertions are not rendered API documentation"
+)]
+#[path = "grammar_tests.rs"]
+mod tests;

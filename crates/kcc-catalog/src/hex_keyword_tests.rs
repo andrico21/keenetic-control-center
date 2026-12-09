@@ -1,7 +1,9 @@
-//! A keyword argument whose documented value is `Hex` takes hexadecimal digits.
+//! The KeenDNS transfer code takes hexadecimal digits, and no other argument the manuals
+//! mark `Hex` does.
 //!
-//! The manuals write the KeenDNS transfer code of `ndns book-name` as the keyword `Hex`:
-//! the kind of the value, not a word to type.
+//! The manuals write the transfer code of `ndns book-name` as the keyword `Hex`: the kind of
+//! the value, not a word to type. They use the same placeholder for an EEPROM offset and
+//! value and a call-history index, which stay what they were.
 
 #![expect(clippy::missing_panics_doc, reason = "a test fails by panicking")]
 
@@ -11,7 +13,7 @@ use kcc_rci::version::FirmwareVersion;
 use secrecy::SecretString;
 use serde_json::{Value, json};
 
-use crate::{Catalog, HttpMethod};
+use crate::{ArgumentKind, Catalog, HttpMethod, validate::valid_argument};
 
 /// One firmware of each generated line.
 const FIRMWARES: [&str; 3] = ["4.3.9", "5.0.12", "5.1.0"];
@@ -110,4 +112,51 @@ fn a_transfer_code_in_a_plain_request_is_redacted() {
         "the code is not in the request: {shown}"
     );
     assert!(shown.contains("<redacted>"), "{shown}");
+}
+
+/// The firmware lines and models of every runtime view the catalog serves.
+const MODELS: [&str; 4] = ["KN-1811", "KN-1010", "KN-3810", "NC-3013"];
+
+/// In every runtime view the transfer code is the only argument that takes hexadecimal digits.
+///
+/// Every other argument the manuals mark `Hex` accepts the word and nothing else, as before.
+#[test]
+fn only_the_transfer_code_takes_hexadecimal_digits() {
+    let mut typed = 0_usize;
+    let mut untouched = 0_usize;
+    for title in FIRMWARES {
+        for model in MODELS {
+            let Ok(version) = FirmwareVersion::from_str(title) else {
+                continue;
+            };
+            let Ok(catalog) = Catalog::for_firmware_and_model(version, Some(model)) else {
+                continue;
+            };
+            for command in catalog.commands() {
+                for argument in command.arguments.values() {
+                    if argument.kind != ArgumentKind::Keyword
+                        || !argument.values.iter().any(|value| value == "Hex")
+                    {
+                        continue;
+                    }
+                    let digits = valid_argument(argument, &json!("00ff"));
+                    let word = valid_argument(argument, &json!("Hex"));
+                    if command.path == "ndns book-name" && argument.name == "transfer-code" {
+                        typed += 1;
+                        assert!(digits && !word, "{title} {model}: the transfer code");
+                    } else {
+                        untouched += 1;
+                        assert!(
+                            !digits && word,
+                            "{title} {model}: {} {}",
+                            command.path,
+                            argument.name
+                        );
+                    }
+                }
+            }
+        }
+    }
+    assert!(typed > 0, "the transfer code is in a view");
+    assert!(untouched > 0, "another Hex argument is in a view");
 }

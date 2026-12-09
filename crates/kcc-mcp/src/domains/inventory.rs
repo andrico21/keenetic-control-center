@@ -135,7 +135,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Components,
         "kcc_components_read",
         "system-admin",
-        "Read installed and pending components and the update channels",
+        "Read installed and pending components",
     ),
 ];
 

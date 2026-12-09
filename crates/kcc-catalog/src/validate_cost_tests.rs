@@ -93,11 +93,12 @@ fn value_of(argument: &Argument) -> Value {
         ArgumentKind::IpAddressMask => json!("192.0.2.0/24"),
         ArgumentKind::MacAddress => json!("02:00:00:00:00:01"),
         ArgumentKind::ObjectName | ArgumentKind::String => json!("host-1"),
+        ArgumentKind::Keyword if argument.name == "transfer-code" => json!("a"),
         ArgumentKind::Keyword => json!(
             argument
                 .values
                 .iter()
-                .find(|word| *word != "number" && *word != "Hex")
+                .find(|word| *word != "number")
                 .map_or("a", String::as_str)
         ),
         ArgumentKind::Password => {

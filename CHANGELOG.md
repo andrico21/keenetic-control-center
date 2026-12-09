@@ -494,9 +494,15 @@ All notable changes to this project are documented in this file. The format is b
   and schedule and each member's update channel, with a removal of a channel or schedule where
   the router keeps one. Switching the backhaul or the broadcast on is a management change
   (confirmation and the fail-safe timer), everything else a plain write, each read back as its
-  exact line; a removal of what the router does not list is refused with nothing sent. `/mesh/log`
+  exact line, with the other members' channels read back as they were; a removal of what the
+  router does not list is refused with nothing sent. `/mesh/log`
   and `kcc mesh log` read the newest client moves between access points (`show mws log`, at most
-  1000 lines, read once and ended by kcc). `kcc mesh settings|log|backhaul|auto-ap-shutdown|
+  1000 lines, read once and ended by kcc); a read that reaches its 10 second deadline returns the
+  records it has with `cut: true` (and a note on the page) instead of an error. A mesh member's
+  update channel names that member's node, so a migration leaves it out until it is included by
+  number (`bound-mws-member-channel`, like the other settings bound to a device), and a
+  migrated `ip http proxy <name> security-level public` is held for review so a copied entry is
+  not published without a decision. `kcc mesh settings|log|backhaul|auto-ap-shutdown|
   member-channel|remove-member-channel`, `kcc components auto-update|auto-update-channel|
   auto-update-schedule|reset-auto-update-channel|clear-auto-update-schedule`, MCP
   `kcc_mesh_read` (`settings`, `log`), `kcc_mesh_write` and `kcc_components_write`.
@@ -506,15 +512,27 @@ All notable changes to this project are documented in this file. The format is b
   applications with who may reach each from the Internet and changes the mode (a management
   change) or removes an entry, and booking can take over a released name with a transfer code
   held as a secret (a write-only field, `--password-file`/`KCC_PASSWORD`/prompt on the command
-  line, `secret` over MCP; never in a reply, the audit log or a request record). The page's Get
-  transfer code issues one (`ndns get-update`, assumed) and shows it once to a role holding `Write` and
-  `RevealSecrets`; no MCP tool issues one. The DNS filtering tab lists the filter assigned to each
+  line, `secret` over MCP; never in a reply, the audit log, a request record or a log line,
+  checked at TRACE). The page's Get transfer code issues one (`ndns get-update`, an assumed
+  command whose effect beyond the code nobody has seen on a router) after a confirmation dialog
+  and shows it once to a role holding `Write` and `RevealSecrets`; `kcc keendns transfer-code`
+  needs `--yes` and prints the code once on stdout; no MCP tool issues one. A published entry's
+  access mode is changed as two changes read back one after the other: an entry is protected
+  (`auth`) before it is published (`security-level public`) and closed before its `auth` is
+  removed, so a refused line never leaves it more exposed than it was; when the second change
+  fails the first is put back only when the router still shows exactly what it set, and the Web,
+  command line and MCP say what is left (unchanged, restored, left private, not ours, unread).
+  A line that sets what the entry already holds is not sent, and the other entries' lines are
+  read back as they were. The DNS filtering tab lists the filter assigned to each
   client and removes one (`kcc dns filter-assign --remove`, `kcc_dns_write` `remove`), read back
-  as that client's row gone. `/nat/conntrack/ipv4|ipv6`, `kcc nat conntrack` and `kcc_nat_read`
+  as that client's row gone and the other clients' rows kept; the line names the client in the
+  router's own spelling, whatever case was typed. `/nat/conntrack/ipv4|ipv6`, `kcc nat conntrack` and `kcc_nat_read`
   `conntrack_ipv4|conntrack_ipv6` show the router's connection tracking tables 200 a page (the
-  IPv4 table is an assumed shape). `kcc components sandboxes` and `kcc_components_read`
-  `sandboxes` list the update channels the router offers (assumed), which the mesh channel
-  dialog offers. The dashboard gains a "Clients by segment" card. The application filter
+  IPv4 table is an assumed shape); a table over the 8 MiB the client reads is `response_too_large`
+  over MCP. The mesh channel dialog offers what the router's `components list-sandboxes` lists
+  (an assumed read of a write-class action): only that dialog, opened by a role that can write,
+  asks for it; no page load, command or MCP read does. The dashboard gains a "Clients by segment"
+  card whose label does not depend on the order of the hosts. The application filter
   assignment is not built (it belongs to the unmodelled `ntce` family).
 
 ### Changed
@@ -1014,11 +1032,12 @@ All notable changes to this project are documented in this file. The format is b
   and its send is not covered: an unseen row cannot be compared.
 
 - **The manual's `Hex` placeholder was a keyword with the literal value `Hex`.** The catalog
-  checked `ndns book-name <name> <domain> <transfer-code>` and some `interface rf e2p set`
-  arguments against the word `Hex`, so no real code validated. It is now a value of 1 to 128
-  hexadecimal digits, `transfer-code` is a secret path (redacted in the configuration text,
-  never in an audit entry), and the command grammar expansion accepts a group around a leading
-  keyword.
+  checked `ndns book-name <name> <domain> <transfer-code>` against the word `Hex`, so no real
+  code validated. The transfer code is now a value of 1 to 128 hexadecimal digits and a secret
+  path (redacted in the configuration text, never in an audit entry); the other arguments the
+  manuals mark `Hex` (`interface rf e2p set`, `nvox call-history delete-call`) keep the word, as
+  before. The command grammar expansion accepts a parenthesised leading word for `ndns
+  book-name` only.
 
 ### Upgrade notes
 

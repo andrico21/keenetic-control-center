@@ -1,6 +1,7 @@
 //! `kcc mesh` settings and log and the automatic-update policy of `kcc components`.
 
-use serde_json::{Value, json};
+use kcc_app::permissions::Permission;
+use serde_json::json;
 
 use super::{lab::Lab, support::TestResult};
 
@@ -95,25 +96,68 @@ async fn the_automatic_update_policy_is_shown_switched_and_its_values_removed() 
 async fn the_transition_log_is_read_and_its_line_count_is_bounded() -> TestResult {
     let lab = Lab::spawn("").await?;
     let log = lab.json(&["mesh", "log", "--lines", "10"])?;
-    assert_eq!(log, Value::Array(Vec::new()), "a quiet router");
+    assert_eq!(log, json!({"entries": [], "cut": false}), "a quiet router");
     let refused = lab.run(&["mesh", "log", "--lines", "0"])?;
     assert_ne!(refused.code, 0_i32, "{refused:?}");
     lab.shutdown().await
 }
 
+/// The update-channel list is a write-class action in the catalog: no read command sends it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_offered_update_channels_are_listed() -> TestResult {
+async fn the_update_channel_list_is_not_a_command_and_the_router_is_not_asked() -> TestResult {
     let lab = Lab::spawn("").await?;
-    let channels = lab.json(&["components", "sandboxes"])?;
-    assert_eq!(
-        channels.pointer("/0/name"),
-        Some(&json!("stable")),
-        "{channels}"
+
+    let run = lab.run(&["components", "sandboxes"])?;
+
+    assert_ne!(run.code, 0_i32, "{run:?}");
+    assert!(
+        lab.fake
+            .request_log()
+            .iter()
+            .all(|record| !record.path().ends_with("components/list-sandboxes")),
+        "the router was asked"
     );
+    lab.shutdown().await
+}
+
+/// A role that may only read is refused every write command this unit adds before the router
+/// is contacted at all: not even the reads that plan the change are sent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_read_only_role_is_refused_every_setting_before_the_router_is_contacted() -> TestResult {
+    let lab = Lab::spawn("role = \"holder\"").await?;
+    lab.add_role("holder", [Permission::Read])?;
+    let commands: [&[&str]; 14] = [
+        &["--yes", "mesh", "backhaul", "on"],
+        &["mesh", "backhaul", "off"],
+        &["--yes", "mesh", "auto-ap-shutdown", "on"],
+        &["mesh", "member-channel", "Extender0", "stable"],
+        &["mesh", "remove-member-channel", "Extender0"],
+        &["components", "auto-update", "off"],
+        &["components", "auto-update-channel", "stable"],
+        &["components", "auto-update-schedule", "schedule-1"],
+        &["components", "reset-auto-update-channel"],
+        &["components", "clear-auto-update-schedule"],
+        &["--yes", "keendns", "set-access", "app-1", "none"],
+        &["--yes", "keendns", "remove-proxy", "app-1"],
+        &["--yes", "keendns", "transfer-code"],
+        &[
+            "dns",
+            "filter-assign",
+            "--remove",
+            "--host",
+            "02:00:00:00:25:01",
+            "--preset",
+            "preset-1",
+        ],
+    ];
+    for command in commands {
+        let run = lab.run(command)?;
+        assert_eq!(run.code, 10_i32, "{command:?}: {run:?}");
+    }
     assert_eq!(
-        channels.pointer("/1/name"),
-        Some(&json!("preview")),
-        "{channels}"
+        lab.fake.request_log().len(),
+        0,
+        "a refused command contacted the router"
     );
     lab.shutdown().await
 }

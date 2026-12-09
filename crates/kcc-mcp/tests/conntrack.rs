@@ -128,4 +128,34 @@ mod tests {
         assert_eq!(writes, 0);
         lab.stop().await
     }
+
+    /// A table larger than the answer kcc reads (8 MiB) is said to be too large, not reported as
+    /// an internal failure.
+    #[tokio::test]
+    async fn a_table_over_the_response_cap_is_said_to_be_too_large() -> TestResult {
+        let line = "tcp 6 src=2001:db8::1 dst=2001:db8::2 sport=1 dport=2 packets=1 bytes=1\n";
+        let table = json!({"ipv6": line.repeat(
+            9_usize
+                .saturating_mul(1024)
+                .saturating_mul(1024)
+                .div_euclid(line.len())
+                .saturating_add(1),
+        )});
+        let fake = FakeRouter::builder(Profile::default())
+            .show_fixture("ipv6/conntrack", table)
+            .reached_directly()
+            .build()?;
+        let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;
+
+        let reply = lab
+            .call(
+                "kcc_nat_read",
+                json!({"host":"lab-1","op":"conntrack_ipv6"}),
+                false,
+            )
+            .await?;
+
+        assert_eq!(reply.error(), Some("response_too_large"), "{reply:?}");
+        lab.stop().await
+    }
 }

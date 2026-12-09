@@ -71,7 +71,11 @@ async fn live_components_auto_update() -> TestResult {
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_mesh_log() -> TestResult {
     decodes_with(
-        async |router: &RouterCtx| mesh::log::read_log(router, mesh::log::DEFAULT_LINES).await,
+        async |router: &RouterCtx| {
+            mesh::log::read_log(router, mesh::log::DEFAULT_LINES)
+                .await
+                .map(|log| log.entries)
+        },
         |replay, builder| match replay.json("show-mws-log").and_then(Value::as_array) {
             Some(answers) => builder.continued_fixture("show/mws/log", answers.clone()),
             None => builder,

@@ -3082,3 +3082,6 @@ web-nat-conntrack-unread = { $count } Zeilen der Routertabelle konnten nicht gel
 web-dashboard-segments-title = Clients nach Segment
 web-dashboard-segments-segment = Segment
 web-dashboard-segments-note = Gezählt werden nur Clients, die der Router einem Segment zuordnet.
+web-system-keendns-code-ask-title = Übertragungscode abrufen?
+web-system-keendns-code-ask-text = kcc fordert beim Router einen Übertragungscode an (ndns get-update). Dieser Befehl wurde noch auf keinem Router ausgeführt, daher ist nicht bekannt, was er sonst noch tut: Er kann auch die Registrierung des Namens erneuern oder einen früheren Code ungültig machen. Fahren Sie nur fort, um den Namen auf einen anderen Router zu übertragen.
+web-mesh-log-cut = Der Router hatte das Protokoll noch nicht vollständig gesendet, als das Lesen abgebrochen wurde: Angezeigt werden die Einträge, die er geschickt hatte.

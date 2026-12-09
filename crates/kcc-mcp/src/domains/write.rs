@@ -11,6 +11,7 @@ mod filtering;
 mod housekeeping;
 mod interfaces;
 mod jobs;
+mod keendns_access;
 mod ntce;
 mod routing;
 mod segments;

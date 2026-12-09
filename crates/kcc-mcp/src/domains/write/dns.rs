@@ -289,10 +289,7 @@ pub(super) async fn dns(server: &KccMcp, arguments: Value) -> Result<Value, McpF
     )
     .await?;
     let change = change(&input)?;
-    let planned = match dns::require_listed(&opened.2, &change).await {
-        Ok(spelled) => dns::plan_change(&opened.2, &spelled),
-        Err(error) => Err(error),
-    };
+    let planned = dns::listed::plan(&opened.2, &change).await;
     apply_cli(
         server,
         &opened,

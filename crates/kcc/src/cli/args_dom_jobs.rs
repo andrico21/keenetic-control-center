@@ -77,9 +77,6 @@ pub enum ComponentsCommand {
     List,
     /// The staged changes.
     Pending,
-    /// The update channels the router offers (an assumed shape: the command is not in the
-    /// standing live protocol).
-    Sandboxes,
     /// Ask the update server for news.
     CheckUpdate,
     /// Stage an installation or removal.

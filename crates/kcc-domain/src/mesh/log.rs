@@ -77,12 +77,30 @@ pub struct TransitionEntry {
     pub roam: Option<String>,
 }
 
+/// The records of the mesh transition log a read collected.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+#[expect(
+    clippy::module_name_repetitions,
+    reason = "the public name is the vocabulary the Web, MCP and CLI front ends use"
+)]
+pub struct TransitionLog {
+    /// The newest records, oldest first.
+    pub entries: Vec<TransitionEntry>,
+    /// Whether the read was cut off at its deadline: the router had more to say, and the
+    /// records it had sent are all that is here.
+    pub cut: bool,
+}
+
 /// Reads the newest `max_lines` records of the mesh transition log, oldest first.
+///
+/// A router that has not finished its chunks when the deadline passes is not an error: the
+/// records already collected are returned, marked as cut.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::Validation`] for `max_lines` outside `1..=1000` before any request,
-/// an error when a router request fails or the deadline passes ([`DomainError::Rci`]), and
+/// an error when a router request fails ([`DomainError::Rci`]), and
 /// [`DomainError::UnreadableAnswer`] when a record does not decode.
 // NOT cancel-safe: the command runs in a dedicated router session; dropped mid-way, the session's
 // sign-out is left to the handle's drop. Apart from that, it only reads.
@@ -91,7 +109,23 @@ pub struct TransitionEntry {
     clippy::module_name_repetitions,
     reason = "the read is named after the log it returns, like the reads of the other domain modules"
 )]
-pub async fn read_log(router: &RouterCtx, max_lines: u32) -> Result<Vec<TransitionEntry>> {
+pub async fn read_log(router: &RouterCtx, max_lines: u32) -> Result<TransitionLog> {
+    read_log_within(router, max_lines, DEADLINE).await
+}
+
+/// [`read_log`] waiting `deadline` for the router to finish its chunks.
+///
+/// # Errors
+///
+/// As [`read_log`].
+// NOT cancel-safe: the command runs in a dedicated router session; dropped mid-way, the session's
+// sign-out is left to the handle's drop. Apart from that, it only reads.
+#[inline]
+pub async fn read_log_within(
+    router: &RouterCtx,
+    max_lines: u32,
+    deadline: Duration,
+) -> Result<TransitionLog> {
     if !(1..=MAX_LINES).contains(&max_lines) {
         return Err(DomainError::Validation {
             issues: vec![ValidationIssue::InvalidValue {
@@ -106,7 +140,7 @@ pub async fn read_log(router: &RouterCtx, max_lines: u32) -> Result<Vec<Transiti
         .start(path, &json!({"max-lines": max_lines, "once": true}))
         .await?
         .with_poll_interval(POLL_INTERVAL)
-        .with_deadline(DEADLINE);
+        .with_deadline(deadline);
     let token = CancellationToken::new();
     let mut records: BTreeMap<u64, Value> = BTreeMap::new();
     let mut idle = 0_u8;
@@ -125,10 +159,11 @@ pub async fn read_log(router: &RouterCtx, max_lines: u32) -> Result<Vec<Transiti
             }
         })
         .await;
-    match outcome {
-        Ok(_) | Err(RciError::Cancelled) => {}
+    let cut = match outcome {
+        Ok(_) | Err(RciError::Cancelled) => false,
+        Err(RciError::Timeout) => true,
         Err(error) => return Err(error.into()),
-    }
+    };
     let newest = records
         .into_iter()
         .rev()
@@ -141,7 +176,7 @@ pub async fn read_log(router: &RouterCtx, max_lines: u32) -> Result<Vec<Transiti
         &Value::Array(newest),
     )?;
     rows.reverse();
-    Ok(rows)
+    Ok(TransitionLog { entries: rows, cut })
 }
 
 /// Adds the records one chunk holds to `records`, by their ids; a record without a usable

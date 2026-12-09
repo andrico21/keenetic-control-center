@@ -101,7 +101,7 @@ pub(crate) async fn remove(
         .submit(
             |_values| checked,
             async |change, ctx| {
-                let operation = dns::plan_change(ctx, &change)?;
+                let operation = dns::listed::plan(ctx, &change).await?;
                 let request = dns::change_request(&operation)?;
                 Ok(Planned::of(&[operation], Change::Cli(request)))
             },

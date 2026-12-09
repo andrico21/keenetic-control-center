@@ -6,11 +6,15 @@
 //! naming either) still decodes. A removal names the client's MAC address and the kind of
 //! filter, and is read back by the row of that client and kind.
 
+use kcc_app::workflow::VerificationSpec;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use super::DnsConfiguration;
+use super::{DnsChange, DnsConfiguration, entries::resource};
 use crate::{Result, RouterCtx, decode, lenient};
+
+/// How many other clients' rows the read-back of a removal keeps an eye on.
+const NEIGHBOURS: usize = 4;
 
 /// Whether a client's filter is one of the router's presets or one of its own profiles.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -114,4 +118,46 @@ pub fn host_filters(router: &str, configuration: &DnsConfiguration) -> Result<Ve
 pub async fn read_host_filters(router: &RouterCtx) -> Result<Vec<HostFilter>> {
     let configuration = super::read_configuration(router).await?;
     host_filters(router.client.log_id(), &configuration)
+}
+
+/// The read-back that the first few client filters other than the one `change` removes are
+/// still assigned.
+///
+/// A removal of one client's row must not take another's. None for a change that removes no
+/// client's filter.
+///
+/// # Errors
+///
+/// Returns the read's error.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a single read request; cancellation changes nothing on the router.
+#[inline]
+pub async fn neighbour_checks(
+    router: &RouterCtx,
+    change: &DnsChange,
+) -> Result<Vec<VerificationSpec>> {
+    let (host, kind, name) = if let DnsChange::RemoveAssignHostPreset { host, preset } = change {
+        (host, HostFilterKind::Preset, preset)
+    } else if let DnsChange::RemoveAssignHostProfile { host, profile } = change {
+        (host, HostFilterKind::Profile, profile)
+    } else {
+        return Ok(Vec::new());
+    };
+    Ok(read_host_filters(router)
+        .await?
+        .into_iter()
+        .filter(|row| !(row.host == *host && row.kind == kind && row.name == *name))
+        .take(NEIGHBOURS)
+        .map(|row| {
+            let member = match row.kind {
+                HostFilterKind::Preset => "preset",
+                HostFilterKind::Profile => "profile",
+            };
+            VerificationSpec::holding(
+                resource(&["dns-proxy"]),
+                format!("/filter/assign/host/{member}"),
+                json!({ "host": row.host, member: row.name }),
+            )
+        })
+        .collect())
 }

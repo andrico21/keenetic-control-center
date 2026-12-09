@@ -77,7 +77,8 @@ mod tests {
         Ok(())
     }
 
-    /// Each mode is its two lines under the entry's own name; the neighbour entry keeps its own.
+    /// Each mode is the lines under the entry's own name that change what it holds; the
+    /// neighbour entry keeps its own.
     #[tokio::test]
     async fn each_mode_is_written_as_its_two_lines_and_read_back() -> TestResult {
         for firmware in PROFILES {
@@ -88,24 +89,18 @@ mod tests {
             for (mode, lines) in [
                 (
                     AccessMode::PasswordProtected,
-                    [
-                        "ip http proxy app-1 security-level public",
+                    vec![
                         "ip http proxy app-1 auth",
+                        "ip http proxy app-1 security-level public",
                     ],
                 ),
                 (
                     AccessMode::Unrestricted,
-                    [
-                        "ip http proxy app-1 security-level public",
-                        "no ip http proxy app-1 auth",
-                    ],
+                    vec!["no ip http proxy app-1 auth"],
                 ),
                 (
                     AccessMode::None,
-                    [
-                        "ip http proxy app-1 security-level private",
-                        "no ip http proxy app-1 auth",
-                    ],
+                    vec!["ip http proxy app-1 security-level private"],
                 ),
             ] {
                 let before = fixture.handle().request_log().len();
@@ -128,14 +123,7 @@ mod tests {
                     [("app-1", mode), ("app-2", AccessMode::None)],
                     "{firmware:?} {mode:?}: the neighbour keeps its own mode"
                 );
-                let written = sent(&fixture, before);
-                for line in lines {
-                    assert!(written.contains(&line.to_owned()), "{mode:?}: {written:?}");
-                }
-                assert!(
-                    !written.iter().any(|line| line.contains("app-2")),
-                    "{written:?}"
-                );
+                assert_eq!(sent(&fixture, before), lines, "{firmware:?} {mode:?}");
             }
             fixture.shutdown().await?;
         }

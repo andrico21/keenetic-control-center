@@ -51,6 +51,7 @@ fn allowed(class: Class, error: &McpFailure) -> bool {
         | McpFailure::ValidationFailed
         | McpFailure::Conflict
         | McpFailure::JobUnavailable
+        | McpFailure::ResponseTooLarge
         | McpFailure::UnverifiedFirmwareTier => true,
         // A change's state, registry, backup or audit failure is the server's own.
         McpFailure::Internal

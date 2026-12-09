@@ -4,8 +4,9 @@
 use kcc_app::workflow::{WorkflowError, refusal::Refusal};
 
 use crate::{
-    DomainError, mesh::RebootError, ntce::profile_add::ProfileAddError, segments::SegmentError,
-    system::FactoryResetError, wifi::network_add::NetworkAddError,
+    DomainError, keendns::access::apply::AccessError, mesh::RebootError,
+    ntce::profile_add::ProfileAddError, segments::SegmentError, system::FactoryResetError,
+    wifi::network_add::NetworkAddError,
 };
 
 /// The read-back field a firewall rule verification names.
@@ -21,8 +22,8 @@ const FIREWALL_RULE_FIELD: &str = "/interface/ip/access-group";
 /// error that says "partially applied" is the refused line's own, so it cannot be told from
 /// one raised before the send: such an error is not in this list.
 ///
-/// A multi-step addition (a Wi-Fi network, an IPv6 subnet) uses it for its first change only:
-/// a refusal before the later change is sent follows lines of the earlier one.
+/// A multi-step change (a Wi-Fi network, an IPv6 subnet, an access mode) uses it for its first
+/// change only: a refusal before a later change is sent follows lines of the earlier one.
 pub(crate) const fn raised_before_the_send(error: &WorkflowError) -> bool {
     matches!(
         error,
@@ -148,6 +149,24 @@ impl From<ProfileAddError> for WorkflowError {
                 source,
                 may_be_enabled: _,
             } => *source,
+        }
+    }
+}
+
+impl From<AccessError> for WorkflowError {
+    /// The workflow's words for a failed access change: the error of the change that failed,
+    /// or the planning failure through the domain's one mapping.
+    #[inline]
+    fn from(error: AccessError) -> Self {
+        match error {
+            AccessError::Domain(domain) => domain.into(),
+            AccessError::Unchanged { source }
+            | AccessError::Applied { source }
+            | AccessError::Restored { source }
+            | AccessError::LeftPrivate { source }
+            | AccessError::NotRestored { source, restore: _ }
+            | AccessError::NotOurs { source }
+            | AccessError::Unread { source } => *source,
         }
     }
 }

@@ -8,18 +8,16 @@
 //! and password protected (`security-level public` with `auth`). Shown to the Internet, an
 //! entry is a management change; a removal needs the same permission as the add.
 
-use kcc_app::{
-    permissions::Permission,
-    workflow::{CliCommand as ValidatedCli, PresencePredicate, VerificationSpec},
-};
-use kcc_catalog::{RawAuthorization, Risk};
+use kcc_app::workflow::{CliCommand as ValidatedCli, PresencePredicate, VerificationSpec};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::{
-    ChangeOp, DomainError, Result, RouterCtx, cli_token, decode, lenient, planning::validate,
-    rc_nodes,
-};
+use crate::{ChangeOp, DomainError, Result, RouterCtx, cli_token, lenient, planning::validate};
+
+pub mod apply;
+mod plan;
+mod read;
+mod undo;
 
 /// Who may reach a published web application from the Internet.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -60,14 +58,41 @@ impl AccessMode {
             .find(|mode| mode.name() == word)
     }
 
-    /// The `security-level` keyword and whether `auth` is set, for this mode.
-    const fn lines(self) -> (&'static str, bool) {
+    /// The two settings that make an entry have this mode.
+    const fn wire(self) -> Wire {
         match self {
-            Self::None => ("private", false),
-            Self::Unrestricted => ("public", false),
-            Self::PasswordProtected => ("public", true),
+            Self::None => Wire {
+                public: false,
+                auth: false,
+            },
+            Self::Unrestricted => Wire {
+                public: true,
+                auth: false,
+            },
+            Self::PasswordProtected => Wire {
+                public: true,
+                auth: true,
+            },
         }
     }
+}
+
+/// The two settings of an entry as the router keeps them: `security-level public` and
+/// `auth`. A private entry keeps whatever `auth` it had, so the pair says more than the mode.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct Wire {
+    /// `security-level public`.
+    public: bool,
+    /// `auth`.
+    auth: bool,
+}
+
+/// A published entry with the two settings that make its mode.
+struct Listed {
+    /// The entry.
+    entry: ProxyEntry,
+    /// Its settings.
+    wire: Wire,
 }
 
 /// The host and port a published entry forwards to.
@@ -102,42 +127,6 @@ pub struct ProxyEntry {
     pub upstream: Option<Upstream>,
 }
 
-/// A `security-level` or `ssl` node: one flag.
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct Flags {
-    /// `security-level public`.
-    #[serde(deserialize_with = "lenient::boolean")]
-    public: bool,
-    /// `domain ndns`.
-    #[serde(deserialize_with = "lenient::boolean")]
-    ndns: bool,
-    /// `ssl redirect`.
-    #[serde(deserialize_with = "lenient::boolean")]
-    redirect: bool,
-}
-
-/// One entry of the router's `ip.http.proxy` map.
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct Raw {
-    /// The entry's name.
-    #[serde(deserialize_with = "lenient::opt_text")]
-    name: Option<String>,
-    /// `auth`.
-    #[serde(deserialize_with = "lenient::boolean")]
-    auth: bool,
-    /// `security-level`.
-    #[serde(rename = "security-level")]
-    security_level: Flags,
-    /// `domain`.
-    domain: Flags,
-    /// `ssl`.
-    ssl: Flags,
-    /// `upstream`.
-    upstream: Option<Upstream>,
-}
-
 /// Reads the published web applications; a router without any has none.
 ///
 /// # Errors
@@ -152,61 +141,25 @@ struct Raw {
     reason = "the read is named after the access table it returns, like the reads of the other domain modules"
 )]
 pub async fn read_access(router: &RouterCtx) -> Result<Vec<ProxyEntry>> {
-    let nodes = rc_nodes::read(router, &[("ip", json!({"http": {"proxy": {}}}))]).await?;
-    let proxies = nodes
-        .into_iter()
-        .next()
-        .flatten()
-        .and_then(|ip| ip.pointer("/http/proxy").cloned())
-        .unwrap_or_else(|| json!({}));
-    let rows: Vec<Raw> = decode::value(
-        router.client.log_id(),
-        "show rc ip http proxy",
-        &lenient::keyed_rows(&proxies, "name"),
-    )?;
-    Ok(rows
-        .into_iter()
-        .filter_map(|raw| {
-            Some(ProxyEntry {
-                mode: match (raw.security_level.public, raw.auth) {
-                    (false, _) => AccessMode::None,
-                    (true, false) => AccessMode::Unrestricted,
-                    (true, true) => AccessMode::PasswordProtected,
-                },
-                name: raw.name?,
-                ndns_domain: raw.domain.ndns,
-                ssl_redirect: raw.ssl.redirect,
-                upstream: raw.upstream,
-            })
-        })
-        .collect())
-}
-
-/// Requires the router to list the entry `name`.
-///
-/// # Errors
-///
-/// Returns [`DomainError::ItemAbsent`] when it does not, and the read's error.
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, reads only.
-async fn require_entry(router: &RouterCtx, name: &str) -> Result<()> {
-    if read_access(router)
+    Ok(read::entries(router)
         .await?
-        .iter()
-        .any(|entry| entry.name == name)
-    {
-        Ok(())
-    } else {
-        Err(DomainError::ItemAbsent)
-    }
+        .into_iter()
+        .map(|listed| listed.entry)
+        .collect())
 }
 
 /// Plans the remote-access mode of the published entry `name`: its `security-level` and its
 /// `auth` line, each read back as the exact line under that entry's own name.
 ///
+/// The other entries' own lines are read back as they were.
+///
 /// The entry must be listed first, because a line for an unlisted name would publish a new
 /// one. A mode that opens the entry to the Internet is a management change; closing it is
 /// too, as every change of what the Internet reaches is.
+///
+/// The plan lists both lines, protecting one first, for a caller that reads it. Sending them
+/// as one batch is not safe: a refused line does not stop the one after it. [`apply::apply_access`]
+/// sends them as two changes.
 ///
 /// # Errors
 ///
@@ -222,43 +175,12 @@ async fn require_entry(router: &RouterCtx, name: &str) -> Result<()> {
     reason = "the planner is named after the access mode it sets, like the planners of the other domain modules"
 )]
 pub async fn plan_access(router: &RouterCtx, name: &str, mode: AccessMode) -> Result<ChangeOp> {
-    cli_token::validate(name)?;
-    require_entry(router, name).await?;
-    let (level, authenticated) = mode.lines();
-    let context = validate(router, "ip http proxy", &json!({"name": name}))?;
-    let mut operation = ChangeOp::new(
-        Vec::new(),
-        Vec::new(),
-        Risk::Management,
-        Permission::Write,
-        false,
-    );
-    operation.push(ValidatedCli::new(format!("ip http proxy {name}"), context)?);
-    let mut verify = Vec::new();
-    for (line, present) in [
-        (format!("ip http proxy {name} security-level {level}"), true),
-        (
-            format!(
-                "{}ip http proxy {name} auth",
-                if authenticated { "" } else { "no " }
-            ),
-            authenticated,
-        ),
-    ] {
-        let positive = line.strip_prefix("no ").unwrap_or(&line);
-        let validated = router
-            .catalog
-            .validate_cli(&line, RawAuthorization::default())
-            .map_err(|issues| DomainError::Validation { issues })?;
-        verify.push(line_check(positive, present));
-        operation.push(ValidatedCli::new(line, validated)?);
-    }
-    operation.verify = verify;
-    Ok(operation)
+    Ok(plan::AccessPlan::read(router, name, mode).await?.operation)
 }
 
 /// Plans removing the published entry `name` (`no ip http proxy <name>`): the entry must be
-/// listed, and the read-back is the entry's own path being absent.
+/// listed, the read-back is the entry's own path being absent, and the other entries must
+/// keep their own lines.
 ///
 /// # Errors
 ///
@@ -269,8 +191,27 @@ pub async fn plan_access(router: &RouterCtx, name: &str, mode: AccessMode) -> Re
 #[inline]
 pub async fn plan_entry_removal(router: &RouterCtx, name: &str) -> Result<ChangeOp> {
     cli_token::validate(name)?;
-    require_entry(router, name).await?;
-    super::plan_proxy(router, name, false)
+    let entries = read::entries(router).await?;
+    if !entries.iter().any(|listed| listed.entry.name == name) {
+        return Err(DomainError::ItemAbsent);
+    }
+    let planned = super::plan_proxy(router, name, false)?;
+    let mut operation = ChangeOp::new(
+        Vec::new(),
+        super::verification::specs(&planned)?,
+        planned.risk,
+        planned.permission,
+        false,
+    );
+    let validated = validate(router, "ip http proxy", &json!({"name": name, "no": true}))?;
+    operation.push(ValidatedCli::new(
+        format!("no ip http proxy {name}"),
+        validated,
+    )?);
+    operation
+        .verify
+        .extend(plan::neighbour_checks(&entries, name));
+    Ok(operation)
 }
 
 /// The read-back that the running configuration holds (`present`) or lacks the words of

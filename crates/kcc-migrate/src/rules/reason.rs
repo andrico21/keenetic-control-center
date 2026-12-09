@@ -77,6 +77,10 @@ pub enum Reason {
     /// The source's mesh Wi-Fi system identity.
     #[serde(rename = "migration-reason-identity-mws")]
     IdentityMws,
+    /// A setting bound to one mesh member's node, which the target does not know: left out
+    /// until the operator includes it.
+    #[serde(rename = "migration-reason-bound-mws-member")]
+    BoundMwsMember,
     /// The source's MAC addresses.
     #[serde(rename = "migration-reason-identity-mac")]
     IdentityMac,
@@ -149,6 +153,7 @@ impl Reason {
             Self::IdentityCloud => "migration-reason-identity-cloud",
             Self::IdentityCertificate => "migration-reason-identity-certificate",
             Self::IdentityMws => "migration-reason-identity-mws",
+            Self::BoundMwsMember => "migration-reason-bound-mws-member",
             Self::IdentityMac => "migration-reason-identity-mac",
             Self::PreflightAgreement => "migration-reason-preflight-agreement",
             Self::KernelTunable => "migration-reason-kernel-tunable",

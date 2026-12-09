@@ -38,6 +38,10 @@ const SINGLE_PROFILE: &[(&str, &str)] = &[
         "replays the real-shape KN-1811 5.1.10 fixtures verbatim; their firmware is the capture's own",
     ),
     (
+        "keendns_access_foreign",
+        "races the compensation against somebody else on a slow router: its moments are found in the request log of one firmware line's flow",
+    ),
+    (
         "whole_config",
         "replays one real KN-1811 5.1.10 configuration, the capture or its committed real-shape fixtures; its firmware is the capture's own",
     ),

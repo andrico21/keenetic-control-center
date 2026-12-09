@@ -339,12 +339,14 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
 ### Never migrated, and why
 
 - **Identity**: KeenDNS registration and booking, cloud registration, ACME and other
-  certificates and PKI material, mesh pairing, interface MAC addresses, kernel
+  certificates and PKI material, mesh pairing and a mesh member's update channel (it
+  names that member's node), interface MAC addresses, kernel
   tunables set with `system set`. Copying them would clone the source's identity.
 - **Agreements**: `dpn accept` and `eula accept` aren't replayed; the target's own
   agreement texts are shown for you to accept.
 - **Hardware**: LEDs, buttons, USB power, radio calibration, USB and printer settings
-  tied to the source device. They are left out by default and can be included (see
+  tied to the source device, and a mesh member's update channel (it names that member's
+  node). They are left out by default and can be included (see
   Hardware-bound lines).
 - **Entware**: the router's `opkg disk`, `opkg chroot`, `opkg dns-override`, `opkg initrc`,
   `opkg timezone` and `opkg object-group` lines describe the source's own Entware
@@ -381,7 +383,9 @@ Some commands exist only in the router's own command tree, so no manual and no r
 judged them. A line of such a command that is classed above an ordinary write (it can cut
 access, start a scan or change a management setting) is never copied unseen: it is
 `needs-input`, and the plan stays blocked until you leave the line out. The same holds by
-rule for `authentication` (login methods), `ip dhcp relay` and `ip nat to-source`; the
+rule for `authentication` (login methods), `ip dhcp relay`, `ip nat to-source` and
+`ip http proxy <name> security-level public` (a copied entry would be published to the
+Internet; its other lines are copied, so the target gets it private); the
 source's packet capture (`monitor`) is not among them, it is skipped (see above).
 
 A password or a component can be supplied, but a held line has nothing to type: it

@@ -14,6 +14,7 @@ mod cli_grammar;
 mod cli_leaf_tests;
 /// Generated embedded catalog artifacts.
 pub mod generated;
+mod hex_argument;
 mod next_words;
 mod request;
 mod runtime;

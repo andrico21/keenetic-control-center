@@ -109,7 +109,8 @@ pub(crate) fn map_rci(error: &RciError) -> McpFailure {
         | RciError::NotFound
         | RciError::MethodNotAllowed => McpFailure::RouterRejected,
         RciError::Validation => McpFailure::ValidationFailed,
-        RciError::BodyTooLarge | RciError::Decode(_) | _ => McpFailure::Internal,
+        RciError::BodyTooLarge => McpFailure::ResponseTooLarge,
+        RciError::Decode(_) | _ => McpFailure::Internal,
     }
 }
 

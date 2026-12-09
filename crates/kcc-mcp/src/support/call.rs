@@ -167,6 +167,7 @@ async fn answer(
                 | McpFailure::VerificationFailed { field: _ }
                 | McpFailure::Conflict
                 | McpFailure::JobUnavailable
+                | McpFailure::ResponseTooLarge
                 | McpFailure::Internal
                 | McpFailure::UnverifiedFirmwareTier => None,
             };

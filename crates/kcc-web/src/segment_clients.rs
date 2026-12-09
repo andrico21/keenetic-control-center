@@ -2,9 +2,11 @@
 //!
 //! It counts the `show ip hotspot` rows the poller already keeps: a host the router attaches
 //! to an interface (`interface.id`, with its `description` or `name`) counts for that segment,
-//! and a host with no interface (an offline or unattached record) counts for none.
+//! and a host with no interface (an offline or unattached record) counts for none. The label
+//! is the first description any of its hosts carries in sorted order, else the first name,
+//! else the id, so it does not depend on the order of the hosts.
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 
 use kcc_i18n::{bundle::tr, format, keys, locale::Locale};
 use serde_json::Value;
@@ -32,6 +34,17 @@ impl SegmentRow {
     }
 }
 
+/// What the hosts of one segment say about it.
+#[derive(Default)]
+struct Seen {
+    /// The descriptions its hosts carry.
+    descriptions: BTreeSet<String>,
+    /// The names its hosts carry.
+    names: BTreeSet<String>,
+    /// Hosts attached to it.
+    clients: u64,
+}
+
 /// The text member `name` of `node`, when it is a non-empty string.
 fn text(node: &Value, name: &str) -> Option<String> {
     node.get(name)
@@ -47,20 +60,28 @@ pub(crate) fn segments(hotspot: &Value) -> Vec<SegmentRow> {
         .as_array()
         .or_else(|| hotspot.get("host").and_then(Value::as_array))
         .map_or(&[][..], Vec::as_slice);
-    let mut counted: BTreeMap<String, SegmentRow> = BTreeMap::new();
+    let mut counted: BTreeMap<String, Seen> = BTreeMap::new();
     for interface in hosts.iter().filter_map(|host| host.get("interface")) {
         let Some(id) = text(interface, "id") else {
             continue;
         };
-        let label = text(interface, "description")
-            .or_else(|| text(interface, "name"))
-            .unwrap_or_else(|| id.clone());
-        let row = counted
-            .entry(id)
-            .or_insert(SegmentRow { label, clients: 0 });
-        row.clients = row.clients.saturating_add(1);
+        let seen = counted.entry(id).or_default();
+        seen.clients = seen.clients.saturating_add(1);
+        seen.descriptions.extend(text(interface, "description"));
+        seen.names.extend(text(interface, "name"));
     }
-    let mut rows: Vec<SegmentRow> = counted.into_values().collect();
+    let mut rows: Vec<SegmentRow> = counted
+        .into_iter()
+        .map(|(id, seen)| SegmentRow {
+            label: seen
+                .descriptions
+                .first()
+                .or_else(|| seen.names.first())
+                .cloned()
+                .unwrap_or(id),
+            clients: seen.clients,
+        })
+        .collect();
     rows.sort_by(|left, right| {
         right
             .clients
@@ -114,7 +135,22 @@ mod tests {
             .iter()
             .map(|row| (row.label(), row.clients()))
             .collect();
-        assert_eq!(found, [("Home", 2), ("Guests", 1)]);
+        assert_eq!(found, [("Home segment", 2), ("Guests", 1)]);
+    }
+
+    /// The label does not depend on the order the hosts come in.
+    #[test]
+    fn the_label_of_a_segment_does_not_depend_on_the_order_of_its_hosts() {
+        let first = json!({"id": "Bridge0", "name": "Home"});
+        let second = json!({"id": "Bridge0", "name": "Home", "description": "Home segment"});
+        for hosts in [[&first, &second], [&second, &first]] {
+            let hotspot = json!({"host": hosts.map(|interface| json!({"interface": interface}))});
+            let labels: Vec<String> = segments(&hotspot)
+                .iter()
+                .map(|row| row.label().to_owned())
+                .collect();
+            assert_eq!(labels, ["Home segment"], "{hosts:?}");
+        }
     }
 
     #[test]

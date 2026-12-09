@@ -26,6 +26,7 @@ use crate::{
     planning::plan_one, rc_nodes, request_words::negated, verification,
 };
 
+mod checks;
 mod raw;
 
 /// The mesh settings of the router.
@@ -156,12 +157,14 @@ pub async fn plan_setting(router: &RouterCtx, setting: &MeshSetting) -> Result<C
             if let Some(name) = channel {
                 cli_token::validate(name)?;
             }
-            require_member(router, member, channel.is_none()).await?;
+            let channels = require_member(router, member, channel.is_none()).await?;
             let body = channel.as_ref().map_or_else(
                 || json!({"member": member, "no": true}),
                 |name| json!({"member": member, "channel": name}),
             );
-            plan_one(router, "mws member update channel", &body, Risk::Write)
+            let mut operation = plan_one(router, "mws member update channel", &body, Risk::Write)?;
+            operation.verify = checks::channel_checks(&channels, member, channel.as_deref());
+            Ok(operation)
         }
     }
 }
@@ -181,26 +184,30 @@ fn plan_flag(router: &RouterCtx, path: &str, on: bool) -> Result<ChangeOp> {
     plan_one(router, path, &body, risk)
 }
 
-/// Requires the router to list `member`, and, for a removal, to keep a channel for it.
+/// Requires the router to list `member`, and, for a removal, to keep a channel for it, and
+/// returns the channels the members keep.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::ItemAbsent`] when it does not.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
-async fn require_member(router: &RouterCtx, member: &str, removal: bool) -> Result<()> {
+async fn require_member(
+    router: &RouterCtx,
+    member: &str,
+    removal: bool,
+) -> Result<Vec<MemberChannel>> {
     let listed = read_members(router)
         .await?
         .iter()
         .any(|row| row.id.as_deref() == Some(member));
+    let channels = read_settings(router).await?.member_channels;
     let kept = !removal
-        || read_settings(router)
-            .await?
-            .member_channels
+        || channels
             .iter()
             .any(|row| row.member == member && row.channel.is_some());
     if listed && kept {
-        Ok(())
+        Ok(channels)
     } else {
         Err(DomainError::ItemAbsent)
     }
@@ -244,12 +251,14 @@ pub fn setting_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
         }
         _ => return Err(DomainError::InvalidResponse),
     };
-    verification::complete(CliChangeRequest::new(
+    let mut checked = verification::complete(CliChangeRequest::new(
         vec![ValidatedCli::new(line, request.clone())?],
         Vec::new(),
         operation.permission,
         json!({"operation": request.path}),
-    ))
+    ))?;
+    checked.verify.extend(operation.verify.iter().cloned());
+    Ok(checked)
 }
 
 /// The one-word text field `name` of a request body.

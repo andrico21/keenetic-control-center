@@ -3094,3 +3094,6 @@ web-nat-conntrack-unread = { $count } lines of the router's table could not be r
 web-dashboard-segments-title = Clients by segment
 web-dashboard-segments-segment = Segment
 web-dashboard-segments-note = Only clients the router attaches to a segment are counted.
+web-system-keendns-code-ask-title = Obtain a transfer code?
+web-system-keendns-code-ask-text = kcc asks the router for a transfer code (ndns get-update). Nobody has run this command on a router yet, so what else it does is not known: it may also refresh the name's registration or make an earlier code useless. Continue only to move the name to another router.
+web-mesh-log-cut = The router had not finished sending the log when the read was cut off: the records shown are those it had sent.

@@ -9,6 +9,7 @@ use std::sync::{Mutex, PoisonError};
 
 use askama::Template;
 use axum::{
+    Form,
     extract::{Path, State},
     http::{HeaderValue, header},
     response::Response,
@@ -16,8 +17,8 @@ use axum::{
 use kcc_app::{permissions::Permission, workflow::WorkflowError};
 use kcc_catalog::Risk;
 use kcc_domain::keendns::transfer;
-use kcc_i18n::keys;
-use secrecy::{ExposeSecret as _, SecretString};
+use kcc_i18n::{bundle::tr, keys, locale::Locale};
+use secrecy::{ExposeSecret as _, SecretString, zeroize::Zeroizing};
 
 use super::shared::{NoDialog, forbidden};
 use crate::{
@@ -28,7 +29,7 @@ use crate::{
     page_kit::{
         action::Operation,
         change::Applied,
-        confirm::Resubmit,
+        confirm::{Confirmation, Dialog, Resubmit, Words},
         context::fragment_shell,
         gate::allowed,
         request::Params,
@@ -54,13 +55,31 @@ struct Revealed {
     /// Locale carrier.
     shell: Shell,
     /// The code, in plaintext, for this one answer.
-    code: String,
+    code: Zeroizing<String>,
 }
 
 localized!(Revealed);
 
-/// `POST /ui/r/{router}/system/keendns/transfer-code`: obtains a transfer code and shows
-/// it once.
+/// The question asked before a code is obtained: the command's effect beyond the code is not
+/// known, so nothing is sent before it is answered.
+fn confirmation(router: &str, locale: Locale) -> Dialog {
+    let words = Words::new(
+        tr(locale, keys::WEB_SYSTEM_KEENDNS_CODE_ASK_TITLE, None),
+        tr(locale, keys::WEB_SYSTEM_KEENDNS_CODE_ASK_TEXT, None),
+        tr(locale, keys::WEB_SYSTEM_KEENDNS_CODE_OBTAIN, None),
+    );
+    Dialog::new(
+        locale,
+        words,
+        Resubmit::new(
+            format!("/ui/r/{router}/system/keendns/transfer-code"),
+            "#dialog-content",
+        ),
+    )
+}
+
+/// `POST /ui/r/{router}/system/keendns/transfer-code`: asks first, then obtains a transfer
+/// code and shows it once.
 ///
 /// # Errors
 ///
@@ -71,6 +90,7 @@ pub(crate) async fn transfer_code(
     State(state): State<WebState>,
     Path(router): Path<String>,
     user: CurrentUser,
+    Form(confirmed): Form<Confirmation>,
 ) -> Result<Response, Answer> {
     let action = CODE.open(&state, &user, &router).await?;
     if !allowed(&user, &router, &[Permission::RevealSecrets]) {
@@ -79,6 +99,9 @@ pub(crate) async fn transfer_code(
         return Err(forbidden(locale));
     }
     let locale = action.locale();
+    if !confirmed.confirmed() {
+        return Ok(confirmation(&router, locale).show());
+    }
     let slot: Arc<Mutex<Option<SecretString>>> = Arc::new(Mutex::new(None));
     let shared = Arc::clone(&slot);
     let resubmit = Resubmit::new(
@@ -110,7 +133,7 @@ pub(crate) async fn transfer_code(
     };
     let dialog = Revealed {
         shell: fragment_shell(locale),
-        code: code.expose_secret().to_owned(),
+        code: Zeroizing::new(code.expose_secret().to_owned()),
     };
     let mut response = errors::render(&dialog);
     drop(response.headers_mut().insert(

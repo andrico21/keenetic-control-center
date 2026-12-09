@@ -76,6 +76,7 @@ mod keendns_code;
 mod keendns_dialog;
 mod keendns_entries;
 mod keendns_forms;
+mod keendns_mode;
 mod log_collector;
 pub(crate) mod log_poller;
 mod log_source;
@@ -197,7 +198,7 @@ pub(crate) fn routes() -> Router<WebState> {
         )
         .route(
             "/ui/r/{router}/system/keendns/entry/mode",
-            get(keendns_entries::mode_form).post(keendns_entries::mode),
+            get(keendns_mode::mode_form).post(keendns_mode::mode),
         )
         .route(
             "/ui/r/{router}/system/keendns/entry/remove",

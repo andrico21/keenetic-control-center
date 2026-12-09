@@ -87,4 +87,44 @@ mod tests {
         }
         Ok(())
     }
+
+    /// A member is named with the spelling the router lists: a case variant of a listed id is
+    /// a member the router does not have, for a set and for a removal, and nothing is sent.
+    #[tokio::test]
+    async fn a_member_is_matched_with_the_routers_exact_spelling() -> TestResult {
+        for firmware in PROFILES {
+            let fixture = Fixture::spawn(firmware).await?;
+            assert!(
+                fixture
+                    .handle()
+                    .configure("mws member Extender0 update channel stable")
+            );
+            let before = fixture.handle().request_count();
+            for member in ["extender0", "EXTENDER0", "Extender0 "] {
+                for channel in [Some("preview"), None] {
+                    let setting = MeshSetting::MemberChannel {
+                        member: member.to_owned(),
+                        channel: channel.map(str::to_owned),
+                    };
+                    let planned = mesh::settings::plan_setting(fixture.context(), &setting).await;
+                    assert!(
+                        matches!(
+                            planned,
+                            Err(DomainError::ItemAbsent | DomainError::InvalidCliToken)
+                        ),
+                        "{firmware:?} {member:?} {channel:?}: {planned:?}"
+                    );
+                }
+            }
+            let writes = fixture
+                .handle()
+                .request_log()
+                .iter()
+                .skip(usize::try_from(before)?)
+                .any(|record| record.commands().flatten().next().is_some());
+            assert!(!writes, "{firmware:?}: a variant sent a line");
+            fixture.shutdown().await?;
+        }
+        Ok(())
+    }
 }

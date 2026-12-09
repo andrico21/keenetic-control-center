@@ -37,12 +37,14 @@ mod tests {
                 .continued_fixture("show/mws/log", answers);
             let fixture = Fixture::spawn_builder(builder, None).await?;
 
-            let entries = timeout(
+            let log = timeout(
                 Duration::from_secs(5),
                 mesh::log::read_log(fixture.context(), mesh::log::DEFAULT_LINES),
             )
             .await??;
+            let entries = log.entries;
 
+            assert!(!log.cut, "a finished exchange is not cut");
             assert_eq!(
                 entries.iter().map(|entry| entry.id).collect::<Vec<_>>(),
                 [Some(101), Some(102), Some(103)]
@@ -83,7 +85,11 @@ mod tests {
             )
             .await??;
             assert_eq!(
-                newest.iter().map(|entry| entry.id).collect::<Vec<_>>(),
+                newest
+                    .entries
+                    .iter()
+                    .map(|entry| entry.id)
+                    .collect::<Vec<_>>(),
                 [Some(102), Some(103)]
             );
             let before = fixture.handle().request_count();
@@ -105,13 +111,42 @@ mod tests {
         for firmware in PROFILES {
             let fixture = Fixture::spawn(firmware).await?;
 
-            let entries = timeout(
+            let log = timeout(
                 Duration::from_secs(5),
                 mesh::log::read_log(fixture.context(), mesh::log::DEFAULT_LINES),
             )
             .await??;
 
-            assert_eq!(entries, []);
+            assert_eq!((log.entries, log.cut), (Vec::new(), false));
+            fixture.shutdown().await?;
+        }
+        Ok(())
+    }
+
+    /// A read that reaches its deadline is not an error: it returns what it has and says it
+    /// was cut.
+    #[tokio::test]
+    async fn a_read_cut_at_its_deadline_is_returned_marked_not_refused() -> TestResult {
+        for firmware in PROFILES {
+            let answers: Vec<Value> = serde_json::from_str::<Value>(REAL_LOG)?
+                .as_array()
+                .cloned()
+                .ok_or("answers")?;
+            let builder = kcc_testkit::FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?)
+                .continued_fixture("show/mws/log", answers);
+            let fixture = Fixture::spawn_builder(builder, None).await?;
+
+            let log = timeout(
+                Duration::from_secs(5),
+                mesh::log::read_log_within(
+                    fixture.context(),
+                    mesh::log::DEFAULT_LINES,
+                    Duration::ZERO,
+                ),
+            )
+            .await??;
+
+            assert!(log.cut, "{firmware:?}");
             fixture.shutdown().await?;
         }
         Ok(())

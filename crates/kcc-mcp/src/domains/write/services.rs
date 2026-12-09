@@ -12,8 +12,11 @@ use secrecy::SecretString;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::common::{
-    apply_cli, check_op, needed, open, own_logins, preauthorize_management, secret, text,
+use super::{
+    common::{
+        apply_cli, check_op, needed, open, own_logins, preauthorize_management, secret, text,
+    },
+    keendns_access,
 };
 use crate::{KccMcp, McpFailure, domains::table::Area, support::route::parse};
 
@@ -213,7 +216,8 @@ pub(super) async fn services_or_keendns(
             ("proxy_access", _) => {
                 let mode = keendns::access::AccessMode::from_name(text(input.value.as_deref())?)
                     .ok_or(McpFailure::InvalidArguments)?;
-                keendns::access::plan_access(&opened.2, text(input.name.as_deref())?, mode).await
+                let name = text(input.name.as_deref())?;
+                return keendns_access::set(server, &opened, (name, mode, input.confirm)).await;
             }
             ("proxy", Some(false)) => {
                 keendns::access::plan_entry_removal(&opened.2, text(input.name.as_deref())?).await

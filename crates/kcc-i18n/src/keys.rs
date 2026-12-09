@@ -1074,6 +1074,9 @@ pub const CLI_WIFI_ACL_ADDRESS_INVALID: MessageKey =
 /// `cli-prompt-transfer-code` in `cli.ftl`.
 pub const CLI_PROMPT_TRANSFER_CODE: MessageKey = MessageKey::new("cli-prompt-transfer-code");
 
+/// `cli-keendns-transfer-code` in `cli.ftl`.
+pub const CLI_KEENDNS_TRANSFER_CODE: MessageKey = MessageKey::new("cli-keendns-transfer-code");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -1503,6 +1506,34 @@ pub const DOMAINS_DYNDNS_UNREAD: MessageKey = MessageKey::new("domains-dyndns-un
 /// `domains-dyndns-unread-updating` in `domains.ftl`.
 pub const DOMAINS_DYNDNS_UNREAD_UPDATING: MessageKey =
     MessageKey::new("domains-dyndns-unread-updating");
+
+/// `domains-keendns-access-unchanged` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ACCESS_UNCHANGED: MessageKey =
+    MessageKey::new("domains-keendns-access-unchanged");
+
+/// `domains-keendns-access-applied` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ACCESS_APPLIED: MessageKey =
+    MessageKey::new("domains-keendns-access-applied");
+
+/// `domains-keendns-access-restored` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ACCESS_RESTORED: MessageKey =
+    MessageKey::new("domains-keendns-access-restored");
+
+/// `domains-keendns-access-left-private` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ACCESS_LEFT_PRIVATE: MessageKey =
+    MessageKey::new("domains-keendns-access-left-private");
+
+/// `domains-keendns-access-not-restored` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ACCESS_NOT_RESTORED: MessageKey =
+    MessageKey::new("domains-keendns-access-not-restored");
+
+/// `domains-keendns-access-not-ours` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ACCESS_NOT_OURS: MessageKey =
+    MessageKey::new("domains-keendns-access-not-ours");
+
+/// `domains-keendns-access-unread` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ACCESS_UNREAD: MessageKey =
+    MessageKey::new("domains-keendns-access-unread");
 
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
@@ -11491,8 +11522,19 @@ pub const WEB_DASHBOARD_SEGMENTS_SEGMENT: MessageKey =
 /// `web-dashboard-segments-note` in `web.ftl`.
 pub const WEB_DASHBOARD_SEGMENTS_NOTE: MessageKey = MessageKey::new("web-dashboard-segments-note");
 
+/// `web-system-keendns-code-ask-title` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_CODE_ASK_TITLE: MessageKey =
+    MessageKey::new("web-system-keendns-code-ask-title");
+
+/// `web-system-keendns-code-ask-text` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_CODE_ASK_TEXT: MessageKey =
+    MessageKey::new("web-system-keendns-code-ask-text");
+
+/// `web-mesh-log-cut` in `web.ftl`.
+pub const WEB_MESH_LOG_CUT: MessageKey = MessageKey::new("web-mesh-log-cut");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3530] = [
+pub static ALL: [MessageKey; 3541] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -11834,6 +11876,7 @@ pub static ALL: [MessageKey; 3530] = [
     CLI_DYNDNS_MISSING,
     CLI_WIFI_ACL_ADDRESS_INVALID,
     CLI_PROMPT_TRANSFER_CODE,
+    CLI_KEENDNS_TRANSFER_CODE,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,
@@ -11962,6 +12005,13 @@ pub static ALL: [MessageKey; 3530] = [
     DOMAINS_DYNDNS_NOT_OURS,
     DOMAINS_DYNDNS_UNREAD,
     DOMAINS_DYNDNS_UNREAD_UPDATING,
+    DOMAINS_KEENDNS_ACCESS_UNCHANGED,
+    DOMAINS_KEENDNS_ACCESS_APPLIED,
+    DOMAINS_KEENDNS_ACCESS_RESTORED,
+    DOMAINS_KEENDNS_ACCESS_LEFT_PRIVATE,
+    DOMAINS_KEENDNS_ACCESS_NOT_RESTORED,
+    DOMAINS_KEENDNS_ACCESS_NOT_OURS,
+    DOMAINS_KEENDNS_ACCESS_UNREAD,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -15023,4 +15073,7 @@ pub static ALL: [MessageKey; 3530] = [
     WEB_DASHBOARD_SEGMENTS_TITLE,
     WEB_DASHBOARD_SEGMENTS_SEGMENT,
     WEB_DASHBOARD_SEGMENTS_NOTE,
+    WEB_SYSTEM_KEENDNS_CODE_ASK_TITLE,
+    WEB_SYSTEM_KEENDNS_CODE_ASK_TEXT,
+    WEB_MESH_LOG_CUT,
 ];

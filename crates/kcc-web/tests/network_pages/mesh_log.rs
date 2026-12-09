@@ -110,3 +110,60 @@ async fn the_channel_dialog_offers_only_what_the_router_offers_and_the_catalog_a
     }
     Ok(())
 }
+
+/// How many times the router has been asked for its update channels.
+fn asked(fixture: &Fixture) -> usize {
+    fixture
+        .handle()
+        .request_log()
+        .iter()
+        .filter(|record| record.path().ends_with("components/list-sandboxes"))
+        .count()
+}
+
+/// The update-channel list is a write-class action: only the dialog of a role that can write asks.
+///
+/// No page load sends it, and a role that cannot write is refused the dialog first.
+#[tokio::test]
+async fn the_update_channel_list_is_asked_only_by_the_channel_dialog_of_a_writing_role()
+-> TestResult {
+    let fixture = Fixture::new().await?;
+    for account in ["viewer", "operator"] {
+        let browser = fixture.login(account).await?;
+        for page in [
+            "/ui/r/home/mesh",
+            "/ui/r/home/mesh/log",
+            "/ui/r/home/system",
+        ] {
+            drop(text(fixture.get(page, &browser).await?).await?);
+        }
+        assert_eq!(
+            asked(&fixture),
+            0,
+            "{account}: a page load asked the router"
+        );
+    }
+
+    let viewer = fixture.login("viewer").await?;
+    let refused = fixture
+        .get("/ui/r/home/mesh/value?do=channel", &viewer)
+        .await?;
+    assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+    assert_eq!(
+        asked(&fixture),
+        0,
+        "a viewer's refused dialog asked the router"
+    );
+
+    let operator = fixture.login("operator").await?;
+    drop(
+        text(
+            fixture
+                .get("/ui/r/home/mesh/value?do=channel", &operator)
+                .await?,
+        )
+        .await?,
+    );
+    assert_eq!(asked(&fixture), 1, "the dialog asks once");
+    Ok(())
+}

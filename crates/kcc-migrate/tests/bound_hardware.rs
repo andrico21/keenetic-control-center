@@ -253,6 +253,10 @@ mod tests {
             ),
             ("nvox dect base serial S000001", "hardware-nvox-dect"),
             ("nvox fxs port 1 impedance 600", "hardware-nvox-fxs"),
+            (
+                "mws member member-1 update channel stable",
+                "bound-mws-member-channel",
+            ),
         ];
         for (text, rule) in lines {
             let source = format!("{text}\n");

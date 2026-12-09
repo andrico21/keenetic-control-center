@@ -345,16 +345,19 @@ nothing is sent. A first password, where none was stored, is checked for presenc
   schedule (`components auto-update ...`) and each member's update channel
   (`mws member <id> update channel`), with a removal of a channel or schedule only where the
   router keeps one (removing what is not there is refused, nothing sent). The channel dialog
-  offers what the router's `components list-sandboxes` lists (an assumed read: when it fails
-  the catalog's channel words are offered). `/mesh/log` lists the newest client moves between
-  access points (`show mws log`, at most 1000 lines, read once and ended by kcc). On the
+  offers what the router's `components list-sandboxes` lists (an assumed read of a write-class
+  action: only this dialog, opened by a role that can write, asks the router; when it fails the
+  catalog's channel words are offered). `/mesh/log` lists the newest client moves between
+  access points (`show mws log`, at most 1000 lines, read once and ended by kcc; a router that
+  has not finished in 10 seconds gives the records it sent, marked as cut). On the
   command line: `kcc mesh settings|log|backhaul|auto-ap-shutdown|member-channel|
   remove-member-channel` and `kcc components auto-update|auto-update-channel|
-  auto-update-schedule|reset-auto-update-channel|clear-auto-update-schedule|sandboxes`; over
-  MCP `kcc_mesh_read` (`settings`, `log`), `kcc_mesh_write`, `kcc_components_read`
-  (`sandboxes`) and `kcc_components_write`. `mws backhaul shutdown` and the update schedule
-  member are assumed from the catalog (the capture's `backhaul` was empty); migration copies
-  these lines like any other.
+  auto-update-schedule|reset-auto-update-channel|clear-auto-update-schedule`; over
+  MCP `kcc_mesh_read` (`settings`, `log`), `kcc_mesh_write` and `kcc_components_write`. The
+  update-channel list has no command and no MCP read. `mws backhaul shutdown` and the update
+  schedule member are assumed from the catalog (the capture's `backhaul` was empty); a migration
+  copies these lines like any other, except a member's update channel, which names that
+  member's node and is held (included by number).
 
 A dialog or a change that needs a value from the router (the current setting, the
 interfaces or schedules to choose from, the names already taken) says why when that read
@@ -601,14 +604,21 @@ rows, First address and Number of addresses.
   anybody, or anybody who signs in with a router account: `ip http proxy <name>
   security-level private|public` and `auth`), changes that mode (a management change: it
   asks first and runs under the fail-safe timer) and removes an entry; an entry the router
-  does not list is refused, nothing sent. Booking can take over a name another router
+  does not list is refused, nothing sent. A mode is two changes, read back in turn: an
+  entry is protected before it is published and closed before its protection is removed, so a
+  refused line never leaves it more exposed than it was, and the page, the command line and
+  MCP say what is left. The other entries' lines are read back as they were. Booking can take over a name another router
   released: the booking dialog takes the transfer code in a write-only field, and `kcc
   keendns book --transfer-code` reads it from `--password-file`, `KCC_PASSWORD` or a hidden
   prompt, never an argument; over MCP `book_name` takes it as `secret`. The code never
-  reaches a reply, the audit log, a log or a request record. To hand a name to another
+  reaches a reply, the audit log, a request record or a log line (checked at TRACE, the most
+  verbose level). To hand a name to another
   router, the page's Get transfer code (and `kcc keendns transfer-code`) asks the router
-  for a code (`ndns get-update`, an assumed command and reply) and shows it once to a role
-  holding `Write` and `RevealSecrets`; no MCP tool issues one. On the command line: `kcc
+  for a code (`ndns get-update`, an assumed command and reply whose effect beyond the code is
+  not known: it may also refresh the registration) and shows it once to a role
+  holding `Write` and `RevealSecrets`. It asks first, with a confirmation dialog on the page
+  and `--yes` on the command line, until the command has been run once on a test router; the
+  command line prints the code once on stdout; no MCP tool issues one. On the command line: `kcc
   keendns access|set-access|remove-proxy`.
 - **Dynamic DNS** (`/system/ddns`): the profiles that keep a domain name pointed at the
   router's address, each with its service, domain name, account, whether a password is set

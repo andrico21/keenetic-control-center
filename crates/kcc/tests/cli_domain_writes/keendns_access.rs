@@ -4,6 +4,7 @@
 //! to a role that may reveal secrets and appears in no audit entry, argument or router request.
 
 use kcc_app::permissions::Permission;
+use kcc_i18n::{bundle::tr_named, keys, locale::Locale};
 use kcc_testkit::FaultInjection;
 use serde_json::{Value, json};
 
@@ -69,6 +70,41 @@ async fn an_access_mode_is_a_management_change_on_a_listed_entry() -> TestResult
     lab.shutdown().await
 }
 
+/// A refused line of a password-protected mode never publishes the entry: the first line goes
+/// first, the entry is private when the second is refused, and the output says what is left.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_line_of_an_access_mode_never_publishes_the_entry_and_says_so() -> TestResult {
+    for (refused, left) in [
+        (
+            "ip http proxy app-1 auth",
+            keys::DOMAINS_KEENDNS_ACCESS_UNCHANGED,
+        ),
+        (
+            "security-level public",
+            keys::DOMAINS_KEENDNS_ACCESS_RESTORED,
+        ),
+    ] {
+        let lab = publishing(FaultInjection::default().fail_parse_matching(refused, 1)).await?;
+
+        let outcome = lab.run(&["--yes", "keendns", "set-access", "app-1", "password"])?;
+
+        assert_ne!(outcome.code, 0_i32, "{refused}: {outcome:?}");
+        let running = lab.fake.running_config_text();
+        assert!(
+            !running.contains("app-1 security-level public"),
+            "{refused}: published: {running}"
+        );
+        assert!(!running.contains("app-1 auth"), "{refused}: {running}");
+        let said = tr_named(Locale::En, left, "app-1");
+        assert!(
+            outcome.stderr.contains(&said),
+            "{refused}: {said:?} not in {outcome:?}"
+        );
+        lab.shutdown().await?;
+    }
+    Ok(())
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_entry_is_removed_by_name_and_an_unlisted_one_is_refused() -> TestResult {
     let lab = publishing(FaultInjection::default()).await?;
@@ -96,7 +132,7 @@ async fn an_issued_transfer_code_is_shown_once_and_kept_out_of_the_audit_log() -
     let code = marker();
     let lab = Lab::with_faults("", FaultInjection::default().transfer_code(code.clone())).await?;
 
-    let issued = lab.json(&["keendns", "transfer-code"])?;
+    let issued = lab.json(&["--yes", "keendns", "transfer-code"])?;
 
     assert_eq!(issued.get("transfer_code"), Some(&json!(code)), "{issued}");
     assert!(
@@ -114,6 +150,39 @@ async fn an_issued_transfer_code_is_shown_once_and_kept_out_of_the_audit_log() -
             .flat_map(|record| record.commands().flatten())
             .all(|line| !line.contains(&code)),
         "a request line holds the code"
+    );
+    lab.shutdown().await
+}
+
+/// Without `--yes` the command asks first and sends nothing; with it the human output shows
+/// the code once on stdout, and neither stream nor the audit log shows it twice or elsewhere.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_transfer_code_asks_first_and_the_human_output_shows_it_once() -> TestResult {
+    let code = marker();
+    let lab = Lab::with_faults("", FaultInjection::default().transfer_code(code.clone())).await?;
+
+    let unconfirmed = lab.run(&["keendns", "transfer-code"])?;
+    assert_eq!(unconfirmed.code, 10_i32, "{unconfirmed:?}");
+    assert!(
+        !unconfirmed.stdout.contains(&code) && !unconfirmed.stderr.contains(&code),
+        "a refused ask shows no code"
+    );
+    assert!(
+        lab.fake
+            .request_log()
+            .iter()
+            .all(|record| !format!("{record:?}").contains("get-update")),
+        "nothing was asked of the router"
+    );
+
+    let issued = lab.run(&["--yes", "keendns", "transfer-code"])?;
+
+    assert_eq!(issued.code, 0_i32, "{issued:?}");
+    assert_eq!(issued.stdout.matches(&code).count(), 1, "{issued:?}");
+    assert!(!issued.stderr.contains(&code), "{issued:?}");
+    assert!(
+        !lab.audit_text()?.contains(&code),
+        "the audit holds the code"
     );
     lab.shutdown().await
 }

@@ -60,6 +60,6 @@ pub enum KeenDnsAccessCommand {
         name: String,
     },
     /// Obtain a transfer code for the booked name and show it once (needs the reveal
-    /// permission).
+    /// permission and `--yes`: what the router does beyond issuing a code is not known).
     TransferCode,
 }
