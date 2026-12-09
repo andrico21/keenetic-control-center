@@ -6,10 +6,6 @@
 //! again right before the second change is sent. The moments of the edits are found in the
 //! request log of a reference run, between the two changes.
 
-#[expect(
-    dead_code,
-    reason = "the shared entry helpers; this suite needs part of them"
-)]
 #[path = "neighbour_race/entry.rs"]
 mod entry;
 #[expect(
@@ -29,13 +25,13 @@ mod support;
 )]
 mod tests {
     use kcc_domain::keendns::access::{AccessMode, apply::apply_access};
-    use kcc_testkit::FaultInjection;
+    use kcc_testkit::{FaultInjection, model::Firmware};
     use tokio::task::JoinSet;
 
     use crate::{
         entry::{EDITS, MODES, Reference, STATES, Wire, after, held, plant, sent},
         race::{Moment, ended, slow_router, while_meddling},
-        support::TestResult,
+        support::{Fixture, TestResult},
     };
 
     /// Runs the change with `edit` made as `at` arrives, between its two changes; says what went
@@ -114,6 +110,36 @@ mod tests {
         }
 
         assert!(wrong.is_empty(), "{wrong:#?}");
+        Ok(())
+    }
+
+    /// An entry that cannot be read right before the second change is not sent the second change.
+    ///
+    /// The router stops answering at the entry's re-read, found in the request log of a reference
+    /// run: the change ends as unread, with its first line sent and nothing after the failed read.
+    #[tokio::test]
+    async fn an_entry_that_cannot_be_read_again_is_not_sent_the_second_change() -> TestResult {
+        let from = (false, false);
+        let mode = AccessMode::PasswordProtected;
+        let reference = Reference::of(from, mode).await?;
+        let reread = reference.last_read_before(1)?;
+        let fixture = Fixture::spawn_with_faults(
+            Firmware::V5_1,
+            FaultInjection::default().fail_after_requests(u64::try_from(reread)?),
+        )
+        .await?;
+        plant(&fixture, from);
+        let mut changes = fixture.changes().await?;
+
+        let outcome = apply_access(&mut changes, fixture.context(), "app-1", mode)
+            .await
+            .map(drop);
+
+        assert_eq!(ended(&outcome), Some("unread"), "{outcome:?}");
+        assert_eq!(sent(&fixture), vec![reference.line(0)?]);
+        assert_eq!(fixture.handle().request_log().len(), reread + 1);
+        drop(changes);
+        fixture.shutdown().await?;
         Ok(())
     }
 }

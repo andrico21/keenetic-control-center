@@ -511,6 +511,7 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - Router audit events from other processes (a CLI change) are not notified.
 - The public-CA TLS path to Telegram is exercised only by the owner-run live suite.
 - A router in `ScheduledReboot` safety mode mutes its down alerts for 15 minutes after any bracket step.
+- KeenDNS access mode, outcome words: the outcome `unchanged` ("kcc did not change the entry") is also what the change reports when kcc did apply its first line and somebody else then put the entry back as it was. The fake router answers a foreign delete of an entry that carried `security-level public` with the entry back, public and without `auth` (outcome `not ours`); what a real router does with a missing entry is unverified.
 
 ## Speed limits and segment options (unverified on hardware)
 
