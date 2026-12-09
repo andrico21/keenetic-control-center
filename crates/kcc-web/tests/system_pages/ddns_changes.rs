@@ -5,6 +5,7 @@ use axum::http::StatusCode;
 use kcc_i18n::keys;
 use kcc_testkit::{FaultInjection, RequestRecord};
 
+use super::ddns_edits::option_labelled;
 use crate::support::{
     outcome::TestResult,
     page::{en, en_with, form, text},
@@ -28,7 +29,7 @@ async fn with_alpha(faults: FaultInjection) -> TestResult<Fixture> {
 }
 
 /// Every parser line the router received, in order.
-fn sent(fixture: &Fixture) -> Vec<String> {
+pub(crate) fn sent(fixture: &Fixture) -> Vec<String> {
     fixture
         .handle()
         .request_log()
@@ -196,15 +197,21 @@ async fn an_edit_sets_the_service_last_and_clears_it_first() -> TestResult {
     let lines = sent(&fixture);
     let domain = lines.iter().position(|line| line.contains(" domain "));
     let service = lines.iter().position(|line| line.contains(" type duckdns"));
-    assert!(domain < service && service.is_some(), "{lines:?}");
+    assert!(
+        matches!((domain, service), (Some(first), Some(then)) if first < then),
+        "{lines:?}"
+    );
 
     let before = lines.len();
+    let clear = option_labelled(&fixture, "alpha", &en(keys::WEB_DDNS_SERVICE_NONE))
+        .await?
+        .ok_or("a profile with a service offers to clear it")?;
     let cleared = text(
         fixture
             .post(
                 &format!("{PAGE}/edit"),
                 &operator,
-                &form(&edited("", "other.example.invalid")),
+                &form(&edited(&clear, "other.example.invalid")),
             )
             .await?,
     )
@@ -217,7 +224,7 @@ async fn an_edit_sets_the_service_last_and_clears_it_first() -> TestResult {
         .position(|line| line.starts_with("no ") && line.contains(" type"));
     let changed_domain = after.iter().position(|line| line.contains(" domain "));
     assert!(
-        cleared_service < changed_domain && changed_domain.is_some(),
+        matches!((cleared_service, changed_domain), (Some(first), Some(then)) if first < then),
         "{after:?}"
     );
     Ok(())

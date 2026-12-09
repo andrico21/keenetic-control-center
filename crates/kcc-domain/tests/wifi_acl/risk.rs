@@ -1,6 +1,7 @@
 //! The class of a change: a management change when it can shut a client out of an interface
 //! kcc may reach the router through.
 
+use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::wifi::{
     acl::AclType,
@@ -91,6 +92,78 @@ async fn an_interface_off_the_management_path_is_a_write_and_an_unknown_path_fai
             ]
         );
         unreached.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// A whitelist over an empty list asks first off the management path too.
+///
+/// It shuts out every client of an interface kcc does not use. A whitelist over a list that
+/// names a client, a blacklist and no list at all stay writes.
+#[tokio::test]
+async fn a_whitelist_over_an_empty_list_is_a_management_change_off_the_management_path()
+-> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        let router = fixture.context();
+        let target = interface(OTHER)?;
+        let empty = [
+            plan_acl_type(router, &target, AclType::Permit).await?.risk,
+            plan_acl_type(router, &target, AclType::Deny).await?.risk,
+            plan_acl_type(router, &target, AclType::None).await?.risk,
+        ];
+        assert_eq!(
+            empty,
+            [Risk::Management, Risk::Write, Risk::Write],
+            "{firmware:?}"
+        );
+
+        configure(
+            &fixture,
+            &[format!(
+                "interface {OTHER} mac access-list address {}",
+                text(1)
+            )],
+        );
+        let listed = plan_acl_type(router, &target, AclType::Permit).await?.risk;
+        assert_eq!(
+            listed,
+            Risk::Write,
+            "{firmware:?}: a list that names a client"
+        );
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// Every access list change needs the write permission, whatever its class.
+#[tokio::test]
+async fn every_access_list_plan_needs_the_write_permission() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        let router = fixture.context();
+        let target = interface(OTHER)?;
+        configure(
+            &fixture,
+            &[format!(
+                "interface {OTHER} mac access-list address {}",
+                text(1)
+            )],
+        );
+        let permissions = [
+            plan_acl_type(router, &target, AclType::None)
+                .await?
+                .permission,
+            plan_acl_add(router, &target, &address(2)?)
+                .await?
+                .permission,
+            plan_acl_remove(router, &target, &address(1)?)
+                .await?
+                .permission,
+            plan_acl_clear(router, &target).await?.permission,
+        ];
+        assert_eq!(permissions, [Permission::Write; 4], "{firmware:?}");
+        fixture.shutdown().await?;
     }
     Ok(())
 }

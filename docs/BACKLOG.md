@@ -174,13 +174,28 @@ Both rest on a capture of a KN-1811 on 5.1.10 that holds one profile with only
   the profile with its first option; the router's own UI may send the context line alone.
 - `dynu`, `regru` and `rucenter` are offered by a 5.1.10 router and unknown to the command
   catalog, so kcc shows them and cannot set them. The catalog has no way to extend a keyword's
-  values from the router yet.
+  values from the router yet, and listing 10 of the router's 12 services is a catalog data
+  question for its own unit: until then an edit of such a profile keeps its service, and only
+  the "No service" choice (or `kcc dyndns service <name> --clear`) removes it, after which kcc
+  cannot put it back.
+- A domain name, an account and an update URL are sent and read back as typed; a router that
+  keeps a domain name in lower case would fail the read-back of a change of letter case. The
+  edit dialog has no seconds field: an interval with seconds is left alone unless its days,
+  hours or minutes change, and is then sent without seconds.
 - The failure after a change that applied and failed its read-back leaves the profile for the
   operator to remove: the conflict check compares a state that change moved.
 - A list's addresses are read back by the addresses sampled (at most eight) plus the one
   changed; a router that drops one other address of a long list is not noticed.
 - Whether the router keeps an access list's type line when it is `none` in the configuration
   text is not known; a router that omits it would fail the read-back of a change to `none`.
+- Clearing a list is one line per address and continues past a refused line: with three
+  addresses, when one `no ... address` line is refused, the other two are gone, the refused
+  one stays and the change ends with the router's refusal (its read-back is not reached), so a
+  whitelist can be left shorter than it was with no compensation.
+- Setting a whitelist over a list with no address asks first on every interface. Removing the
+  last address of a whitelist, or clearing one, leaves the same empty whitelist and is still a
+  plain write on an access point kcc does not reach the router through (the Web asks for the
+  interface name typed before a clear); the CLI and MCP do not ask there.
 
 ## Entware: unverified on hardware
 

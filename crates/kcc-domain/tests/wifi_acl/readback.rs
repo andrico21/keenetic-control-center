@@ -121,6 +121,45 @@ async fn clearing_removes_every_address_and_keeps_the_type() -> TestResult {
     Ok(())
 }
 
+/// A clear goes on past a refused line.
+///
+/// Of three addresses, when the router refuses the removal of one, the other two are gone, the
+/// refused one stays and the change ends with the router's refusal.
+#[tokio::test]
+async fn a_refused_line_of_a_clear_leaves_that_address_and_removes_the_others() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = with(
+            firmware,
+            FaultInjection::default().fail_parse_matching(format!("address {}", text(2)), 1),
+            &[listed(OTHER, 1), listed(OTHER, 2), listed(OTHER, 3)],
+        )
+        .await?;
+        let name = interface(OTHER)?;
+        let operation = plan_acl_clear(fixture.context(), &name).await?;
+        let mut changes = fixture.changes().await?;
+
+        let outcome = changes
+            .apply_cli(acl_change_request(&name, &operation))
+            .await;
+
+        assert!(
+            matches!(outcome, Err(WorkflowError::Rci(_))),
+            "{firmware:?}: {outcome:?}"
+        );
+        assert!(
+            holds(&fixture, &listed(OTHER, 2))?,
+            "{firmware:?}: it stays"
+        );
+        assert!(
+            !holds(&fixture, &listed(OTHER, 1))? && !holds(&fixture, &listed(OTHER, 3))?,
+            "{firmware:?}: the others are gone"
+        );
+        drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
 /// A router that drops the other addresses with the change does not verify it.
 #[tokio::test]
 async fn a_router_that_drops_the_rest_of_the_list_does_not_verify_an_add() -> TestResult {

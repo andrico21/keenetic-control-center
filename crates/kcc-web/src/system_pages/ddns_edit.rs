@@ -11,22 +11,15 @@ use axum::{
 };
 use kcc_domain::{
     ChangeOp, DomainError, RouterCtx,
-    dyndns::{
-        self,
-        models::Profile,
-        plan,
-        setting::{Field, Setting},
-        values::{AccountName, DomainName, UpdateUrl},
-    },
+    dyndns::{self, plan, values::ProfileName},
 };
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
-use secrecy::SecretString;
 
 use super::{
-    ddns::{Viewer, read},
+    ddns::{Entry, Viewer, read},
     ddns_actions::{Noted, named},
-    ddns_forms::Draft,
-    ddns_parsed::{Parsed, Services},
+    ddns_forms::{Draft, parse},
+    ddns_parsed::{Edit, Services},
     shared::unread,
 };
 use crate::{
@@ -82,92 +75,25 @@ pub(crate) async fn edit_dialog(
         .show())
 }
 
-/// The options of `current` that `parsed` changes, as plans in the order they are sent: the
-/// service is cleared first and set last, so a profile is never updating half set up.
+/// The plans of `edits` of the profile `name`, in the order they are sent.
 ///
 /// # Errors
 ///
 /// The planning errors of the dynamic DNS domain.
 // cancel-safe: planning only reads router state; cancellation changes nothing on the router.
-async fn edit_plans(
+async fn plan_edits(
     domain: &RouterCtx,
-    current: &Profile,
-    parsed: &Parsed,
+    name: &ProfileName,
+    edits: Vec<Edit>,
 ) -> Result<Vec<ChangeOp>, DomainError> {
-    let name = &parsed.name;
-    let mut clears = Vec::new();
-    let mut sets = Vec::new();
-    let mut last = Vec::new();
-    let differs = |now: Option<&str>, wanted: Option<&str>| match (now, wanted) {
-        (Some(left), Some(right)) => !left.eq_ignore_ascii_case(right),
-        (None, None) => false,
-        (Some(_), None) | (None, Some(_)) => true,
-    };
-    if differs(current.service.as_deref(), parsed.service.as_deref()) {
-        match &parsed.service {
-            Some(service) => {
-                last.push(plan::plan_set(domain, name, &Setting::Service(service.clone())).await?);
-            }
-            None => clears.push(plan::plan_clear(domain, name, Field::Service).await?),
-        }
-    }
-    let texts = [
-        (
-            Field::Domain,
-            current.domain.as_deref(),
-            parsed.domain.as_ref().map(DomainName::as_str),
-        ),
-        (
-            Field::Username,
-            current.username.as_deref(),
-            parsed.username.as_ref().map(AccountName::as_str),
-        ),
-        (
-            Field::Url,
-            current.url.as_deref(),
-            parsed.url.as_ref().map(UpdateUrl::as_str),
-        ),
-    ];
-    for (field, now, wanted) in texts {
-        if !differs(now, wanted) {
-            continue;
-        }
-        let planned = match (field, &parsed.domain, &parsed.username, &parsed.url) {
-            (Field::Domain, Some(value), _, _) => {
-                plan::plan_set(domain, name, &Setting::Domain(value.clone())).await
-            }
-            (Field::Username, _, Some(value), _) => {
-                plan::plan_set(domain, name, &Setting::Username(value.clone())).await
-            }
-            (Field::Url, _, _, Some(value)) => {
-                plan::plan_set(domain, name, &Setting::Url(value.clone())).await
-            }
-            _ => plan::plan_clear(domain, name, field).await,
-        };
-        sets.push(planned?);
-    }
-    if parsed.send_address != (current.send_address == Some(true)) {
-        sets.push(if parsed.send_address {
-            plan::plan_set(domain, name, &Setting::SendAddress).await?
-        } else {
-            plan::plan_clear(domain, name, Field::SendAddress).await?
+    let mut planned = Vec::with_capacity(edits.len());
+    for edit in edits {
+        planned.push(match edit {
+            Edit::Set(setting) => plan::plan_set(domain, name, &setting).await?,
+            Edit::Clear(field) => plan::plan_clear(domain, name, field).await?,
         });
     }
-    if parsed.interval != current.update_interval {
-        sets.push(match parsed.interval {
-            Some(interval) => {
-                plan::plan_set(domain, name, &Setting::UpdateInterval(interval)).await?
-            }
-            None => plan::plan_clear(domain, name, Field::UpdateInterval).await?,
-        });
-    }
-    if let Some(secret) = &parsed.password {
-        let typed = SecretString::from(secrecy::ExposeSecret::expose_secret(secret).to_owned());
-        sets.push(plan::plan_set(domain, name, &Setting::Password(typed)).await?);
-    }
-    clears.extend(sets);
-    clears.extend(last);
-    Ok(clears)
+    Ok(planned)
 }
 
 /// The sentence that says how far an edit got when the change at `index` of `total` stopped.
@@ -209,31 +135,31 @@ pub(crate) async fn edit(
             .refreshing_after_failure()
             .submit_reading(
                 async |_params, domain| {
-                    let parsed = draft.parse(password, false).map_err(Rejected::Invalid)?;
                     let listed = read(domain).await.map_err(|problem| {
                         Rejected::Failed(problem.failure(locale, "unreachable"))
                     })?;
                     let found = listed
                         .iter()
-                        .find(|entry| entry.profile().name == parsed.name.as_str())
-                        .map(|entry| entry.profile().clone())
+                        .map(Entry::profile)
+                        .find(|profile| draft.is_named(profile))
                         .ok_or_else(|| {
                             Rejected::Invalid(Invalid::at("name", keys::WEB_DDNS_ERROR_NAME))
                         })?;
-                    if parsed.changes(&found) {
-                        Ok((parsed, found))
-                    } else {
+                    let parsed =
+                        parse::checked(&draft, password, Some(found)).map_err(Rejected::Invalid)?;
+                    let name = parsed.name.clone();
+                    let edits = parsed.edits(found);
+                    if edits.is_empty() {
                         Err(Rejected::Invalid(Invalid::at(
                             "domain",
                             keys::WEB_DDNS_ERROR_NOTHING,
                         )))
+                    } else {
+                        Ok((name, edits))
                     }
                 },
-                async |(parsed, current), domain| {
-                    let operations = edit_plans(domain, &current, &parsed).await?;
-                    if operations.is_empty() {
-                        return Err(DomainError::ItemAmbiguous);
-                    }
+                async |(name, edits), domain| {
+                    let operations = plan_edits(domain, &name, edits).await?;
                     let shown = operations.clone();
                     Ok(Planned::reporting(&shown, move |changes, _context| {
                         Box::pin(async move {

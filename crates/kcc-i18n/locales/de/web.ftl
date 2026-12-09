@@ -3017,3 +3017,4 @@ web-wifi-acl-remove-title = Den Client { $name } aus der Liste entfernen?
 web-wifi-acl-remove-text = kcc entfernt nur diese Adresse aus dieser Liste und prüft dann, dass sie bei dieser Schnittstelle fehlt und der Rest der Liste bleibt. Auf einer Whitelist kann sich der Client nicht mehr verbinden. Die Änderung gilt sofort auf dem Router und wird erst beim Speichern in die Startkonfiguration übernommen. Geben Sie zur Bestätigung die Adresse ein.
 web-wifi-acl-clear-title = Die Liste von { $name } leeren?
 web-wifi-acl-clear-text = kcc entfernt alle Adressen aus dieser Liste und behält ihren Typ, dann prüft es, dass keine übrig ist. Bei einer Whitelist lässt eine leere Liste keinen Client zu. Die Änderung gilt sofort auf dem Router und wird erst beim Speichern in die Startkonfiguration übernommen. Geben Sie zur Bestätigung den Namen der Schnittstelle ein.
+web-ddns-service-none = Kein Dienst: nicht aktualisieren

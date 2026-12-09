@@ -20,8 +20,8 @@ use kcc_i18n::{bundle::tr_named, locale::Locale};
 
 use super::{
     ddns::Viewer,
-    ddns_forms::Draft,
-    ddns_parsed::{Parsed, Services},
+    ddns_forms::{Draft, parse},
+    ddns_parsed::{Parsed, Services, Wanted},
 };
 use crate::{
     WebState,
@@ -145,7 +145,9 @@ pub(crate) async fn add(
         Submission::new(action, &params, Noted::new(dialog), resubmit)
             .refreshing_after_failure()
             .submit_reading(
-                async |_params, _domain| draft.parse(password, true).map_err(Rejected::Invalid),
+                async |_params, _domain| {
+                    parse::checked(&draft, password, None).map_err(Rejected::Invalid)
+                },
                 async |parsed, domain| {
                     let spec = spec_of(parsed)?;
                     let operation = dyndns::plan_create(domain, &spec).await?;
@@ -176,7 +178,7 @@ pub(crate) async fn add(
 ///
 /// [`DomainError::InvalidCliToken`] when a value the dialog accepted is missing: a bug.
 fn spec_of(parsed: Parsed) -> Result<ProfileSpec, DomainError> {
-    let (Some(service), Some(domain)) = (parsed.service, parsed.domain) else {
+    let (Wanted::Set(service), Some(domain)) = (parsed.service, parsed.domain) else {
         return Err(DomainError::InvalidCliToken);
     };
     let mut spec = ProfileSpec::new(parsed.name, service, domain);
@@ -189,7 +191,7 @@ fn spec_of(parsed: Parsed) -> Result<ProfileSpec, DomainError> {
     if parsed.send_address {
         spec = spec.with_send_address();
     }
-    if let Some(interval) = parsed.interval {
+    if let Wanted::Set(interval) = parsed.interval {
         spec = spec.with_update_interval(interval);
     }
     Ok(spec)

@@ -461,7 +461,10 @@ All notable changes to this project are documented in this file. The format is b
   next, and its service last, as the line that sets it going; a change that fails is followed
   by the removal of the profile when this change made it, and the outcome says exactly what is
   left on the router (created and removed again, created and could not be removed, not made by
-  this change). An edit sends only the options that differ. The password is write-only on every
+  this change). An edit sends only the options you changed: a service kcc cannot set stays
+  unless "No service" is chosen, the account, domain name and update URL are compared as
+  typed (a change of letter case is sent), and an interval the dialog leaves as it showed it,
+  seconds included, is not sent again. The password is write-only on every
   surface (the Web shows Set or Not set) and is in no log, audit entry, plan or error; the router
   stores it encoded. A change to a profile whose domain is the name kcc reaches
   the router by is a management change. kcc sets the services its command catalog lists;
@@ -478,8 +481,13 @@ All notable changes to this project are documented in this file. The format is b
   access point, a case variant of its name and an address that is not listed are refused before
   anything is sent. A change that can shut a client out (to a whitelist or a blacklist, adding
   to a blacklist, removing from or clearing a whitelist) is a management change when the
-  interface may carry kcc's connection. A migration copies the lists with the interface, an
-  access point renamed through the map included.
+  interface may carry kcc's connection, and setting a whitelist over a list with no address,
+  which shuts out every client of its interface, is one on any interface (`--yes` on the
+  command line, `confirm` over MCP, the confirmation on the Web). Clearing a list sends one
+  line per address and continues past a refused line: of three addresses, when one removal is
+  refused, the other two are gone, the refused one stays and the change ends with the router's
+  refusal. A migration copies the lists with the interface, an access point renamed through
+  the map included.
 
 ### Changed
 

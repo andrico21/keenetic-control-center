@@ -10,8 +10,9 @@
 //! A change that can shut a client out is a management change, with the recovery bracket,
 //! when the interface may carry kcc's own connection: switching to a whitelist or a
 //! blacklist, adding to a blacklist, removing from a whitelist, clearing a whitelist, and any
-//! of these on a list whose type the router does not report. Loosening a list cannot cut
-//! anyone off and is a write.
+//! of these on a list whose type the router does not report. Switching to a whitelist over a
+//! list with no address shuts out every client of the interface, so it is a management change
+//! on any interface. Loosening a list cannot cut anyone off and is a write.
 
 use alloc::{format, vec};
 
@@ -107,11 +108,12 @@ pub async fn plan_acl_type(
             .into_iter()
             .filter(|spec| !readback::is_type(spec)),
     );
-    Ok(plan(
-        vec![command],
-        verify,
-        risk(router, name, mode != AclType::None).await?,
-    ))
+    let class = if mode == AclType::Permit && acl.addresses.is_empty() {
+        Risk::Management
+    } else {
+        risk(router, name, mode != AclType::None).await?
+    };
+    Ok(plan(vec![command], verify, class))
 }
 
 /// Plans adding the client `address` to the list of the interface `name`.

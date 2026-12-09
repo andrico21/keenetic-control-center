@@ -5,30 +5,22 @@
 //! it never shows a value, travels only in the form body into a `SecretString` and reaches
 //! the router through the domain's plan.
 
-use kcc_domain::dyndns::{
-    models::Profile,
-    values::{AccountName, DomainName, Interval, ProfileName, UpdateUrl},
-};
-use kcc_i18n::{
-    bundle::{MessageKey, tr_named},
-    keys,
-    locale::Locale,
-};
+use kcc_domain::dyndns::models::Profile;
+use kcc_i18n::{bundle::tr_named, keys, locale::Locale};
 
-use super::ddns_parsed::{Parsed, Services};
+use super::ddns_parsed::Services;
 use crate::{
     page_kit::{
         form::{Choice, FormDialog, Input},
         request::Params,
-        submit::Invalid,
     },
-    secret_pages::dialog::{Entry, REPEAT, SECRET},
+    secret_pages::dialog::{REPEAT, SECRET},
 };
 
-/// `text`, when it is not empty.
-fn optional(text: &str) -> Option<&str> {
-    (!text.is_empty()).then_some(text)
-}
+pub(super) mod parse;
+
+/// What the service select submits to clear the service of an edited profile.
+const NO_SERVICE: &str = "-";
 
 /// The values of a dialog, as typed.
 pub(super) struct Draft {
@@ -97,6 +89,52 @@ impl Draft {
         }
     }
 
+    /// Whether the dialog is the one of `profile`.
+    pub(super) fn is_named(&self, profile: &Profile) -> bool {
+        self.name == profile.name
+    }
+
+    /// The options of the service select and the value chosen among them.
+    ///
+    /// Add offers an empty option and the services kcc can set. Edit offers the profile's own
+    /// service, also when kcc cannot set it (a browser submits the first option of a select
+    /// that has none chosen, which would clear it), and, while the profile has one, the
+    /// choice that clears it; an empty value keeps the service.
+    fn service_choices(
+        &self,
+        locale: Locale,
+        services: &Services,
+        editing: bool,
+    ) -> (Vec<Choice>, String) {
+        let known = services
+            .settable
+            .iter()
+            .find(|service| service.eq_ignore_ascii_case(&self.service));
+        let foreign =
+            editing && known.is_none() && !self.service.is_empty() && self.service != NO_SERVICE;
+        let mut choices = Vec::new();
+        if !editing || self.service.is_empty() {
+            choices.push(Choice::plain(""));
+        }
+        if foreign {
+            choices.push(Choice::plain(&self.service));
+        }
+        choices.extend(
+            services
+                .settable
+                .iter()
+                .map(|service| Choice::plain(service)),
+        );
+        if editing && !self.service.is_empty() {
+            choices.push(Choice::word(
+                locale,
+                NO_SERVICE,
+                keys::WEB_DDNS_SERVICE_NONE,
+            ));
+        }
+        (choices, known.unwrap_or(&self.service).clone())
+    }
+
     /// The dialog: Add profile, or Edit of the profile `editing`.
     pub(super) fn form(
         &self,
@@ -115,13 +153,7 @@ impl Draft {
                 format!("/ui/r/{router}/system/ddns/add"),
             )
         };
-        let mut choices: Vec<Choice> = vec![Choice::plain("")];
-        choices.extend(
-            services
-                .settable
-                .iter()
-                .map(|service| Choice::plain(service)),
-        );
+        let (choices, chosen) = self.service_choices(locale, services, editing);
         let mut dialog = FormDialog::titled(locale, title, post_to)
             .ids("ddns")
             .leading_break();
@@ -137,7 +169,7 @@ impl Draft {
             .with_input(
                 Input::text("service", keys::WEB_DDNS_SERVICE)
                     .select(choices)
-                    .value(self.service.clone()),
+                    .value(chosen),
             )
             .with_input(
                 Input::field("domain", keys::WEB_DDNS_DOMAIN, self.domain.clone()).optional(),
@@ -181,90 +213,5 @@ impl Draft {
             ));
         }
         dialog
-    }
-
-    /// The values checked, as every surface checks them; `adding` also needs a service and a
-    /// domain name, and a password needs an account.
-    ///
-    /// # Errors
-    ///
-    /// Each value that breaks its rule, at its field.
-    pub(super) fn parse(&self, typed: Entry, adding: bool) -> Result<Parsed, Invalid> {
-        let mut findings: Vec<(&'static str, MessageKey)> = Vec::new();
-        let name = ProfileName::parse(&self.name);
-        if name.is_none() {
-            findings.push(("name", keys::WEB_DDNS_ERROR_NAME));
-        }
-        let domain = optional(&self.domain).map(DomainName::parse);
-        if domain.as_ref().is_some_and(Option::is_none) || (adding && domain.is_none()) {
-            findings.push(("domain", keys::WEB_DDNS_ERROR_DOMAIN));
-        }
-        let username = optional(&self.username).map(AccountName::parse);
-        if username.as_ref().is_some_and(Option::is_none) {
-            findings.push(("username", keys::WEB_DDNS_ERROR_USERNAME));
-        }
-        let url = optional(&self.url).map(UpdateUrl::parse);
-        if url.as_ref().is_some_and(Option::is_none) {
-            findings.push(("url", keys::WEB_DDNS_ERROR_URL));
-        }
-        if adding && self.service.is_empty() {
-            findings.push(("service", keys::WEB_DDNS_ERROR_SERVICE));
-        }
-        let interval = self.interval().unwrap_or_else(|()| {
-            findings.push(("days", keys::WEB_DDNS_ERROR_INTERVAL));
-            None
-        });
-        let password = match typed {
-            Entry::New(secret) => Some(secret),
-            Entry::Keep => None,
-            Entry::Mismatch => {
-                findings.push((REPEAT, keys::WEB_SECRET_MISMATCH));
-                None
-            }
-        };
-        if password.is_some() && self.username.is_empty() {
-            findings.push(("username", keys::WEB_DDNS_ERROR_ACCOUNT));
-        }
-        match (name, findings.is_empty()) {
-            (Some(found), true) => Ok(Parsed {
-                name: found,
-                service: optional(&self.service).map(str::to_owned),
-                domain: domain.flatten(),
-                username: username.flatten(),
-                url: url.flatten(),
-                send_address: self.send_address,
-                interval,
-                password,
-            }),
-            _ => Err(Invalid::from(findings)),
-        }
-    }
-
-    /// The interval typed: none when its three fields are empty.
-    ///
-    /// # Errors
-    ///
-    /// Parts that are not an interval of at least a minute within its ranges.
-    fn interval(&self) -> Result<Option<Interval>, ()> {
-        if self.interval.iter().all(String::is_empty) {
-            return Ok(None);
-        }
-        let part = |text: &String| {
-            text.parse::<u32>()
-                .ok()
-                .or_else(|| text.is_empty().then_some(0))
-        };
-        match self
-            .interval
-            .iter()
-            .map(part)
-            .collect::<Option<Vec<u32>>>()
-            .as_deref()
-        {
-            Some(&[days, hours, minutes]) => {
-                Interval::new(days, hours, minutes, 0).map(Some).ok_or(())
-            }
-            _ => Err(()),
-        }
     }
 }

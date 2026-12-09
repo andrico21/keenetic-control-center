@@ -316,9 +316,13 @@ The network area has tabs:
   point holding the same address never stands in for it. Whitelisting or blacklisting, adding
   to a blacklist, and removing from or clearing a whitelist can shut a client out: on an
   interface kcc may reach the router through, they ask first and run inside the fail-safe
-  timer. Clearing sends one line per address and reads back that none is left; if one line is
-  refused, the addresses before it are gone and the page says the read-back failed. `kcc wifi
-  acl` and MCP `kcc_wifi_write` (`acl_type`, `acl_address`, `acl_clear`) do the same.
+  timer. A whitelist over a list with no address shuts out every client of its interface, so
+  setting one asks first and runs inside the fail-safe timer on any interface (`kcc wifi acl
+  type` needs `--yes`, MCP `confirm`). Clearing sends one line per address and does not stop
+  at a refused line: with three addresses, when the router refuses one of the three removals,
+  the other two are gone, the refused one stays, and the page reports the router's refusal.
+  `kcc wifi acl` and MCP `kcc_wifi_write` (`acl_type`, `acl_address`, `acl_clear`) do the
+  same.
 
 A new password of a router account, a PPP connection or a Wi-Fi access point (Web, MCP
 and CLI alike) is verified without reading it: kcc reads the stored, encoded value before
@@ -570,10 +574,15 @@ rows, First address and Number of addresses.
   at a time, reads each back, sets the service last (a profile without a service is not
   updated) and removes the profile again if a change fails, telling you what is left. Edit
   sends only the options you changed; the password is write-only (leave both fields empty to
-  keep it); Remove asks for the profile's name. The service list is what the router offers
-  and kcc's command catalog knows; a service the router offers that the catalog lacks is
-  named under the form and cannot be chosen. An update URL is stored as typed, so do not put
-  a password or token in it. A change to a profile whose domain is the name kcc reaches the
+  keep it); Remove asks for the profile's name. An account, a domain name and an update URL
+  are compared as typed, so a change of letter case is a change and is sent. The dialog sets
+  an interval in whole days, hours and minutes: an interval you leave as the dialog shows it
+  is not sent again, so seconds the router keeps stay. The service list is what the router
+  offers and kcc's command catalog knows; a profile whose service the router offers and the
+  catalog lacks (`dynu`, `regru`, `rucenter`) shows that service as its chosen option and
+  keeps it when you edit anything else; only "No service: stop updating" clears a service,
+  and a service the catalog lacks cannot be chosen. An update URL is stored as typed, so do
+  not put a password or token in it. A change to a profile whose domain is the name kcc reaches the
   router by asks first and runs inside the fail-safe timer. `kcc dyndns` and MCP
   `kcc_dyndns_read` and `kcc_dyndns_write` do the same.
 - **Log**: the router log, live, with search and download. With `[logs] enabled` the

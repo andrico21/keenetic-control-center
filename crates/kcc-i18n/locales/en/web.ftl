@@ -3029,3 +3029,4 @@ web-wifi-acl-remove-title = Remove the client { $name }?
 web-wifi-acl-remove-text = kcc removes this one address from this list, then checks that it is gone from this interface and that the rest of the list stays. On a whitelist the client can no longer join. The change is applied on the router now and not saved to the startup configuration until you save. Type the address to confirm.
 web-wifi-acl-clear-title = Clear the list of { $name }?
 web-wifi-acl-clear-text = kcc removes every address from this list and keeps its type, then checks that none is left. On a whitelist an empty list lets no client join. The change is applied on the router now and not saved to the startup configuration until you save. Type the interface name to confirm.
+web-ddns-service-none = No service: stop updating

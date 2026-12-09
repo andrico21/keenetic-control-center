@@ -11269,8 +11269,11 @@ pub const WEB_WIFI_ACL_CLEAR_TITLE: MessageKey = MessageKey::new("web-wifi-acl-c
 /// `web-wifi-acl-clear-text` in `web.ftl`.
 pub const WEB_WIFI_ACL_CLEAR_TEXT: MessageKey = MessageKey::new("web-wifi-acl-clear-text");
 
+/// `web-ddns-service-none` in `web.ftl`.
+pub const WEB_DDNS_SERVICE_NONE: MessageKey = MessageKey::new("web-ddns-service-none");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3464] = [
+pub static ALL: [MessageKey; 3465] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -14735,4 +14738,5 @@ pub static ALL: [MessageKey; 3464] = [
     WEB_WIFI_ACL_REMOVE_TEXT,
     WEB_WIFI_ACL_CLEAR_TITLE,
     WEB_WIFI_ACL_CLEAR_TEXT,
+    WEB_DDNS_SERVICE_NONE,
 ];
