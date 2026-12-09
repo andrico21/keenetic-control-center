@@ -17,9 +17,9 @@ use kcc_app::{
 };
 use kcc_i18n::{bundle::MessageKey, keys};
 
-use self::undo::{Failed, raised_before_the_send};
+use self::undo::Failed;
 use super::create::{ProfileSpec, removal_request, request, steps};
-use crate::{DomainError, RouterCtx};
+use crate::{DomainError, RouterCtx, workflow_error::raised_before_the_send};
 
 mod undo;
 

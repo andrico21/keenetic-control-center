@@ -22,8 +22,9 @@ const FIREWALL_RULE_FIELD: &str = "/interface/ip/access-group";
 /// error that says "partially applied" is the refused line's own, so it cannot be told from
 /// one raised before the send: such an error is not in this list.
 ///
-/// A multi-step change (a Wi-Fi network, an IPv6 subnet, an access mode) uses it for its first
-/// change only: a refusal before a later change is sent follows lines of the earlier one.
+/// A multi-step change (a Wi-Fi network, an IPv6 subnet, an access mode, a dynamic DNS profile)
+/// uses it for its first change only: a refusal before a later change is sent follows lines of
+/// the earlier one.
 pub(crate) const fn raised_before_the_send(error: &WorkflowError) -> bool {
     matches!(
         error,

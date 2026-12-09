@@ -7,6 +7,7 @@ use super::AddError;
 use crate::{
     RouterCtx,
     dyndns::{create::ProfileSpec, read::profiles},
+    workflow_error::raised_before_the_send,
 };
 
 /// A change of an addition that failed, with what the compensation needs.
@@ -23,24 +24,6 @@ pub(super) struct Failed<'plan> {
     pub(super) activating: bool,
     /// Why the change failed.
     pub(super) source: WorkflowError,
-}
-
-/// Whether `error` can only have been raised before the change sent its line.
-///
-/// The change workflow refuses a change before it sends anything for a command that cannot be
-/// built, a role that lacks the permission, a router that changed since the change set last
-/// looked (the conflict check) and a backup that failed. Any other error may follow a line
-/// the router ran: a read-back that does not show it, a dropped connection, an audit entry
-/// that was not written. The error of a line the router refused cannot be told from one
-/// raised before the send: such an error is not in this list.
-pub(super) const fn raised_before_the_send(error: &WorkflowError) -> bool {
-    matches!(
-        error,
-        WorkflowError::SecretCommand(_)
-            | WorkflowError::PermissionDenied { router: _ }
-            | WorkflowError::Conflict { agent: _ }
-            | WorkflowError::Backup(_)
-    )
 }
 
 /// Removes the profile of a failed addition, when the addition made it, and says what is left.
