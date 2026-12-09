@@ -207,3 +207,77 @@ async fn an_edit_of_a_profile_assigned_to_a_segment_takes_the_risk_of_that_segme
     }
     Ok(())
 }
+
+/// A profile assigned to a harmless port and to the management bridge is edited at the highest
+/// risk of the two, whichever the router lists first.
+#[tokio::test]
+async fn an_edit_of_a_profile_assigned_to_two_segments_takes_the_highest_risk() -> TestResult {
+    let edits = [
+        ProfileEdit::Kind(ProfileKind::Permit),
+        ProfileEdit::Description(None),
+        ProfileEdit::RemoveApplication("app-1".to_owned()),
+    ];
+    for firmware in PROFILES {
+        for [first, second] in [
+            ["GigabitEthernet0/5", "Bridge0"],
+            ["Bridge0", "GigabitEthernet0/5"],
+        ] {
+            let fixture = behind_vlans(firmware).await?;
+            seed(
+                &fixture,
+                &[
+                    "ntce filter profile profile-1 type deny",
+                    "ntce filter profile profile-1 description text-1",
+                    "ntce filter profile profile-1 application app-1",
+                    &format!("ntce filter assign interface {first} profile-1"),
+                    &format!("ntce filter assign interface {second} profile-1"),
+                ],
+            );
+
+            for edit in &edits {
+                let plan =
+                    ntce::filter::plan_profile_edit(fixture.context(), "profile-1", edit).await?;
+                assert_eq!(
+                    plan.risk,
+                    Risk::Management,
+                    "{firmware:?} {first} then {second} {edit:?}"
+                );
+            }
+            assert_eq!(sent(&fixture), Vec::<String>::new());
+            fixture.shutdown().await?;
+        }
+    }
+    Ok(())
+}
+
+/// The router may print the kind of a profile in capitals: it is still a whitelist, so the last
+/// rule of an assigned one is not removed.
+#[tokio::test]
+async fn the_kind_of_an_assigned_profile_is_read_without_regard_to_case() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = listing(firmware, FaultInjection::default()).await?;
+        seed(
+            &fixture,
+            &[
+                "ntce filter profile profile-1 type PERMIT",
+                "ntce filter profile profile-1 application app-1",
+                "ntce filter assign host 02:00:00:00:58:01 profile-1",
+            ],
+        );
+
+        let last = ntce::filter::plan_profile_edit(
+            fixture.context(),
+            "profile-1",
+            &ProfileEdit::RemoveApplication("app-1".into()),
+        )
+        .await;
+
+        assert!(
+            matches!(last, Err(DomainError::Validation { issues: _ })),
+            "{firmware:?}: the last rule of an assigned PERMIT whitelist went"
+        );
+        assert_eq!(sent(&fixture), Vec::<String>::new());
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}

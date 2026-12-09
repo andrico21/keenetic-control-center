@@ -594,3 +594,7 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   or DNS.
 - The migration holds an assignment whose client is not registered (`known host`) on the target or
   in the source; a router that keeps a client only in `ip hotspot host` lines reads as lacking it.
+- Follow-up (cost): applying a profile with 100 applications sends about 105 `GET
+  /ci/running-config.txt` downloads, one whole-configuration download per read-back line, on the
+  domain, Web, MCP and CLI paths; each is a router round trip. Batching the read-backs of one
+  change into one download would remove it.
