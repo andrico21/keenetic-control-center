@@ -249,14 +249,17 @@ fn removal(
     (preset, profile): (Option<String>, Option<String>),
 ) -> DnsChange {
     match (host, preset) {
-        (Some(host), Some(preset)) => DnsChange::RemoveAssignHostPreset { host, preset },
-        (Some(host), None) => DnsChange::RemoveAssignHostProfile {
-            host,
+        (Some(mac), Some(name)) => DnsChange::RemoveAssignHostPreset {
+            host: mac,
+            preset: name,
+        },
+        (Some(mac), None) => DnsChange::RemoveAssignHostProfile {
+            host: mac,
             profile: profile.unwrap_or_default(),
         },
-        (None, preset @ Some(_)) => DnsChange::RemoveAssignInterfacePreset {
+        (None, assigned @ Some(_)) => DnsChange::RemoveAssignInterfacePreset {
             interface: interface.unwrap_or_default(),
-            preset,
+            preset: assigned,
         },
         (None, None) => DnsChange::RemoveAssignInterfaceProfile {
             interface: interface.unwrap_or_default(),
