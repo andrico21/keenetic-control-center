@@ -39,6 +39,8 @@
 /ui/r/home/dns/routes | rc:/dns-proxy/route | DNS route by domain list | cell
 /ui/r/home/vpn | type:show-interface:wireguard | VPN connection | cell
 /ui/r/home/vpn/servers | ? | VPN server | no remove: a server is switched on or off, not removed
+# The IntelliQoS page lists its categories, analyser switches and upstream limits as facts, not table rows; its one table is the traffic monitor, a row per client of `show ntce hosts`.
+/ui/r/home/qos | item:show-ntce-hosts:/host | - | runtime: a client of the router's own traffic monitor
 # The mesh page shows the members, then the settings (5 fixed rows) and one update channel row per member.
 /ui/r/home/mesh | item:show-mws-member:+shown:5+item:show-mws-member: | Mesh member | no remove: a member joins on the router, kcc does not remove it
 /ui/r/home/system/users | rc:/user | Router user | cell

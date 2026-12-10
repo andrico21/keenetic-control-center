@@ -168,3 +168,7 @@
 # A Wi-Fi network's password and 802.11r key are secrets and its mobility domain is a setting.
 /ui/r/home/wifi | wpa | a secret: the password is never shown: decided
 /ui/r/home/wifi | ft | its 802.11r key is a secret and never shown; the switch and the mobility domain are in the network's settings dialog, not in a table cell: decided
+# The traffic monitor of the IntelliQoS page shows each client's name, address, totals and how many applications the router lists for it.
+/ui/r/home/qos | application | the router's per-application counters of a client: the page shows how many there are, not each one: left out on purpose
+/ui/r/home/qos | mac | a client is named by its registered name, or by its address when it has none: the MAC address is no column of its own: left out on purpose
+/ui/r/home/qos | os-long | the operating system the router names for a client: no column of the monitor shows it: left out on purpose
