@@ -94,17 +94,10 @@ pub(crate) async fn write(
         Area::System => system::write(server, arguments).await,
         Area::Diagnostics => jobs::diagnostics(server, arguments, progress).await,
         Area::Components => jobs::components(server, arguments, progress).await,
-        Area::Clients => clients::clients(server, arguments).await,
-        Area::Dhcp => clients::dhcp(server, arguments).await,
-        Area::Segments => segments::segments(server, arguments).await,
         Area::RouterUsers => services::router_users(server, arguments).await,
         Area::Services | Area::KeenDns => {
             services::services_or_keendns(server, area, arguments).await
         }
-        Area::Routing => routing::routing(server, arguments).await,
-        Area::Policies => routing::policies(server, arguments).await,
-        Area::Nat => filtering::nat(server, arguments).await,
-        Area::Firewall => filtering::firewall(server, arguments).await,
         Area::Storage => housekeeping::write_storage(server, arguments).await,
         Area::Schedules => housekeeping::write_schedules(server, arguments).await,
         Area::Logging => housekeeping::write_logging(server, arguments).await,
@@ -112,10 +105,55 @@ pub(crate) async fn write(
         Area::Dyndns => dyndns::dyndns(server, arguments).await,
         Area::VpnClients => vpn::clients(server, arguments).await,
         Area::VpnServers => vpn_servers::servers(server, arguments).await,
+        Area::Clients
+        | Area::Dhcp
+        | Area::Segments
+        | Area::Routing
+        | Area::Policies
+        | Area::Nat
+        | Area::Firewall
+        | Area::Interfaces
+        | Area::Wan
+        | Area::Wifi
+        | Area::Mesh
+        | Area::Ntce => network_write(server, area, arguments).await,
+    }
+}
+
+/// Runs one write tool call of a network area: clients, DHCP, segments, routing, policies, NAT,
+/// firewall, interfaces, internet connections, Wi-Fi, mesh or the traffic analyser.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it awaits the area's write handler; dropped mid-way, a router change may be
+// applied without its read-back, audit receipt or timer cleanup.
+async fn network_write(server: &KccMcp, area: Area, arguments: Value) -> Result<Value, McpFailure> {
+    match area {
+        Area::Clients => clients::clients(server, arguments).await,
+        Area::Dhcp => clients::dhcp(server, arguments).await,
+        Area::Segments => segments::segments(server, arguments).await,
+        Area::Routing => routing::routing(server, arguments).await,
+        Area::Policies => routing::policies(server, arguments).await,
+        Area::Nat => filtering::nat(server, arguments).await,
+        Area::Firewall => filtering::firewall(server, arguments).await,
         Area::Interfaces => interfaces::interfaces(server, arguments).await,
         Area::Wan => interfaces::wan(server, arguments).await,
         Area::Wifi => wifi::wifi(server, arguments).await,
         Area::Mesh => wifi::mesh(server, arguments).await,
         Area::Ntce => ntce::ntce(server, arguments).await,
+        Area::System
+        | Area::Diagnostics
+        | Area::RouterUsers
+        | Area::Services
+        | Area::Components
+        | Area::Storage
+        | Area::Schedules
+        | Area::KeenDns
+        | Area::Logging
+        | Area::Dns
+        | Area::Dyndns
+        | Area::VpnClients
+        | Area::VpnServers => Err(McpFailure::InvalidArguments),
     }
 }

@@ -13,8 +13,17 @@ use crate::{
     support::Fixture,
 };
 
-/// One change of every DNS variant on synthetic values.
+/// One change of every DNS variant on synthetic values: the additions, then the removals, then
+/// a route with a gateway and both flags.
 fn synthetic() -> Vec<DnsChange> {
+    let mut changes = additions();
+    changes.extend(removals());
+    changes.push(DnsChange::Route(full_route("group-31", "Bridge0")));
+    changes
+}
+
+/// One change of every DNS variant that sets something, on synthetic values.
+fn additions() -> Vec<DnsChange> {
     let named = |name: &str| name.to_owned();
     vec![
         DnsChange::TlsUpstream(TlsUpstream::new("192.0.2.31")),
@@ -79,6 +88,13 @@ fn synthetic() -> Vec<DnsChange> {
             interface: named("Bridge0"),
             token: 31,
         },
+    ]
+}
+
+/// One change of every DNS variant that takes something away, on synthetic values.
+fn removals() -> Vec<DnsChange> {
+    let named = |name: &str| name.to_owned();
+    vec![
         DnsChange::RemoveHttpsUpstream {
             url: named("https://doh-31.example.invalid/dns-query"),
         },
@@ -121,7 +137,6 @@ fn synthetic() -> Vec<DnsChange> {
             interface: named("Bridge0"),
             preset: None,
         },
-        DnsChange::Route(full_route("group-31", "Bridge0")),
     ]
 }
 

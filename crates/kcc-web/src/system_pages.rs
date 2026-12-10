@@ -166,6 +166,23 @@ pub(crate) fn routes() -> Router<WebState> {
             "/ui/r/{router}/system/schedules/remove",
             get(schedule_remove::dialog).post(schedule_remove::remove),
         )
+        .route("/ui/r/{router}/system/logs", get(logs::page))
+        .route("/ui/r/{router}/system/logs/download", get(logs::download))
+        .route(
+            "/ui/r/{router}/system/diagnostics",
+            get(diagnostics::page).post(diagnostics::start),
+        )
+        .route(
+            "/ui/r/{router}/system/jobs/{job}/cancel",
+            post(jobs::cancel),
+        )
+        .merge(name_routes())
+        .merge(entware_routes())
+}
+
+/// The routes of the dynamic DNS and KeenDNS pages.
+fn name_routes() -> Router<WebState> {
+    Router::new()
         .route("/ui/r/{router}/system/ddns", get(ddns::page))
         .route(
             "/ui/r/{router}/system/ddns/add",
@@ -208,17 +225,6 @@ pub(crate) fn routes() -> Router<WebState> {
             "/ui/r/{router}/system/keendns/transfer-code",
             post(keendns_code::transfer_code),
         )
-        .route("/ui/r/{router}/system/logs", get(logs::page))
-        .route("/ui/r/{router}/system/logs/download", get(logs::download))
-        .route(
-            "/ui/r/{router}/system/diagnostics",
-            get(diagnostics::page).post(diagnostics::start),
-        )
-        .route(
-            "/ui/r/{router}/system/jobs/{job}/cancel",
-            post(jobs::cancel),
-        )
-        .merge(entware_routes())
 }
 
 /// The routes of the Entware page and of the storage page's Prepare for Entware.

@@ -47,29 +47,7 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
             interface_write(&mut changes, router, op).await?;
         }
         DomainId::Nat => {
-            let plan = match op {
-                "interface" => nat::change::plan_add_interface(router, "Coverage67")?,
-                "forward" => nat::change::plan_add_forward(
-                    router,
-                    &nat::model::PortForward::to_address(
-                        nat::model::Protocol::Tcp,
-                        "ISP",
-                        8_067,
-                        "192.0.2.67",
-                    ),
-                )?,
-                _ => return Err("uncovered NAT operation".into()),
-            };
-            let result = nat::change::apply(&mut changes, router, &plan).await;
-            assert!(
-                matches!(
-                    result,
-                    Err(DomainError::Workflow(WorkflowError::VerificationFailed {
-                        field: _
-                    }))
-                ),
-                "NAT no-op escaped workflow verification: {result:?}"
-            );
+            nat_write(&mut changes, router, op).await?;
         }
         DomainId::Mesh => {
             checked(mesh::change_request(
@@ -122,6 +100,35 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
     }
     drop(changes);
     fixture.shutdown().await
+}
+
+/// Checks that a NAT plan whose line the router acknowledges and keeps nothing of fails its
+/// read-back.
+async fn nat_write(changes: &mut ChangeSet, router: &RouterCtx, op: &str) -> TestResult {
+    let plan = match op {
+        "interface" => nat::change::plan_add_interface(router, "Coverage67")?,
+        "forward" => nat::change::plan_add_forward(
+            router,
+            &nat::model::PortForward::to_address(
+                nat::model::Protocol::Tcp,
+                "ISP",
+                8_067,
+                "192.0.2.67",
+            ),
+        )?,
+        _ => return Err("uncovered NAT operation".into()),
+    };
+    let result = nat::change::apply(changes, router, &plan).await;
+    assert!(
+        matches!(
+            result,
+            Err(DomainError::Workflow(WorkflowError::VerificationFailed {
+                field: _
+            }))
+        ),
+        "NAT no-op escaped workflow verification: {result:?}"
+    );
+    Ok(())
 }
 
 /// Checks interface planner expectations and their protected application.

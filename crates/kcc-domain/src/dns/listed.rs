@@ -26,6 +26,42 @@ enum Need<'change> {
     HostFilter(&'change str, bool, &'change str),
 }
 
+/// What `change` needs the router to list, or not to list, and whether it is a removal; `None`
+/// for a change that passes unread.
+fn needed(change: &DnsChange) -> Option<(Need<'_>, bool)> {
+    if let DnsChange::RemoveStaticHost { domain, address } = change {
+        Some((Need::Record(domain, address), true))
+    } else if let DnsChange::RemoveFqdnGroup { name } = change {
+        Some((Need::List(name), true))
+    } else if let DnsChange::FqdnGroup { name } = change {
+        Some((Need::List(name), false))
+    } else if let DnsChange::RemoveFqdnInclude { name, address } = change {
+        Some((Need::Member(name, false, address), true))
+    } else if let DnsChange::RemoveFqdnExclude { name, address } = change {
+        Some((Need::Member(name, true, address), true))
+    } else if let DnsChange::RemoveRoute { group, interface } = change {
+        Some((Need::Route(group, Some(interface)), true))
+    } else if let DnsChange::RemoveAssignHostPreset { host, preset } = change {
+        Some((Need::HostFilter(host, false, preset), true))
+    } else if let DnsChange::RemoveAssignHostProfile { host, profile } = change {
+        Some((Need::HostFilter(host, true, profile), true))
+    } else if let DnsChange::Route(route) = change {
+        Some((Need::Route(&route.group, route.interface.as_deref()), false))
+    } else if let DnsChange::RemoveAssignInterfaceProfile { interface, profile } = change {
+        Some((
+            Need::Filter(FilterKind::Profile, interface, profile.as_deref()),
+            true,
+        ))
+    } else if let DnsChange::RemoveAssignInterfacePreset { interface, preset } = change {
+        Some((
+            Need::Filter(FilterKind::Preset, interface, preset.as_deref()),
+            true,
+        ))
+    } else {
+        None
+    }
+}
+
 /// Refuses a removal whose row the router does not list and an addition of a domain list
 /// or route it already lists; any other change passes unread.
 ///
@@ -41,35 +77,7 @@ enum Need<'change> {
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request; cancellation changes nothing on the router.
 pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<DnsChange> {
-    let (need, removal) = if let DnsChange::RemoveStaticHost { domain, address } = change {
-        (Need::Record(domain, address), true)
-    } else if let DnsChange::RemoveFqdnGroup { name } = change {
-        (Need::List(name), true)
-    } else if let DnsChange::FqdnGroup { name } = change {
-        (Need::List(name), false)
-    } else if let DnsChange::RemoveFqdnInclude { name, address } = change {
-        (Need::Member(name, false, address), true)
-    } else if let DnsChange::RemoveFqdnExclude { name, address } = change {
-        (Need::Member(name, true, address), true)
-    } else if let DnsChange::RemoveRoute { group, interface } = change {
-        (Need::Route(group, Some(interface)), true)
-    } else if let DnsChange::RemoveAssignHostPreset { host, preset } = change {
-        (Need::HostFilter(host, false, preset), true)
-    } else if let DnsChange::RemoveAssignHostProfile { host, profile } = change {
-        (Need::HostFilter(host, true, profile), true)
-    } else if let DnsChange::Route(route) = change {
-        (Need::Route(&route.group, route.interface.as_deref()), false)
-    } else if let DnsChange::RemoveAssignInterfaceProfile { interface, profile } = change {
-        (
-            Need::Filter(FilterKind::Profile, interface, profile.as_deref()),
-            true,
-        )
-    } else if let DnsChange::RemoveAssignInterfacePreset { interface, preset } = change {
-        (
-            Need::Filter(FilterKind::Preset, interface, preset.as_deref()),
-            true,
-        )
-    } else {
+    let Some((need, removal)) = needed(change) else {
         return Ok(change.clone());
     };
     let configuration = super::read_configuration(router).await?;

@@ -222,13 +222,7 @@ async fn dispatch(
         Area::Services => json(services::read_services(ctx).await),
         Area::Components if input.op == "list" => json(components::read_components(ctx).await),
         Area::Components => json(components::read_pending(ctx).await),
-        Area::KeenDns if input.op == "access" => json(keendns::access::read_access(ctx).await),
-        Area::KeenDns => json(keendns::read_status(ctx).await),
-        Area::Dns if input.op == "dns_proxy" => json(dns::read_dns_proxy(ctx).await),
-        Area::Dns => json(dns::read_configuration(ctx).await),
-        Area::Dyndns if input.op == "profiles" => json(dyndns::read::profiles(ctx).await),
-        Area::Dyndns if input.op == "state" => json(dyndns::read::state(ctx).await),
-        Area::Dyndns => json(dyndns::read::updaters(ctx).await),
+        Area::KeenDns | Area::Dns | Area::Dyndns => name_read(ctx, area, &input.op).await,
         Area::VpnClients => match keys {
             Keys::Shown => json(with_keys(vpn_clients::read_clients_revealed(ctx).await)),
             Keys::Hidden => json(vpn_clients::read_clients(ctx).await),
@@ -245,6 +239,50 @@ async fn dispatch(
         | Area::Wifi
         | Area::Mesh => network_read(ctx, area, input, (start, keys)).await,
         Area::Storage | Area::Schedules | Area::Logging => Err(McpFailure::InvalidArguments),
+    }
+}
+
+/// KeenDNS, DNS proxy and dynamic DNS reads.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+async fn name_read(ctx: &RouterCtx, area: Area, op: &str) -> Result<Value, McpFailure> {
+    match (area, op) {
+        (Area::KeenDns, "access") => json(keendns::access::read_access(ctx).await),
+        (Area::KeenDns, _) => json(keendns::read_status(ctx).await),
+        (Area::Dns, "dns_proxy") => json(dns::read_dns_proxy(ctx).await),
+        (Area::Dns, _) => json(dns::read_configuration(ctx).await),
+        (Area::Dyndns, "profiles") => json(dyndns::read::profiles(ctx).await),
+        (Area::Dyndns, "state") => json(dyndns::read::state(ctx).await),
+        (Area::Dyndns, _) => json(dyndns::read::updaters(ctx).await),
+        (
+            Area::System
+            | Area::Diagnostics
+            | Area::Clients
+            | Area::Dhcp
+            | Area::Segments
+            | Area::RouterUsers
+            | Area::Routing
+            | Area::Policies
+            | Area::Nat
+            | Area::Firewall
+            | Area::Services
+            | Area::Components
+            | Area::Storage
+            | Area::Schedules
+            | Area::Logging
+            | Area::VpnClients
+            | Area::VpnServers
+            | Area::Interfaces
+            | Area::Wan
+            | Area::Wifi
+            | Area::Mesh
+            | Area::Ntce,
+            _,
+        ) => Err(McpFailure::InvalidArguments),
     }
 }
 
@@ -299,6 +337,42 @@ async fn interface_read(
     }
 }
 
+/// NAT reads; the connection tables read from row `start`.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+async fn nat_read(ctx: &RouterCtx, op: &str, start: usize) -> Result<Value, McpFailure> {
+    match op {
+        "forwards" => json(nat::read::running_forwards(ctx).await),
+        "interfaces" => json(nat::read::interfaces(ctx).await),
+        "conntrack_ipv4" | "conntrack_ipv6" => {
+            let family = if op == "conntrack_ipv4" {
+                nat::conntrack::Family::Ipv4
+            } else {
+                nat::conntrack::Family::Ipv6
+            };
+            let page = nat::conntrack::read_page(ctx, family, start)
+                .await
+                .map_err(map_domain)?;
+            Ok(serde_json::json!({
+                "offset": page.offset,
+                "total": page.total,
+                "unread": page.unread,
+                "rows": page.rows,
+            }))
+        }
+        _ => {
+            let page = nat::read::sessions_page(ctx, start)
+                .await
+                .map_err(map_domain)?;
+            Ok(serde_json::json!({ "offset": page.offset, "total": page.total, "rows": page.rows }))
+        }
+    }
+}
+
 /// Network-area reads; `sessions` reads from row `start`.
 ///
 /// # Errors
@@ -321,30 +395,7 @@ async fn network_read(
         (Area::Segments, _) => json(segments::read_segments(ctx).await),
         (Area::Routing, "ipv4_routes") => json(routing::read::ipv4_table(ctx).await),
         (Area::Routing, _) => json(routing::read::ipv6_table(ctx).await),
-        (Area::Nat, "forwards") => json(nat::read::running_forwards(ctx).await),
-        (Area::Nat, "interfaces") => json(nat::read::interfaces(ctx).await),
-        (Area::Nat, "conntrack_ipv4" | "conntrack_ipv6") => {
-            let family = if input.op == "conntrack_ipv4" {
-                nat::conntrack::Family::Ipv4
-            } else {
-                nat::conntrack::Family::Ipv6
-            };
-            let page = nat::conntrack::read_page(ctx, family, start)
-                .await
-                .map_err(map_domain)?;
-            Ok(serde_json::json!({
-                "offset": page.offset,
-                "total": page.total,
-                "unread": page.unread,
-                "rows": page.rows,
-            }))
-        }
-        (Area::Nat, _) => {
-            let page = nat::read::sessions_page(ctx, start)
-                .await
-                .map_err(map_domain)?;
-            Ok(serde_json::json!({ "offset": page.offset, "total": page.total, "rows": page.rows }))
-        }
+        (Area::Nat, _) => nat_read(ctx, &input.op, start).await,
         (Area::Firewall, "access_lists") => json(firewall::read::access_lists(ctx).await),
         (Area::Firewall, _) => json(firewall::read::upnp_redirects(ctx).await),
         (Area::Interfaces, _) => interface_read(ctx, input, keys).await,

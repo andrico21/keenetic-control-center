@@ -64,44 +64,39 @@ pub(crate) fn build(catalog: &Catalog, line: &str) -> Result<CliCommand, ApplyEr
             json!({"address":address,"mask":mask}),
         ),
         ["interface", _name, "authentication", "wpa-psk", _secret] if !negated => {
-            let secret = last_secret(&command.tokens)?;
-            let validated = catalog
-                .validate_secret("interface authentication wpa-psk", "psk", secret)
-                .map_err(|_issues| ApplyError::Validation)?;
-            return CliCommand::secret(validated, SecretString::from(line.to_owned()))
-                .map_err(|_error| ApplyError::Validation);
+            return secret_line(
+                catalog,
+                line,
+                &command.tokens,
+                ("interface authentication wpa-psk", "psk"),
+            );
         }
         ["mws", "wlan", _id, "wpa", "psk", _secret] if !negated => {
-            let secret = last_secret(&command.tokens)?;
-            let validated = catalog
-                .validate_secret("mws wlan wpa psk", "psk", secret)
-                .map_err(|_issues| ApplyError::Validation)?;
-            return CliCommand::secret(validated, SecretString::from(line.to_owned()))
-                .map_err(|_error| ApplyError::Validation);
+            return secret_line(catalog, line, &command.tokens, ("mws wlan wpa psk", "psk"));
         }
         ["mws", "wlan", _id, "ft", "iapp", "key", _secret] if !negated => {
-            let secret = last_secret(&command.tokens)?;
-            let validated = catalog
-                .validate_secret("mws wlan ft iapp key", "key", secret)
-                .map_err(|_issues| ApplyError::Validation)?;
-            return CliCommand::secret(validated, SecretString::from(line.to_owned()))
-                .map_err(|_error| ApplyError::Validation);
+            return secret_line(
+                catalog,
+                line,
+                &command.tokens,
+                ("mws wlan ft iapp key", "key"),
+            );
         }
         ["dyndns", "profile", _name, "password", _secret] if !negated => {
-            let secret = last_secret(&command.tokens)?;
-            let validated = catalog
-                .validate_secret("dyndns profile password", "password", secret)
-                .map_err(|_issues| ApplyError::Validation)?;
-            return CliCommand::secret(validated, SecretString::from(line.to_owned()))
-                .map_err(|_error| ApplyError::Validation);
+            return secret_line(
+                catalog,
+                line,
+                &command.tokens,
+                ("dyndns profile password", "password"),
+            );
         }
         ["user", _name, "password", "plain", _secret] if !negated => {
-            let secret = last_secret(&command.tokens)?;
-            let validated = catalog
-                .validate_secret("user password plain", "password", secret)
-                .map_err(|_issues| ApplyError::Validation)?;
-            return CliCommand::secret(validated, SecretString::from(line.to_owned()))
-                .map_err(|_error| ApplyError::Validation);
+            return secret_line(
+                catalog,
+                line,
+                &command.tokens,
+                ("user password plain", "password"),
+            );
         }
         ["dpn", "accept"] => ("dpn accept", json!({})),
         ["eula", "accept"] => ("eula accept", json!({})),
@@ -164,6 +159,24 @@ fn last_secret(tokens: &[Token]) -> Result<SecretString, ApplyError> {
         Some(Token::Word(word)) => Ok(SecretString::from(word.clone())),
         _ => Err(ApplyError::Validation),
     }
+}
+
+/// The command of a line that ends in a secret: the secret is validated as the argument
+/// `secret.1` of the catalog path `secret.0` and the whole line is kept protected.
+///
+/// # Errors
+/// Returns a value-free error for a missing or invalid secret.
+fn secret_line(
+    catalog: &Catalog,
+    line: &str,
+    tokens: &[Token],
+    secret: (&str, &str),
+) -> Result<CliCommand, ApplyError> {
+    let validated = catalog
+        .validate_secret(secret.0, secret.1, last_secret(tokens)?)
+        .map_err(|_issues| ApplyError::Validation)?;
+    CliCommand::secret(validated, SecretString::from(line.to_owned()))
+        .map_err(|_error| ApplyError::Validation)
 }
 
 /// Replaces NS3 tokens with safely quoted plaintext in zeroizing storage.
