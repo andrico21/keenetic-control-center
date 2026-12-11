@@ -34,6 +34,8 @@ mod interfaces;
 mod item_removals;
 #[path = "live_capture_decode/ntce.rs"]
 mod ntce;
+#[path = "live_capture_decode/nvox.rs"]
+mod nvox;
 #[path = "live_capture_decode/options.rs"]
 mod options;
 #[path = "live_capture_decode/planned.rs"]
@@ -123,6 +125,9 @@ fn keyed_maps(item: &str) -> &'static [&'static str] {
         "show-button-handlers" => &["$.handler"],
         "show-rc-mws" => &["$.mws.wlan"],
         "show-rc-ip-http-proxy" => &["$.ip.http.proxy"],
+        "show-rc-nvox" => &["$.nvox.sip", "$.nvox.fxs.port"],
+        "show-nvox-fxs-ports" => &["$.ports.port"],
+        "show-nvox-cadences" => &["$.cadence"],
         _ => &[],
     }
 }

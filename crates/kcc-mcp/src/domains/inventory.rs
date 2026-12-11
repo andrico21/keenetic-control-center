@@ -48,6 +48,12 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         "Read IntelliQoS, the traffic monitor, the application tables and the application filter profiles and assignments",
     ),
     (
+        Area::Nvox,
+        "kcc_nvox_read",
+        "network-write",
+        "Read the telephony configuration (DECT base, handsets, SIP lines, phone ports), the options this router offers, the service state, and a page of the call history or the phone book",
+    ),
+    (
         Area::Mesh,
         "kcc_mesh_read",
         "network-write",
@@ -170,6 +176,12 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         "kcc_ntce_write",
         "network-write",
         "Change IntelliQoS and the upstream rate limits, or add, change or remove application filter profiles and their assignments",
+    ),
+    (
+        Area::Nvox,
+        "kcc_nvox_write",
+        "network-write",
+        "Change telephony options (SIP lines, DECT base, phone ports, forwarding, dial rules, call history), add or remove a SIP line, or clear the call history",
     ),
     (
         Area::Mesh,

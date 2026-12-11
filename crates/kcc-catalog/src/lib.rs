@@ -12,6 +12,8 @@ mod cli;
 mod cli_grammar;
 #[cfg(test)]
 mod cli_leaf_tests;
+#[cfg(test)]
+mod cli_nvox_context_tests;
 /// Generated embedded catalog artifacts.
 pub mod generated;
 mod hex_argument;

@@ -12,9 +12,20 @@ use serde_json::json;
 
 use crate::{
     applications, configuration, leaves, mesh_plans, ntce, options, speed,
+    configuration, leaves, mesh_plans, ntce, nvox, options, speed,
     support::{Fixture, TestResult},
     tests::checked,
 };
+
+/// Plants the lines a domain's writes act on.
+fn seed_domain(fixture: &Fixture, domain: DomainId) {
+    if domain == DomainId::Ntce {
+        ntce::seed(fixture);
+    }
+    if domain == DomainId::Nvox {
+        nvox::seed(fixture);
+    }
+}
 
 /// Exercises public apply paths where the CLI converter is intentionally private.
 pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> TestResult {
@@ -27,9 +38,7 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
         FaultInjection::default().silent_noop_path("parse")
     };
     let fixture = Fixture::spawn_with_faults(firmware, faults).await?;
-    if domain == DomainId::Ntce {
-        ntce::seed(&fixture);
-    }
+    seed_domain(&fixture, domain);
     let router = fixture.context();
     leaves::prepare(&fixture, domain);
     let mut changes = fixture.changes().await?;
@@ -78,6 +87,7 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
             fixture.shutdown().await?;
             return applications::write(firmware, op).await;
         }
+        DomainId::Nvox => nvox::write(&mut changes, router, op).await?,
         DomainId::Dyndns => {
             leaves::dyndns_write(&fixture, &mut changes, op).await?;
         }

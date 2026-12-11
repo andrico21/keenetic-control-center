@@ -16,6 +16,24 @@ use zeroize::Zeroizing;
 
 use super::ApplyError;
 
+/// The catalog path and secret argument of a command whose last word is a credential.
+fn secret_kind(words: &[&str]) -> Option<(&'static str, &'static str)> {
+    match words {
+        ["interface", _name, "authentication", "wpa-psk", _secret] => {
+            Some(("interface authentication wpa-psk", "psk"))
+        }
+        ["mws", "wlan", _id, "wpa", "psk", _secret] => Some(("mws wlan wpa psk", "psk")),
+        ["mws", "wlan", _id, "ft", "iapp", "key", _secret] => Some(("mws wlan ft iapp key", "key")),
+        ["dyndns", "profile", _name, "password", _secret] => {
+            Some(("dyndns profile password", "password"))
+        }
+        ["nvox", "sip", _id, "password", _secret] => Some(("nvox sip password", "password")),
+        ["nvox", "dect", "base", "pin", _secret] => Some(("nvox dect base pin", "pin")),
+        ["user", _name, "password", "plain", _secret] => Some(("user password plain", "password")),
+        _ => None,
+    }
+}
+
 /// Validates the typed command shape and protects executable bytes for the workflow.
 ///
 /// # Errors
@@ -55,6 +73,9 @@ pub(crate) fn build(catalog: &Catalog, line: &str) -> Result<CliCommand, ApplyEr
                 .map_err(|_error| ApplyError::Validation)?,
         );
     }
+    if !negated && let Some(kind) = secret_kind(positive) {
+        return secret_line(catalog, line, &command.tokens, kind);
+    }
     let (path, mut value) = match positive {
         ["interface", _name, "description", description] => {
             ("interface description", json!({"description":description}))
@@ -63,41 +84,6 @@ pub(crate) fn build(catalog: &Catalog, line: &str) -> Result<CliCommand, ApplyEr
             "interface ip address",
             json!({"address":address,"mask":mask}),
         ),
-        ["interface", _name, "authentication", "wpa-psk", _secret] if !negated => {
-            return secret_line(
-                catalog,
-                line,
-                &command.tokens,
-                ("interface authentication wpa-psk", "psk"),
-            );
-        }
-        ["mws", "wlan", _id, "wpa", "psk", _secret] if !negated => {
-            return secret_line(catalog, line, &command.tokens, ("mws wlan wpa psk", "psk"));
-        }
-        ["mws", "wlan", _id, "ft", "iapp", "key", _secret] if !negated => {
-            return secret_line(
-                catalog,
-                line,
-                &command.tokens,
-                ("mws wlan ft iapp key", "key"),
-            );
-        }
-        ["dyndns", "profile", _name, "password", _secret] if !negated => {
-            return secret_line(
-                catalog,
-                line,
-                &command.tokens,
-                ("dyndns profile password", "password"),
-            );
-        }
-        ["user", _name, "password", "plain", _secret] if !negated => {
-            return secret_line(
-                catalog,
-                line,
-                &command.tokens,
-                ("user password plain", "password"),
-            );
-        }
         ["dpn", "accept"] => ("dpn accept", json!({})),
         ["eula", "accept"] => ("eula accept", json!({})),
         _ => {

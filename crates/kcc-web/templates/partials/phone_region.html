@@ -1,0 +1,51 @@
+{#- The phone station and phone lines: one panel per item of a scope, its options by group; a change sends the region again out of band. -#}
+<div class="panels" id="phone-region"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {%- if let Some(service) = service %}
+  <section class="panel" aria-labelledby="phone-service-title">
+    <div class="panel__head"><h2 class="panel__title" id="phone-service-title">{{ t(keys::WEB_NVOX_SERVICE_TITLE) }}</h2></div>
+    <dl class="facts">
+      <div class="facts__row"><dt>{{ t(keys::WEB_NVOX_SERVICE_STATE) }}</dt>
+        <dd>{{ service.state }}{% for detail in service.details %}<br><span class="muted">{{ detail }}</span>{% endfor %}</dd></div>
+    </dl>
+  </section>
+  {%- endif %}
+  {%- if let Some(href) = add_line %}
+  <p><button class="button button--secondary" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_NVOX_LINE_ADD) }}</button></p>
+  {%- endif %}
+  {%- for panel in panels %}
+  <section class="panel">
+    <div class="panel__head">
+      <h2 class="panel__title">{{ panel.title }}</h2>
+      {%- if let Some(href) = panel.remove %}
+      <button class="button button--danger-ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_OPTIONS_REMOVE) }}</button>
+      {%- endif %}
+    </div>
+    {%- for group in panel.groups %}
+    <h3 class="panel__subtitle">{{ group.title }}</h3>
+    <dl class="facts">
+      {%- for row in group.rows %}
+      <div class="facts__row"><dt class="mono">{{ row.name }}</dt>
+        <dd>{{ row.value }}
+          {%- for action in row.actions %} <button class="button button--ghost" type="button" hx-get="{{ action.href }}" hx-target="#dialog-content">{{ action.label }}</button>{% endfor %}
+          {%- if !row.note.is_empty() %} <span class="muted">{{ row.note }}</span>{% endif %}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endfor %}
+  </section>
+  {%- endfor %}
+  {%- for table in live %}
+  <section class="panel">
+    <div class="panel__head"><h2 class="panel__title">{{ table.title }}</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr>{% for column in table.columns %}<th scope="col" class="mono">{{ column }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {%- for row in table.rows %}
+          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {%- endfor %}
+</div>

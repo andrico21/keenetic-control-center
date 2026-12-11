@@ -46,7 +46,7 @@ monitor | UNMODELLED | packet capture sessions have no kcc domain |
 mws | Mesh | web mesh; mcp mesh.members mesh.settings mesh.log | acquire member_reboot update_check update_start backhaul_shutdown auto_ap_shutdown member_update_channel
 nextdns | Dns | web dns filtering; mcp dns.running_configuration | nextdns_assign
 ntce | Ntce | web network IntelliQoS and application filter; mcp ntce.configuration | qos qos_priority analyser_flag upstream_limit profile_add profile_edit profile_remove assign_host assign_interface
-nvox | UNMODELLED | telephony (FXS, SIP, DECT) has no kcc domain |
+nvox | Nvox | web phone station, phone lines and call history; mcp nvox.configuration | option line_add line_remove history_clear
 object-group fqdn | Dns | web dns domain lists; mcp dns.running_configuration | fqdn_group
 oc-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | openconnect_service openconnect_interface openconnect_pool
 ppe | System | web system general; mcp system.performance | accelerator

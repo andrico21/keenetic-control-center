@@ -15,6 +15,7 @@ mod mesh_settings;
 mod net_rows;
 mod ntce;
 mod ntp;
+mod nvox;
 mod options;
 mod policy;
 mod remote;
@@ -104,6 +105,9 @@ pub(super) fn configuration(ast: &Ast) -> Value {
         insert_path(&mut root, &["ntce"], found);
     }
     apps::extend(&mut root, &command_lines);
+    if let Some(found) = nvox::node(&command_lines) {
+        insert_path(&mut root, &["nvox"], found);
+    }
     options::extend(&mut root, &command_lines);
     insert_path(
         &mut root,

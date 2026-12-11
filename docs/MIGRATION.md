@@ -385,6 +385,16 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
   interface the DLNA server or udpxy listens on is held like
   any line that names a missing interface. Printers are bound to hardware and are left out, and
   can be included by number.
+- **Telephony**: SIP lines (`nvox sip <id> ...`) and the settings lines share (`nvox sip-common`,
+  call history, phone book, parallel calls, phone timers, dialling) are copied, a SIP password
+  as a secret. The DECT base, its handsets and the phone ports (`nvox dect ...`, `nvox fxs ...`)
+  are hardware of the source: they are held with their reason and can be included by number. So
+  are the handsets a line names (`incoming-mask`, `outgoing-mask`), but the command catalog types
+  such a handset as `1`, `2` or text it cannot check, so an included mask line is still left out
+  as unsupported and is set by hand. A SIP line is
+  sent whole or not at all: when its password line is not sent (the target holds another password
+  for the line and you have not chosen), every other line of that SIP line is held too, so a line
+  never arrives without its password.
 - **Embedded save commands**: the plan never contains a save; finishing is your choice.
 
 ### Lines that wait for you

@@ -93,7 +93,7 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_clients_read` | read | yes | no | `list`, `speed_limits` | Read connected and known clients and their speed limits |
 | `kcc_routing_read` | read | yes | no | `ipv4_routes`, `ipv6_routes` | Read the IPv4 and IPv6 routing tables |
 
-## Toolset `network-write` (20 tools)
+## Toolset `network-write` (22 tools)
 
 Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments, routing, policies, NAT, firewall.
 
@@ -101,6 +101,7 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 |---|---|---|---|---|---|
 | `kcc_wan_read` | read | yes | no | `connections` | Read internet connections |
 | `kcc_ntce_read` | read | yes | no | `configuration`, `status`, `applications`, `groups`, `groupsets`, `attributes`, `oses`, `hosts` | Read IntelliQoS, the traffic monitor, the application tables and the application filter profiles and assignments |
+| `kcc_nvox_read` | read | yes | no | `configuration`, `options`, `status`, `calls`, `contacts` | Read the telephony configuration (DECT base, handsets, SIP lines, phone ports), the options this router offers, the service state, and a page of the call history or the phone book |
 | `kcc_mesh_read` | read | yes | no | `members`, `associations`, `settings`, `log` | Read mesh members, associations, settings and the transition log |
 | `kcc_dhcp_read` | read | yes | no | `pools`, `static_leases`, `bindings`, `neighbours` | Read DHCP pools, static leases, bindings and neighbours |
 | `kcc_segments_read` | read | yes | no | `read_segments`, `read_options` | Read network segments and their options |
@@ -111,6 +112,7 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_wan_write` | write | no | no | `create`, `delete`, `address_static`, `address_dhcp`, `identity`, `password`, `connect_via`, `priority`, `mtu`, `default_route` | Create, delete or change internet connections |
 | `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering`, `standard`, `tx_burst`, `beamforming_explicit`, `beamforming_implicit`, `downlink_mumimo`, `uplink_mumimo`, `downlink_ofdma`, `uplink_ofdma`, `target_waketime`, `spatial_reuse`, `network_add`, `network_remove`, `network_band_steering`, `network_ft`, `network_ft_mdid`, `network_ft_key`, `network_mlo`, `network_isolation`, `network_rrm`, `network_wps`, `acl_type`, `acl_address`, `acl_clear` | Change Wi-Fi access point, radio and network settings, and add or remove a network |
 | `kcc_ntce_write` | write | no | no | `qos`, `qos_priority`, `analyser_flag`, `upstream_limit`, `profile_add`, `profile_edit`, `profile_remove`, `assign_host`, `assign_interface` | Change IntelliQoS and the upstream rate limits, or add, change or remove application filter profiles and their assignments |
+| `kcc_nvox_write` | write | no | yes | `option`, `line_add`, `line_remove`, `history_clear` | Change telephony options (SIP lines, DECT base, phone ports, forwarding, dial rules, call history), add or remove a SIP line, or clear the call history |
 | `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `update_check`, `update_start`, `backhaul_shutdown`, `auto_ap_shutdown`, `member_update_channel` | Acquire, update or reboot mesh members; set the backhaul, conditional broadcast and member channels |
 | `kcc_clients_write` | write | no | no | `register`, `remove`, `access`, `schedule`, `policy`, `priority`, `default_policy`, `interface_policy`, `wake`, `speed_limit`, `unregistered_speed_limit` | Register clients, change their access, policies and speed limits |
 | `kcc_dhcp_write` | write | no | no | `pool`, `static_lease` | Change or remove DHCP pools and static leases |

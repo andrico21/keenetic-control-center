@@ -1,0 +1,11 @@
+{
+  "fxs-status": {
+    "country-codes": "text-1",
+    "force-calibration": "text-1",
+    "led-blinking-timer": "text-1",
+    "pulse-dial-modes": "text-1",
+    "selected-country": "text-1",
+    "selected-pulse-dial-mode": "text-1",
+    "unmute-timer": "text-1"
+  }
+}

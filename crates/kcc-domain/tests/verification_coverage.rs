@@ -71,6 +71,14 @@ mod network;
     reason = "async test helpers assert the real execution contract"
 )]
 mod ntce;
+#[path = "verification_coverage/tests/nvox.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "async test helpers assert the real execution contract"
+)]
+mod nvox;
 #[path = "verification_coverage/tests/options.rs"]
 #[cfg(test)]
 #[expect(
@@ -219,6 +227,7 @@ mod tests {
                         | DomainId::Configuration
                         | DomainId::Ntce
                         | DomainId::Applications
+                        | DomainId::Nvox
                         | DomainId::Mesh => {
                             execution::check(firmware, domain.id, operation.name).await
                         }

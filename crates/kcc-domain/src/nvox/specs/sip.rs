@@ -1,0 +1,153 @@
+//! The options of each SIP line: account, registration, media, forwarding, dial rules and
+//! switches.
+
+use super::super::{
+    arg::Arg,
+    scope::{
+        Group::{Account, DialRules, Forwarding, LineState, Media, Registration},
+        Scope::Sip,
+    },
+    spec::Spec,
+};
+
+/// The options of each SIP line.
+pub(super) const SIP_LINE: &[Spec] = &[
+    Spec::new(Sip, &["name"], &[Arg::txt("name", 64)], Account),
+    Spec::new(Sip, &["login"], &[Arg::tok("login", 128)], Account),
+    Spec::new(Sip, &["password"], &[Arg::secret("password")], Account),
+    Spec::new(Sip, &["identity"], &[Arg::tok("identity", 128)], Account),
+    Spec::new(Sip, &["display-name"], &[Arg::txt("name", 64)], Account),
+    Spec::new(Sip, &["domain"], &[Arg::tok("domain", 253)], Account),
+    Spec::new(Sip, &["proxy"], &[Arg::tok("proxy", 253)], Account),
+    Spec::new(Sip, &["registration-uri"], &[Arg::tok("uri", 253)], Account),
+    Spec::new(Sip, &["transport"], &[Arg::word("transport")], Registration),
+    Spec::new(
+        Sip,
+        &["tls-security-mode"],
+        &[Arg::word("mode")],
+        Registration,
+    ),
+    Spec::new(
+        Sip,
+        &["reg-timeout"],
+        &[Arg::num("timeout", 1, 86_400)],
+        Registration,
+    ),
+    Spec::new(
+        Sip,
+        &["registration-retry"],
+        &[Arg::num("timeout", 1, 86_400)],
+        Registration,
+    ),
+    Spec::new(
+        Sip,
+        &["registration-first-retry"],
+        &[Arg::num("timeout", 1, 86_400)],
+        Registration,
+    ),
+    Spec::new(
+        Sip,
+        &["keepalive"],
+        &[Arg::num("keepalive", 0, 86_400)],
+        Registration,
+    ),
+    Spec::new(
+        Sip,
+        &["session-timer"],
+        &[Arg::num("timer", 90, 86_400)],
+        Registration,
+    ),
+    Spec::new(
+        Sip,
+        &["session-timer-mode"],
+        &[Arg::word("mode")],
+        Registration,
+    ),
+    Spec::new(
+        Sip,
+        &["priority"],
+        &[Arg::num("priority", 0, 100)],
+        Registration,
+    ),
+    Spec::new(
+        Sip,
+        &["selection-id"],
+        &[Arg::num("sel-id", 0, 1000)],
+        Registration,
+    ),
+    Spec::new(Sip, &["disable-stun"], &[], Registration),
+    Spec::new(Sip, &["disable-extended-keepalive"], &[], Registration),
+    Spec::new(
+        Sip,
+        &["disable-force-registration-retry"],
+        &[],
+        Registration,
+    ),
+    Spec::new(Sip, &["audio-protocol"], &[Arg::word("protocol")], Media),
+    Spec::new(Sip, &["dtmf-mode"], &[Arg::word("mode")], Media),
+    Spec::new(Sip, &["codec"], &[Arg::word("codec")], Media).rows(),
+    Spec::new(Sip, &["lock-codec"], &[], Media),
+    Spec::new(Sip, &["sdp-nat-rewrite"], &[], Media),
+    Spec::new(Sip, &["dtmf-flash-signal"], &[], Media),
+    Spec::new(Sip, &["dnd"], &[], Forwarding),
+    Spec::new(
+        Sip,
+        &["dnd-schedule"],
+        &[Arg::tok("schedule", 64)],
+        Forwarding,
+    ),
+    Spec::new(Sip, &["forward"], &[Arg::tok("number", 32)], Forwarding),
+    Spec::new(
+        Sip,
+        &["forward-schedule"],
+        &[Arg::tok("schedule", 64)],
+        Forwarding,
+    ),
+    Spec::new(
+        Sip,
+        &["forward-if-busy-schedule"],
+        &[Arg::tok("schedule", 64)],
+        Forwarding,
+    ),
+    Spec::new(
+        Sip,
+        &["forward-if-timeout"],
+        &[Arg::tok("number", 32), Arg::num("timeout", 1, 3600)],
+        Forwarding,
+    ),
+    Spec::new(
+        Sip,
+        &["forward-if-timeout-schedule"],
+        &[Arg::tok("schedule", 64)],
+        Forwarding,
+    ),
+    Spec::new(Sip, &["digit-map"], &[Arg::txt("map", 128)], DialRules),
+    Spec::new(Sip, &["cadence"], &[Arg::num("cadence", 0, 99)], DialRules),
+    Spec::new(
+        Sip,
+        &["cadence-rule"],
+        &[
+            Arg::num("rule", 1, 64),
+            Arg::num("cadence", 0, 99),
+            Arg::txt("digitmap", 128),
+        ],
+        DialRules,
+    )
+    .rows(),
+    Spec::new(Sip, &["blacklist"], &[Arg::txt("map", 128)], DialRules),
+    Spec::new(Sip, &["whitelist"], &[Arg::txt("map", 128)], DialRules),
+    Spec::new(Sip, &["enable-blacklist"], &[], DialRules),
+    Spec::new(Sip, &["enable-whitelist"], &[], DialRules),
+    Spec::new(Sip, &["enable-whitelist-phonebook"], &[], DialRules),
+    Spec::new(Sip, &["disable"], &[], LineState),
+    Spec::new(Sip, &["deny-interception"], &[], LineState),
+    Spec::new(Sip, &["deny-pickup"], &[], LineState),
+    Spec::new(Sip, &["admin-only"], &[], LineState),
+    Spec::new(Sip, &["melody"], &[Arg::tok("melody", 16)], LineState),
+    Spec::new(
+        Sip,
+        &["substitute"],
+        &[Arg::txt("substitute", 128)],
+        DialRules,
+    ),
+];

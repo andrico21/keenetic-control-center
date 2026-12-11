@@ -48,11 +48,17 @@ pub(crate) fn command_forms<'syntax>(
     if parents.len().saturating_mul(expanded.len()) > 4096 {
         return None;
     }
+    let first_word = path.split(' ').next();
     Some(
-        parents
+        expanded
             .iter()
-            .flat_map(|parent_form| {
-                expanded.iter().map(|form| {
+            .flat_map(|form| {
+                // A negative line the manual spells from the command's first word (the marker
+                // `(nvox)` opens it) is a whole line: no parent context comes before it.
+                let whole = negative
+                    && matches!(form.first(), Some(Synopsis::Keyword(word)) if Some(word.as_str()) == first_word);
+                let own: Vec<Form<'syntax>> = if whole { vec![Vec::new()] } else { parents.clone() };
+                own.into_iter().map(move |parent_form| {
                     parent_form
                         .iter()
                         .copied()
@@ -118,9 +124,12 @@ fn polarity_forms<'forms, 'syntax>(
     }
 }
 
-/// Context markers separate a manual's synopsis lines; other groups are grammar. A
-/// marker naming the command's first word (`(system)`, `(show)`, `(vpn-server)`) is
-/// also the first word of its line.
+/// Context markers separate a manual's synopsis lines; other groups are grammar.
+///
+/// A marker naming the command's first word (`(system)`, `(show)`, `(vpn-server)`) is
+/// also the first word of its line. A marker spelled `<first word>-<context>`
+/// (`(nvox-sip)`) names a sub-context of the command's own family and is not part of
+/// its line.
 fn split_forms<'syntax>(synopsis: &'syntax Synopsis, path: &str) -> Vec<Vec<&'syntax Synopsis>> {
     let nodes = match synopsis {
         Synopsis::Sequence(nodes) => nodes.as_slice(),
@@ -138,6 +147,10 @@ fn split_forms<'syntax>(synopsis: &'syntax Synopsis, path: &str) -> Vec<Vec<&'sy
             && let Synopsis::Keyword(word) = inner.as_ref()
             && (word == "system"
                 || Some(word.as_str()) == root
+                || root.is_some_and(|first| {
+                    word.strip_prefix(first)
+                        .is_some_and(|context| context.starts_with('-'))
+                })
                 || word == "config"
                 || word.starts_with("config-"))
         {

@@ -318,6 +318,7 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         "migration-reason-wifi-password-held" => keys::MIGRATE_REASON_WIFI_PASSWORD_HELD,
         "migration-reason-ntce-profile-held" => keys::MIGRATE_REASON_NTCE_PROFILE_HELD,
         "migration-reason-volume-path" => keys::MIGRATE_REASON_VOLUME_PATH,
+        "migration-reason-nvox-line-held" => keys::MIGRATE_REASON_NVOX_LINE_HELD,
         _ => keys::MIGRATE_REASON_UNSUPPORTED,
     };
     tr(locale, key, None)

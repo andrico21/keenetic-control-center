@@ -5,8 +5,8 @@ use kcc_app::workflow::{WorkflowError, refusal::Refusal, write_cause::WriteCause
 
 use crate::{
     DomainError, keendns::access::apply::AccessError, mesh::RebootError,
-    ntce::profile_add::ProfileAddError, segments::SegmentError, system::FactoryResetError,
-    wifi::network_add::NetworkAddError,
+    ntce::profile_add::ProfileAddError, nvox::sip_add::LineAddError, segments::SegmentError,
+    system::FactoryResetError, wifi::network_add::NetworkAddError,
 };
 
 /// The read-back field a firewall rule verification names.
@@ -160,6 +160,32 @@ impl From<ProfileAddError> for WorkflowError {
                 may_be_enabled: _,
             }
             | ProfileAddError::Unread {
+                source,
+                may_be_enabled: _,
+            } => *source,
+        }
+    }
+}
+
+impl From<LineAddError> for WorkflowError {
+    /// The workflow's words for a failed SIP line addition: the error that stopped it, or the
+    /// planning failure through the domain's one mapping.
+    #[inline]
+    fn from(error: LineAddError) -> Self {
+        match error {
+            LineAddError::Domain(domain) => domain.into(),
+            LineAddError::NotCreated { source }
+            | LineAddError::Removed { source }
+            | LineAddError::NotRemoved {
+                source,
+                removal: _,
+                may_be_enabled: _,
+            }
+            | LineAddError::NotOurs {
+                source,
+                may_be_enabled: _,
+            }
+            | LineAddError::Unread {
                 source,
                 may_be_enabled: _,
             } => *source,

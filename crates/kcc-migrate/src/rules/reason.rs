@@ -129,6 +129,10 @@ pub enum Reason {
     /// a volume of the source, which the target may not have.
     #[serde(rename = "migration-reason-volume-path")]
     VolumePath,
+    /// A line of a SIP line held because its password line is not sent: a line is never sent
+    /// without its password.
+    #[serde(rename = "migration-reason-nvox-line-held")]
+    NvoxLineHeld,
 }
 
 impl Reason {
@@ -172,6 +176,7 @@ impl Reason {
             Self::WifiPasswordHeld => "migration-reason-wifi-password-held",
             Self::NtceProfileHeld => "migration-reason-ntce-profile-held",
             Self::VolumePath => "migration-reason-volume-path",
+            Self::NvoxLineHeld => "migration-reason-nvox-line-held",
         }
     }
 }

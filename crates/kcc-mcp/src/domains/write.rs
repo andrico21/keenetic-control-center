@@ -14,6 +14,7 @@ mod interfaces;
 mod jobs;
 mod keendns_access;
 mod ntce;
+mod nvox;
 mod routing;
 mod segments;
 mod services;

@@ -216,6 +216,7 @@ mod oauth_consent;
 mod overview;
 mod page_kit;
 mod pages;
+mod phone_pages;
 mod prefs;
 mod presets_page;
 mod router_access;
@@ -742,6 +743,7 @@ pub fn web_router(state: WebState) -> Router {
         .merge(nat_page::wiring::routes())
         .merge(ntce_pages::routes())
         .merge(apps_pages::routes())
+        .merge(phone_pages::routes())
         .merge(firewall_page::wiring::routes())
         .merge(secret_pages::routes::routes())
         .route(

@@ -12,6 +12,7 @@ use super::{
     args_dom_lan::{ClientsCommand, DhcpCommand, SegmentsCommand},
     args_dom_link::{InterfacesCommand, MeshCommand, WanCommand, WifiCommand},
     args_dom_ntce::NtceCommand,
+    args_dom_nvox::NvoxCommand,
     args_dom_options::OptionCommand,
     args_dom_policies::PoliciesCommand,
     args_dom_vpn::VpnCommand,
@@ -109,6 +110,9 @@ pub enum DomainCommand {
     /// udpxy and printers.
     #[command(subcommand)]
     Apps(AppsCommand),
+    /// Telephony: the DECT base, SIP lines, phone ports, call history and the phone book.
+    #[command(subcommand)]
+    Nvox(NvoxCommand),
 }
 
 /// An on or off switch.

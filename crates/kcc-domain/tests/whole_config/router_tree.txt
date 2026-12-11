@@ -44,7 +44,7 @@ ndns | F24 | modelled | KeenDns
 no | - | unmodelled | the negation prefix belongs to each command (prefix_no), it is not a family
 ntce | F02 F03 F15 F17 | modelled | Ntce
 ntp | F28 | modelled | System
-nvox | F43 F44 F45 | catalog-only | telephony has no kcc domain
+nvox | F43 F44 F45 | modelled | Nvox
 object-group | F23 | modelled | Dns
 ping-check | F05 | catalog-only | connection checks have no kcc domain
 ppe | F28 | catalog-only | the hardware network accelerator setting has no kcc domain

@@ -1535,6 +1535,35 @@ pub const DOMAINS_KEENDNS_ACCESS_NOT_OURS: MessageKey =
 pub const DOMAINS_KEENDNS_ACCESS_UNREAD: MessageKey =
     MessageKey::new("domains-keendns-access-unread");
 
+/// `domains-nvox-line-not-created` in `domains.ftl`.
+pub const DOMAINS_NVOX_LINE_NOT_CREATED: MessageKey =
+    MessageKey::new("domains-nvox-line-not-created");
+
+/// `domains-nvox-line-removed` in `domains.ftl`.
+pub const DOMAINS_NVOX_LINE_REMOVED: MessageKey = MessageKey::new("domains-nvox-line-removed");
+
+/// `domains-nvox-line-not-removed` in `domains.ftl`.
+pub const DOMAINS_NVOX_LINE_NOT_REMOVED: MessageKey =
+    MessageKey::new("domains-nvox-line-not-removed");
+
+/// `domains-nvox-line-not-removed-enabled` in `domains.ftl`.
+pub const DOMAINS_NVOX_LINE_NOT_REMOVED_ENABLED: MessageKey =
+    MessageKey::new("domains-nvox-line-not-removed-enabled");
+
+/// `domains-nvox-line-not-ours` in `domains.ftl`.
+pub const DOMAINS_NVOX_LINE_NOT_OURS: MessageKey = MessageKey::new("domains-nvox-line-not-ours");
+
+/// `domains-nvox-line-not-ours-enabled` in `domains.ftl`.
+pub const DOMAINS_NVOX_LINE_NOT_OURS_ENABLED: MessageKey =
+    MessageKey::new("domains-nvox-line-not-ours-enabled");
+
+/// `domains-nvox-line-unread` in `domains.ftl`.
+pub const DOMAINS_NVOX_LINE_UNREAD: MessageKey = MessageKey::new("domains-nvox-line-unread");
+
+/// `domains-nvox-line-unread-enabled` in `domains.ftl`.
+pub const DOMAINS_NVOX_LINE_UNREAD_ENABLED: MessageKey =
+    MessageKey::new("domains-nvox-line-unread-enabled");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -1730,6 +1759,10 @@ pub const MIGRATE_REASON_NTCE_PROFILE_HELD: MessageKey =
 
 /// `migrate-reason-volume-path` in `migrate.ftl`.
 pub const MIGRATE_REASON_VOLUME_PATH: MessageKey = MessageKey::new("migrate-reason-volume-path");
+
+/// `migrate-reason-nvox-line-held` in `migrate.ftl`.
+pub const MIGRATE_REASON_NVOX_LINE_HELD: MessageKey =
+    MessageKey::new("migrate-reason-nvox-line-held");
 
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
@@ -11763,8 +11796,247 @@ pub const WEB_APPS_FIELD_VALUE: MessageKey = MessageKey::new("web-apps-field-val
 /// `web-apps-omitted` in `web.ftl`.
 pub const WEB_APPS_OMITTED: MessageKey = MessageKey::new("web-apps-omitted");
 
+/// `web-nvox-station-title` in `web.ftl`.
+pub const WEB_NVOX_STATION_TITLE: MessageKey = MessageKey::new("web-nvox-station-title");
+
+/// `web-nvox-station-text` in `web.ftl`.
+pub const WEB_NVOX_STATION_TEXT: MessageKey = MessageKey::new("web-nvox-station-text");
+
+/// `web-nvox-lines-title` in `web.ftl`.
+pub const WEB_NVOX_LINES_TITLE: MessageKey = MessageKey::new("web-nvox-lines-title");
+
+/// `web-nvox-lines-text` in `web.ftl`.
+pub const WEB_NVOX_LINES_TEXT: MessageKey = MessageKey::new("web-nvox-lines-text");
+
+/// `web-nvox-history-title` in `web.ftl`.
+pub const WEB_NVOX_HISTORY_TITLE: MessageKey = MessageKey::new("web-nvox-history-title");
+
+/// `web-nvox-history-text` in `web.ftl`.
+pub const WEB_NVOX_HISTORY_TEXT: MessageKey = MessageKey::new("web-nvox-history-text");
+
+/// `web-nvox-unavailable` in `web.ftl`.
+pub const WEB_NVOX_UNAVAILABLE: MessageKey = MessageKey::new("web-nvox-unavailable");
+
+/// `web-nvox-service-title` in `web.ftl`.
+pub const WEB_NVOX_SERVICE_TITLE: MessageKey = MessageKey::new("web-nvox-service-title");
+
+/// `web-nvox-service-state` in `web.ftl`.
+pub const WEB_NVOX_SERVICE_STATE: MessageKey = MessageKey::new("web-nvox-service-state");
+
+/// `web-nvox-live-ports` in `web.ftl`.
+pub const WEB_NVOX_LIVE_PORTS: MessageKey = MessageKey::new("web-nvox-live-ports");
+
+/// `web-nvox-live-lines` in `web.ftl`.
+pub const WEB_NVOX_LIVE_LINES: MessageKey = MessageKey::new("web-nvox-live-lines");
+
+/// `web-nvox-live-handsets` in `web.ftl`.
+pub const WEB_NVOX_LIVE_HANDSETS: MessageKey = MessageKey::new("web-nvox-live-handsets");
+
+/// `web-nvox-scope-station` in `web.ftl`.
+pub const WEB_NVOX_SCOPE_STATION: MessageKey = MessageKey::new("web-nvox-scope-station");
+
+/// `web-nvox-scope-dect-base` in `web.ftl`.
+pub const WEB_NVOX_SCOPE_DECT_BASE: MessageKey = MessageKey::new("web-nvox-scope-dect-base");
+
+/// `web-nvox-scope-dect-handset` in `web.ftl`.
+pub const WEB_NVOX_SCOPE_DECT_HANDSET: MessageKey = MessageKey::new("web-nvox-scope-dect-handset");
+
+/// `web-nvox-scope-fxs` in `web.ftl`.
+pub const WEB_NVOX_SCOPE_FXS: MessageKey = MessageKey::new("web-nvox-scope-fxs");
+
+/// `web-nvox-scope-fxs-port` in `web.ftl`.
+pub const WEB_NVOX_SCOPE_FXS_PORT: MessageKey = MessageKey::new("web-nvox-scope-fxs-port");
+
+/// `web-nvox-scope-sip-common` in `web.ftl`.
+pub const WEB_NVOX_SCOPE_SIP_COMMON: MessageKey = MessageKey::new("web-nvox-scope-sip-common");
+
+/// `web-nvox-scope-sip` in `web.ftl`.
+pub const WEB_NVOX_SCOPE_SIP: MessageKey = MessageKey::new("web-nvox-scope-sip");
+
+/// `web-nvox-group-call-history` in `web.ftl`.
+pub const WEB_NVOX_GROUP_CALL_HISTORY: MessageKey = MessageKey::new("web-nvox-group-call-history");
+
+/// `web-nvox-group-phonebook` in `web.ftl`.
+pub const WEB_NVOX_GROUP_PHONEBOOK: MessageKey = MessageKey::new("web-nvox-group-phonebook");
+
+/// `web-nvox-group-parallel` in `web.ftl`.
+pub const WEB_NVOX_GROUP_PARALLEL: MessageKey = MessageKey::new("web-nvox-group-parallel");
+
+/// `web-nvox-group-phone` in `web.ftl`.
+pub const WEB_NVOX_GROUP_PHONE: MessageKey = MessageKey::new("web-nvox-group-phone");
+
+/// `web-nvox-group-postdial` in `web.ftl`.
+pub const WEB_NVOX_GROUP_POSTDIAL: MessageKey = MessageKey::new("web-nvox-group-postdial");
+
+/// `web-nvox-group-dect-base` in `web.ftl`.
+pub const WEB_NVOX_GROUP_DECT_BASE: MessageKey = MessageKey::new("web-nvox-group-dect-base");
+
+/// `web-nvox-group-handset` in `web.ftl`.
+pub const WEB_NVOX_GROUP_HANDSET: MessageKey = MessageKey::new("web-nvox-group-handset");
+
+/// `web-nvox-group-sip-common` in `web.ftl`.
+pub const WEB_NVOX_GROUP_SIP_COMMON: MessageKey = MessageKey::new("web-nvox-group-sip-common");
+
+/// `web-nvox-group-fxs` in `web.ftl`.
+pub const WEB_NVOX_GROUP_FXS: MessageKey = MessageKey::new("web-nvox-group-fxs");
+
+/// `web-nvox-group-fxs-port` in `web.ftl`.
+pub const WEB_NVOX_GROUP_FXS_PORT: MessageKey = MessageKey::new("web-nvox-group-fxs-port");
+
+/// `web-nvox-group-account` in `web.ftl`.
+pub const WEB_NVOX_GROUP_ACCOUNT: MessageKey = MessageKey::new("web-nvox-group-account");
+
+/// `web-nvox-group-registration` in `web.ftl`.
+pub const WEB_NVOX_GROUP_REGISTRATION: MessageKey = MessageKey::new("web-nvox-group-registration");
+
+/// `web-nvox-group-media` in `web.ftl`.
+pub const WEB_NVOX_GROUP_MEDIA: MessageKey = MessageKey::new("web-nvox-group-media");
+
+/// `web-nvox-group-forwarding` in `web.ftl`.
+pub const WEB_NVOX_GROUP_FORWARDING: MessageKey = MessageKey::new("web-nvox-group-forwarding");
+
+/// `web-nvox-group-dial-rules` in `web.ftl`.
+pub const WEB_NVOX_GROUP_DIAL_RULES: MessageKey = MessageKey::new("web-nvox-group-dial-rules");
+
+/// `web-nvox-group-line-state` in `web.ftl`.
+pub const WEB_NVOX_GROUP_LINE_STATE: MessageKey = MessageKey::new("web-nvox-group-line-state");
+
+/// `web-nvox-value-on` in `web.ftl`.
+pub const WEB_NVOX_VALUE_ON: MessageKey = MessageKey::new("web-nvox-value-on");
+
+/// `web-nvox-value-off` in `web.ftl`.
+pub const WEB_NVOX_VALUE_OFF: MessageKey = MessageKey::new("web-nvox-value-off");
+
+/// `web-nvox-value-set` in `web.ftl`.
+pub const WEB_NVOX_VALUE_SET: MessageKey = MessageKey::new("web-nvox-value-set");
+
+/// `web-nvox-value-not-set` in `web.ftl`.
+pub const WEB_NVOX_VALUE_NOT_SET: MessageKey = MessageKey::new("web-nvox-value-not-set");
+
+/// `web-nvox-switch-on` in `web.ftl`.
+pub const WEB_NVOX_SWITCH_ON: MessageKey = MessageKey::new("web-nvox-switch-on");
+
+/// `web-nvox-switch-off` in `web.ftl`.
+pub const WEB_NVOX_SWITCH_OFF: MessageKey = MessageKey::new("web-nvox-switch-off");
+
+/// `web-nvox-change` in `web.ftl`.
+pub const WEB_NVOX_CHANGE: MessageKey = MessageKey::new("web-nvox-change");
+
+/// `web-nvox-reset` in `web.ftl`.
+pub const WEB_NVOX_RESET: MessageKey = MessageKey::new("web-nvox-reset");
+
+/// `web-nvox-read-only` in `web.ftl`.
+pub const WEB_NVOX_READ_ONLY: MessageKey = MessageKey::new("web-nvox-read-only");
+
+/// `web-nvox-line-add` in `web.ftl`.
+pub const WEB_NVOX_LINE_ADD: MessageKey = MessageKey::new("web-nvox-line-add");
+
+/// `web-nvox-dialog-set-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_SET_TITLE: MessageKey = MessageKey::new("web-nvox-dialog-set-title");
+
+/// `web-nvox-dialog-switch-on-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_SWITCH_ON_TITLE: MessageKey =
+    MessageKey::new("web-nvox-dialog-switch-on-title");
+
+/// `web-nvox-dialog-switch-off-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_SWITCH_OFF_TITLE: MessageKey =
+    MessageKey::new("web-nvox-dialog-switch-off-title");
+
+/// `web-nvox-dialog-reset-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_RESET_TITLE: MessageKey = MessageKey::new("web-nvox-dialog-reset-title");
+
+/// `web-nvox-dialog-text` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_TEXT: MessageKey = MessageKey::new("web-nvox-dialog-text");
+
+/// `web-nvox-dialog-line-add-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_LINE_ADD_TITLE: MessageKey =
+    MessageKey::new("web-nvox-dialog-line-add-title");
+
+/// `web-nvox-dialog-line-remove-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_LINE_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-nvox-dialog-line-remove-title");
+
+/// `web-nvox-dialog-line-remove-text` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_LINE_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-nvox-dialog-line-remove-text");
+
+/// `web-nvox-dialog-history-clear-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_HISTORY_CLEAR_TITLE: MessageKey =
+    MessageKey::new("web-nvox-dialog-history-clear-title");
+
+/// `web-nvox-dialog-history-clear-text` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_HISTORY_CLEAR_TEXT: MessageKey =
+    MessageKey::new("web-nvox-dialog-history-clear-text");
+
+/// `web-nvox-field-value-1` in `web.ftl`.
+pub const WEB_NVOX_FIELD_VALUE_1: MessageKey = MessageKey::new("web-nvox-field-value-1");
+
+/// `web-nvox-field-value-2` in `web.ftl`.
+pub const WEB_NVOX_FIELD_VALUE_2: MessageKey = MessageKey::new("web-nvox-field-value-2");
+
+/// `web-nvox-field-value-3` in `web.ftl`.
+pub const WEB_NVOX_FIELD_VALUE_3: MessageKey = MessageKey::new("web-nvox-field-value-3");
+
+/// `web-nvox-field-value-error` in `web.ftl`.
+pub const WEB_NVOX_FIELD_VALUE_ERROR: MessageKey = MessageKey::new("web-nvox-field-value-error");
+
+/// `web-nvox-field-secret` in `web.ftl`.
+pub const WEB_NVOX_FIELD_SECRET: MessageKey = MessageKey::new("web-nvox-field-secret");
+
+/// `web-nvox-field-secret-again` in `web.ftl`.
+pub const WEB_NVOX_FIELD_SECRET_AGAIN: MessageKey = MessageKey::new("web-nvox-field-secret-again");
+
+/// `web-nvox-field-id` in `web.ftl`.
+pub const WEB_NVOX_FIELD_ID: MessageKey = MessageKey::new("web-nvox-field-id");
+
+/// `web-nvox-field-id-error` in `web.ftl`.
+pub const WEB_NVOX_FIELD_ID_ERROR: MessageKey = MessageKey::new("web-nvox-field-id-error");
+
+/// `web-nvox-field-login` in `web.ftl`.
+pub const WEB_NVOX_FIELD_LOGIN: MessageKey = MessageKey::new("web-nvox-field-login");
+
+/// `web-nvox-field-password` in `web.ftl`.
+pub const WEB_NVOX_FIELD_PASSWORD: MessageKey = MessageKey::new("web-nvox-field-password");
+
+/// `web-nvox-field-password-again` in `web.ftl`.
+pub const WEB_NVOX_FIELD_PASSWORD_AGAIN: MessageKey =
+    MessageKey::new("web-nvox-field-password-again");
+
+/// `web-nvox-field-domain` in `web.ftl`.
+pub const WEB_NVOX_FIELD_DOMAIN: MessageKey = MessageKey::new("web-nvox-field-domain");
+
+/// `web-nvox-field-name` in `web.ftl`.
+pub const WEB_NVOX_FIELD_NAME: MessageKey = MessageKey::new("web-nvox-field-name");
+
+/// `web-nvox-field-proxy` in `web.ftl`.
+pub const WEB_NVOX_FIELD_PROXY: MessageKey = MessageKey::new("web-nvox-field-proxy");
+
+/// `web-nvox-field-transport` in `web.ftl`.
+pub const WEB_NVOX_FIELD_TRANSPORT: MessageKey = MessageKey::new("web-nvox-field-transport");
+
+/// `web-nvox-field-enable` in `web.ftl`.
+pub const WEB_NVOX_FIELD_ENABLE: MessageKey = MessageKey::new("web-nvox-field-enable");
+
+/// `web-nvox-field-enable-help` in `web.ftl`.
+pub const WEB_NVOX_FIELD_ENABLE_HELP: MessageKey = MessageKey::new("web-nvox-field-enable-help");
+
+/// `web-nvox-calls-title` in `web.ftl`.
+pub const WEB_NVOX_CALLS_TITLE: MessageKey = MessageKey::new("web-nvox-calls-title");
+
+/// `web-nvox-contacts-title` in `web.ftl`.
+pub const WEB_NVOX_CONTACTS_TITLE: MessageKey = MessageKey::new("web-nvox-contacts-title");
+
+/// `web-nvox-history-none` in `web.ftl`.
+pub const WEB_NVOX_HISTORY_NONE: MessageKey = MessageKey::new("web-nvox-history-none");
+
+/// `web-nvox-history-next` in `web.ftl`.
+pub const WEB_NVOX_HISTORY_NEXT: MessageKey = MessageKey::new("web-nvox-history-next");
+
+/// `web-nvox-history-clear` in `web.ftl`.
+pub const WEB_NVOX_HISTORY_CLEAR: MessageKey = MessageKey::new("web-nvox-history-clear");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3609] = [
+pub static ALL: [MessageKey; 3695] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12242,6 +12514,14 @@ pub static ALL: [MessageKey; 3609] = [
     DOMAINS_KEENDNS_ACCESS_NOT_RESTORED,
     DOMAINS_KEENDNS_ACCESS_NOT_OURS,
     DOMAINS_KEENDNS_ACCESS_UNREAD,
+    DOMAINS_NVOX_LINE_NOT_CREATED,
+    DOMAINS_NVOX_LINE_REMOVED,
+    DOMAINS_NVOX_LINE_NOT_REMOVED,
+    DOMAINS_NVOX_LINE_NOT_REMOVED_ENABLED,
+    DOMAINS_NVOX_LINE_NOT_OURS,
+    DOMAINS_NVOX_LINE_NOT_OURS_ENABLED,
+    DOMAINS_NVOX_LINE_UNREAD,
+    DOMAINS_NVOX_LINE_UNREAD_ENABLED,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -12302,6 +12582,7 @@ pub static ALL: [MessageKey; 3609] = [
     MIGRATE_REASON_WIFI_PASSWORD_HELD,
     MIGRATE_REASON_NTCE_PROFILE_HELD,
     MIGRATE_REASON_VOLUME_PATH,
+    MIGRATE_REASON_NVOX_LINE_HELD,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,
@@ -15374,4 +15655,81 @@ pub static ALL: [MessageKey; 3609] = [
     WEB_APPS_DIALOG_DIRECTORY_REMOVE_TEXT,
     WEB_APPS_FIELD_VALUE,
     WEB_APPS_OMITTED,
+    WEB_NVOX_STATION_TITLE,
+    WEB_NVOX_STATION_TEXT,
+    WEB_NVOX_LINES_TITLE,
+    WEB_NVOX_LINES_TEXT,
+    WEB_NVOX_HISTORY_TITLE,
+    WEB_NVOX_HISTORY_TEXT,
+    WEB_NVOX_UNAVAILABLE,
+    WEB_NVOX_SERVICE_TITLE,
+    WEB_NVOX_SERVICE_STATE,
+    WEB_NVOX_LIVE_PORTS,
+    WEB_NVOX_LIVE_LINES,
+    WEB_NVOX_LIVE_HANDSETS,
+    WEB_NVOX_SCOPE_STATION,
+    WEB_NVOX_SCOPE_DECT_BASE,
+    WEB_NVOX_SCOPE_DECT_HANDSET,
+    WEB_NVOX_SCOPE_FXS,
+    WEB_NVOX_SCOPE_FXS_PORT,
+    WEB_NVOX_SCOPE_SIP_COMMON,
+    WEB_NVOX_SCOPE_SIP,
+    WEB_NVOX_GROUP_CALL_HISTORY,
+    WEB_NVOX_GROUP_PHONEBOOK,
+    WEB_NVOX_GROUP_PARALLEL,
+    WEB_NVOX_GROUP_PHONE,
+    WEB_NVOX_GROUP_POSTDIAL,
+    WEB_NVOX_GROUP_DECT_BASE,
+    WEB_NVOX_GROUP_HANDSET,
+    WEB_NVOX_GROUP_SIP_COMMON,
+    WEB_NVOX_GROUP_FXS,
+    WEB_NVOX_GROUP_FXS_PORT,
+    WEB_NVOX_GROUP_ACCOUNT,
+    WEB_NVOX_GROUP_REGISTRATION,
+    WEB_NVOX_GROUP_MEDIA,
+    WEB_NVOX_GROUP_FORWARDING,
+    WEB_NVOX_GROUP_DIAL_RULES,
+    WEB_NVOX_GROUP_LINE_STATE,
+    WEB_NVOX_VALUE_ON,
+    WEB_NVOX_VALUE_OFF,
+    WEB_NVOX_VALUE_SET,
+    WEB_NVOX_VALUE_NOT_SET,
+    WEB_NVOX_SWITCH_ON,
+    WEB_NVOX_SWITCH_OFF,
+    WEB_NVOX_CHANGE,
+    WEB_NVOX_RESET,
+    WEB_NVOX_READ_ONLY,
+    WEB_NVOX_LINE_ADD,
+    WEB_NVOX_DIALOG_SET_TITLE,
+    WEB_NVOX_DIALOG_SWITCH_ON_TITLE,
+    WEB_NVOX_DIALOG_SWITCH_OFF_TITLE,
+    WEB_NVOX_DIALOG_RESET_TITLE,
+    WEB_NVOX_DIALOG_TEXT,
+    WEB_NVOX_DIALOG_LINE_ADD_TITLE,
+    WEB_NVOX_DIALOG_LINE_REMOVE_TITLE,
+    WEB_NVOX_DIALOG_LINE_REMOVE_TEXT,
+    WEB_NVOX_DIALOG_HISTORY_CLEAR_TITLE,
+    WEB_NVOX_DIALOG_HISTORY_CLEAR_TEXT,
+    WEB_NVOX_FIELD_VALUE_1,
+    WEB_NVOX_FIELD_VALUE_2,
+    WEB_NVOX_FIELD_VALUE_3,
+    WEB_NVOX_FIELD_VALUE_ERROR,
+    WEB_NVOX_FIELD_SECRET,
+    WEB_NVOX_FIELD_SECRET_AGAIN,
+    WEB_NVOX_FIELD_ID,
+    WEB_NVOX_FIELD_ID_ERROR,
+    WEB_NVOX_FIELD_LOGIN,
+    WEB_NVOX_FIELD_PASSWORD,
+    WEB_NVOX_FIELD_PASSWORD_AGAIN,
+    WEB_NVOX_FIELD_DOMAIN,
+    WEB_NVOX_FIELD_NAME,
+    WEB_NVOX_FIELD_PROXY,
+    WEB_NVOX_FIELD_TRANSPORT,
+    WEB_NVOX_FIELD_ENABLE,
+    WEB_NVOX_FIELD_ENABLE_HELP,
+    WEB_NVOX_CALLS_TITLE,
+    WEB_NVOX_CONTACTS_TITLE,
+    WEB_NVOX_HISTORY_NONE,
+    WEB_NVOX_HISTORY_NEXT,
+    WEB_NVOX_HISTORY_CLEAR,
 ];

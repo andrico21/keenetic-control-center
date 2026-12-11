@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use super::{
     apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, ntce, routing, segments,
+    clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, ntce, nvox, routing, segments,
     services, system, vpn, vpn_servers, wifi,
 };
 use crate::{
@@ -44,6 +45,7 @@ pub(crate) const fn write_ops(area: Area) -> &'static [&'static str] {
         Area::Mesh => wifi::MESH_OPS,
         Area::Ntce => ntce::NTCE_OPS,
         Area::Apps => apps::OPS,
+        Area::Nvox => nvox::NVOX_OPS,
     }
 }
 
@@ -76,6 +78,7 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         Area::Mesh => schema_with_ops::<wifi::MeshInput>(ops),
         Area::Ntce => schema_with_ops::<ntce::NtceInput>(ops),
         Area::Apps => schema_with_ops::<apps::AppsInput>(ops),
+        Area::Nvox => schema_with_ops::<nvox::NvoxInput>(ops),
     }
 }
 
@@ -119,7 +122,8 @@ pub(crate) async fn write(
         | Area::Wan
         | Area::Wifi
         | Area::Mesh
-        | Area::Ntce => network_write(server, area, arguments).await,
+        | Area::Ntce
+        | Area::Nvox => network_write(server, area, arguments).await,
     }
 }
 
@@ -145,6 +149,7 @@ async fn network_write(server: &KccMcp, area: Area, arguments: Value) -> Result<
         Area::Wifi => wifi::wifi(server, arguments).await,
         Area::Mesh => wifi::mesh(server, arguments).await,
         Area::Ntce => ntce::ntce(server, arguments).await,
+        Area::Nvox => nvox::nvox(server, arguments).await,
         Area::System
         | Area::Diagnostics
         | Area::RouterUsers

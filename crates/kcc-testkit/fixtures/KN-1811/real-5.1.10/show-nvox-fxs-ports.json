@@ -1,0 +1,28 @@
+{
+  "ports": {
+    "port": {
+      "1": {
+        "echo-cancellation": "text-1",
+        "hash-ends-dial": "text-1",
+        "id": "text-1",
+        "impedance": "600",
+        "int-number": "text-1",
+        "name": "name-1",
+        "status": "text-1",
+        "volume-rx": "text-1",
+        "volume-tx": "text-1"
+      },
+      "2": {
+        "echo-cancellation": "text-2",
+        "hash-ends-dial": "text-2",
+        "id": "text-2",
+        "impedance": "600",
+        "int-number": "text-2",
+        "name": "name-2",
+        "status": "text-2",
+        "volume-rx": "text-2",
+        "volume-tx": "text-2"
+      }
+    }
+  }
+}

@@ -1,0 +1,228 @@
+//! How the migration treats telephony: SIP lines and the settings the lines share are copied, a
+//! password only as a secret, the DECT base, the phone ports and the handsets a line names are
+//! hardware of the source and are held until an operator includes them, and a SIP line is sent
+//! whole or not at all.
+
+extern crate alloc;
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "integration-test assertions define the task contract"
+)]
+mod tests {
+    use alloc::collections::BTreeSet;
+    use core::{error::Error, net::SocketAddr, str::FromStr as _};
+    use std::process;
+
+    use kcc_config::{config_text::parse, ns3};
+    use kcc_migrate::{
+        inventory::{InventoryClient, RadioBand, TargetInventory, source_version},
+        planner::{Choices, MigrationMaps, Planner},
+        rules::{ClassifiedItem, Disposition},
+        source::SourceConfig,
+    };
+    use kcc_rci::{RouterUrl, auth::Credentials};
+    use kcc_testkit::{
+        DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, model::Profile, outbound::loopback_client,
+    };
+    use secrecy::SecretString;
+
+    /// The password of the source's line, built at run time.
+    fn password() -> String {
+        format!("planted sip {}", process::id())
+    }
+
+    /// The payload a router prints for `password`.
+    fn payload(password: &str) -> Result<String, Box<dyn Error>> {
+        Ok(ns3::encode(&SecretString::from(password.to_owned()))?)
+    }
+
+    /// A source with a SIP line, the settings lines share, the DECT base, a handset, a phone port
+    /// and the handset mask of the line.
+    fn body(stored: &str) -> String {
+        [
+            "! $$$ Model: Keenetic Giga".to_owned(),
+            "! $$$ Version: 5.1.3".to_owned(),
+            "nvox".to_owned(),
+            " sip line-1".to_owned(),
+            "  login user-1".to_owned(),
+            format!("  password ns3 {stored}"),
+            "  domain sip-1.example.invalid".to_owned(),
+            "  incoming-mask 0000000001".to_owned(),
+            " sip-common".to_owned(),
+            "  udp-port 5060".to_owned(),
+            " dect".to_owned(),
+            "  base".to_owned(),
+            "   handset-poll-interval 5".to_owned(),
+            "  handset 0000000001".to_owned(),
+            "   name name-1".to_owned(),
+            " fxs".to_owned(),
+            "  country DE".to_owned(),
+            "!".to_owned(),
+            String::new(),
+        ]
+        .join("\n")
+    }
+
+    /// A real read-only inventory of the default fake KN-1811.
+    async fn inventory() -> Result<TargetInventory, Box<dyn Error>> {
+        let router = FakeRouter::builder(Profile::default()).build()?;
+        let (address, handle) = router.serve(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
+        let url = RouterUrl::from_str(&format!("http://{address}"))?;
+        let credentials = Credentials::new(
+            DEFAULT_LOGIN.to_owned(),
+            SecretString::from(DEFAULT_PASSWORD.to_owned()),
+        );
+        let client = InventoryClient::from_client(&loopback_client(url, credentials).await?);
+        let mut collected =
+            TargetInventory::collect(&client, Some(source_version("5.1.3")?)).await?;
+        handle.shutdown().await?;
+        for radio in &mut collected.radios {
+            radio.bands = BTreeSet::from([RadioBand::Ghz5]);
+        }
+        Ok(collected)
+    }
+
+    /// The classified line that holds `word`.
+    fn line<'items>(
+        items: &'items [ClassifiedItem],
+        word: &str,
+    ) -> Result<&'items ClassifiedItem, Box<dyn Error>> {
+        items
+            .iter()
+            .find(|item| item.before.trim().contains(word))
+            .ok_or_else(|| format!("no item with {word}").into())
+    }
+
+    /// Lines of a SIP line and its shared settings are copied.
+    ///
+    /// A password goes as a secret, never in
+    /// the plan text; the DECT base, the handset, the phone port and the handset mask are held as
+    /// hardware of the source with their reason. An operator can include the DECT, phone port and
+    /// handset lines by number; the handset mask stays unsupported even then, because the catalog
+    /// types the handset as `1`, `2` or the word `String`, and kcc sends no value it cannot check.
+    #[tokio::test]
+    async fn lines_are_copied_and_the_hardware_of_the_source_is_held() -> Result<(), Box<dyn Error>>
+    {
+        let stored = payload(&password())?;
+        let source = SourceConfig::from_bytes(body(&stored).as_bytes())?;
+        let target = inventory().await?;
+
+        let items = Planner::classify(
+            &source,
+            &target,
+            &MigrationMaps::default(),
+            &Choices::default(),
+        )?;
+
+        for word in ["login user-1", "domain sip-1", "udp-port 5060", "password"] {
+            let item = line(&items, word)?;
+            assert_eq!(item.disposition, Disposition::Copy, "{word}: {item:?}");
+        }
+        let secret = line(&items, "password")?;
+        assert_eq!(secret.rule_id, "copy-ns3-secret");
+        assert!(
+            !format!("{secret:?}").contains(&stored)
+                && !format!("{secret:?}").contains(&password()),
+            "the credential is in no printed form of the item"
+        );
+        for (word, rule) in [
+            ("incoming-mask", "hardware-nvox-sip-incoming-mask"),
+            ("handset-poll-interval", "hardware-nvox-dect"),
+            ("name name-1", "hardware-nvox-dect"),
+            ("country DE", "hardware-nvox-fxs"),
+        ] {
+            let item = line(&items, word)?;
+            assert_eq!(
+                item.disposition,
+                Disposition::SkipHardware,
+                "{word}: {item:?}"
+            );
+            assert_eq!(item.rule_id, rule, "{word}");
+            assert_eq!(
+                item.reason.key(),
+                "migration-reason-hardware-telephony",
+                "{word}"
+            );
+        }
+        let mut choices = Choices::default();
+        for word in ["handset-poll-interval", "incoming-mask"] {
+            let held = line(&items, word)?;
+            let _new: bool = choices.include.insert(held.source_index);
+        }
+        let included = Planner::classify(&source, &target, &MigrationMaps::default(), &choices)?;
+        assert_eq!(
+            line(&included, "handset-poll-interval")?.disposition,
+            Disposition::Copy,
+            "an included DECT line is copied"
+        );
+        assert_eq!(
+            line(&included, "incoming-mask")?.disposition,
+            Disposition::Unsupported,
+            "the mask names a handset the catalog cannot check, so it is never sent"
+        );
+        Ok(())
+    }
+
+    /// A SIP line is sent whole or not at all.
+    ///
+    /// The target's own password for the line differs, so
+    /// the password line waits for the operator's choice, and the other lines of the line are
+    /// held meanwhile; once the operator overwrites the target's password, all are copied.
+    #[tokio::test]
+    async fn a_line_is_held_while_its_password_line_is_not_sent() -> Result<(), Box<dyn Error>> {
+        let mut target = inventory().await?;
+        let stored = payload(&password())?;
+        let other = payload(&format!("{}-other", password()))?;
+        target.running_config = parse(&format!("nvox\n sip line-1\n  password ns3 {other}\n!\n"))?;
+        let source = SourceConfig::from_bytes(body(&stored).as_bytes())?;
+
+        let items = Planner::classify(
+            &source,
+            &target,
+            &MigrationMaps::default(),
+            &Choices::default(),
+        )?;
+
+        let password_line = line(&items, "password")?;
+        assert_eq!(
+            password_line.disposition,
+            Disposition::Conflict,
+            "{password_line:?}"
+        );
+        for word in ["login user-1", "domain sip-1"] {
+            let item = line(&items, word)?;
+            assert!(
+                !matches!(item.disposition, Disposition::Copy | Disposition::Remap),
+                "{word}: {item:?}"
+            );
+            assert_eq!(
+                item.reason.key(),
+                "migration-reason-nvox-line-held",
+                "{word}"
+            );
+            assert_eq!(item.rule_id, "nvox-line-held", "{word}");
+            assert!(item.output.is_none(), "nothing is sent for {word}");
+        }
+        let shared = line(&items, "udp-port 5060")?;
+        assert_eq!(
+            shared.disposition,
+            Disposition::Copy,
+            "another line's settings are not held"
+        );
+
+        let mut choices = Choices::default();
+        let _new: bool = choices
+            .overwrite_scalars
+            .insert("nvox sip line-1 password ns3".to_owned());
+        let resolved = Planner::classify(&source, &target, &MigrationMaps::default(), &choices)?;
+        for word in ["password", "login user-1", "domain sip-1"] {
+            let item = line(&resolved, word)?;
+            assert_eq!(item.disposition, Disposition::Copy, "{word}: {item:?}");
+        }
+        Ok(())
+    }
+}

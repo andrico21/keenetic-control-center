@@ -165,6 +165,7 @@ pub(super) fn reason(
         (None, Reason::WifiPasswordHeld) => keys::MIGRATE_REASON_WIFI_PASSWORD_HELD,
         (None, Reason::NtceProfileHeld) => keys::MIGRATE_REASON_NTCE_PROFILE_HELD,
         (None, Reason::VolumePath) => keys::MIGRATE_REASON_VOLUME_PATH,
+        (None, Reason::NvoxLineHeld) => keys::MIGRATE_REASON_NVOX_LINE_HELD,
     };
     tr(locale, key, Some(&args))
 }

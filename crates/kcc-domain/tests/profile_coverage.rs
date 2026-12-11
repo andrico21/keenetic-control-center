@@ -30,6 +30,14 @@ const SINGLE_PROFILE: &[(&str, &str)] = &[
         "it talks to no router: it checks the capture tool's item list against the descriptor registry",
     ),
     (
+        "nvox_neighbours",
+        "races a change against somebody else on a slow router: its moment is found in the request log of the one firmware line the race helper's router runs",
+    ),
+    (
+        "nvox_coverage",
+        "it talks to no router: it checks the option table against the 5.1 catalog's own `nvox` commands",
+    ),
+    (
         "live_capture_decode",
         "replays one captured KN-1811 5.1 router; its firmware is the capture's own",
     ),

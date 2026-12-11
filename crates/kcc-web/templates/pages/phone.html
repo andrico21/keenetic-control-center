@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{%- import "partials/kit_macros.html" as kit -%}
+{%- block title %}{{ t(*title) }}{% endblock %}
+{%- block content %}
+<div class="page net-page">
+  {%- include "partials/net_tabs.html" %}
+  <div class="page-head">
+    <h1 class="page__title">{{ t(*title) }}</h1>
+  </div>
+  <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
+  <p class="page__text">{{ t(*text) }}</p>
+  {{ kit::outcome_region() }}
+  {%- if let Some(message) = problem %}
+  {{ kit::read_problem(message) }}
+  {%- endif %}
+  {%- if unavailable %}
+  <p class="notice" data-tone="warning">{{ t(keys::WEB_NVOX_UNAVAILABLE) }}</p>
+  {%- endif %}
+  {%- if let Some(region) = region %}
+  {{ region }}
+  {%- endif %}
+  {%- if let Some(history) = history %}
+  {{ history }}
+  {%- endif %}
+</div>
+{%- endblock %}

@@ -31,6 +31,7 @@ use crate::{
         respond,
         respond::Answer,
     },
+    phone_pages,
 };
 
 /// The object a dialog or a change is about, in the reader's language.
@@ -138,6 +139,9 @@ pub(crate) async fn refreshed(call: Call<'_>, domain: &RouterCtx) -> Option<Rend
         Tab::Mesh => net_mesh::refreshed(call, domain).await,
         Tab::Qos | Tab::AppFilter => ntce_pages::refreshed(call, domain).await,
         Tab::Apps => apps_pages::refreshed(call, domain).await,
+        Tab::Phone | Tab::PhoneLines | Tab::PhoneHistory => {
+            phone_pages::refreshed(call, domain).await
+        }
     }
 }
 

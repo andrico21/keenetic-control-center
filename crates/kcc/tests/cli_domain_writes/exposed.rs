@@ -5,6 +5,9 @@ use kcc_domain::DomainId::{
     self, Applications, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Dyndns,
     Entware, Firewall, Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Policies, RouterUsers,
     Routing, Schedules, Segments, Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
+    self, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Dyndns, Entware, Firewall,
+    Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Nvox, Policies, RouterUsers, Routing, Schedules,
+    Segments, Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
 };
 
 /// One registry write operation and the CLI subcommand that runs it.
@@ -118,6 +121,10 @@ pub(crate) const EXPOSED: &[Exposure] = &[
     on(Applications, "setting", "apps set"),
     on(Applications, "share", "apps share"),
     on(Applications, "directory", "apps directory"),
+    on(Nvox, "option", "nvox set"),
+    on(Nvox, "line_add", "nvox line-add"),
+    on(Nvox, "line_remove", "nvox line-remove"),
+    on(Nvox, "history_clear", "nvox clear-history"),
     on(RouterUsers, "create", "router-users add"),
     on(RouterUsers, "set_tag", "router-users tag"),
     on(RouterUsers, "set_password", "router-users passwd"),

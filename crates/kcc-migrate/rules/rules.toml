@@ -203,6 +203,20 @@ reason_key = "migration-reason-bound-mws-member"
 bound = "unasked"
 
 [[rule]]
+id = "hardware-nvox-sip-incoming-mask"
+match = "nvox sip * incoming-mask **"
+disposition = "skip-hardware"
+reason_key = "migration-reason-hardware-telephony"
+bound = "unasked"
+
+[[rule]]
+id = "hardware-nvox-sip-outgoing-mask"
+match = "nvox sip * outgoing-mask **"
+disposition = "skip-hardware"
+reason_key = "migration-reason-hardware-telephony"
+bound = "unasked"
+
+[[rule]]
 id = "hardware-nvox-dect"
 match = "nvox dect **"
 disposition = "skip-hardware"

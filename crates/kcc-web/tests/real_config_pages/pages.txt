@@ -57,3 +57,5 @@
 /ui/r/home/system/ddns | rc:/dyndns/profile | DDNS profile | cell
 # Only the segment Bridge0 holds addresses in the capture (access points list none), so one pointer is the whole table.
 /ui/r/home/wifi/acl | rc:/interface/Bridge0/mac/access-list/address | Wi-Fi access list address | cell
+# The phone lines page lists the phone ports the router reports; its SIP lines and options are panels of facts, not table rows.
+/ui/r/home/phone/lines | item:show-nvox-fxs-ports:/ports/port | - | runtime: a phone port of the router's own state

@@ -81,3 +81,5 @@ registry | Wifi/acl_clear | ACTION: removes every address of one access list, wh
 mcp | kcc_apps_write:service | VALUE: starts or stops the service that runs an application: one flag of the router, cleared by the same operation
 mcp | kcc_apps_write:setting | VALUE: sets one value of an application (a port, a name, a folder, a level), returned to the router's default by `remove: true` where the catalog has a `no` form
 mcp | kcc_apps_write:switch | VALUE: switches one option of an application or a printer on or off: one flag, cleared by the same operation
+registry | Nvox/option | VALUE: sets, switches or returns one telephony option of a SIP line, a phone port, a handset or the router: a value set on an item that exists, returned by the same operation
+registry | Nvox/history_clear | ACTION: deletes the router's call history, which no user later wants back

@@ -128,6 +128,8 @@ const WRITES: &[&[&str]] = &[
     ],
     &["segments", "remove-speed-limit", "--interface", "Bridge0"],
     &["ntce", "qos", "on"],
+    &["nvox", "set", "sip-common.udp-port", "5061"],
+    &["nvox", "line-remove", "line-1"],
     &["ntce", "profile", "remove", "profile-1"],
     &[
         "ntce",

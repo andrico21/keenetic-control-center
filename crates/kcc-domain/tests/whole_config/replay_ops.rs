@@ -20,6 +20,8 @@ use crate::{
     outcome::{self, Outcome},
     replay_acl, replay_admin, replay_apps, replay_dns, replay_dyndns, replay_lan, replay_links,
     replay_net, replay_ntce, replay_segments, replay_servers, replay_system, replay_vpn,
+    replay_acl, replay_admin, replay_dns, replay_dyndns, replay_lan, replay_links, replay_net,
+    replay_ntce, replay_nvox, replay_segments, replay_servers, replay_system, replay_vpn,
     replay_wifi,
     support::Fixture,
 };
@@ -282,6 +284,7 @@ pub(crate) async fn replay(fixture: &Fixture, rc: &Value) -> TestResult<Outcomes
     replay_segments::replay(fixture, rc, &mut out).await?;
     replay_ntce::replay(fixture, rc, &mut out).await?;
     replay_apps::replay(fixture, rc, &mut out).await?;
+    replay_nvox::replay(fixture, rc, &mut out).await?;
     replay_dyndns::replay(fixture, rc, &mut out).await?;
     replay_acl::replay(fixture, rc, &mut out).await?;
     Ok(out)

@@ -6,6 +6,7 @@ pub(crate) mod inventory;
 pub(crate) mod read;
 mod read_areas;
 mod read_ntce;
+mod read_nvox;
 mod read_page;
 pub(crate) mod routes;
 pub(crate) mod table;

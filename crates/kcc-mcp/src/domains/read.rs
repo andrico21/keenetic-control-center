@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use super::{
     read_areas::{name_read, network_read, system_read},
-    read_ntce,
+    read_ntce, read_nvox,
     read_page::paged,
     table::Area,
 };
@@ -114,6 +114,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::Mesh => &["members", "associations", "settings", "log"],
         Area::Ntce => read_ntce::OPS,
         Area::Apps => &["state"],
+        Area::Nvox => read_nvox::OPS,
         Area::Storage | Area::Schedules | Area::Logging => &[],
     }
 }
@@ -247,6 +248,7 @@ async fn dispatch(
         Area::VpnServers => json(vpn_servers::read_servers(ctx).await),
         Area::Ntce => read_ntce::read(ctx, &input.op, input.limit, start).await,
         Area::Apps => json(applications::read(ctx).await),
+        Area::Nvox => read_nvox::read(ctx, &input.op, input.limit, start).await,
         Area::Dhcp
         | Area::Segments
         | Area::Routing

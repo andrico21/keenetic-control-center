@@ -734,6 +734,7 @@ impl Shared {
             }
             ["no", "system", "configuration", "fail-safe", "timer"] => self.disarm_fail_safe(),
             ["ndns", "get-update", ..] => self.issue_transfer_code(),
+            ["nvox", "call-history", "clear"] => tree::status("message", "call history cleared."),
             _ => {
                 if self.silent_noop("parse") {
                     return tree::status("message", "saved.");

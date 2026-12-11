@@ -711,3 +711,28 @@ injected, not observed behaviour.
   DLNA, the torrent client and udpxy as missing on a KN-1811 on 5.1; the fake still accepts their
   lines on that model, so a test of an application the router lacks asserts the planner's refusal,
   not the fake's.
+- Telephony (**captured: KN-1811 5.1.10 for `show rc nvox` and `show nvox status|info|fxs|
+  fxs-ports|cadences|license`; assumed: everything else**): `show rc nvox` has `call-history.length`,
+  `dect.base{encryption, pin, serial, handset-poll-interval{interval}}`, `dect.handset[]` rows
+  `{ipui, name, deny-interception, deny-pickup}`, `fxs{country, init-timer{timer}, ...,
+  port.<id>{...}}`, `parallel{<key>{<key>}, disable}`, `phone{cadence[], intercom-cadence[],
+  paging-cadence[]}`, `phonebook{...}`, `postdial{...}`, `sip.<id>{login, password, domain, proxy,
+  codec[], disable, reg-timeout{timeout}, ...}` and `sip-common{...}`; an option with one argument is
+  the value when the router names the argument like the option and an object holding it otherwise,
+  a switch is a boolean (captured). The fake projects the node from its lines with a table of the
+  options whose value is an object (`NESTED`) and the options with several arguments (`PAIRS`):
+  the captured members follow the capture, the rest (the handset `profile`, a phone port's
+  options beyond the captured ones, the rows of `cadence-rule`, the `sdp` switches as an object)
+  are **assumed**. A SIP line, a phone port and a handset are a context each
+  (`nvox sip <id>`, `nvox fxs port <id>`, `nvox dect handset <ipui>`), the other families one
+  context each (`nvox sip-common`, `nvox fxs`, `nvox dect base`, `nvox call-history`, ...), so a
+  line that names one again replaces the row of its option and a `no` line of the context takes
+  every line of it; `codec` and `cadence-rule` keep a row per value and `no nvox sip <id> codec`
+  takes all of them (assumed: the catalog's `no` form has no argument). A SIP password and the
+  DECT PIN are stored encoded and projected as the marker `ns3`. `nvox call-history clear` is
+  answered and stores nothing: the fake keeps no call history, so a test serves one with
+  `show_fixture("nvox/call-history", ..)` (rows of scalar members, **assumed**, as are
+  `nvox/phonebook`, `nvox/handsets` and `nvox/sip-lines`). The node is absent while no line
+  configures anything under `nvox`. Assumed about a real router: that a SIP line created with a
+  `disable` line does not register, that `no nvox sip <id> disable` enables it, and that
+  `count` and `offset` page the call history and the phone book.

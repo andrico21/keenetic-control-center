@@ -62,6 +62,8 @@ mod replay_mesh;
 mod replay_net;
 #[path = "whole_config/replay_ntce.rs"]
 mod replay_ntce;
+#[path = "whole_config/replay_nvox.rs"]
+mod replay_nvox;
 #[path = "whole_config/replay_ops.rs"]
 mod replay_ops;
 #[path = "whole_config/replay_options.rs"]

@@ -34,6 +34,10 @@ pub const ACTIONS_WITHOUT_STATE: &[(&str, &str)] = &[
         "The log may immediately refill after clearing.",
     ),
     (
+        "nvox call-history clear",
+        "A call may add to the history at once, and the router reports no readable count of it.",
+    ),
+    (
         "system reboot",
         "Reboot disconnects the management session.",
     ),

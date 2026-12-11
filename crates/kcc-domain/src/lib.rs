@@ -39,6 +39,7 @@ pub mod logging;
 pub mod mesh;
 pub mod nat;
 pub mod ntce;
+pub mod nvox;
 pub mod policies;
 pub mod router_users;
 pub mod routing;
@@ -149,6 +150,8 @@ pub enum DomainId {
     /// File sharing and media: the SMB server and its shares, `WebDAV`, DLNA, the torrent client,
     /// `udpxy` and printers.
     Applications,
+    /// Telephony: the DECT base, SIP lines, phone ports, call history and the phone book.
+    Nvox,
 }
 
 /// One operation exposed by a domain.
@@ -488,5 +491,6 @@ pub const fn registry() -> &'static [DomainDescriptor] {
         entware::DESCRIPTOR,
         ntce::DESCRIPTOR,
         applications::DESCRIPTOR,
+        nvox::DESCRIPTOR,
     ]
 }

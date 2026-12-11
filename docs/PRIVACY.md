@@ -171,6 +171,12 @@ forwards these results to its model provider, whose retention policy then applie
   with `Read` sees them. With `redact_clients_in_mcp` the rows keep their per-application
   usage under the client's pseudonym, and a profile's `description` stays, as any
   `description` does.
+- `kcc_nvox_read` with `calls` and `contacts` (and `kcc nvox calls|contacts` and the Call history
+  page) returns a page of the router's call history or phone book as the router names the
+  members of each row, which are phone numbers and names; a role with `Read` sees them, a page
+  holds at most 100 rows, and nothing of a row is written to a log. `configuration` returns the
+  SIP lines with their account names and domains and the handsets with their names; a SIP password
+  and the DECT PIN are only ever reported as set. Clearing the history is a destructive change.
 - Limit exposure with a narrow role and router scope for the API key, and fewer
   toolsets.
 

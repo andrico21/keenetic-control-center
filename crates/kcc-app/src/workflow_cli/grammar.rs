@@ -143,6 +143,26 @@ pub(super) fn validate_grammar(
     found.then_some(()).ok_or(SecretCommandError::Template)
 }
 
+/// Whether `node` is the manual's marker of the context the command line belongs to.
+///
+/// It ends the positive form: `(config-dyndns)`, or for a command of the `nvox` family `(nvox)`
+/// and `(nvox-sip)`. What follows a marker is the next line of the synopsis. A leading `(root)` is
+/// the command's own first word (`(ndns)> book-name`), not a marker.
+fn is_marker(node: &Grammar, root: &str, leading: bool) -> bool {
+    let Grammar::Group(inner) = node else {
+        return false;
+    };
+    let Grammar::Keyword(word) = inner.as_ref() else {
+        return false;
+    };
+    word.starts_with("config")
+        || (!leading
+            && (word == root
+                || word
+                    .strip_prefix(root)
+                    .is_some_and(|context| context.starts_with('-'))))
+}
+
 /// Expands a positive command form and recursively supplies omitted parent contexts.
 fn command_forms<'defs>(
     definitions: &'defs [Definition],
@@ -158,7 +178,13 @@ fn command_forms<'defs>(
         | Grammar::Argument(_)
         | Grammar::Keyword(_) => slice::from_ref(synopsis),
     };
-    let positive = nodes.iter().take_while(|node| !matches!(node, Grammar::Group(inner) if matches!(inner.as_ref(), Grammar::Keyword(word) if word.starts_with("config")))).collect::<Vec<_>>();
+    let root = path.split(' ').next().unwrap_or_default();
+    let positive = nodes
+        .iter()
+        .enumerate()
+        .take_while(|(index, node)| !is_marker(node, root, *index == 0))
+        .map(|(_index, node)| node)
+        .collect::<Vec<_>>();
     let leading = positive
         .iter()
         .map_while(|node| match node {

@@ -1,0 +1,363 @@
+{
+  "nvox": {
+    "call-history": {
+      "length": 5
+    },
+    "dect": {
+      "base": {
+        "encryption": true,
+        "handset-poll-interval": {
+          "interval": 5
+        },
+        "pin": "marker-1",
+        "serial": "00000000"
+      },
+      "handset": [
+        {
+          "deny-interception": true,
+          "deny-pickup": true,
+          "ipui": "0000000001",
+          "name": "name-1"
+        }
+      ]
+    },
+    "fxs": {
+      "country": "DE",
+      "echo-canc-mode": {
+        "mode": 5
+      },
+      "echo-canc-thresholds": [
+        {
+          "mute_threshold": 5,
+          "unmute_threshold": 5
+        }
+      ],
+      "init-timer": {
+        "timer": 5
+      },
+      "led-blinking-timer": {
+        "timer": 5
+      },
+      "port": {
+        "1": {
+          "avoid-20-cid-2": true,
+          "cid-2-enabled": true,
+          "hash-ends-dial": true,
+          "impedance": "600",
+          "interceptable": true,
+          "pickupable": true,
+          "volume-rx": {
+            "volume": 5
+          },
+          "volume-tx": {
+            "volume": 5
+          }
+        },
+        "2": {
+          "avoid-20-cid-2": false,
+          "cid-2-enabled": false,
+          "hash-ends-dial": false,
+          "impedance": "600",
+          "interceptable": false,
+          "pickupable": false,
+          "volume-rx": {
+            "volume": 6
+          },
+          "volume-tx": {
+            "volume": 6
+          }
+        }
+      },
+      "pulse-dial-mode": {
+        "mode": "1"
+      },
+      "unmute-timer": {
+        "timer": 5
+      }
+    },
+    "parallel": {
+      "accept": {
+        "accept": "text-1"
+      },
+      "call-external": {
+        "call-external": "text-1"
+      },
+      "call-internal": {
+        "call-internal": "text-1"
+      },
+      "disable": true,
+      "hold-resume": {
+        "hold-resume": "text-1"
+      },
+      "intercept": {
+        "intercept": "text-1"
+      },
+      "reject": {
+        "reject": "text-1"
+      },
+      "release-active": {
+        "release-active": "text-1"
+      },
+      "release-passive": {
+        "release-passive": "text-1"
+      },
+      "replace": {
+        "replace": "text-1"
+      },
+      "toggle": {
+        "toggle": "text-1"
+      },
+      "transfer": {
+        "transfer": "text-1"
+      }
+    },
+    "phone": {
+      "cadence": [
+        {
+          "active1": 5,
+          "active2": 5,
+          "active3": 5,
+          "cadence": "1",
+          "passive1": 5,
+          "passive2": 5,
+          "passive3": 5
+        },
+        {
+          "active1": 6,
+          "active2": 6,
+          "active3": 6,
+          "cadence": "1",
+          "passive1": 6,
+          "passive2": 6,
+          "passive3": 6
+        },
+        {
+          "active1": 7,
+          "active2": 7,
+          "active3": 7,
+          "cadence": "1",
+          "passive1": 7,
+          "passive2": 7,
+          "passive3": 7
+        }
+      ],
+      "intercom-cadence": [
+        {
+          "cadence": "1"
+        }
+      ],
+      "paging-cadence": [
+        {
+          "cadence": "1"
+        }
+      ]
+    },
+    "phonebook": {
+      "handset-edit": true,
+      "last-name-first": true,
+      "length": 5,
+      "match-length": {
+        "length": 5
+      }
+    },
+    "postdial": {
+      "key": "text-1",
+      "mid-timer": {
+        "timeout": 5
+      },
+      "post-timer": {
+        "timeout": 5
+      },
+      "pre-timer": {
+        "timeout": 5
+      }
+    },
+    "sip": {
+      "line-1": {
+        "audio-protocol": {
+          "protocol": "text-1"
+        },
+        "cadence": "1",
+        "codec": [
+          "g711a",
+          "g711u",
+          "g722"
+        ],
+        "digit-map": {
+          "map": "text-1"
+        },
+        "disable": true,
+        "disable-stun": true,
+        "display-name": {
+          "name": "name-1"
+        },
+        "domain": "sip-1.example.invalid",
+        "dtmf-mode": {
+          "mode": "rfc2833"
+        },
+        "identity": "user-1",
+        "keepalive": 5,
+        "lock-codec": true,
+        "login": "user-1",
+        "name": "name-1",
+        "password": "marker-1",
+        "priority": 5,
+        "proxy": "proxy-1.example.invalid",
+        "qos": {
+          "rtp-dscp": {
+            "dscp": 5
+          },
+          "rtp-so-prio": {
+            "so_prio": 5
+          },
+          "sip-dscp": {
+            "dscp": 5
+          },
+          "sip-so-prio": {
+            "so_prio": 5
+          }
+        },
+        "reg-timeout": {
+          "timeout": 5
+        },
+        "registration-first-retry": {
+          "timeout": 5
+        },
+        "registration-retry": {
+          "timeout": 5
+        },
+        "registration-uri": {
+          "uri": "proxy-1.example.invalid"
+        },
+        "session-timer": {
+          "timer": 5
+        },
+        "session-timer-mode": {
+          "mode": "optional"
+        },
+        "tls-security-mode": {
+          "mode": "sip-tls"
+        },
+        "transport": "udp"
+      },
+      "line-2": {
+        "audio-protocol": {
+          "protocol": "text-2"
+        },
+        "cadence": "1",
+        "codec": [
+          "g711a",
+          "g711u",
+          "g722"
+        ],
+        "digit-map": {
+          "map": "text-2"
+        },
+        "disable": false,
+        "disable-stun": false,
+        "display-name": {
+          "name": "name-2"
+        },
+        "domain": "sip-2.example.invalid",
+        "dtmf-mode": {
+          "mode": "rfc2833"
+        },
+        "identity": "user-2",
+        "incoming-mask": [
+          {
+            "ipui": "0000000001"
+          }
+        ],
+        "keepalive": 6,
+        "lock-codec": false,
+        "login": "user-2",
+        "name": "name-2",
+        "outgoing-mask": [
+          {
+            "ipui": "0000000001"
+          }
+        ],
+        "password": "marker-1",
+        "priority": 6,
+        "proxy": "proxy-2.example.invalid",
+        "qos": {
+          "rtp-dscp": {
+            "dscp": 6
+          },
+          "rtp-so-prio": {
+            "so_prio": 6
+          },
+          "sip-dscp": {
+            "dscp": 6
+          },
+          "sip-so-prio": {
+            "so_prio": 6
+          }
+        },
+        "reg-timeout": {
+          "timeout": 6
+        },
+        "registration-first-retry": {
+          "timeout": 6
+        },
+        "registration-retry": {
+          "timeout": 6
+        },
+        "registration-uri": {
+          "uri": "proxy-2.example.invalid"
+        },
+        "session-timer": {
+          "timer": 6
+        },
+        "session-timer-mode": {
+          "mode": "optional"
+        },
+        "tls-security-mode": {
+          "mode": "sip-tls"
+        },
+        "transport": "udp"
+      }
+    },
+    "sip-common": {
+      "100rel": {
+        "enabled": true
+      },
+      "agent": "proxy-1.example.invalid",
+      "qos": {
+        "rtp-dscp": {
+          "dscp": 5
+        },
+        "rtp-so-prio": {
+          "so_prio": 5
+        },
+        "sip-dscp": {
+          "dscp": 5
+        },
+        "sip-so-prio": {
+          "so_prio": 5
+        }
+      },
+      "stun-server": {
+        "stun": "proxy-1.example.invalid"
+      },
+      "tcp-keepalive": {
+        "interval": 5
+      },
+      "tcp-port": {
+        "port": 5
+      },
+      "td-timeout": {
+        "timeout": 5
+      },
+      "tls-keepalive": {
+        "interval": 5
+      },
+      "tls-port": {
+        "port": 5
+      },
+      "udp-port": {
+        "port": 5
+      }
+    }
+  }
+}

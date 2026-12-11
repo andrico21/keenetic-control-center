@@ -335,6 +335,7 @@ mod tests {
             "selected",
             "applications",
             "groups",
+            "option",
         ] {
             args.set(name, "x");
         }

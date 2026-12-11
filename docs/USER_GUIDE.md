@@ -437,6 +437,39 @@ on the network, routing, NAT and firewall pages alike.
   All of them need Write, and an upstream limit, a segment assignment and an edit of a profile
   that is assigned to a segment also need `confirm` when the segment may carry kcc's connection.
 
+### Network > Phone station, Phone lines and Call history
+
+- **Phone station** (`/phone`): the telephony service's state, the DECT base (PIN, polling), each
+  handset (name, profile) and the settings of parallel calls, the phone timers, dialling, the phone
+  book and the call history. Every row names an option by the router's own command words and shows
+  what it is set to; Change opens a form for the values it takes (a number field with the
+  option's range, a text field with its length, or a list of the router's keywords), Switch on and
+  Switch off confirm, and Reset returns an option to its default. A switch the router has no
+  command to switch off (the DECT encryption and repeater switches, a handset's deny flags) is
+  shown read-only. A change is applied on the router now and is not saved to the startup
+  configuration until you save.
+- **Phone lines** (`/phone/lines`): one panel for each SIP line (account, registration, media,
+  forwarding and do-not-disturb, dial rules and switches), for each phone port, and for the
+  settings every SIP line shares. Add a SIP line asks for an id, the account name, the password
+  (typed twice, never shown again), the provider's domain and optionally a name, an outbound proxy
+  and a transport; the line is built disabled and read back, and enabled as a second change when
+  you tick the box. A failed addition removes the line again only if the router still lists it
+  holding what kcc set, and the outcome says what is left. Remove takes a line away with
+  everything it holds. A password is shown as Set or Not set and is changed by typing a new one.
+- **Call history** (`/phone/history`): the router's calls and its phone book, 25 rows at a time,
+  with the members the router gives for each row. They are private: nothing of them is logged.
+  Clear the call history deletes every call, needs the Destructive permission and the router's
+  name typed, and cannot be undone.
+- On the command line: `kcc nvox show | status | options | calls [--offset N] [--limit N] |
+  contacts ... | set <key> [--item I] <values...> | reset <key> [--item I] | line-add <id> --login L
+  --domain D [--name N] [--proxy P] [--transport T] [--enable] | line-remove <id> | clear-history`;
+  a credential is read from `--password-file`, `KCC_PASSWORD` or a hidden prompt, never from the
+  command line. Over MCP, `kcc_nvox_read` (`configuration`, `options`, `status`, `calls`,
+  `contacts`, with `cursor` and `limit`) and `kcc_nvox_write` (`option`, `line_add`,
+  `line_remove`, `history_clear`; `reset: true` returns an option to its default; `secret` carries
+  a credential and is never returned). All of them need Write; the DECT PIN also needs `confirm`,
+  and `history_clear` needs Destructive and `confirm`.
+
 ## Routing
 
 The Routing section has tabs for static routes (IPv4 and IPv6, add and remove), the

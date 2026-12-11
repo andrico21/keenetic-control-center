@@ -84,7 +84,7 @@ pub(super) fn protect_secrets(tokens: &mut [Token], command: &[String]) -> bool 
     {
         return encode_last(tokens);
     }
-    if is_plain_dyndns_password(command) {
+    if is_plain_dyndns_password(command) || is_plain_nvox_secret(command) {
         return encode_last(tokens);
     }
     if starts_with(command, &["user"])
@@ -127,6 +127,17 @@ fn is_plain_dyndns_password(command: &[String]) -> bool {
         && command.get(3).is_some_and(|word| word == "password")
         && command.len() == 5
         && !command.iter().any(|word| word == "ns3")
+}
+
+/// Whether `command` sets a SIP line's password or the DECT base's PIN in plain text:
+/// `nvox sip <id> password <text>` or `nvox dect base pin <text>`, not an encoded `ns3` one.
+fn is_plain_nvox_secret(command: &[String]) -> bool {
+    let words: Vec<&str> = command.iter().map(String::as_str).collect();
+    matches!(
+        words.as_slice(),
+        ["nvox", "sip", _, "password", secret] | ["nvox", "dect", "base", "pin", secret]
+            if *secret != "ns3"
+    )
 }
 
 /// Encodes the final token as NS3.

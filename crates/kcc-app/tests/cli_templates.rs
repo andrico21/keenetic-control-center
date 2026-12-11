@@ -43,6 +43,12 @@ mod tests {
                 "preshared-key",
                 "interface Wireguard0 wireguard peer publickey preshared-key {/preshared-key}",
             ),
+            (
+                "nvox sip password",
+                "password",
+                "nvox sip line-1 password {/password}",
+            ),
+            ("nvox dect base pin", "pin", "nvox dect base pin {/pin}"),
         ] {
             let request = catalog
                 .validate_secret(path, argument, SecretString::from("dummy credential"))

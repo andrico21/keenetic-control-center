@@ -477,6 +477,38 @@ All notable changes to this project are documented in this file. The format is b
   its assignments as a whole when one of its lines is not sent; `ntce stats` is not copied. A
   profile name with a space or quote, and the router's `show ntce chart`, `group-summary`, `rrd`
   and `summary` (refused by a KN-1811 on 5.1.10), are not offered.
+- **Telephony: SIP lines, the DECT base, phone ports, forwarding, dial rules and the call
+  history.** kcc had no page for the router's `nvox` family. The Network section now has Phone
+  station (`/ui/r/<router>/phone`), Phone lines (`/phone/lines`) and Call history (`/phone/history`)
+  tabs, `kcc nvox ...` commands and the MCP tools `kcc_nvox_read` and `kcc_nvox_write`. Every
+  option that has a catalog command and a value to set is one row of a table the three front ends
+  share (about a hundred: the DECT base's PIN and polling, a handset's name and profile, parallel
+  calls, phone timers and dialling, the phone book's and the call history's settings, the phone
+  ports' country and timers, each port's name and volume, the SIP settings every line shares, and
+  each line's account, registration, media, forwarding, dial rules and switches); the page shows
+  the ones this router's catalog has, each with its value, and the role may change or reset it. A
+  value is bounded and spelled in the domain before a request is built (a number inside its range,
+  one plain word, quoted text, a keyword as the catalog spells it), and a line, phone port or
+  handset is named by the spelling the router lists. A SIP password and the DECT PIN are
+  credentials: no read keeps them (the page says Set or Not set), no log, audit entry or error
+  carries them, and a change is verified by the stored credential differing from the one before;
+  the PIN is a management change by the catalog's class. A SIP line is added disabled and read
+  back first (context, `disable`, name, account, password, domain, proxy, transport) and enabled
+  by a second change when asked; when a change fails the line is removed again only if the router
+  still lists it holding the name, account, domain, proxy and transport the addition set, and the
+  outcome says what is left. Removing a line has the add's permission. Clearing the call history
+  is a destructive change, and the history and the phone book are read 25 rows at a time (at
+  most 100), as the rows the router gives, with nothing of them in a log. A switch the catalog has
+  no `no` form for (the DECT encryption and repeater switches, a handset's deny flags, a phone
+  port's switches) is shown and cannot be changed, because it could be switched on and never off.
+  A migration copies SIP lines and the settings lines share (a password as a secret), holds the
+  DECT base, handsets, phone ports and the handset masks of a line as hardware of the source (an
+  operator can include all but the masks, which the catalog cannot check and stay unsupported),
+  and holds every line of a SIP line whose password line is not sent.
+  Handset registration, paging and the phone book's import and delete are not offered. The
+  command catalog now places the manual's `nvox` sub-context lines (`nvox sip <id> <option>`,
+  `nvox sip-common ...`, `nvox fxs ...`, `nvox phone ...`) and the `no` lines of the commands the
+  manual opens with `(nvox)`, which it could not before.
 - **Dynamic DNS profiles can be created, changed and removed, and their update state read.**
   The router has a Domain Name > DDNS tab that kcc did not. The Web UI has a Dynamic DNS page
   under System (`/ui/r/<router>/system/ddns`: the profiles with their service, domain name,

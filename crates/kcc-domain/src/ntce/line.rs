@@ -102,7 +102,7 @@ fn unquoted_words(text: &str) -> Result<Vec<String>> {
 
 /// The most neighbour lines a plan reads back: every text read-back downloads the whole
 /// configuration, so a family of hundreds of rows is sampled in its configured order.
-const NEIGHBOURS: usize = 8;
+pub(crate) const NEIGHBOURS: usize = 8;
 
 /// `operation` with the rows beside its lines read back too.
 ///

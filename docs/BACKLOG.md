@@ -594,6 +594,39 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   a client only in `ip hotspot host` lines reads as lacking it.
 - Adding a Wi-Fi network sends the group, name, password, security, segment and bands as one change, reads it back, then sends `enable` as a second change, and sends `no mws wlan <id>` when either fails; it assumes the router runs the lines of a batch after a refused one (the repo's batch contract, the fake does) and that the removal of a half-made group succeeds. Unverified on hardware: what a real router does with a refused `wpa psk` in a batch, that it accepts 8 to 63 printable ASCII characters or 64 hexadecimal digits for `wpa psk` as the manual says, that it keeps a name unique among its networks, whether it folds the case or the leading zeros of a network id, and that the Wi-Fi system component is named `mws` in `components list` on every model that has it (a migration waits for it). A removal after a failure is a plain write: it is not a management change, because the group is new and nothing but kcc's own request has bound it. The removal runs only for a network that holds the name, segment and security the addition set (a foreign network of that id with other values is left alone, a router that cannot be read gets no removal), and kcc takes the router's state before it reads the networks, so a change made after that is refused by the removal's own conflict check; a foreign network that holds exactly those values, or an empty group, cannot be told from ours, and an edit of an option the addition did not set is not noticed, and is removed with the network only when it lands in the one request between the build's last refresh and the enabling's conflict check (earlier it is adopted and kept, later the add ends complete). A foreign edit of the name, security or segment that lands during the build's own read-backs ends `NotOurs` with the network ENABLED (kcc's `enable` is sent before its read-back can see the edit; a check of the build's specs just before the `enable` line would leave it disabled: follow-up); a foreign replacement of the password is not noticed (only that one is stored); the enabling downloads the running configuration once per read-back (7 times instead of once, time on a large configuration not measured); the domain message `domains-wifi-network-not-ours-enabled` has no Web, CLI or MCP test of its own (the surfaces share the generic left-over path). The enabling is read back against everything the build set (name, segment, security, bands, a stored password), so a network somebody else deleted after the build (the enabling line re-creates a bare enabled group on the fake; whether a real router does is UNVERIFIED) is removed again, and one somebody else edited is left alone as `NotOurs`, enabled by kcc's own line. Three windows stay open because RCI has no create-if-absent and no conditional delete: a network somebody else creates under the id between the build's own conflict check and the router running the build is overwritten by it and removed with it when a line is refused; a change that lands while `no mws wlan <id>` is on its way is removed with the network; a change that lands after the read-back of a line of the enabling is not noticed. A change set whose connection dropped cannot read or remove afterwards (the client refuses every later request, and `ChangeSet::reconnect` needs the router's URL and credentials and the `Migrate` permission, which a domain change does not hold): the half-built network stays and the outcome says to look at the router. A new group is assumed to stay disabled until `enable` (the manual of `mws wlan enable` states no default); the outcome texts "kcc did not send the command that enables it" rest on that (they say somebody else may have enabled it). The migration rule that holds a `mws wlan` group until the target has the Wi-Fi system component uses the engine's install consent (not "includable by number"); the CLI has no consent option for a component, as for the WireGuard rule before it. The component name `mws` is confirmed by the run-9 capture of one KN-1811 only: one read-only `components list` on a test router would settle it (UNVERIFIED).
 
+## Telephony (unverified on hardware)
+
+- The owner's KN-1811 on 5.1.10 answers `show rc nvox` and `show nvox status|info|fxs|fxs-ports|
+  cadences|license`; those are decoded from the real shape. Its call history, phone book, handset
+  list and line registrations hold numbers and accounts and were not captured, so their shapes
+  are assumed and read as rows of text members; the decoder keeps at most 16 scalar members of at
+  most 128 characters for a row and a page holds at most 100 rows.
+- Unverified: (1) that a SIP line is not active while its `disable` line is present, so a line
+  built disabled does not register before it is complete; (2) that `no nvox sip <id> disable`
+  enables it; (3) that the router honours `count` and `offset` on `show nvox call-history` and
+  `phonebook` (they are catalog arguments, and kcc cuts the answer to the page again); (4) that
+  creating a SIP line that exists enters it (the compensation's ownership check compares only the
+  name, account, domain, proxy and transport, because the router prints defaults of its own on a
+  line it has just made); (5) that a change of a SIP line needs no restart; (6) the unit of the
+  timers (the catalog types them as integers with no bounds, kcc bounds them to 3,600,000);
+  (7) that the DECT PIN is a management change only because the catalog classes it so.
+- The catalog's router-only commands (`nvox dect ...`, `nvox fxs port ...`, `nvox sip melody`)
+  carry no `no` form, so a switch among them is shown and cannot be changed, and an option among
+  them can be set and not returned to its default.
+- Not offered: handset registration, paging and deletion, the phone book's import and delete, the
+  phone ports' `serial` and the DECT base's `serial`, a ring cadence of seven numbers
+  (`nvox phone cadence`), a SIP line's incoming and outgoing handset masks (the catalog types the
+  handset as `1`, `2` or text) and `forward-if-busy` (the catalog's synopsis has no number), the
+  four `nvox sip-common qos` commands (the manual's synopsis names no parent form), and the call
+  history's `delete-call`, `dump` and `filter`.
+- Follow-ups: `kcc-app`'s secret-template grammar and `kcc-catalog`'s CLI grammar each keep a copy
+  of the rule that reads a manual's context markers (`config-*`, the command's own first word and
+  `<first word>-<context>`); one owner would stop them drifting. `ntce/line.rs::around` and the
+  `nvox` line planner share the neighbour sample through `around`, which still reads a
+  secret-bearing line, so a credential's own line is read back by its replacement and never
+  through it. The SIP line add, the DDNS add, the Wi-Fi network add and the filter profile add each
+  carry their own five-outcome error type.
+
 ## IntelliQoS, the traffic monitor and the application filter (unverified on hardware)
 
 - The owner's KN-1811 on 5.1.10 keeps no application filter profile, assignment or upstream rate
