@@ -14,7 +14,7 @@ use kcc_rci::ObjectName;
 use serde_json::Value;
 
 use crate::{
-    WebState,
+    WebState, apps_pages,
     authz::CurrentUser,
     markup::Rendered,
     net_interfaces, net_internet, net_mesh,
@@ -137,6 +137,7 @@ pub(crate) async fn refreshed(call: Call<'_>, domain: &RouterCtx) -> Option<Rend
         Tab::WifiAcl => net_wifi_acl::refreshed(domain, (call.user(), call.router())).await,
         Tab::Mesh => net_mesh::refreshed(call, domain).await,
         Tab::Qos | Tab::AppFilter => ntce_pages::refreshed(call, domain).await,
+        Tab::Apps => apps_pages::refreshed(call, domain).await,
     }
 }
 

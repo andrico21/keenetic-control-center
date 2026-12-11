@@ -1,0 +1,6 @@
+{
+  "cifs": {
+    "automount": true,
+    "permissive": true
+  }
+}

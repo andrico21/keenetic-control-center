@@ -266,7 +266,7 @@ Found while building and reviewing the Entware and MCP work. None is a security 
 - The Entware page region is not read again when the setup job ends: the done line offers Save, and a reload shows the new settings. The second acknowledgement for the drive Entware runs from is a query flag (`entware_ok=yes`) that a crafted same-session POST can carry; the household DNS sentence stands beside the control, not inside the typed-name dialog. The default-password warning shows only in the enrolment answer (the record keeps no flag), and an unreadable SSH record shows neither Revoke nor Forget here (a direct POST to `/disable` works). A direct `probe` POST with SSH management off still reads the host key.
 - The shared typed-name dialog stays open over a started job on the Components page (`crates/kcc-web/src/system_pages/component_commit.rs`, `commit`; the Entware setup closes it with `respond::close_dialog`). Its initial focus is on Close, not the password field, and its input edge is faint in dark mode.
 - CLI: an empty or newline-only password file sends one empty-password attempt (shared with `router add`), a BOM and surrounding spaces count as part of the password, `--json` does not print the Active re-bootstrap and `router remove` notices (`--yes` is still required), after `ssh disable` the key line stays on the router and `router remove` no longer warns, and a stalled RCI makes the SSH commands exit 6 with the generic RCI text after 10 s. The exit-4 headline "rejected before anything was sent" also prints for an unknown package or service, although one listing was read. The chroot warning prints before a busy refusal. The `kcc` CLI and `kcc serve` need a main-thread stack of about 768 to 784 KiB (measured with `ulimit -s`; 776 KiB passes and 768 KiB overflows for `kcc serve` with OAuth), against Windows' 1 MiB: every new command family and `block_on` arm raises it, so box big futures and re-measure.
-- MCP: JSON schemas carry no `maxLength`. The tool-count cap (`tools().len() <= 80` in `crates/kcc-mcp/src/tests/gates.rs`, `domain_tools.rs` and `preset_tools.rs`) leaves room for three more than today's 77 tools (`kcc_rci_help` took the 73rd, `kcc_ntce_read` and `kcc_ntce_write` the 74th and 75th, `kcc_dyndns_read` and `kcc_dyndns_write` the 76th and 77th); a tool beyond the 80th needs a new cap.
+- MCP: JSON schemas carry no `maxLength`. The tool-count cap (`tools().len() <= 80` in `crates/kcc-mcp/src/tests/gates.rs`, `domain_tools.rs` and `preset_tools.rs`) leaves room for one more than today's 79 tools (`kcc_rci_help` took the 73rd, `kcc_ntce_read` and `kcc_ntce_write` the 74th and 75th, `kcc_dyndns_read` and `kcc_dyndns_write` the 76th and 77th, `kcc_apps_read` and `kcc_apps_write` the 78th and 79th); a tool beyond the 80th needs a new cap.
 - `kcc_job_cancel` for an Entware job now needs `Destructive` on the router; other job kinds keep `Write`.
 
 ### MCP settings and listeners
@@ -643,3 +643,37 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   /ci/running-config.txt` downloads, one whole-configuration download per read-back line, on the
   domain, Web, MCP and CLI paths; each is a router round trip. Batching the read-backs of one
   change into one download would remove it.
+
+## File sharing and media (unverified on hardware)
+
+- The owner's KN-1811 on 5.1.10 keeps no share, directory or other setting of these applications
+  (only the `cifs` flags are configured), and its catalog is probed without DLNA, the torrent client
+  and udpxy. The shapes of `show rc cifs share`, WebDAV's `enable` and `permissive` flags in
+  `show rc ip http webdav` (its `security-level` is captured as the object `{<level>: ...}`),
+  `show rc dlna`, `show rc torrent`, `show rc udpxy`, `show rc printer` with a printer and
+  `show printers` with a printer are assumed from the catalog's argument names, and the decoders accept a map keyed by
+  name, a list of rows or one row for each list. Every write is read back from the
+  running-configuration text by the words of its own line, so a router that prints these nodes
+  differently still verifies a change; a read that does not decode fails with the path of the
+  member, never a value. A share or directory the page lists comes from the same assumed nodes:
+  if the router prints them another way the page lists none and a removal is refused as absent.
+- Unverified: (1) the syntax of a share's place (kcc requires `<volume>:/<path>`, refuses `..` and
+  does not check the volume against `show media`); (2) whether `cifs permissive` and WebDAV's
+  `permissive` mean "let connections in without checking rights" (kcc treats them as exposure:
+  switching them on asks for the confirmation); (3) whether `dlna interface` takes more than one
+  interface (kcc does not offer it, its `no` form takes the interface); (4) whether `torrent
+  rpc-port <port> public` is the printed form of a remote control open to the Internet; (5) that
+  none of these settings needs a restart; (6) the shape of the printers the router lists and
+  whether `printer <id> <switch>` creates the printer's configuration; (7) that a share added
+  while the SMB server is permissive is open to the whole network at once (planned as a
+  management change as a precaution).
+- Not offered: WebDAV's `root` (the catalog classes it an Action and only 5.1 has it), DLNA's
+  `container`, `sort`, `db-directory` and `rescan`, the torrent client's `policy` and `reset`,
+  udpxy's buffer and timeout settings, a printer's `name`, `port`, `type`, `firmware` and `debug`,
+  AFP and FTP, and a DLNA directory's media type. The HTTP proxy entries (`ip http proxy`) belong
+  to the KeenDNS access and are not repeated here.
+- The torrent ports and WebDAV's level have no `no` form in the catalog, so they cannot be returned
+  to a default from kcc; whether the router has a default for them is unknown.
+- The page of the KN-1811 on 5.1 says DLNA, the torrent client and udpxy are missing because the
+  catalog was probed without them; firmware 4.3 and 5.0 catalogs carry no such probe, so a router
+  that lacks them on those lines is told by the router's own refusal of the line.

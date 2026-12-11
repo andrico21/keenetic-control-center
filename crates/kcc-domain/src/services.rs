@@ -26,10 +26,16 @@ mod tests;
 pub(crate) mod verification;
 
 /// Returns the shared service-toggle risk, preserving protection for both toggle directions.
+///
+/// The management listeners can cut kcc off, and the file-sharing and media servers open the
+/// router's files to the network, so each asks to be confirmed and runs under the recovery timer.
 #[inline]
 #[must_use]
 pub fn service_risk(name: &str) -> Risk {
-    if matches!(name, "http" | "ssh" | "telnet") {
+    if matches!(
+        name,
+        "http" | "ssh" | "telnet" | "cifs" | "dlna" | "torrent" | "udpxy"
+    ) {
         Risk::Management
     } else {
         Risk::Write

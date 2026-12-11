@@ -78,3 +78,6 @@ mcp | kcc_rci_batch | NOT-A-ROW: sends the raw requests the caller writes; their
 mcp | kcc_rci_delete | ACTION: a raw deletion the caller writes
 mcp | kcc_rci_execute | NOT-A-ROW: sends the raw request the caller writes; its `no` form removes what it adds
 registry | Wifi/acl_clear | ACTION: removes every address of one access list, which `acl_address` with `remove` removes one at a time
+mcp | kcc_apps_write:service | VALUE: starts or stops the service that runs an application: one flag of the router, cleared by the same operation
+mcp | kcc_apps_write:setting | VALUE: sets one value of an application (a port, a name, a folder, a level), returned to the router's default by `remove: true` where the catalog has a `no` form
+mcp | kcc_apps_write:switch | VALUE: switches one option of an application or a printer on or off: one flag, cleared by the same operation

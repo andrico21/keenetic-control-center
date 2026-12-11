@@ -8,6 +8,31 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **File sharing and media: the SMB server and its shares, WebDAV, DLNA, the torrent client,
+  udpxy and printers.** kcc had no page for the router's file-sharing family. The Network section
+  now has Applications (`/ui/r/<router>/apps`), `kcc apps ...` and the MCP tools `kcc_apps_read`
+  and `kcc_apps_write`. For each application the router has (the KN-1811 on 5.1 has no DLNA
+  server, torrent client or udpxy, and the page says so), it shows the service, the switches and
+  the settings, and offers each change: start or stop a service, switch `automount`,
+  `map-hidden`, `permissive` and WebDAV's `enable` and `permissive`, set WebDAV's level, the
+  DLNA, torrent and udpxy ports, names, folders and interface, add and remove SMB shares and DLNA
+  directories, and switch a printer's two-way communication and status polling. A share is named by
+  one plain word and a place `<volume>:/<path>` that cannot climb out of its volume; every value
+  is checked once in the domain planner for the Web, the CLI and MCP, a name or place that could
+  become a second command is refused before anything is sent, and each line is read back from the
+  running configuration with the lines beside it. A removal names the row the router lists, so
+  another letter case is refused as absent. Whatever opens files to more of the network is a
+  management change (confirmation and the recovery timer): starting or stopping the SMB, DLNA,
+  torrent or udpxy service (the shared rule of the services page, now also for these four),
+  switching on `automount`, `permissive` or WebDAV, a WebDAV level of `public`, a remote control
+  open to the Internet, an interface to listen on, a share while the SMB server is permissive and a
+  directory while the DLNA server runs; the catalog classes WebDAV's lines as management in both
+  directions. The users that may use file sharing (the `cifs` tag) are listed by name, never with a
+  password. Migration copies the options and services, holds each share, DLNA directory and
+  downloads folder (they name a volume the target may not have) until you include it, holds an
+  interface the target lacks, and leaves printers as hardware. Taken from a real KN-1811 on
+  5.1.10: `show rc cifs`, `show cifs`, `show rc printer` and `show printers`; everything else
+  is built from the catalog and marked assumed.
 - **A role holding `RevealSecrets` can reveal a WireGuard connection's private key and its
   peers' preshared keys.** kcc showed them only as Set or Not set. On the Web UI the peers
   page of a connection has a Reveal keys action for such a role (a POST with the CSRF token,

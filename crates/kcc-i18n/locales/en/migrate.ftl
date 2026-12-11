@@ -44,3 +44,4 @@ migrate-evidence-not-asked = The target was not asked: no read tells whether it 
 migrate-reason-hardware-on-target-by-name = Copied because the target has a radio of this name; its frequency bands were not compared.
 migrate-reason-wifi-password-held = Held because the password line of this Wi-Fi network is not sent: a network is never enabled without its password.
 migrate-reason-ntce-profile-held = Held because another line of this application filter profile is not sent: a profile is sent whole or not at all, with its assignments.
+migrate-reason-volume-path = This line names a place on a volume of the source router. The target may not have that volume, so the line is held: include it once the place exists on the target.

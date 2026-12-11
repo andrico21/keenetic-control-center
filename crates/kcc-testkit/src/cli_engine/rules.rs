@@ -219,6 +219,7 @@ fn classify_top_level(command: &[String]) -> Option<Shape> {
         .or_else(|| super::mesh_rules::shape(command))
         .or_else(|| super::proxy_rules::shape(command))
         .or_else(|| super::filter_rules::shape(command))
+        .or_else(|| super::apps_rules::shape(command))
         .or_else(|| ordinary_shape(command))
         .or_else(|| options::shape(command))
         .or_else(|| super::opkg_rules::shape(command))

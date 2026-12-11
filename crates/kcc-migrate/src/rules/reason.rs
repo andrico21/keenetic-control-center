@@ -125,6 +125,10 @@ pub enum Reason {
     /// line of the profile is not sent: a profile is sent whole or not at all.
     #[serde(rename = "migration-reason-ntce-profile-held")]
     NtceProfileHeld,
+    /// A share, a media directory or the torrent client's downloads folder: it names a place on
+    /// a volume of the source, which the target may not have.
+    #[serde(rename = "migration-reason-volume-path")]
+    VolumePath,
 }
 
 impl Reason {
@@ -167,6 +171,7 @@ impl Reason {
             Self::OperatorIncluded => "migration-reason-operator-included",
             Self::WifiPasswordHeld => "migration-reason-wifi-password-held",
             Self::NtceProfileHeld => "migration-reason-ntce-profile-held",
+            Self::VolumePath => "migration-reason-volume-path",
         }
     }
 }

@@ -8,7 +8,7 @@
 # or operation the registry lacks, and on a row no replayed family or root uses.
 
 access-list | Firewall | web firewall; mcp firewall.access_lists | rule binding
-cifs | UNMODELLED | Windows file sharing settings have no kcc domain |
+cifs | Applications | web apps; mcp apps.state | switch share
 cloud | KeenDns | web system KeenDNS; mcp keendns.status | cloud_security_level
 components | Components | web system components; mcp components.list | auto_update_channel auto_update_schedule auto_update
 crypto | VpnServers | web vpn servers (IPsec); mcp vpn_servers.configuration | ipsec_service ipsec_virtual_ip ike_psk
@@ -50,6 +50,7 @@ nvox | UNMODELLED | telephony (FXS, SIP, DECT) has no kcc domain |
 object-group fqdn | Dns | web dns domain lists; mcp dns.running_configuration | fqdn_group
 oc-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | openconnect_service openconnect_interface openconnect_pool
 ppe | System | web system general; mcp system.performance | accelerator
+printer | Applications | web apps; mcp apps.state | switch
 pppoe | Segments | web segments options; mcp segments.read_options | pppoe_pass
 schedule | Schedules | web system schedules; mcp system.schedules | create description action
 service dhcp | Services | web system services; mcp services.list | set_service

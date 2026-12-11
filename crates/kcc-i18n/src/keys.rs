@@ -1728,6 +1728,9 @@ pub const MIGRATE_REASON_WIFI_PASSWORD_HELD: MessageKey =
 pub const MIGRATE_REASON_NTCE_PROFILE_HELD: MessageKey =
     MessageKey::new("migrate-reason-ntce-profile-held");
 
+/// `migrate-reason-volume-path` in `migrate.ftl`.
+pub const MIGRATE_REASON_VOLUME_PATH: MessageKey = MessageKey::new("migrate-reason-volume-path");
+
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
 
@@ -11533,8 +11536,235 @@ pub const WEB_SYSTEM_KEENDNS_CODE_ASK_TEXT: MessageKey =
 /// `web-mesh-log-cut` in `web.ftl`.
 pub const WEB_MESH_LOG_CUT: MessageKey = MessageKey::new("web-mesh-log-cut");
 
+/// `web-apps-title` in `web.ftl`.
+pub const WEB_APPS_TITLE: MessageKey = MessageKey::new("web-apps-title");
+
+/// `web-apps-text` in `web.ftl`.
+pub const WEB_APPS_TEXT: MessageKey = MessageKey::new("web-apps-text");
+
+/// `web-apps-missing` in `web.ftl`.
+pub const WEB_APPS_MISSING: MessageKey = MessageKey::new("web-apps-missing");
+
+/// `web-apps-cifs-title` in `web.ftl`.
+pub const WEB_APPS_CIFS_TITLE: MessageKey = MessageKey::new("web-apps-cifs-title");
+
+/// `web-apps-webdav-title` in `web.ftl`.
+pub const WEB_APPS_WEBDAV_TITLE: MessageKey = MessageKey::new("web-apps-webdav-title");
+
+/// `web-apps-dlna-title` in `web.ftl`.
+pub const WEB_APPS_DLNA_TITLE: MessageKey = MessageKey::new("web-apps-dlna-title");
+
+/// `web-apps-torrent-title` in `web.ftl`.
+pub const WEB_APPS_TORRENT_TITLE: MessageKey = MessageKey::new("web-apps-torrent-title");
+
+/// `web-apps-udpxy-title` in `web.ftl`.
+pub const WEB_APPS_UDPXY_TITLE: MessageKey = MessageKey::new("web-apps-udpxy-title");
+
+/// `web-apps-printers-title` in `web.ftl`.
+pub const WEB_APPS_PRINTERS_TITLE: MessageKey = MessageKey::new("web-apps-printers-title");
+
+/// `web-apps-service` in `web.ftl`.
+pub const WEB_APPS_SERVICE: MessageKey = MessageKey::new("web-apps-service");
+
+/// `web-apps-running` in `web.ftl`.
+pub const WEB_APPS_RUNNING: MessageKey = MessageKey::new("web-apps-running");
+
+/// `web-apps-stopped` in `web.ftl`.
+pub const WEB_APPS_STOPPED: MessageKey = MessageKey::new("web-apps-stopped");
+
+/// `web-apps-start` in `web.ftl`.
+pub const WEB_APPS_START: MessageKey = MessageKey::new("web-apps-start");
+
+/// `web-apps-stop` in `web.ftl`.
+pub const WEB_APPS_STOP: MessageKey = MessageKey::new("web-apps-stop");
+
+/// `web-apps-switch-on` in `web.ftl`.
+pub const WEB_APPS_SWITCH_ON: MessageKey = MessageKey::new("web-apps-switch-on");
+
+/// `web-apps-switch-off` in `web.ftl`.
+pub const WEB_APPS_SWITCH_OFF: MessageKey = MessageKey::new("web-apps-switch-off");
+
+/// `web-apps-change` in `web.ftl`.
+pub const WEB_APPS_CHANGE: MessageKey = MessageKey::new("web-apps-change");
+
+/// `web-apps-reset` in `web.ftl`.
+pub const WEB_APPS_RESET: MessageKey = MessageKey::new("web-apps-reset");
+
+/// `web-apps-not-set` in `web.ftl`.
+pub const WEB_APPS_NOT_SET: MessageKey = MessageKey::new("web-apps-not-set");
+
+/// `web-apps-switch-cifs-automount` in `web.ftl`.
+pub const WEB_APPS_SWITCH_CIFS_AUTOMOUNT: MessageKey =
+    MessageKey::new("web-apps-switch-cifs-automount");
+
+/// `web-apps-switch-cifs-map-hidden` in `web.ftl`.
+pub const WEB_APPS_SWITCH_CIFS_MAP_HIDDEN: MessageKey =
+    MessageKey::new("web-apps-switch-cifs-map-hidden");
+
+/// `web-apps-switch-cifs-permissive` in `web.ftl`.
+pub const WEB_APPS_SWITCH_CIFS_PERMISSIVE: MessageKey =
+    MessageKey::new("web-apps-switch-cifs-permissive");
+
+/// `web-apps-switch-webdav-enable` in `web.ftl`.
+pub const WEB_APPS_SWITCH_WEBDAV_ENABLE: MessageKey =
+    MessageKey::new("web-apps-switch-webdav-enable");
+
+/// `web-apps-switch-webdav-permissive` in `web.ftl`.
+pub const WEB_APPS_SWITCH_WEBDAV_PERMISSIVE: MessageKey =
+    MessageKey::new("web-apps-switch-webdav-permissive");
+
+/// `web-apps-switch-printer-bidirectional` in `web.ftl`.
+pub const WEB_APPS_SWITCH_PRINTER_BIDIRECTIONAL: MessageKey =
+    MessageKey::new("web-apps-switch-printer-bidirectional");
+
+/// `web-apps-switch-printer-status-polling` in `web.ftl`.
+pub const WEB_APPS_SWITCH_PRINTER_STATUS_POLLING: MessageKey =
+    MessageKey::new("web-apps-switch-printer-status-polling");
+
+/// `web-apps-setting-webdav-security-level` in `web.ftl`.
+pub const WEB_APPS_SETTING_WEBDAV_SECURITY_LEVEL: MessageKey =
+    MessageKey::new("web-apps-setting-webdav-security-level");
+
+/// `web-apps-setting-dlna-port` in `web.ftl`.
+pub const WEB_APPS_SETTING_DLNA_PORT: MessageKey = MessageKey::new("web-apps-setting-dlna-port");
+
+/// `web-apps-setting-dlna-display-name` in `web.ftl`.
+pub const WEB_APPS_SETTING_DLNA_DISPLAY_NAME: MessageKey =
+    MessageKey::new("web-apps-setting-dlna-display-name");
+
+/// `web-apps-setting-torrent-peer-port` in `web.ftl`.
+pub const WEB_APPS_SETTING_TORRENT_PEER_PORT: MessageKey =
+    MessageKey::new("web-apps-setting-torrent-peer-port");
+
+/// `web-apps-setting-torrent-rpc-port` in `web.ftl`.
+pub const WEB_APPS_SETTING_TORRENT_RPC_PORT: MessageKey =
+    MessageKey::new("web-apps-setting-torrent-rpc-port");
+
+/// `web-apps-setting-torrent-directory` in `web.ftl`.
+pub const WEB_APPS_SETTING_TORRENT_DIRECTORY: MessageKey =
+    MessageKey::new("web-apps-setting-torrent-directory");
+
+/// `web-apps-setting-torrent-io-priority` in `web.ftl`.
+pub const WEB_APPS_SETTING_TORRENT_IO_PRIORITY: MessageKey =
+    MessageKey::new("web-apps-setting-torrent-io-priority");
+
+/// `web-apps-setting-udpxy-port` in `web.ftl`.
+pub const WEB_APPS_SETTING_UDPXY_PORT: MessageKey = MessageKey::new("web-apps-setting-udpxy-port");
+
+/// `web-apps-setting-udpxy-interface` in `web.ftl`.
+pub const WEB_APPS_SETTING_UDPXY_INTERFACE: MessageKey =
+    MessageKey::new("web-apps-setting-udpxy-interface");
+
+/// `web-apps-users` in `web.ftl`.
+pub const WEB_APPS_USERS: MessageKey = MessageKey::new("web-apps-users");
+
+/// `web-apps-users-none` in `web.ftl`.
+pub const WEB_APPS_USERS_NONE: MessageKey = MessageKey::new("web-apps-users-none");
+
+/// `web-apps-users-link` in `web.ftl`.
+pub const WEB_APPS_USERS_LINK: MessageKey = MessageKey::new("web-apps-users-link");
+
+/// `web-apps-share-add` in `web.ftl`.
+pub const WEB_APPS_SHARE_ADD: MessageKey = MessageKey::new("web-apps-share-add");
+
+/// `web-apps-directory` in `web.ftl`.
+pub const WEB_APPS_DIRECTORY: MessageKey = MessageKey::new("web-apps-directory");
+
+/// `web-apps-directory-add` in `web.ftl`.
+pub const WEB_APPS_DIRECTORY_ADD: MessageKey = MessageKey::new("web-apps-directory-add");
+
+/// `web-apps-field-label` in `web.ftl`.
+pub const WEB_APPS_FIELD_LABEL: MessageKey = MessageKey::new("web-apps-field-label");
+
+/// `web-apps-field-label-error` in `web.ftl`.
+pub const WEB_APPS_FIELD_LABEL_ERROR: MessageKey = MessageKey::new("web-apps-field-label-error");
+
+/// `web-apps-field-mount` in `web.ftl`.
+pub const WEB_APPS_FIELD_MOUNT: MessageKey = MessageKey::new("web-apps-field-mount");
+
+/// `web-apps-field-description` in `web.ftl`.
+pub const WEB_APPS_FIELD_DESCRIPTION: MessageKey = MessageKey::new("web-apps-field-description");
+
+/// `web-apps-field-value-error` in `web.ftl`.
+pub const WEB_APPS_FIELD_VALUE_ERROR: MessageKey = MessageKey::new("web-apps-field-value-error");
+
+/// `web-apps-field-port-error` in `web.ftl`.
+pub const WEB_APPS_FIELD_PORT_ERROR: MessageKey = MessageKey::new("web-apps-field-port-error");
+
+/// `web-apps-field-place-help` in `web.ftl`.
+pub const WEB_APPS_FIELD_PLACE_HELP: MessageKey = MessageKey::new("web-apps-field-place-help");
+
+/// `web-apps-field-public` in `web.ftl`.
+pub const WEB_APPS_FIELD_PUBLIC: MessageKey = MessageKey::new("web-apps-field-public");
+
+/// `web-apps-field-public-help` in `web.ftl`.
+pub const WEB_APPS_FIELD_PUBLIC_HELP: MessageKey = MessageKey::new("web-apps-field-public-help");
+
+/// `web-apps-dialog-setting-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SETTING_TITLE: MessageKey =
+    MessageKey::new("web-apps-dialog-setting-title");
+
+/// `web-apps-dialog-share-add-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SHARE_ADD_TITLE: MessageKey =
+    MessageKey::new("web-apps-dialog-share-add-title");
+
+/// `web-apps-dialog-directory-add-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_DIRECTORY_ADD_TITLE: MessageKey =
+    MessageKey::new("web-apps-dialog-directory-add-title");
+
+/// `web-apps-dialog-service-on-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SERVICE_ON_TITLE: MessageKey =
+    MessageKey::new("web-apps-dialog-service-on-title");
+
+/// `web-apps-dialog-service-off-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SERVICE_OFF_TITLE: MessageKey =
+    MessageKey::new("web-apps-dialog-service-off-title");
+
+/// `web-apps-dialog-service-text` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SERVICE_TEXT: MessageKey =
+    MessageKey::new("web-apps-dialog-service-text");
+
+/// `web-apps-dialog-switch-on-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SWITCH_ON_TITLE: MessageKey =
+    MessageKey::new("web-apps-dialog-switch-on-title");
+
+/// `web-apps-dialog-switch-off-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SWITCH_OFF_TITLE: MessageKey =
+    MessageKey::new("web-apps-dialog-switch-off-title");
+
+/// `web-apps-dialog-switch-text` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SWITCH_TEXT: MessageKey = MessageKey::new("web-apps-dialog-switch-text");
+
+/// `web-apps-dialog-reset-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_RESET_TITLE: MessageKey = MessageKey::new("web-apps-dialog-reset-title");
+
+/// `web-apps-dialog-reset-text` in `web.ftl`.
+pub const WEB_APPS_DIALOG_RESET_TEXT: MessageKey = MessageKey::new("web-apps-dialog-reset-text");
+
+/// `web-apps-dialog-share-remove-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SHARE_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-apps-dialog-share-remove-title");
+
+/// `web-apps-dialog-share-remove-text` in `web.ftl`.
+pub const WEB_APPS_DIALOG_SHARE_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-apps-dialog-share-remove-text");
+
+/// `web-apps-dialog-directory-remove-title` in `web.ftl`.
+pub const WEB_APPS_DIALOG_DIRECTORY_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-apps-dialog-directory-remove-title");
+
+/// `web-apps-dialog-directory-remove-text` in `web.ftl`.
+pub const WEB_APPS_DIALOG_DIRECTORY_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-apps-dialog-directory-remove-text");
+
+/// `web-apps-field-value` in `web.ftl`.
+pub const WEB_APPS_FIELD_VALUE: MessageKey = MessageKey::new("web-apps-field-value");
+
+/// `web-apps-omitted` in `web.ftl`.
+pub const WEB_APPS_OMITTED: MessageKey = MessageKey::new("web-apps-omitted");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3541] = [
+pub static ALL: [MessageKey; 3609] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12071,6 +12301,7 @@ pub static ALL: [MessageKey; 3541] = [
     MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME,
     MIGRATE_REASON_WIFI_PASSWORD_HELD,
     MIGRATE_REASON_NTCE_PROFILE_HELD,
+    MIGRATE_REASON_VOLUME_PATH,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,
@@ -15076,4 +15307,71 @@ pub static ALL: [MessageKey; 3541] = [
     WEB_SYSTEM_KEENDNS_CODE_ASK_TITLE,
     WEB_SYSTEM_KEENDNS_CODE_ASK_TEXT,
     WEB_MESH_LOG_CUT,
+    WEB_APPS_TITLE,
+    WEB_APPS_TEXT,
+    WEB_APPS_MISSING,
+    WEB_APPS_CIFS_TITLE,
+    WEB_APPS_WEBDAV_TITLE,
+    WEB_APPS_DLNA_TITLE,
+    WEB_APPS_TORRENT_TITLE,
+    WEB_APPS_UDPXY_TITLE,
+    WEB_APPS_PRINTERS_TITLE,
+    WEB_APPS_SERVICE,
+    WEB_APPS_RUNNING,
+    WEB_APPS_STOPPED,
+    WEB_APPS_START,
+    WEB_APPS_STOP,
+    WEB_APPS_SWITCH_ON,
+    WEB_APPS_SWITCH_OFF,
+    WEB_APPS_CHANGE,
+    WEB_APPS_RESET,
+    WEB_APPS_NOT_SET,
+    WEB_APPS_SWITCH_CIFS_AUTOMOUNT,
+    WEB_APPS_SWITCH_CIFS_MAP_HIDDEN,
+    WEB_APPS_SWITCH_CIFS_PERMISSIVE,
+    WEB_APPS_SWITCH_WEBDAV_ENABLE,
+    WEB_APPS_SWITCH_WEBDAV_PERMISSIVE,
+    WEB_APPS_SWITCH_PRINTER_BIDIRECTIONAL,
+    WEB_APPS_SWITCH_PRINTER_STATUS_POLLING,
+    WEB_APPS_SETTING_WEBDAV_SECURITY_LEVEL,
+    WEB_APPS_SETTING_DLNA_PORT,
+    WEB_APPS_SETTING_DLNA_DISPLAY_NAME,
+    WEB_APPS_SETTING_TORRENT_PEER_PORT,
+    WEB_APPS_SETTING_TORRENT_RPC_PORT,
+    WEB_APPS_SETTING_TORRENT_DIRECTORY,
+    WEB_APPS_SETTING_TORRENT_IO_PRIORITY,
+    WEB_APPS_SETTING_UDPXY_PORT,
+    WEB_APPS_SETTING_UDPXY_INTERFACE,
+    WEB_APPS_USERS,
+    WEB_APPS_USERS_NONE,
+    WEB_APPS_USERS_LINK,
+    WEB_APPS_SHARE_ADD,
+    WEB_APPS_DIRECTORY,
+    WEB_APPS_DIRECTORY_ADD,
+    WEB_APPS_FIELD_LABEL,
+    WEB_APPS_FIELD_LABEL_ERROR,
+    WEB_APPS_FIELD_MOUNT,
+    WEB_APPS_FIELD_DESCRIPTION,
+    WEB_APPS_FIELD_VALUE_ERROR,
+    WEB_APPS_FIELD_PORT_ERROR,
+    WEB_APPS_FIELD_PLACE_HELP,
+    WEB_APPS_FIELD_PUBLIC,
+    WEB_APPS_FIELD_PUBLIC_HELP,
+    WEB_APPS_DIALOG_SETTING_TITLE,
+    WEB_APPS_DIALOG_SHARE_ADD_TITLE,
+    WEB_APPS_DIALOG_DIRECTORY_ADD_TITLE,
+    WEB_APPS_DIALOG_SERVICE_ON_TITLE,
+    WEB_APPS_DIALOG_SERVICE_OFF_TITLE,
+    WEB_APPS_DIALOG_SERVICE_TEXT,
+    WEB_APPS_DIALOG_SWITCH_ON_TITLE,
+    WEB_APPS_DIALOG_SWITCH_OFF_TITLE,
+    WEB_APPS_DIALOG_SWITCH_TEXT,
+    WEB_APPS_DIALOG_RESET_TITLE,
+    WEB_APPS_DIALOG_RESET_TEXT,
+    WEB_APPS_DIALOG_SHARE_REMOVE_TITLE,
+    WEB_APPS_DIALOG_SHARE_REMOVE_TEXT,
+    WEB_APPS_DIALOG_DIRECTORY_REMOVE_TITLE,
+    WEB_APPS_DIALOG_DIRECTORY_REMOVE_TEXT,
+    WEB_APPS_FIELD_VALUE,
+    WEB_APPS_OMITTED,
 ];

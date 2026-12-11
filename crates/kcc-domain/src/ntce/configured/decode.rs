@@ -88,23 +88,6 @@ struct Node {
     upstream: Upstream,
 }
 
-/// The rows of a list the router may give as a list, as one row, as `{}` or as a map keyed
-/// by `key`: an object whose members are all objects is a map of rows, any other object is one
-/// row.
-fn rows_keyed(value: &Value, key: &str) -> Value {
-    match value {
-        Value::Object(members) if !members.is_empty() && members.values().all(Value::is_object) => {
-            lenient::keyed_rows(value, key)
-        }
-        Value::Object(_)
-        | Value::Null
-        | Value::Bool(_)
-        | Value::Number(_)
-        | Value::String(_)
-        | Value::Array(_) => lenient::rows(value),
-    }
-}
-
 /// The rows `value` holds, decoded as `T`, none when it is absent.
 ///
 /// # Errors
@@ -117,7 +100,7 @@ where
     if value.is_null() {
         return Ok(Vec::new());
     }
-    decode::value(router, resource, &rows_keyed(value, key))
+    decode::value(router, resource, &lenient::keyed::or_rows(value, key))
 }
 
 impl Configuration {

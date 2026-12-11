@@ -688,3 +688,25 @@ injected, not observed behaviour.
   rule, by the rule); creating a profile again enters it and keeps its rules, and
   `no ntce filter assign host` without an address removes every client's assignment, as the
   catalog's optional argument says (assumed).
+
+- File sharing and media (**captured: KN-1811 5.1.10; assumed: everything the capture lacks**):
+  `show rc cifs` answers `{cifs: {automount, permissive}}` with a flag present only while it is
+  on, `show cifs` answers `{automount, enabled, map-hidden, permissive}` with four booleans,
+  `show rc printer` answers `{printer: {}}` and `show printers` answers `{}` while no printer is
+  configured, and `show rc ip http webdav` holds `security-level` as the object `{<level>: true}`
+  (all captured; the node's `enable` and `permissive` flags are not, the router has them off). The fake projects `show rc cifs` and `show cifs` from the
+  configuration lines (`enabled` is the `service cifs` line) and the rest in shapes **assumed**
+  from the catalog's argument names, because the router keeps no share, directory or other
+  setting: `cifs.share` as a map keyed by label of `{mount, description}`, WebDAV's `enable` and
+  `permissive` flags, `dlna` as `{port, display-name, directory[]{directory,
+  media-type}}`, `torrent` as `{directory, peer-port, rpc-port{port, public}, io-priority}`,
+  `udpxy` as `{port, interface}` and `printer` as a map keyed by id of the flags that are on; a
+  node the configuration lacks is absent, the router's "not found". The lines are the children of
+  one context per family (`cifs`, `ip http webdav`, `dlna`, `torrent`, `udpxy`, and `printer
+  <id>` for a printer), each leaf replacing the row of its identity (a setting by its name, a
+  share by `share <label>`, a directory by `directory <place>`) and removed by its `no` form
+  (assumed: the router's own printing of these contexts). `show printers` answers `{}` unless a
+  test plants the printers it lists (assumed: a map keyed by id). The catalog's `absent_on` marks
+  DLNA, the torrent client and udpxy as missing on a KN-1811 on 5.1; the fake still accepts their
+  lines on that model, so a test of an application the router lacks asserts the planner's refusal,
+  not the fake's.

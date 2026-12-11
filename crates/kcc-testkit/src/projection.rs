@@ -1,6 +1,7 @@
 //! Secret-safe JSON projections of mutable CLI configuration.
 
 mod access_list;
+mod apps;
 mod dns;
 mod dns_entries;
 mod dyndns;
@@ -102,6 +103,7 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     if let Some(found) = ntce::node(&command_lines) {
         insert_path(&mut root, &["ntce"], found);
     }
+    apps::extend(&mut root, &command_lines);
     options::extend(&mut root, &command_lines);
     insert_path(
         &mut root,
@@ -153,6 +155,10 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
         return Some(answer);
     }
     match path {
+        "cifs" => Some(overlay(
+            fixture.cloned().unwrap_or_else(empty_object),
+            apps::cifs_shown(&command_lines),
+        )),
         "mws/member" => Some(mesh::members(&command_lines, fixture)),
         "dyndns" => Some(dyndns::shown(&command_lines)),
         "schedule" => Some(schedule::shown(fixture, &command_lines)),

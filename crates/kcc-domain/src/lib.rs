@@ -21,6 +21,7 @@ mod rc_nodes;
 mod request_words;
 mod workflow_error;
 
+pub mod applications;
 pub mod clients;
 pub mod components;
 pub mod configuration;
@@ -145,6 +146,9 @@ pub enum DomainId {
     Entware,
     /// Traffic analyser, `IntelliQoS` and application filter profiles.
     Ntce,
+    /// File sharing and media: the SMB server and its shares, `WebDAV`, DLNA, the torrent client,
+    /// `udpxy` and printers.
+    Applications,
 }
 
 /// One operation exposed by a domain.
@@ -483,5 +487,6 @@ pub const fn registry() -> &'static [DomainDescriptor] {
         mesh::DESCRIPTOR,
         entware::DESCRIPTOR,
         ntce::DESCRIPTOR,
+        applications::DESCRIPTOR,
     ]
 }

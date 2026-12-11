@@ -2,9 +2,9 @@
 //! holds the table to the registry and to the clap command tree.
 
 use kcc_domain::DomainId::{
-    self, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Dyndns, Entware, Firewall,
-    Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Policies, RouterUsers, Routing, Schedules,
-    Segments, Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
+    self, Applications, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Dyndns,
+    Entware, Firewall, Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Policies, RouterUsers,
+    Routing, Schedules, Segments, Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
 };
 
 /// One registry write operation and the CLI subcommand that runs it.
@@ -113,6 +113,11 @@ pub(crate) const EXPOSED: &[Exposure] = &[
     on(Ntce, "profile_remove", "ntce profile remove"),
     on(Ntce, "assign_host", "ntce assign host"),
     on(Ntce, "assign_interface", "ntce assign interface"),
+    on(Applications, "service", "apps service"),
+    on(Applications, "switch", "apps switch"),
+    on(Applications, "setting", "apps set"),
+    on(Applications, "share", "apps share"),
+    on(Applications, "directory", "apps directory"),
     on(RouterUsers, "create", "router-users add"),
     on(RouterUsers, "set_tag", "router-users tag"),
     on(RouterUsers, "set_password", "router-users passwd"),

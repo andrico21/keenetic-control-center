@@ -19,9 +19,9 @@ use super::{
     args_domains::DomainCommand,
     change::{Gate, applied, run_headlined},
     context::{Ctx, Services, Target},
-    dom_admin, dom_clients, dom_core, dom_dns, dom_dyndns, dom_entware, dom_jobs, dom_lan,
-    dom_link, dom_mgmt, dom_net, dom_ntce, dom_policies, dom_routes, dom_vpn, dom_vpn_server,
-    dom_wifi, dom_wire,
+    dom_admin, dom_apps, dom_clients, dom_core, dom_dns, dom_dyndns, dom_entware, dom_jobs,
+    dom_lan, dom_link, dom_mgmt, dom_net, dom_ntce, dom_policies, dom_routes, dom_vpn,
+    dom_vpn_server, dom_wifi, dom_wire,
     entry::Boxed,
     exit::Outcome,
     fleet,
@@ -61,6 +61,7 @@ pub(crate) fn run(ctx: &Ctx, command: DomainCommand) -> Boxed<'_> {
         DomainCommand::Mesh(sub) => Box::pin(dom_link::mesh(ctx, sub)),
         DomainCommand::Entware(sub) => dom_entware::entware(ctx, sub),
         DomainCommand::Ntce(sub) => Box::pin(dom_ntce::ntce(ctx, sub)),
+        DomainCommand::Apps(sub) => Box::pin(dom_apps::apps(ctx, sub)),
     }
 }
 

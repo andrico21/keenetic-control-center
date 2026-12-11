@@ -192,3 +192,8 @@ Dyndns | update_interval | replayed
 Wifi | acl_type | replayed
 Wifi | acl_address | replayed
 Wifi | acl_clear | replayed
+Applications | service | replayed
+Applications | switch | replayed
+Applications | setting | replayed
+Applications | share | replayed
+Applications | directory | not driven: DLNA is absent on the KN-1811 whose configuration is replayed (its catalog was probed without it), so the planner refuses the line unsent; the apply is covered by the applications suites

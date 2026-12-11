@@ -46,6 +46,8 @@ mod refusals;
 mod replay_acl;
 #[path = "whole_config/replay_admin.rs"]
 mod replay_admin;
+#[path = "whole_config/replay_apps.rs"]
+mod replay_apps;
 #[path = "whole_config/replay_dns.rs"]
 mod replay_dns;
 #[path = "whole_config/replay_dyndns.rs"]

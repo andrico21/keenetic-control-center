@@ -156,6 +156,7 @@ mod admin_roles;
 mod admin_server;
 mod admin_shared;
 mod admin_users;
+mod apps_pages;
 
 mod assets;
 mod clients_pages;
@@ -740,6 +741,7 @@ pub fn web_router(state: WebState) -> Router {
         .merge(routing_page::wiring::routes())
         .merge(nat_page::wiring::routes())
         .merge(ntce_pages::routes())
+        .merge(apps_pages::routes())
         .merge(firewall_page::wiring::routes())
         .merge(secret_pages::routes::routes())
         .route(

@@ -14,6 +14,8 @@
 
 extern crate alloc;
 
+#[path = "live_capture_decode/applications.rs"]
+mod applications;
 #[path = "live_capture_decode/b6_b7.rs"]
 mod b6_b7;
 #[path = "live_capture_decode/capture.rs"]

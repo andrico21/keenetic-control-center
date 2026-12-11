@@ -132,6 +132,12 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         "Read router services",
     ),
     (
+        Area::Apps,
+        "kcc_apps_read",
+        "system-admin",
+        "Read file sharing and media: the SMB server and its shares, WebDAV, DLNA, the torrent client, udpxy, printers and the users that may use file sharing",
+    ),
+    (
         Area::Components,
         "kcc_components_read",
         "system-admin",
@@ -266,6 +272,12 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         "kcc_services_write",
         "system-admin",
         "Change router services and management listeners",
+    ),
+    (
+        Area::Apps,
+        "kcc_apps_write",
+        "system-admin",
+        "Change file sharing and media: start or stop an application, switch an option, set a value, add or remove an SMB share or a DLNA directory",
     ),
     (
         Area::Components,

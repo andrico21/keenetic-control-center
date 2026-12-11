@@ -4,6 +4,7 @@ use clap::{Subcommand, ValueEnum};
 
 use super::{
     args_dom_admin::{FirewallCommand, KeenDnsCommand, SchedulesCommand, ServicesCommand},
+    args_dom_apps::AppsCommand,
     args_dom_dns::DnsCommand,
     args_dom_dyndns::DyndnsCommand,
     args_dom_entware::EntwareCommand,
@@ -104,6 +105,10 @@ pub enum DomainCommand {
     /// `IntelliQoS`, the traffic monitor and the application filter.
     #[command(subcommand)]
     Ntce(NtceCommand),
+    /// File sharing and media: the SMB server and its shares, `WebDAV`, DLNA, the torrent client,
+    /// udpxy and printers.
+    #[command(subcommand)]
+    Apps(AppsCommand),
 }
 
 /// An on or off switch.

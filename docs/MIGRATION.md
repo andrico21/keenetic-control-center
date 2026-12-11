@@ -374,6 +374,14 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
   line to switch it on, an operator decision still open), every other line of that profile and
   every assignment of it is held with its reason, and can be included by its number. `ntce stats`
   is the analyser's own state and is skipped.
+- **File sharing and media**: the options of the SMB server (`cifs automount|permissive|map-hidden`),
+  WebDAV, the services (`service cifs|dlna|torrent|udpxy`) and the ports, names and disk priority of
+  the media server, the torrent client and udpxy are copied. A share (`cifs share`), a DLNA
+  directory and the torrent client's downloads folder name a place on a volume of the source, which
+  the target may not have: each is held (`needs-input`) until you include it by its number once
+  the place exists on the target. The interface the DLNA server or udpxy listens on is held like
+  any line that names a missing interface. Printers are bound to hardware and are left out, and
+  can be included by number.
 - **Embedded save commands**: the plan never contains a save; finishing is your choice.
 
 ### Lines that wait for you

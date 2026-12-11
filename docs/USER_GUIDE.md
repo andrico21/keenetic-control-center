@@ -366,6 +366,39 @@ fails (see "When a page cannot read the router" above); nothing is preselected a
 is sent. This holds
 on the network, routing, NAT and firewall pages alike.
 
+### Network > Applications
+
+- **Applications** (`/apps`): file sharing and media. One section for each application the router
+  has: the SMB server (service, Automount, Map hidden files, Permissive, the shares and the
+  users that may use them), WebDAV (Serve WebDAV, Permissive, who can reach it), the DLNA server
+  (service, port, name, the folders it serves), the torrent client (service, ports, downloads
+  folder, disk priority), udpxy (service, port, interface) and the printers (two-way communication
+  and status polling of each). A router that lacks an application says so in its section; the
+  KN-1811 on firmware 5.1 has no DLNA server, torrent client or udpxy. A change is applied on the
+  router now and is saved to the startup configuration only when you save the configuration.
+- Whatever opens files to more of the network is confirmed first and runs inside the router's
+  recovery timer: starting or stopping the SMB, DLNA, torrent or udpxy service, switching on
+  Automount, Permissive or WebDAV, a WebDAV level of `public`, a remote control open to the
+  Internet, an interface to listen on, adding a share while the SMB server is Permissive and adding
+  a folder while the DLNA server runs. The router's own web server settings are management changes
+  in both directions, so every WebDAV change is. Removing a share or a folder, and
+  returning a value to the router's default, are ordinary changes. A value that has no default in
+  the router's command set (WebDAV's level, the torrent ports) has no Reset.
+- A share has a name of one word (at most 64 characters, no spaces or quotes) and a place written
+  `<volume>:/<path>`, with no spaces and no `..`; the description may hold spaces. kcc does not
+  check the volume against the volumes the router lists. A share or folder the router prints with
+  a name kcc cannot write (with a space) is shown but cannot be removed from kcc.
+- Who may use file sharing is the `cifs` tag of a router user: grant it on the router users page.
+  This page lists those users by name and never shows a password.
+- On the command line: `kcc apps show | service cifs|dlna|torrent|udpxy on|off | switch
+  <cifs-automount|cifs-map-hidden|cifs-permissive|webdav-enable|webdav-permissive|
+  printer-bidirectional|printer-status-polling> on|off [--printer ID] | set <setting> <value> |
+  reset <setting> | share add <label> <place> [--description TEXT] | share remove <label> |
+  directory add <place> | directory remove <place>`; a management change needs `--yes`. Over MCP,
+  `kcc_apps_read` (`state`) and `kcc_apps_write` (`service`, `switch`, `setting`, `share`,
+  `directory`; `remove: true` returns a setting to its default and removes a share or a folder;
+  `confirm: true` for a management change).
+
 ### Network > IntelliQoS and Application filter
 
 - **IntelliQoS** (`/qos`): the IntelliQoS switch, the priority of each traffic category the router

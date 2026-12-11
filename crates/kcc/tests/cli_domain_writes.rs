@@ -15,6 +15,10 @@
 mod admin;
 #[path = "cli_domain_writes/ambiguous.rs"]
 mod ambiguous;
+#[path = "cli_domain_writes/apps_commands.rs"]
+mod apps_commands;
+#[path = "cli_domain_writes/apps_gate.rs"]
+mod apps_gate;
 #[path = "cli_domain_writes/coverage.rs"]
 mod coverage;
 #[path = "cli_domain_writes/ddns_acl.rs"]

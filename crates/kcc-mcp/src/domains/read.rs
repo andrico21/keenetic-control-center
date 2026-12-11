@@ -2,8 +2,8 @@
 
 use kcc_app::permissions::Permission;
 use kcc_domain::{
-    DomainError, RouterCtx, clients, components, diagnostics, policies, router_users, services,
-    traffic_shape, vpn_clients, vpn_servers,
+    DomainError, RouterCtx, applications, clients, components, diagnostics, policies, router_users,
+    services, traffic_shape, vpn_clients, vpn_servers,
 };
 use kcc_rci::ObjectName;
 use schemars::JsonSchema;
@@ -113,6 +113,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::Wifi => &["access_point", "radios", "stations", "networks", "acl"],
         Area::Mesh => &["members", "associations", "settings", "log"],
         Area::Ntce => read_ntce::OPS,
+        Area::Apps => &["state"],
         Area::Storage | Area::Schedules | Area::Logging => &[],
     }
 }
@@ -245,6 +246,7 @@ async fn dispatch(
         },
         Area::VpnServers => json(vpn_servers::read_servers(ctx).await),
         Area::Ntce => read_ntce::read(ctx, &input.op, input.limit, start).await,
+        Area::Apps => json(applications::read(ctx).await),
         Area::Dhcp
         | Area::Segments
         | Area::Routing

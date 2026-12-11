@@ -1,0 +1,28 @@
+{#- File sharing and media: a section for each application, a change sends the region again out of band. -#}
+<div class="panels" id="apps-region"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {%- for section in sections %}
+  <section class="panel">
+    <div class="panel__head">
+      <h2 class="panel__title">{{ section.title }}</h2>
+      {%- for add in section.adds %}
+      <button class="button button--secondary" type="button" hx-get="{{ add.href }}" hx-target="#dialog-content">{{ add.label }}</button>
+      {%- endfor %}
+    </div>
+    {%- if section.missing %}
+    <p class="page__text">{{ t(keys::WEB_APPS_MISSING) }}</p>
+    {%- else %}
+    <dl class="facts">
+      {%- for row in section.rows %}
+      <div class="facts__row"><dt>{{ row.label }}</dt>
+        <dd><span class="mono">{{ row.value }}</span>
+          {%- for link in row.links %} <button class="button {% if link.danger %}button--danger-ghost{% else %}button--ghost{% endif %}" type="button" hx-get="{{ link.href }}" hx-target="#dialog-content">{{ link.label }}</button>{% endfor %}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+  </section>
+  {%- endfor %}
+  {%- if !omitted.is_empty() %}
+  <p class="notice" data-tone="warning">{{ omitted }}</p>
+  {%- endif %}
+  <p class="page__text"><a href="{{ users_href }}">{{ t(keys::WEB_APPS_USERS_LINK) }}</a></p>
+</div>

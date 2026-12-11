@@ -255,6 +255,24 @@ reason_key = "migration-reason-review-required"
 condition = "client-unknown"
 
 [[rule]]
+id = "review-cifs-share"
+match = "cifs share **"
+disposition = "needs-input"
+reason_key = "migration-reason-volume-path"
+
+[[rule]]
+id = "review-dlna-directory"
+match = "dlna directory **"
+disposition = "needs-input"
+reason_key = "migration-reason-volume-path"
+
+[[rule]]
+id = "review-torrent-directory"
+match = "torrent directory **"
+disposition = "needs-input"
+reason_key = "migration-reason-volume-path"
+
+[[rule]]
 id = "skip-ntce-stats"
 match = "ntce stats **"
 disposition = "skip-identity"

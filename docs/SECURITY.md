@@ -474,8 +474,10 @@ nothing changed.
 
 Runtime management risk belongs to `kcc-domain`: firewall plans classify every
 affected interface and treat failed discovery as management risk; every WAN setting
-classifies its connection; HTTP, SSH and Telnet service toggles carry the same risk as
-the Web's existing policy. Detection compares interface addresses with the addresses the
+classifies its connection; HTTP, SSH and Telnet service toggles, and the service toggles of
+the file-sharing and media servers (SMB, DLNA, torrent, udpxy), carry the same risk as the Web's
+existing policy, and so does whatever else opens files to more of the network (the options and
+settings of the Applications page). Detection compares interface addresses with the addresses the
 RCI client pinned when it connected (no second DNS lookup), and a bridge or bridge member
 whose evidence cannot decide counts as management. A change that would move, close or
 redirect the listener of the router profile's URL is refused before any request. CLI, MCP

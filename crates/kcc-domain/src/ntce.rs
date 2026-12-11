@@ -17,7 +17,7 @@ mod assign;
 pub mod browse;
 pub mod configured;
 pub mod filter;
-mod line;
+pub(crate) mod line;
 pub mod profile;
 pub mod profile_add;
 pub mod qos;

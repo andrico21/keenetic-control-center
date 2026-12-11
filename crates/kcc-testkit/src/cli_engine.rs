@@ -1,6 +1,7 @@
 //! Fake-router CLI mutation modules.
 
 mod acl_rules;
+mod apps_rules;
 mod dns_routes;
 pub(crate) mod engine;
 mod filter_rules;

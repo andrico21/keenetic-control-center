@@ -6,7 +6,7 @@ use rmcp::model::JsonObject;
 use serde_json::Value;
 
 use super::{
-    clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, ntce, routing, segments,
+    apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, ntce, routing, segments,
     services, system, vpn, vpn_servers, wifi,
 };
 use crate::{
@@ -43,6 +43,7 @@ pub(crate) const fn write_ops(area: Area) -> &'static [&'static str] {
         Area::Wifi => wifi::WIFI_OPS,
         Area::Mesh => wifi::MESH_OPS,
         Area::Ntce => ntce::NTCE_OPS,
+        Area::Apps => apps::OPS,
     }
 }
 
@@ -74,6 +75,7 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         Area::Wifi => schema_with_ops::<wifi::WifiInput>(ops),
         Area::Mesh => schema_with_ops::<wifi::MeshInput>(ops),
         Area::Ntce => schema_with_ops::<ntce::NtceInput>(ops),
+        Area::Apps => schema_with_ops::<apps::AppsInput>(ops),
     }
 }
 
@@ -98,6 +100,7 @@ pub(crate) async fn write(
         Area::Services | Area::KeenDns => {
             services::services_or_keendns(server, area, arguments).await
         }
+        Area::Apps => apps::apps(server, arguments).await,
         Area::Storage => housekeeping::write_storage(server, arguments).await,
         Area::Schedules => housekeeping::write_schedules(server, arguments).await,
         Area::Logging => housekeeping::write_logging(server, arguments).await,
@@ -154,6 +157,7 @@ async fn network_write(server: &KccMcp, area: Area, arguments: Value) -> Result<
         | Area::Dns
         | Area::Dyndns
         | Area::VpnClients
-        | Area::VpnServers => Err(McpFailure::InvalidArguments),
+        | Area::VpnServers
+        | Area::Apps => Err(McpFailure::InvalidArguments),
     }
 }

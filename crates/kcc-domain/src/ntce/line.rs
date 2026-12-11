@@ -18,7 +18,7 @@ use crate::{
 };
 
 /// The refusal of the member `field` before anything is sent.
-pub(super) fn invalid(field: &str) -> DomainError {
+pub(crate) fn invalid(field: &str) -> DomainError {
     DomainError::Validation {
         issues: vec![ValidationIssue::InvalidValue {
             field: field.to_owned(),
@@ -38,7 +38,7 @@ const NAME_CHARS: usize = 64;
 /// # Errors
 ///
 /// Returns [`DomainError::InvalidCliToken`] for a name that is not one such token.
-pub(super) fn name(name: &str) -> Result<&str> {
+pub(crate) fn name(name: &str) -> Result<&str> {
     if name.chars().count() > NAME_CHARS {
         return Err(DomainError::InvalidCliToken);
     }
@@ -50,7 +50,7 @@ pub(super) fn name(name: &str) -> Result<&str> {
 /// # Errors
 ///
 /// Returns [`DomainError::Validation`] when the catalog lacks the command or refuses its words.
-pub(super) fn one(router: &RouterCtx, line: &str) -> Result<ChangeOp> {
+pub(crate) fn one(router: &RouterCtx, line: &str) -> Result<ChangeOp> {
     setting::plan(router, line, Permission::Write)
 }
 
@@ -61,7 +61,7 @@ pub(super) fn one(router: &RouterCtx, line: &str) -> Result<ChangeOp> {
 ///
 /// Returns [`DomainError::Validation`] when the catalog refuses the request and
 /// [`DomainError::Workflow`] when the line does not render it.
-pub(super) fn bound(
+pub(crate) fn bound(
     router: &RouterCtx,
     path: &str,
     body: &Value,
@@ -118,7 +118,7 @@ const NEIGHBOURS: usize = 8;
 /// read's errors ([`DomainError::Rci`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single download; cancellation changes nothing on the router.
-pub(super) async fn around(
+pub(crate) async fn around(
     router: &RouterCtx,
     mut operation: ChangeOp,
     family: &[&str],
@@ -166,11 +166,22 @@ pub(super) async fn around(
 /// Returns [`DomainError::InvalidResponse`] when a line cannot be given a read-back of its
 /// own.
 pub(super) fn request(operation: &ChangeOp) -> Result<CliChangeRequest> {
+    labelled(operation, "ntce")
+}
+
+/// The protected request of a plan whose lines are CLI lines: each line read back, with the
+/// expectations the plan added beside them; `label` names the family in the audit entry.
+///
+/// # Errors
+///
+/// Returns [`DomainError::InvalidResponse`] when a line cannot be given a read-back of its
+/// own.
+pub(crate) fn labelled(operation: &ChangeOp, label: &str) -> Result<CliChangeRequest> {
     let mut request = verification::complete(CliChangeRequest::new(
         operation.commands.clone(),
         Vec::new(),
         operation.permission,
-        json!({"operation": "ntce"}),
+        json!({"operation": label}),
     ))?;
     request.verify.extend(operation.verify.clone());
     Ok(request)

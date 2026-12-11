@@ -658,13 +658,15 @@ fn planned_interfaces(
 ///
 /// They are the member of a bridge membership, the segment an IPv6 subnet is bound to, the
 /// two interfaces of a PPPoE pass-through, the segment an application filter profile is
-/// assigned to and the interface of an upstream rate limit. Each must exist on the target, be created by the
+/// assigned to, the interface of an upstream rate limit and the interface the DLNA server or
+/// `udpxy` listens on. Each must exist on the target, be created by the
 /// migration or be mapped to one that does, or the line is held.
 fn referenced_interfaces(line: &CliLine) -> Vec<&str> {
     match expanded_words(&line.tokens).as_slice() {
         ["interface", _bridge, "include" | "inherit", member] => vec![*member],
         ["ipv6", "subnet", _name, "bind", segment] => vec![*segment],
         ["pppoe", "pass", "through", wan, lan] => vec![*wan, *lan],
+        ["dlna" | "udpxy", "interface", interface] => vec![*interface],
         ["ntce", "filter", "assign", "interface", segment, _profile] => vec![*segment],
         [
             "ntce",

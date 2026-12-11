@@ -11,6 +11,14 @@ mod support;
     reason = "test helpers assert the real planner contract"
 )]
 mod administration;
+#[path = "verification_coverage/tests/applications.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "async test helpers assert the real execution contract"
+)]
+mod applications;
 #[path = "verification_coverage/tests/configuration.rs"]
 #[cfg(test)]
 #[expect(
@@ -210,6 +218,7 @@ mod tests {
                         | DomainId::Nat
                         | DomainId::Configuration
                         | DomainId::Ntce
+                        | DomainId::Applications
                         | DomainId::Mesh => {
                             execution::check(firmware, domain.id, operation.name).await
                         }

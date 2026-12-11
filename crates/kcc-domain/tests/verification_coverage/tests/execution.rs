@@ -11,7 +11,7 @@ use kcc_testkit::{FaultInjection, model::Firmware};
 use serde_json::json;
 
 use crate::{
-    configuration, leaves, mesh_plans, ntce, options, speed,
+    applications, configuration, leaves, mesh_plans, ntce, options, speed,
     support::{Fixture, TestResult},
     tests::checked,
 };
@@ -73,6 +73,11 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
             speed::segment_option(&mut changes, router, op).await?;
         }
         DomainId::Ntce => ntce::write(&mut changes, router, op).await?,
+        DomainId::Applications => {
+            drop(changes);
+            fixture.shutdown().await?;
+            return applications::write(firmware, op).await;
+        }
         DomainId::Dyndns => {
             leaves::dyndns_write(&fixture, &mut changes, op).await?;
         }

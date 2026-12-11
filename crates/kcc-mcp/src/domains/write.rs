@@ -1,5 +1,6 @@
 //! `kcc_<area>_write`: typed writes through the curated domain planners and `ChangeSet`.
 
+mod apps;
 mod clients;
 mod common;
 pub(crate) mod dispatch;

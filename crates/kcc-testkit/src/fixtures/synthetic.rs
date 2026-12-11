@@ -39,6 +39,7 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
             "media",
             json!({"Media0":{"bus":"usb","ejectable":true,"removable":true,"state":"ACTIVE","manufacturer":"fixture-vendor","product":"fixture-storage","serial":"0000000000","size":"8000000000","initialize-supported":["default","ext4","ntfs"],"partition":{"Partition1":{"id":"Partition1","label":"fixture-media","uuid":"0f1e2d3c-4b5a-4978-8796-a5b4c3d2e1f0","fstype":"ext4","state":"MOUNTED","total":"8000000000","free":"6000000000","check-supported":true,"format-supported":["ext4"],"used-by":[]}}}}),
         ),
+        ("printers", json!({})),
         (
             "usb",
             json!({"device":{"Usb0":{"DEVICE":"/devices/platform/usb/1-1","DEVPATH":"/devices/platform/usb/1-1/1-1:1.0","port":"1","power-control":"yes","subsystem":"storage","usb-version":"2.00"}}}),

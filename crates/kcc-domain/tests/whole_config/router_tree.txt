@@ -15,7 +15,7 @@
 access | F35 | catalog-only | file permissions: the file manager is not modelled
 access-list | F19 | modelled | Firewall
 authentication | - | catalog-only | access tag to login method mapping: router-only, classified destructive until decided
-cifs | F36 | catalog-only | the SMB server has no kcc domain
+cifs | F36 | modelled | Applications
 cloud | F24 | modelled | KeenDns
 components | F27 | modelled | Components
 copy | F29 | catalog-only | file copy: the file manager is not modelled
@@ -49,7 +49,7 @@ object-group | F23 | modelled | Dns
 ping-check | F05 | catalog-only | connection checks have no kcc domain
 ppe | F28 | catalog-only | the hardware network accelerator setting has no kcc domain
 pppoe | F13 | modelled | Segments
-printer | F35 | catalog-only | printers have no kcc domain
+printer | F35 | modelled | Applications
 schedule | F11 F12 | modelled | Schedules
 service | F38 | modelled | Services
 show | F01 F46 | modelled | every domain read

@@ -44,3 +44,4 @@ migrate-evidence-not-asked = Der Zielrouter wurde nicht gefragt: Keine Abfrage z
 migrate-reason-hardware-on-target-by-name = Kopiert: Der Zielrouter hat ein Funkmodul mit diesem Namen; die Frequenzbänder wurden nicht verglichen.
 migrate-reason-wifi-password-held = Zurückgehalten: Die Passwortzeile dieses WLAN-Netzwerks wird nicht gesendet, und ein Netzwerk wird nie ohne Passwort aktiviert.
 migrate-reason-ntce-profile-held = Zurückgehalten: Eine andere Zeile dieses Anwendungsfilter-Profils wird nicht gesendet, und ein Profil wird ganz oder gar nicht gesendet, samt Zuweisungen.
+migrate-reason-volume-path = Diese Zeile nennt einen Ort auf einem Laufwerk des Quellrouters. Das Zielgerät hat dieses Laufwerk vielleicht nicht, deshalb wird die Zeile zurückgehalten: Nehmen Sie sie auf, sobald der Ort auf dem Zielrouter existiert.

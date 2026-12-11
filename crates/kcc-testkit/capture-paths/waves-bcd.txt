@@ -135,6 +135,11 @@ show nvox license
 show rc cifs
 show cifs
 
+# D3 applications: WebDAV, the web server's file service (the DLNA server, the torrent client and
+# udpxy are absent on a KN-1811)
+show rc ip http webdav
+show ip http webdav
+
 # E informational reads of the UI
 show sstp-server
 show dpn list
