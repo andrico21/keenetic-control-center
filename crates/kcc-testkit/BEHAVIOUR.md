@@ -693,8 +693,9 @@ injected, not observed behaviour.
   `show rc cifs` answers `{cifs: {automount, permissive}}` with a flag present only while it is
   on, `show cifs` answers `{automount, enabled, map-hidden, permissive}` with four booleans,
   `show rc printer` answers `{printer: {}}` and `show printers` answers `{}` while no printer is
-  configured, and `show rc ip http webdav` holds `security-level` as the object `{<level>: true}`
-  (all captured; the node's `enable` and `permissive` flags are not, the router has them off). The fake projects `show rc cifs` and `show cifs` from the
+  configured (all captured). `show rc ip http webdav` was **not** captured: its `security-level`
+  as the object `{<level>: true}` is **assumed** from the captured `show rc ip http proxy`, as are
+  the node's `enable` and `permissive` flags. The fake projects `show rc cifs` and `show cifs` from the
   configuration lines (`enabled` is the `service cifs` line) and the rest in shapes **assumed**
   from the catalog's argument names, because the router keeps no share, directory or other
   setting: `cifs.share` as a map keyed by label of `{mount, description}`, WebDAV's `enable` and

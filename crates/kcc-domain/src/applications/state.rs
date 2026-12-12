@@ -3,9 +3,10 @@
 //!
 //! Captured on a KN-1811 5.1.10: `show rc cifs` is `{cifs: {automount, permissive}}` with a flag
 //! present only while it is on, `show rc printer` is `{printer: {}}` while no printer is
-//! configured, `show printers` is `{}` and `show rc ip http webdav` holds `security-level` as the
-//! object `{<level>: true}`. Assumed, by the catalog's argument names (the router keeps no share,
-//! directory or other setting): `cifs.share` as a map keyed by label of `{mount, description}`,
+//! configured and `show printers` is `{}`. Assumed, by the catalog's argument names (the router
+//! keeps no share, directory or other setting) and by the captured `show rc ip http proxy`, whose
+//! `security-level` is the object `{<level>: true}` (no `show rc ip http webdav` was captured):
+//! `WebDAV`'s `security-level` the same, `cifs.share` as a map keyed by label of `{mount, description}`,
 //! `WebDAV`'s `enable` and `permissive` flags, `dlna` as `{port, display-name, directory}`,
 //! `torrent` as `{directory, peer-port, rpc-port, io-priority}`, `udpxy` as `{port, interface}`
 //! and `printer` as a map keyed by id. A list may also be a list of rows or one row, a level

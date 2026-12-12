@@ -649,7 +649,7 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - The owner's KN-1811 on 5.1.10 keeps no share, directory or other setting of these applications
   (only the `cifs` flags are configured), and its catalog is probed without DLNA, the torrent client
   and udpxy. The shapes of `show rc cifs share`, WebDAV's `enable` and `permissive` flags in
-  `show rc ip http webdav` (its `security-level` is captured as the object `{<level>: ...}`),
+  `show rc ip http webdav` (no such node was captured; its `security-level` is assumed to be the object `{<level>: ...}` of the captured `show rc ip http proxy`),
   `show rc dlna`, `show rc torrent`, `show rc udpxy`, `show rc printer` with a printer and
   `show printers` with a printer are assumed from the catalog's argument names, and the decoders accept a map keyed by
   name, a list of rows or one row for each list. Every write is read back from the

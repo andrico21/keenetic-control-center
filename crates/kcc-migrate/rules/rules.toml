@@ -285,6 +285,18 @@ disposition = "needs-input"
 reason_key = "migration-reason-review-required"
 
 [[rule]]
+id = "review-webdav-published"
+match = "ip http webdav security-level public"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+
+[[rule]]
+id = "review-torrent-published"
+match = "torrent rpc-port * public"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+
+[[rule]]
 id = "action-update-acknowledge"
 match = "system update acknowledge **"
 disposition = "skip-identity"

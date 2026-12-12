@@ -65,7 +65,7 @@ mod tests {
     #[test]
     fn the_options_and_the_services_are_copied() -> Result<(), Box<dyn Error>> {
         let found = kinds(
-            "service cifs\nservice dlna\nservice torrent\ncifs\n automount\n permissive\n map-hidden\nip http webdav\nip http webdav enable\nip http webdav permissive\nip http webdav security-level private\ndlna\n port 8200\n display-name name-1\ntorrent\n peer-port 51413\n rpc-port 8090 public\n io-priority low\nudpxy\n port 4022\n",
+            "service cifs\nservice dlna\nservice torrent\ncifs\n automount\n permissive\n map-hidden\nip http webdav\nip http webdav enable\nip http webdav permissive\nip http webdav security-level private\ndlna\n port 8200\n display-name name-1\ntorrent\n peer-port 51413\n rpc-port 8090\n io-priority low\nudpxy\n port 4022\n",
         )?;
 
         assert!(
@@ -73,6 +73,34 @@ mod tests {
                 .iter()
                 .all(|(disposition, _rule)| *disposition == Disposition::Copy),
             "{found:?}"
+        );
+        Ok(())
+    }
+
+    /// What publishes the `WebDAV` server or the torrent remote control to the Internet is held for
+    /// review, like a published proxy entry; the same lines kept private, and the neighbours,
+    /// copy.
+    #[test]
+    fn what_publishes_an_application_is_held_for_review() -> Result<(), Box<dyn Error>> {
+        let found = kinds(
+            "ip http webdav security-level public\nip http webdav security-level private\ntorrent\n rpc-port 8090 public\n rpc-port 8090\n peer-port 51413\n",
+        )?;
+
+        assert_eq!(
+            found,
+            [
+                (
+                    Disposition::NeedsInput,
+                    "review-webdav-published".to_owned()
+                ),
+                (Disposition::Copy, "default-copy".to_owned()),
+                (
+                    Disposition::NeedsInput,
+                    "review-torrent-published".to_owned()
+                ),
+                (Disposition::Copy, "default-copy".to_owned()),
+                (Disposition::Copy, "default-copy".to_owned()),
+            ]
         );
         Ok(())
     }

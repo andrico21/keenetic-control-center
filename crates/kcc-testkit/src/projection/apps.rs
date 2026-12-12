@@ -3,9 +3,10 @@
 //!
 //! Captured on a KN-1811 5.1.10: `show rc cifs` is `{cifs: {automount, permissive}}` with a flag
 //! present only while it is on, and `show cifs` is `{automount, enabled, map-hidden, permissive}`
-//! with four booleans; `show rc printer` is `{printer: {}}` while no printer is configured and
-//! `ip.http.webdav` holds `security-level` as the object `{<level>: true}`. Assumed from the
-//! catalog (the router keeps no share, directory or other setting): `cifs.share` as a map keyed by
+//! with four booleans; `show rc printer` is `{printer: {}}` while no printer is configured.
+//! Assumed from the catalog (the router keeps no share, directory or other setting) and, for
+//! `ip.http.webdav`, from the captured `show rc ip http proxy` (no webdav node was captured):
+//! `security-level` as the object `{<level>: true}`, `cifs.share` as a map keyed by
 //! label of `{mount, description}`, `WebDAV`'s `enable` and `permissive` flags, `dlna` as `{port,
 //! display-name, directory[]{directory,
 //! media-type}}`, `torrent` as `{directory, peer-port, rpc-port{port, public}, io-priority}`,

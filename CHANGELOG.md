@@ -28,7 +28,8 @@ All notable changes to this project are documented in this file. The format is b
   open to the Internet, an interface to listen on, a share while the SMB server is permissive and a
   directory while the DLNA server runs; the catalog classes WebDAV's lines as management in both
   directions. The users that may use file sharing (the `cifs` tag) are listed by name, never with a
-  password. Migration copies the options and services, holds each share, DLNA directory and
+  password. Migration copies the options and services, holds a WebDAV level of `public` and a remote
+  control `rpc-port <port> public` for review, holds each share, DLNA directory and
   downloads folder (they name a volume the target may not have) until you include it, holds an
   interface the target lacks, and leaves printers as hardware. Taken from a real KN-1811 on
   5.1.10: `show rc cifs`, `show cifs`, `show rc printer` and `show printers`; everything else

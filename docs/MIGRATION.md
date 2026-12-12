@@ -379,7 +379,10 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
   the media server, the torrent client and udpxy are copied. A share (`cifs share`), a DLNA
   directory and the torrent client's downloads folder name a place on a volume of the source, which
   the target may not have: each is held (`needs-input`) until you include it by its number once
-  the place exists on the target. The interface the DLNA server or udpxy listens on is held like
+  the place exists on the target. WebDAV's `security-level public` and the torrent remote control
+  `rpc-port <port> public` publish an application to the Internet: each is held for review
+  (`needs-input`) like a published proxy entry, and the same lines kept private copy. The
+  interface the DLNA server or udpxy listens on is held like
   any line that names a missing interface. Printers are bound to hardware and are left out, and
   can be included by number.
 - **Embedded save commands**: the plan never contains a save; finishing is your choice.
