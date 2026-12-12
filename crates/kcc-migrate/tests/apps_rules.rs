@@ -105,6 +105,58 @@ mod tests {
         Ok(())
     }
 
+    /// The published level is held whatever its letter case and with words after it, flat or
+    /// nested, for the proxy, `WebDAV` and torrent lines; the private spellings copy.
+    #[test]
+    fn a_published_level_is_held_in_any_spelling() -> Result<(), Box<dyn Error>> {
+        let cases = [
+            (
+                "review-webdav-published",
+                [
+                    "ip http webdav security-level PUBLIC\n",
+                    "ip http webdav security-level Public\n",
+                    "ip http webdav security-level public extra\n",
+                    "ip http webdav\n security-level PUBLIC\n",
+                ],
+            ),
+            (
+                "review-torrent-published",
+                [
+                    "torrent\n rpc-port 8090 PUBLIC\n",
+                    "torrent\n rpc-port 8090 Public\n",
+                    "torrent\n rpc-port 8090 public extra\n",
+                    "torrent rpc-port 8090 PUBLIC\n",
+                ],
+            ),
+            (
+                "review-proxy-published",
+                [
+                    "ip http proxy host-1 security-level PUBLIC\n",
+                    "ip http proxy host-1 security-level Public\n",
+                    "ip http proxy host-1 security-level public extra\n",
+                    "ip http proxy host-1\n security-level PUBLIC\n",
+                ],
+            ),
+        ];
+        for (rule, texts) in cases {
+            for text in texts {
+                assert_eq!(
+                    kinds(text)?,
+                    [(Disposition::NeedsInput, rule.to_owned())],
+                    "{text}"
+                );
+            }
+        }
+        assert_eq!(
+            kinds("ip http webdav security-level private\ntorrent\n rpc-port 8090 private\n")?,
+            [
+                (Disposition::Copy, "default-copy".to_owned()),
+                (Disposition::Copy, "default-copy".to_owned()),
+            ]
+        );
+        Ok(())
+    }
+
     /// A share, a media directory and the downloads folder name a place on a volume of the
     /// source: each is held with its own reason until an operator includes it, and the line's
     /// neighbours are not.

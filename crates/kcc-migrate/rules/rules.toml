@@ -280,19 +280,19 @@ reason_key = "migration-reason-source-action"
 
 [[rule]]
 id = "review-proxy-published"
-match = "ip http proxy * security-level public"
+match = "ip http proxy * security-level *public* **"
 disposition = "needs-input"
 reason_key = "migration-reason-review-required"
 
 [[rule]]
 id = "review-webdav-published"
-match = "ip http webdav security-level public"
+match = "ip http webdav security-level *public* **"
 disposition = "needs-input"
 reason_key = "migration-reason-review-required"
 
 [[rule]]
 id = "review-torrent-published"
-match = "torrent rpc-port * public"
+match = "torrent rpc-port * *public* **"
 disposition = "needs-input"
 reason_key = "migration-reason-review-required"
 
