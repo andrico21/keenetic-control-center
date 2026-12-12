@@ -184,4 +184,32 @@ mod tests {
         }
         lab.stop().await
     }
+
+    /// A line added without the `enabled` choice stays disabled: the running configuration keeps
+    /// its `disable` line.
+    #[tokio::test]
+    async fn a_line_added_without_the_enabled_choice_stays_disabled() -> TestResult {
+        let lab = lab(admin(), &[], true).await?;
+        let password = format!("pw-{}-off", process::id());
+
+        let added = write(
+            &lab,
+            "line_add",
+            json!({"item": "line-9", "login": "user-9", "domain": "sip-9.example.invalid", "secret": password}),
+            false,
+        )
+        .await?;
+
+        assert_eq!(
+            added.value()?.get("applied"),
+            Some(&json!(true)),
+            "{added:?}"
+        );
+        let held = running(&lab, "nvox sip line-9")?;
+        assert!(
+            held.iter().any(|line| line == "nvox sip line-9 disable"),
+            "{held:?}"
+        );
+        lab.stop().await
+    }
 }

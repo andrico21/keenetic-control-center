@@ -9,6 +9,8 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "nvox_line_add/enabling.rs"]
+mod enabling;
 #[path = "nvox_line_add/guards.rs"]
 mod guards;
 #[path = "nvox_support/helpers.rs"]

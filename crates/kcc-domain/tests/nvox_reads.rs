@@ -247,3 +247,28 @@ async fn a_private_table_is_read_one_bounded_page_at_a_time() -> TestResult {
     fixture.shutdown().await?;
     Ok(())
 }
+
+/// A hostile row keeps at most sixteen members and clips each text member to a hundred and
+/// twenty-eight characters.
+#[tokio::test]
+async fn a_row_is_kept_to_sixteen_members_of_at_most_128_characters() -> TestResult {
+    let mut members = serde_json::Map::new();
+    for index in 0_u32..40 {
+        drop(members.insert(format!("member-{index:02}"), json!("y".repeat(1000))));
+    }
+    let builder = FakeRouter::builder(Profile::new(Model::Kn1811, Firmware::V5_1)?)
+        .show_fixture("nvox/call-history", json!({"call": [members]}));
+    let fixture = Fixture::spawn_builder(builder, None).await?;
+
+    let page = nvox::read_calls(fixture.context(), Page::default()).await?;
+    fixture.shutdown().await?;
+
+    let row = page.rows.first().ok_or("a row")?;
+    assert_eq!(row.members.len(), 16);
+    assert!(
+        row.members.values().all(|text| text.chars().count() == 128),
+        "{:?}",
+        row.members.values().map(String::len).collect::<Vec<_>>()
+    );
+    Ok(())
+}

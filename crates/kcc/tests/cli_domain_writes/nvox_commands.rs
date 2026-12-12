@@ -223,3 +223,35 @@ async fn a_refused_line_of_an_added_sip_line_leaves_none_and_the_cli_says_so()
     lab.shutdown().await?;
     Ok(())
 }
+
+/// A line added without `--enable` stays disabled: the running configuration keeps its `disable`
+/// line.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_sip_line_added_without_enable_stays_disabled() -> Result<(), Box<dyn Error>> {
+    let lab = calling().await?;
+    let file = lab
+        .env
+        .write("password", &format!("cli-sip-{}", process::id()))?;
+    let path = file.to_str().ok_or("non-UTF-8 path")?;
+
+    let added = lab.run(&[
+        "--router",
+        "lab-1",
+        "--password-file",
+        path,
+        "nvox",
+        "line-add",
+        "line-9",
+        "--login",
+        "user-9",
+        "--domain",
+        "sip-9.example.invalid",
+    ])?;
+
+    assert_eq!(added.code, 0_i32, "{added:?}");
+    assert!(
+        lab.fake.running_config_text().contains(" disable"),
+        "the line was built disabled and left so"
+    );
+    lab.shutdown().await
+}

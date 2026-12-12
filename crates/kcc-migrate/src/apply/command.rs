@@ -28,7 +28,6 @@ fn secret_kind(words: &[&str]) -> Option<(&'static str, &'static str)> {
             Some(("dyndns profile password", "password"))
         }
         ["nvox", "sip", _id, "password", _secret] => Some(("nvox sip password", "password")),
-        ["nvox", "dect", "base", "pin", _secret] => Some(("nvox dect base pin", "pin")),
         ["user", _name, "password", "plain", _secret] => Some(("user password plain", "password")),
         _ => None,
     }

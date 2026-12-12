@@ -232,3 +232,23 @@ async fn a_list_option_adds_rows_and_a_reset_takes_them_all_away() -> TestResult
     }
     Ok(())
 }
+
+/// Free text takes at most the bytes its option names: 64 bytes are planned, 65 are refused and
+/// nothing is sent.
+#[tokio::test]
+async fn free_text_is_bounded_by_the_bytes_the_option_names() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = seeded(firmware, FaultInjection::default()).await?;
+        let router = fixture.context();
+        let set = |len: usize| Change::Set(vec!["x".repeat(len)]);
+
+        let fits = nvox::plan_option(router, "sip.display-name", Some("line-1"), &set(64)).await;
+        let over = nvox::plan_option(router, "sip.display-name", Some("line-1"), &set(65)).await;
+
+        assert!(fits.is_ok(), "{firmware:?}: {fits:?}");
+        assert!(over.is_err(), "{firmware:?}: {over:?}");
+        assert_eq!(sent(&fixture), Vec::<String>::new(), "{firmware:?}");
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
