@@ -439,7 +439,8 @@
         "opencode:ses_d944227f3ffeYnvgAp1pYFPlhW",
         "opencode:ses_d944206f1ffeXTPQHt92hwMoWT",
         "opencode:ses_d93b137e7ffeTjaIrgmPMO6ugx",
-        "opencode:ses_d930c563dffeP0PEurXRNnX0Io"
+        "opencode:ses_d930c563dffeP0PEurXRNnX0Io",
+        "opencode:ses_d9074e0c0ffeHTZkLJkopCHwRg"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -733,12 +734,13 @@
         "opencode:ses_d944227f3ffeYnvgAp1pYFPlhW": "appended",
         "opencode:ses_d944206f1ffeXTPQHt92hwMoWT": "appended",
         "opencode:ses_d93b137e7ffeTjaIrgmPMO6ugx": "appended",
-        "opencode:ses_d930c563dffeP0PEurXRNnX0Io": "appended"
+        "opencode:ses_d930c563dffeP0PEurXRNnX0Io": "appended",
+        "opencode:ses_d9074e0c0ffeHTZkLJkopCHwRg": "appended"
       },
       "status": "active",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-12-13T12:00:39.523Z",
+      "updated_at": "2026-12-13T13:15:23.485Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
@@ -831,12 +833,12 @@
           "task_key": "todo:27",
           "task_label": "27",
           "task_title": "Release 1.0.1 (after F1-F4 approve and the owner says okay)",
-          "session_id": "opencode:ses_d91513ca1ffeS31I6Vzt8FCILU",
+          "session_id": "opencode:ses_d9074e0c0ffeHTZkLJkopCHwRg",
           "agent": "Sisyphus-Junior",
-          "category": "quick",
+          "category": "deep-high",
           "started_at": "2026-12-05T16:59:14.002Z",
           "status": "running",
-          "updated_at": "2026-12-13T12:00:39.524Z"
+          "updated_at": "2026-12-13T13:15:23.485Z"
         }
       }
     }
@@ -844,7 +846,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "active",
-  "updated_at": "2026-12-13T12:00:39.523Z",
+  "updated_at": "2026-12-13T13:15:23.485Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -1137,7 +1139,8 @@
     "opencode:ses_d944227f3ffeYnvgAp1pYFPlhW",
     "opencode:ses_d944206f1ffeXTPQHt92hwMoWT",
     "opencode:ses_d93b137e7ffeTjaIrgmPMO6ugx",
-    "opencode:ses_d930c563dffeP0PEurXRNnX0Io"
+    "opencode:ses_d930c563dffeP0PEurXRNnX0Io",
+    "opencode:ses_d9074e0c0ffeHTZkLJkopCHwRg"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -1431,7 +1434,8 @@
     "opencode:ses_d944227f3ffeYnvgAp1pYFPlhW": "appended",
     "opencode:ses_d944206f1ffeXTPQHt92hwMoWT": "appended",
     "opencode:ses_d93b137e7ffeTjaIrgmPMO6ugx": "appended",
-    "opencode:ses_d930c563dffeP0PEurXRNnX0Io": "appended"
+    "opencode:ses_d930c563dffeP0PEurXRNnX0Io": "appended",
+    "opencode:ses_d9074e0c0ffeHTZkLJkopCHwRg": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
@@ -1525,12 +1529,12 @@
       "task_key": "todo:27",
       "task_label": "27",
       "task_title": "Release 1.0.1 (after F1-F4 approve and the owner says okay)",
-      "session_id": "opencode:ses_d91513ca1ffeS31I6Vzt8FCILU",
+      "session_id": "opencode:ses_d9074e0c0ffeHTZkLJkopCHwRg",
       "agent": "Sisyphus-Junior",
-      "category": "quick",
+      "category": "deep-high",
       "started_at": "2026-12-05T16:59:14.002Z",
       "status": "running",
-      "updated_at": "2026-12-13T12:00:39.524Z"
+      "updated_at": "2026-12-13T13:15:23.485Z"
     }
   },
   "agent": "atlas",

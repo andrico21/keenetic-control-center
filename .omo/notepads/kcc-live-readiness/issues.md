@@ -522,3 +522,6 @@ Two 45 GB target copies (wd2, wd3) were started at 65 GB free; the disk hit ENOS
 ## [2026-12-11] WD3 found outside scope / open (value-free)
 - `kcc-app` `workflow_cli/grammar.rs` and `kcc-catalog` `cli_grammar.rs` each keep a copy of the manual context-marker rule (one owner would stop drift).
 - With `KCC_LIVE_CAPTURE_DIR=<run10>` `whole_config` `operations::replayed_operations_read_the_real_shapes` and `refusals::static_leases_are_not_refused_as_outside_their_pool` fail on Clients/Components/Dhcp rows (the Nvox rows are clean); not proven on the base commit by WD3.
+
+## 2026-12-13 macOS link failure after the wave D push
+43559024: all CI jobs pass except Test (macos-latest): `ld: __eh_frame section too large (max 16MB)` linking the kcc bin. The binary outgrew the compact-unwind limit (apps + nvox units). Fix in worktree macfix; master is red until it lands.
