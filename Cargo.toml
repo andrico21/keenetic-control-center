@@ -3,6 +3,18 @@ resolver = "3"
 members = ["crates/*"]
 exclude = ["xtask"]
 
+# Apple's linker indexes unwind data in a compact table that reaches `__eh_frame` through a
+# 24-bit offset. An unoptimised kcc link carries one unwind entry for every tiny generic
+# instantiation (drop glue, `Option`/`Result`/iterator adapters) and outgrows that range, so
+# the linker warns and the `linker_messages` lint (denied by the vendored profile, and
+# outside the `warnings` group) turns the warning into a macOS build error
+# (rust-lang/rust#159105). Inlining at opt-level 1 removes most of those entries. Neither
+# lowering the lint nor `-Wl,-no_compact_unwind` is acceptable: the profile fixes the lint
+# level, and the flag is reported to break panic unwinding (rust-lang/rust#156812), which
+# tokio's task isolation relies on.
+[profile.dev]
+opt-level = 1
+
 [profile.dev.package.argon2]
 opt-level = 3
 
