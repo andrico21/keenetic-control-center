@@ -63,7 +63,8 @@ const fn words(tab: Tab) -> (MessageKey, MessageKey) {
         | Tab::WifiAcl
         | Tab::Mesh
         | Tab::Qos
-        | Tab::AppFilter => (keys::WEB_NVOX_STATION_TITLE, keys::WEB_NVOX_STATION_TEXT),
+        | Tab::AppFilter
+        | Tab::Apps => (keys::WEB_NVOX_STATION_TITLE, keys::WEB_NVOX_STATION_TEXT),
     }
 }
 
@@ -122,7 +123,8 @@ async fn render(
                 | Tab::WifiAcl
                 | Tab::Mesh
                 | Tab::Qos
-                | Tab::AppFilter => Region::read(&domain, shown, &controls, tab)
+                | Tab::AppFilter
+                | Tab::Apps => Region::read(&domain, shown, &controls, tab)
                     .await
                     .map(|region| page.region = Some(region)),
             };

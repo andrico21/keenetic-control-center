@@ -3,11 +3,8 @@
 
 use kcc_domain::DomainId::{
     self, Applications, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Dyndns,
-    Entware, Firewall, Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Policies, RouterUsers,
+    Entware, Firewall, Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Nvox, Policies, RouterUsers,
     Routing, Schedules, Segments, Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
-    self, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Dyndns, Entware, Firewall,
-    Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Nvox, Policies, RouterUsers, Routing, Schedules,
-    Segments, Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
 };
 
 /// One registry write operation and the CLI subcommand that runs it.

@@ -6,9 +6,8 @@ use rmcp::model::JsonObject;
 use serde_json::Value;
 
 use super::{
-    apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, ntce, routing, segments,
-    clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, ntce, nvox, routing, segments,
-    services, system, vpn, vpn_servers, wifi,
+    apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, ntce, nvox, routing,
+    segments, services, system, vpn, vpn_servers, wifi,
 };
 use crate::{
     KccMcp, McpFailure,

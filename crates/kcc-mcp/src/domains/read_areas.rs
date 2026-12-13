@@ -51,7 +51,7 @@ pub(super) async fn name_read(ctx: &RouterCtx, area: Area, op: &str) -> Result<V
             | Area::Wifi
             | Area::Mesh
             | Area::Ntce
-            | Area::Apps,
+            | Area::Apps
             | Area::Nvox,
             _,
         ) => Err(McpFailure::InvalidArguments),
@@ -200,7 +200,7 @@ pub(super) async fn network_read(
             | Area::Schedules
             | Area::Logging
             | Area::Ntce
-            | Area::Apps,
+            | Area::Apps
             | Area::Nvox,
             _,
         ) => Err(McpFailure::InvalidArguments),

@@ -11,8 +11,7 @@ use kcc_testkit::{FaultInjection, model::Firmware};
 use serde_json::json;
 
 use crate::{
-    applications, configuration, leaves, mesh_plans, ntce, options, speed,
-    configuration, leaves, mesh_plans, ntce, nvox, options, speed,
+    applications, configuration, leaves, mesh_plans, ntce, nvox, options, speed,
     support::{Fixture, TestResult},
     tests::checked,
 };

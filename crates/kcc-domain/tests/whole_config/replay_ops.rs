@@ -19,10 +19,8 @@ use crate::{
     capture::TestResult,
     outcome::{self, Outcome},
     replay_acl, replay_admin, replay_apps, replay_dns, replay_dyndns, replay_lan, replay_links,
-    replay_net, replay_ntce, replay_segments, replay_servers, replay_system, replay_vpn,
-    replay_acl, replay_admin, replay_dns, replay_dyndns, replay_lan, replay_links, replay_net,
-    replay_ntce, replay_nvox, replay_segments, replay_servers, replay_system, replay_vpn,
-    replay_wifi,
+    replay_net, replay_ntce, replay_nvox, replay_segments, replay_servers, replay_system,
+    replay_vpn, replay_wifi,
     support::Fixture,
 };
 

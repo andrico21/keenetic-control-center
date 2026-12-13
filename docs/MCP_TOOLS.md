@@ -222,4 +222,4 @@ Entware packages and services over the enrolled router's pinned SSH session; eve
 | `kcc_entware_packages` | destructive | no | yes | `list`, `upgradable`, `update`, `install`, `remove`, `upgrade` | List installed or upgradable Entware packages, or update the package lists, install, remove or upgrade one package over the router's pinned SSH session; mutations run as jobs; every operation is destructive |
 | `kcc_entware_services` | destructive | no | yes | `list`, `status`, `start`, `stop`, `restart`, `log` | List Entware services, read one's state or its log records (none found and a log the router answers as text both read as no records), or start, stop or restart it over the router's pinned SSH session; actions run as jobs; every operation is destructive |
 
-Total: 79 tools.
+Total: 81 tools.

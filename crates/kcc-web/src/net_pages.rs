@@ -201,18 +201,19 @@ pub(crate) enum Tab {
     Qos,
     /// The application filter.
     AppFilter,
-    net_internet_edit, net_internet_order, net_internet_settings, net_mesh, net_port_link,
-    net_wifi, net_wifi_edit, net_wifi_mdid, net_wifi_network_add, net_wifi_network_remove,
-    net_wifi_networks, net_wifi_option, net_wifi_settings, net_wifi_standard,
+    /// File sharing and media.
+    Apps,
+    /// Phone station settings.
+    Phone,
+    /// Phone lines.
+    PhoneLines,
+    /// Call history.
+    PhoneHistory,
 }
 
 impl Tab {
     /// Every tab, in bar order.
-<<<<<<< HEAD
-    const ALL: [Self; 8] = [
-=======
-    const ALL: [Self; 10] = [
->>>>>>> 44896b6b (feat(nvox): telephony domain on Web, CLI and MCP)
+    const ALL: [Self; 11] = [
         Self::Interfaces,
         Self::Internet,
         Self::Wifi,
@@ -220,31 +221,23 @@ impl Tab {
         Self::Mesh,
         Self::Qos,
         Self::AppFilter,
-<<<<<<< HEAD
         Self::Apps,
-=======
         Self::Phone,
         Self::PhoneLines,
         Self::PhoneHistory,
->>>>>>> 44896b6b (feat(nvox): telephony domain on Web, CLI and MCP)
     ];
 
     /// The navigation section the page belongs to.
     pub(crate) const fn section(self) -> Section {
         match self {
-<<<<<<< HEAD
-            Self::Interfaces | Self::Internet | Self::Qos | Self::AppFilter | Self::Apps => {
-                Section::Network
-            }
-=======
             Self::Interfaces
             | Self::Internet
             | Self::Qos
             | Self::AppFilter
+            | Self::Apps
             | Self::Phone
             | Self::PhoneLines
             | Self::PhoneHistory => Section::Network,
->>>>>>> 44896b6b (feat(nvox): telephony domain on Web, CLI and MCP)
             Self::Wifi | Self::WifiAcl | Self::Mesh => Section::Wifi,
         }
     }
@@ -259,13 +252,10 @@ impl Tab {
             Self::Mesh => "mesh",
             Self::Qos => "qos",
             Self::AppFilter => "filter/applications",
-<<<<<<< HEAD
             Self::Apps => "apps",
-=======
             Self::Phone => "phone",
             Self::PhoneLines => "phone/lines",
             Self::PhoneHistory => "phone/history",
->>>>>>> 44896b6b (feat(nvox): telephony domain on Web, CLI and MCP)
         }
     }
 
@@ -279,13 +269,10 @@ impl Tab {
             Self::Mesh => keys::WEB_NETWORK_TAB_MESH,
             Self::Qos => keys::WEB_NTCE_QOS_TITLE,
             Self::AppFilter => keys::WEB_NTCE_FILTER_TITLE,
-<<<<<<< HEAD
             Self::Apps => keys::WEB_APPS_TITLE,
-=======
             Self::Phone => keys::WEB_NVOX_STATION_TITLE,
             Self::PhoneLines => keys::WEB_NVOX_LINES_TITLE,
             Self::PhoneHistory => keys::WEB_NVOX_HISTORY_TITLE,
->>>>>>> 44896b6b (feat(nvox): telephony domain on Web, CLI and MCP)
         }
     }
 }

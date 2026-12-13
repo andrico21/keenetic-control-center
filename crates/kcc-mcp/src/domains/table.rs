@@ -4,11 +4,8 @@ use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::{
     DomainDescriptor, applications, clients, components, dhcp, diagnostics, dns, dyndns, firewall,
-    interfaces, keendns, logging, mesh, nat, ntce, policies, router_users, routing, schedules,
-    segments, services, storage, system, vpn_clients, vpn_servers, wan, wifi,
-    DomainDescriptor, clients, components, dhcp, diagnostics, dns, dyndns, firewall, interfaces,
-    keendns, logging, mesh, nat, ntce, nvox, policies, router_users, routing, schedules, segments,
-    services, storage, system, vpn_clients, vpn_servers, wan, wifi,
+    interfaces, keendns, logging, mesh, nat, ntce, nvox, policies, router_users, routing,
+    schedules, segments, services, storage, system, vpn_clients, vpn_servers, wan, wifi,
 };
 
 use super::{

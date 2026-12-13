@@ -153,7 +153,7 @@ mod tests {
             ]
         );
         assert!(all.iter().filter(|tool| tool.toolset == "core").count() <= 25);
-        assert!(all.len() <= 80, "{} tools registered", all.len());
+        assert!(all.len() <= 81, "{} tools registered", all.len());
     }
 
     /// Capture `dns-secure`, dry-run without a single target write, refuse an unconfirmed
