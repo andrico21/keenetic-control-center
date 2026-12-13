@@ -109,7 +109,8 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # The Windows leg took 58.5 minutes under the old 60-minute limit; this keeps headroom for it.
+    timeout-minutes: 90
     # Debug info is the bulk of the target dir; the local gates use the same settings.
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"

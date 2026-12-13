@@ -8,11 +8,20 @@ exclude = ["xtask"]
 # instantiation (drop glue, `Option`/`Result`/iterator adapters) and outgrows that range, so
 # the linker warns and the `linker_messages` lint (denied by the vendored profile, and
 # outside the `warnings` group) turns the warning into a macOS build error
-# (rust-lang/rust#159105). Inlining at opt-level 1 removes most of those entries. Neither
-# lowering the lint nor `-Wl,-no_compact_unwind` is acceptable: the profile fixes the lint
-# level, and the flag is reported to break panic unwinding (rust-lang/rust#156812), which
-# tokio's task isolation relies on.
-[profile.dev]
+# (rust-lang/rust#159105). Inlining removes most of those entries. Only the dependencies and
+# the two workspace crates that own most of the rest (`kcc`, `kcc-web`) are optimised: that
+# is enough to keep the kcc executables well inside the range, while the other workspace
+# crates keep the cheap unoptimised build of their many test executables. Neither lowering
+# the lint nor `-Wl,-no_compact_unwind` is acceptable: the profile fixes the lint level, and
+# the flag is reported to break panic unwinding (rust-lang/rust#156812), which tokio's task
+# isolation relies on.
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.dev.package.kcc]
+opt-level = 1
+
+[profile.dev.package.kcc-web]
 opt-level = 1
 
 [profile.dev.package.argon2]
