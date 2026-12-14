@@ -35,7 +35,7 @@
   <section class="firewall-list" aria-labelledby="acl-ipv6">
     <h2 class="firewall-list__title" id="acl-ipv6">{{ t(keys::WEB_FIREWALL_IPV6_TITLE) }}</h2>
     {%- if let Some(found) = ipv6 %}
-    <p class="page__text">{% if found.is_empty() %}{{ t(keys::WEB_FIREWALL_IPV6_EMPTY) }}{% else %}{{ t(keys::WEB_FIREWALL_IPV6_READONLY) }}{% endif %}</p>
+    <p class="page__text">{% if found.is_empty() %}{{ t(keys::WEB_FIREWALL_IPV6_EMPTY) }}{% else %}{{ t(keys::WEB_FIREWALL_IPV6_MANAGE) }}{% endif %}</p>
     {%- for list in found %}
     <h3 class="firewall-list__subtitle mono">{{ list.name() }}</h3>
     <ol class="firewall-ipv6">
@@ -47,10 +47,8 @@
     {%- else %}
     <p class="notice" data-tone="info" role="note">{{ t(keys::WEB_FIREWALL_IPV6_MISSING) }} <a href="/ui/r/{{ router }}/explorer">{{ t(keys::WEB_FIREWALL_EXPLORER) }}</a></p>
     {%- endif %}
-    {%- if let Some(found) = ipv6 %}
-    {%- if !found.is_empty() %}
-    <p><a href="/ui/r/{{ router }}/explorer">{{ t(keys::WEB_FIREWALL_EXPLORER) }}</a></p>
-    {%- endif %}
+    {%- if ipv6.is_some() %}
+    <p><a href="/ui/r/{{ router }}/firewall/ipv6">{{ t(keys::WEB_FIREWALL_IPV6_PAGE) }}</a></p>
     {%- endif %}
   </section>
 </div>

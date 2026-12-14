@@ -163,6 +163,7 @@ pub fn items() -> Vec<Item> {
         ("running-config", Request::RunningConfig),
         ("startup-config", Request::StartupConfig),
         ("show-rc-ip-static", Request::ShowRc(&["ip static"])),
+        ("show-rc-ipv6-static", Request::ShowRc(&["ipv6 static"])),
         ("show-rc-ip-dhcp-host", Request::ShowRc(&["ip dhcp host"])),
         ("show-rc-access-list", Request::ShowRc(&["access-list"])),
         ("show-rc-ip-route", Request::ShowRc(&["ip route"])),
@@ -176,6 +177,7 @@ pub fn items() -> Vec<Item> {
         ("show-ip-arp", Request::Show("show/ip/arp")),
         ("show-ip-nat", Request::Show("show/ip/nat")),
         ("show-upnp-redirect", Request::Show("show/upnp/redirect")),
+        ("show-upnp-pinhole", Request::Show("show/upnp/pinhole")),
         (
             "show-mws-associations",
             Request::Show("show/mws/associations"),
@@ -340,6 +342,10 @@ pub const CALL_SITES: &[(&str, &str)] = &[
     ),
     ("show-rc-ip-static", "kcc_domain::nat read (port forwards)"),
     (
+        "show-rc-ipv6-static",
+        "kcc_domain::nat::pinhole::read (IPv6 pinholes)",
+    ),
+    (
         "show-rc-ip-dhcp-host",
         "kcc_domain::dhcp::read_static_leases",
     ),
@@ -369,6 +375,10 @@ pub const CALL_SITES: &[(&str, &str)] = &[
     (
         "show-upnp-redirect",
         "kcc_domain::firewall read (UPnP redirects)",
+    ),
+    (
+        "show-upnp-pinhole",
+        "kcc_domain::firewall::upnp_pinhole::read (UPnP pinholes)",
     ),
     (
         "show-mws-associations",

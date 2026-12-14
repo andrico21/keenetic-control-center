@@ -388,8 +388,12 @@ risk, regardless of the interface's current role. SSH, Telnet, HTTP service togg
 cloud-control exposure likewise protect management access. Curated firewall operations
 can still classify an ordinary interface as Write using runtime topology. Raw recovery
 timer and keep-alive commands are Destructive instead: they control recovery itself and
-must not be automatically disarmed by an enclosing management bracket. IPv6 access-group
-commands are not present in the embedded catalogs and remain rejected by validation.
+must not be automatically disarmed by an enclosing management bracket. IPv6 access-list rules
+and IPv6 bindings (5.1 catalog) are management commands in the catalog; kcc's planners lower a
+change to Write only when the list is applied to no interface that carries kcc's connection (an
+interface the topology cannot place fails closed), so changing a list applied to the segment kcc
+uses, or applying a list to it, asks first and runs inside the fail-safe timer. A pinhole
+(`ipv6 static`) lets traffic reach one host of the network and is a plain write.
 
 Whole-interface creation and removal are Management changes: creation fails closed because
 raw classification has no runtime topology with which to prove that the new interface cannot

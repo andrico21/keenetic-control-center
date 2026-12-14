@@ -24,5 +24,5 @@ mod interfaces;
 mod session_region;
 mod session_rows;
 mod sessions;
-mod views;
+pub(crate) mod views;
 pub(crate) mod wiring;

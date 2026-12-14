@@ -30,7 +30,7 @@ igmp-proxy | F13 | modelled | Segments
 interface | F05 F08 F09 F12 F13 F26 F30 F31 | modelled | Segments Interfaces Wan Wifi VpnClients
 ip | F10 F11 F13 F21 F23 F24 F38 F41 | modelled | Dhcp Dns Clients Services Nat Policies Routing
 iperf3 | F39 | modelled | Diagnostics
-ipv6 | F18 F20 F22 F23 | modelled | Routing Dns Segments (IPv6 firewall and pinholing are not modelled)
+ipv6 | F18 F20 F22 F23 | modelled | Routing Dns Segments Firewall Nat
 isolate-private | - | catalog-only | private-network isolation has no kcc domain
 known | F11 F26 | modelled | Clients
 ls | F29 F35 | catalog-only | file listing: the file manager is not modelled

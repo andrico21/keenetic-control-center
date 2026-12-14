@@ -19,6 +19,7 @@ use super::{
     },
     change::{Gate, applied},
     context::Ctx,
+    dom_ipv6,
     domains::Session,
     exit::Outcome,
 };
@@ -33,6 +34,7 @@ pub(crate) async fn firewall(ctx: &Ctx, command: FirewallCommand) -> Outcome {
     let session = Session::open(ctx, firewall_permission(&command)).await?;
     let router = session.router();
     let operation = match command {
+        FirewallCommand::Ipv6(sub) => return dom_ipv6::firewall(&session, sub).await,
         FirewallCommand::AccessLists => {
             return session.show(&firewall_read::access_lists(router).await?);
         }
@@ -146,6 +148,7 @@ const fn firewall_permission(command: &FirewallCommand) -> Permission {
             direction: _,
             remove: _,
         } => Permission::Write,
+        FirewallCommand::Ipv6(sub) => dom_ipv6::permission(sub),
     }
 }
 

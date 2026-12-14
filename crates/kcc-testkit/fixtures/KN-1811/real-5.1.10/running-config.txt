@@ -260,6 +260,13 @@ ipv6 subnet Default
  mode slaac
  prefix length 64
 !
+ipv6 access-list acl-v6-1
+ permit tcp 2001:db8::/32 any port eq 443
+ deny ipv6 any any
+!
+ipv6 static tcp 02:00:00:00:31:41 8081
+ipv6 static udp 02:00:00:00:31:42 5000 through 5010
+!
 object-group fqdn group-1
  description text-13
  include example.invalid

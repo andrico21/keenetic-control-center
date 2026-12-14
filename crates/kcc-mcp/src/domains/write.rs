@@ -13,6 +13,7 @@ mod housekeeping;
 mod interfaces;
 mod jobs;
 mod keendns_access;
+mod nat;
 mod ntce;
 mod nvox;
 mod routing;

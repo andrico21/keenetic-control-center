@@ -518,8 +518,23 @@ never shown.
 `/ui/r/<router>/firewall` shows the IPv4 access lists with their rules, the interface
 bindings and UPnP redirects. You can add, remove, move, enable or disable rules, set a
 rule's description or schedule, and bind or unbind a list. A change that touches the
-interface kcc reaches the router through is a risky change. IPv6 access lists are
-read-only: kcc has no page or tool that changes them.
+interface kcc reaches the router through is a risky change.
+
+`/ui/r/<router>/firewall/ipv6` is the same for IPv6 (5.1 firmware only; an older router shows a
+note): the rules of every IPv6 list, `.../firewall/ipv6/bindings` the lists applied to interfaces
+and `.../firewall/ipv6/upnp` the pinholes UPnP clients opened (read only). A rule's source and
+destination are `any`, an IPv6 address or a prefix such as `2001:db8::/32`, with an exact port or
+a port range for TCP and UDP. A list is created by its first rule and applied to an interface as a
+change of its own, so a rule filters nothing until its list is applied. kcc refuses before
+anything is sent a list or an interface the router does not list (with exactly that spelling), a
+rule the list has already and a removal that another listed rule extends. A rule the page cannot
+express (another port operator, an ICMP message, a numbered protocol) is listed by its stored
+words and cannot be removed here. The same changes are `kcc firewall ipv6 ...` and the MCP tool
+`kcc_firewall_write` (`ipv6_rule`, `ipv6_binding`).
+
+`/ui/r/<router>/nat/ipv6` lists the IPv6 pinholes (`kcc nat ipv6 pinholes`, MCP `kcc_nat_read`
+`ipv6_pinholes`) and opens or closes one (`kcc nat ipv6 pinhole`, `kcc_nat_write`
+`ipv6_pinhole`): a host named by its MAC address, optionally a protocol, an interface and ports.
 
 ## DNS
 

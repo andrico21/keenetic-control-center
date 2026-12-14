@@ -3,6 +3,7 @@
 use clap::{Subcommand, ValueEnum};
 
 use super::{
+    args_dom_ipv6::Ipv6Command,
     args_dom_keendns::{BookAccess, KeenDnsAccessCommand},
     args_domains::Toggle,
 };
@@ -120,6 +121,9 @@ pub enum FirewallCommand {
         #[arg(long)]
         remove: bool,
     },
+    /// IPv6 access lists, bindings and the pinholes UPnP clients opened.
+    #[command(subcommand)]
+    Ipv6(Ipv6Command),
 }
 
 /// Management listeners.

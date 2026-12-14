@@ -1,0 +1,7 @@
+{#- An IPv6 firewall or pinhole table: an optional note, then the filtered table with its row actions; a change sends the region again out of band. -#}
+<div class="lan-region routing-region" id="routing-region"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {%- if let Some(note) = note %}
+  <p class="page__text">{{ note }}</p>
+  {%- endif %}
+  {%- include "partials/kit_table.html" %}
+</div>

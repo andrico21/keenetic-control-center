@@ -140,6 +140,9 @@ pub(crate) const EXPOSED: &[Exposure] = &[
     on(Nat, "interface", "nat add-interface"),
     on(Firewall, "rule", "firewall rule"),
     on(Firewall, "binding", "firewall bind"),
+    on(Firewall, "ipv6_rule", "firewall ipv6 rule"),
+    on(Firewall, "ipv6_binding", "firewall ipv6 bind"),
+    on(Nat, "ipv6_pinhole", "nat ipv6 pinhole"),
     on(Services, "set_service", "services set"),
     on(Services, "management_port", "services port"),
     on(

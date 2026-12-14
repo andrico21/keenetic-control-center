@@ -12035,8 +12035,111 @@ pub const WEB_NVOX_HISTORY_NEXT: MessageKey = MessageKey::new("web-nvox-history-
 /// `web-nvox-history-clear` in `web.ftl`.
 pub const WEB_NVOX_HISTORY_CLEAR: MessageKey = MessageKey::new("web-nvox-history-clear");
 
+/// `web-firewall-ipv6-upnp` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_UPNP: MessageKey = MessageKey::new("web-firewall-ipv6-upnp");
+
+/// `web-firewall-ipv4-page` in `web.ftl`.
+pub const WEB_FIREWALL_IPV4_PAGE: MessageKey = MessageKey::new("web-firewall-ipv4-page");
+
+/// `web-firewall-ipv6-rule-add` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_RULE_ADD: MessageKey = MessageKey::new("web-firewall-ipv6-rule-add");
+
+/// `web-firewall-ipv6-bind-add` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_BIND_ADD: MessageKey = MessageKey::new("web-firewall-ipv6-bind-add");
+
+/// `web-firewall-ipv6-col-rule` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_COL_RULE: MessageKey = MessageKey::new("web-firewall-ipv6-col-rule");
+
+/// `web-firewall-ipv6-col-address` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_COL_ADDRESS: MessageKey =
+    MessageKey::new("web-firewall-ipv6-col-address");
+
+/// `web-firewall-ipv6-col-port` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_COL_PORT: MessageKey = MessageKey::new("web-firewall-ipv6-col-port");
+
+/// `web-firewall-ipv6-col-policy` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_COL_POLICY: MessageKey =
+    MessageKey::new("web-firewall-ipv6-col-policy");
+
+/// `web-firewall-ipv6-bindings-empty` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_BINDINGS_EMPTY: MessageKey =
+    MessageKey::new("web-firewall-ipv6-bindings-empty");
+
+/// `web-firewall-ipv6-upnp-text` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_UPNP_TEXT: MessageKey = MessageKey::new("web-firewall-ipv6-upnp-text");
+
+/// `web-firewall-ipv6-upnp-empty` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_UPNP_EMPTY: MessageKey =
+    MessageKey::new("web-firewall-ipv6-upnp-empty");
+
+/// `web-firewall-ipv6-help-endpoint` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_HELP_ENDPOINT: MessageKey =
+    MessageKey::new("web-firewall-ipv6-help-endpoint");
+
+/// `web-firewall-ipv6-error-endpoint` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_ERROR_ENDPOINT: MessageKey =
+    MessageKey::new("web-firewall-ipv6-error-endpoint");
+
+/// `web-firewall-ipv6-help-end-port` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_HELP_END_PORT: MessageKey =
+    MessageKey::new("web-firewall-ipv6-help-end-port");
+
+/// `web-firewall-ipv6-rule-remove-title` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_RULE_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-firewall-ipv6-rule-remove-title");
+
+/// `web-firewall-ipv6-rule-remove-text` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_RULE_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-firewall-ipv6-rule-remove-text");
+
+/// `web-nat-ipv6` in `web.ftl`.
+pub const WEB_NAT_IPV6: MessageKey = MessageKey::new("web-nat-ipv6");
+
+/// `web-nat-ipv6-add` in `web.ftl`.
+pub const WEB_NAT_IPV6_ADD: MessageKey = MessageKey::new("web-nat-ipv6-add");
+
+/// `web-nat-ipv6-empty` in `web.ftl`.
+pub const WEB_NAT_IPV6_EMPTY: MessageKey = MessageKey::new("web-nat-ipv6-empty");
+
+/// `web-nat-ipv6-col-host` in `web.ftl`.
+pub const WEB_NAT_IPV6_COL_HOST: MessageKey = MessageKey::new("web-nat-ipv6-col-host");
+
+/// `web-nat-ipv6-field-mac` in `web.ftl`.
+pub const WEB_NAT_IPV6_FIELD_MAC: MessageKey = MessageKey::new("web-nat-ipv6-field-mac");
+
+/// `web-nat-ipv6-help-mac` in `web.ftl`.
+pub const WEB_NAT_IPV6_HELP_MAC: MessageKey = MessageKey::new("web-nat-ipv6-help-mac");
+
+/// `web-nat-ipv6-error-mac` in `web.ftl`.
+pub const WEB_NAT_IPV6_ERROR_MAC: MessageKey = MessageKey::new("web-nat-ipv6-error-mac");
+
+/// `web-nat-ipv6-help-interface` in `web.ftl`.
+pub const WEB_NAT_IPV6_HELP_INTERFACE: MessageKey = MessageKey::new("web-nat-ipv6-help-interface");
+
+/// `web-nat-ipv6-help-end-port` in `web.ftl`.
+pub const WEB_NAT_IPV6_HELP_END_PORT: MessageKey = MessageKey::new("web-nat-ipv6-help-end-port");
+
+/// `web-nat-ipv6-remove-title` in `web.ftl`.
+pub const WEB_NAT_IPV6_REMOVE_TITLE: MessageKey = MessageKey::new("web-nat-ipv6-remove-title");
+
+/// `web-nat-ipv6-remove-text` in `web.ftl`.
+pub const WEB_NAT_IPV6_REMOVE_TEXT: MessageKey = MessageKey::new("web-nat-ipv6-remove-text");
+
+/// `web-item-error-ambiguous` in `web.ftl`.
+pub const WEB_ITEM_ERROR_AMBIGUOUS: MessageKey = MessageKey::new("web-item-error-ambiguous");
+
+/// `web-firewall-ipv6-page` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_PAGE: MessageKey = MessageKey::new("web-firewall-ipv6-page");
+
+/// `web-firewall-ipv6-manage` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_MANAGE: MessageKey = MessageKey::new("web-firewall-ipv6-manage");
+
+/// `web-firewall-ipv6-upnp-missing` in `web.ftl`.
+pub const WEB_FIREWALL_IPV6_UPNP_MISSING: MessageKey =
+    MessageKey::new("web-firewall-ipv6-upnp-missing");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3695] = [
+pub static ALL: [MessageKey; 3726] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -15732,4 +15835,35 @@ pub static ALL: [MessageKey; 3695] = [
     WEB_NVOX_HISTORY_NONE,
     WEB_NVOX_HISTORY_NEXT,
     WEB_NVOX_HISTORY_CLEAR,
+    WEB_FIREWALL_IPV6_UPNP,
+    WEB_FIREWALL_IPV4_PAGE,
+    WEB_FIREWALL_IPV6_RULE_ADD,
+    WEB_FIREWALL_IPV6_BIND_ADD,
+    WEB_FIREWALL_IPV6_COL_RULE,
+    WEB_FIREWALL_IPV6_COL_ADDRESS,
+    WEB_FIREWALL_IPV6_COL_PORT,
+    WEB_FIREWALL_IPV6_COL_POLICY,
+    WEB_FIREWALL_IPV6_BINDINGS_EMPTY,
+    WEB_FIREWALL_IPV6_UPNP_TEXT,
+    WEB_FIREWALL_IPV6_UPNP_EMPTY,
+    WEB_FIREWALL_IPV6_HELP_ENDPOINT,
+    WEB_FIREWALL_IPV6_ERROR_ENDPOINT,
+    WEB_FIREWALL_IPV6_HELP_END_PORT,
+    WEB_FIREWALL_IPV6_RULE_REMOVE_TITLE,
+    WEB_FIREWALL_IPV6_RULE_REMOVE_TEXT,
+    WEB_NAT_IPV6,
+    WEB_NAT_IPV6_ADD,
+    WEB_NAT_IPV6_EMPTY,
+    WEB_NAT_IPV6_COL_HOST,
+    WEB_NAT_IPV6_FIELD_MAC,
+    WEB_NAT_IPV6_HELP_MAC,
+    WEB_NAT_IPV6_ERROR_MAC,
+    WEB_NAT_IPV6_HELP_INTERFACE,
+    WEB_NAT_IPV6_HELP_END_PORT,
+    WEB_NAT_IPV6_REMOVE_TITLE,
+    WEB_NAT_IPV6_REMOVE_TEXT,
+    WEB_ITEM_ERROR_AMBIGUOUS,
+    WEB_FIREWALL_IPV6_PAGE,
+    WEB_FIREWALL_IPV6_MANAGE,
+    WEB_FIREWALL_IPV6_UPNP_MISSING,
 ];

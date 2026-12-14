@@ -145,6 +145,12 @@ pub(crate) fn plan_failure(family: Family, locale: Locale, error: &DomainError) 
         DomainError::ItemExists => {
             Failure::new(tr(locale, keys::WEB_NTCE_ERROR_EXISTS, None), "item_exists")
         }
+        DomainError::ItemAbsent => {
+            Failure::new(tr(locale, keys::WEB_ROUTING_GONE, None), "item_absent")
+        }
+        DomainError::ItemAmbiguous => {
+            Failure::new(tr(locale, keys::WEB_ITEM_ERROR_AMBIGUOUS, None), "failed")
+        }
         DomainError::FilterProfileInUse => Failure::new(
             tr(locale, keys::WEB_NTCE_ERROR_IN_USE, None),
             "filter_profile_in_use",

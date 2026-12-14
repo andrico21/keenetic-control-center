@@ -119,6 +119,7 @@ async fn interface_read(
 async fn nat_read(ctx: &RouterCtx, op: &str, start: usize) -> Result<Value, McpFailure> {
     match op {
         "forwards" => json(nat::read::running_forwards(ctx).await),
+        "ipv6_pinholes" => json(nat::pinhole::read::rows(ctx).await),
         "interfaces" => json(nat::read::interfaces(ctx).await),
         "conntrack_ipv4" | "conntrack_ipv6" => {
             let family = if op == "conntrack_ipv4" {
@@ -145,6 +146,26 @@ async fn nat_read(ctx: &RouterCtx, op: &str, start: usize) -> Result<Value, McpF
     }
 }
 
+/// Firewall reads.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+async fn firewall_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpFailure> {
+    match op {
+        "access_lists" => json(firewall::read::access_lists(ctx).await),
+        "ipv6_access_lists" => json(
+            firewall::ipv6::read::listing(ctx)
+                .await
+                .map(|listing| listing.to_value()),
+        ),
+        "upnp_pinholes" => json(firewall::upnp_pinhole::read(ctx).await),
+        _ => json(firewall::read::upnp_redirects(ctx).await),
+    }
+}
+
 /// Network-area reads; `sessions` reads from row `start`.
 ///
 /// # Errors
@@ -168,8 +189,7 @@ pub(super) async fn network_read(
         (Area::Routing, "ipv4_routes") => json(routing::read::ipv4_table(ctx).await),
         (Area::Routing, _) => json(routing::read::ipv6_table(ctx).await),
         (Area::Nat, _) => nat_read(ctx, input.op(), start).await,
-        (Area::Firewall, "access_lists") => json(firewall::read::access_lists(ctx).await),
-        (Area::Firewall, _) => json(firewall::read::upnp_redirects(ctx).await),
+        (Area::Firewall, _) => firewall_read(ctx, input.op()).await,
         (Area::Interfaces, _) => interface_read(ctx, input, keys).await,
         (Area::Wan, _) => json(wan::read_connections(ctx).await),
         (Area::Wifi, "access_point") => json(wifi::read_access_point(ctx, &name(input)?).await),

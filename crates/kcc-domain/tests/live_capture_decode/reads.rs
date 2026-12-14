@@ -184,6 +184,24 @@ async fn live_firewall_upnp() -> TestResult {
 
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_firewall_upnp_pinholes() -> TestResult {
+    decodes(async |router: &RouterCtx| firewall::upnp_pinhole::read(router).await).await
+}
+
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_firewall_ipv6_lists() -> TestResult {
+    decodes(async |router: &RouterCtx| firewall::ipv6::read::listing(router).await).await
+}
+
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_nat_ipv6_pinholes() -> TestResult {
+    decodes(async |router: &RouterCtx| nat::pinhole::read::rows(router).await).await
+}
+
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_storage_media() -> TestResult {
     decodes(async |router: &RouterCtx| storage::read_media(router).await).await
 }

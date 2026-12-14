@@ -40,9 +40,13 @@ prints.
   the lines up to 5.1, `x-ndw4-interactive` (Argon2-based, expected on 5.2) when the
   router offers it, or HTTP digest. ndw4 is tested only against the simulator.
 - **Migration direction.** Configuration moves only onto the same or a newer line.
-- **IPv6 access lists.** Only the 5.1 catalog knows `ipv6 access-list` (from a router's own
-  command tree, not from a manual), and no kcc page or tool changes them, so IPv6 firewall
-  lists are read-only.
+- **IPv6 access lists.** Only the 5.1 catalog knows `ipv6 access-list` and
+  `interface ipv6 access-group` (from a router's own command tree, not from a manual); the
+  catalog does not say whether they have a `no` form, so kcc takes it from its own overlay
+  (`[[prefix_no]]`) for the removal of a rule and of a binding, which is unchecked on hardware.
+  The 4.3 and 5.0 catalogs lack them: kcc offers no IPv6 list there and says so. IPv6 pinholes
+  (`ipv6 static`) are in every catalog; the UPnP pinhole table (`show upnp pinhole`) is read
+  from 5.0 on.
 
 ## Confirmed on hardware
 

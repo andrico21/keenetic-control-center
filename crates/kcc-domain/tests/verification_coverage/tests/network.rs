@@ -63,6 +63,28 @@ pub(super) async fn check(router: &RouterCtx, domain: DomainId, op: &str) -> Tes
                     firewall::model::Direction::In,
                     true,
                 )?,
+                "ipv6_rule" => {
+                    let plan =
+                        firewall::ipv6::change::plan_add_rule(router, "Coverage67", &ipv6_rule()?)
+                            .await?;
+                    return checked(firewall::ipv6::change::request(&plan)?);
+                }
+                "ipv6_binding" => {
+                    drop(
+                        router
+                            .client
+                            .parse("ipv6 access-list Coverage67 permit tcp any any port eq 80")
+                            .await?,
+                    );
+                    let plan = firewall::ipv6::change::plan_bind(
+                        router,
+                        "Bridge0",
+                        "Coverage67",
+                        firewall::model::Direction::In,
+                    )
+                    .await?;
+                    return checked(firewall::ipv6::change::request(&plan)?);
+                }
                 _ => return Err("uncovered firewall operation".into()),
             };
             checked(firewall::change::request(&plan)?)
@@ -88,6 +110,16 @@ pub(super) async fn check(router: &RouterCtx, domain: DomainId, op: &str) -> Tes
         | DomainId::Mesh
         | _ => Err("wrong network domain".into()),
     }
+}
+
+/// A rule for the IPv6 list of the coverage guard.
+fn ipv6_rule() -> TestResult<firewall::ipv6::model::Rule> {
+    use firewall::ipv6::model::{Endpoint, Ports, Protocol, Rule};
+    Ok(Rule::new(
+        (firewall::model::Action::Permit, Protocol::Tcp),
+        (Endpoint::Any, Ports::Any),
+        (Endpoint::Any, Ports::new("destination-port", 8_067, None)?),
+    )?)
 }
 
 /// Covers all WAN registry entries with a real named-interface input.

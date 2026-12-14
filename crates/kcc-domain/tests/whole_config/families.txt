@@ -39,6 +39,8 @@ ip telnet | Services | web system services; mcp services.list | management_port 
 ip traffic-shape | Clients | web clients speed limits; mcp clients.speed_limits | speed_limit unregistered_speed_limit
 igmp-proxy | Segments | web segments options; mcp segments.read_options | igmp_proxy
 iperf3 | UNMODELLED | the iperf3 server port has no kcc domain (its service toggles) |
+ipv6 access-list | Firewall | web firewall IPv6; mcp firewall.ipv6_access_lists | ipv6_rule ipv6_binding
+ipv6 static | Nat | web nat IPv6 pinholes; mcp nat.ipv6_pinholes | ipv6_pinhole
 ipv6 subnet | Segments | web segments options; mcp segments.read_options | ipv6_subnet
 known | Clients | web clients; mcp clients.list | register remove
 mdns | Segments | web segments options; mcp segments.read_options | mdns

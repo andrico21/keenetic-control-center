@@ -163,11 +163,13 @@ mod clients_pages;
 mod config_page;
 mod dashboard;
 mod dns_vpn;
+mod firewall_ipv6_page;
 mod firewall_page;
 mod gauge;
 mod job_status;
 mod markup;
 mod migrate_wizard;
+mod nat_ipv6_page;
 mod nat_page;
 mod net_change;
 mod net_interface_actions;
@@ -745,6 +747,8 @@ pub fn web_router(state: WebState) -> Router {
         .merge(apps_pages::routes())
         .merge(phone_pages::routes())
         .merge(firewall_page::wiring::routes())
+        .merge(firewall_ipv6_page::wiring::routes())
+        .merge(nat_ipv6_page::wiring::routes())
         .merge(secret_pages::routes::routes())
         .route(
             "/ui/{*rest}",

@@ -8,7 +8,6 @@ Dns/nextdns | one object (the NextDNS assignment)
 Entware/components | the Entware status joins a drive read and an SSH read, not a router table
 Entware/media | the Entware status joins a drive read and an SSH read, not a router table
 Entware/version | the Entware status joins a drive read and an SSH read, not a router table
-Firewall/ipv6_access_lists | declared in the registry with no typed reader and no page: IPv6 access lists are unmodelled
 Interfaces/get | one interface by name
 Interfaces/statistics | counters per interface, answered one interface at a time in the capture
 Interfaces/traffic_history | a history series per interface, not a table of items

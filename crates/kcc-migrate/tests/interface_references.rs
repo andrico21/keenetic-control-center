@@ -161,4 +161,45 @@ mod tests {
         }
         Ok(())
     }
+
+    /// An IPv6 pinhole that names an interface is held when the target neither lists it nor has
+    /// it mapped onto one it lists, follows the interface map when it has, and is copied when it
+    /// names none.
+    #[test]
+    fn an_ipv6_pinhole_naming_an_interface_the_target_lacks_is_held() -> Result<(), Box<dyn Error>>
+    {
+        let none = InterfaceMap::default();
+        assert_eq!(
+            held("ipv6 static tcp ISP 02:00:00:00:00:01 443\n", &none)?,
+            Disposition::Copy,
+            "listed on the target"
+        );
+        assert_eq!(
+            held("ipv6 static tcp Bridge5 02:00:00:00:00:01 443\n", &none)?,
+            Disposition::SkipHardware,
+            "neither listed nor mapped"
+        );
+        assert_eq!(
+            held(
+                "ipv6 static tcp Bridge5 02:00:00:00:00:01 443\n",
+                &renamed("Bridge5", "Bridge1")?
+            )?,
+            Disposition::Remap,
+            "mapped onto a listed interface"
+        );
+        assert_eq!(
+            held("ipv6 static 02:00:00:00:00:01\n", &none)?,
+            Disposition::Copy,
+            "names no interface"
+        );
+        assert_eq!(
+            held(
+                "ipv6 static udp Bridge5 02:00:00:00:00:01 5000 through 5010\n",
+                &none
+            )?,
+            Disposition::SkipHardware,
+            "a range names the interface too"
+        );
+        Ok(())
+    }
 }

@@ -6,8 +6,8 @@ use rmcp::model::JsonObject;
 use serde_json::Value;
 
 use super::{
-    apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, ntce, nvox, routing,
-    segments, services, system, vpn, vpn_servers, wifi,
+    apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, nat, ntce, nvox,
+    routing, segments, services, system, vpn, vpn_servers, wifi,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -29,7 +29,7 @@ pub(crate) const fn write_ops(area: Area) -> &'static [&'static str] {
         Area::KeenDns => services::KEENDNS_OPS,
         Area::Routing => routing::ROUTING_OPS,
         Area::Policies => routing::POLICY_OPS,
-        Area::Nat => filtering::NAT_OPS,
+        Area::Nat => nat::NAT_OPS,
         Area::Firewall => filtering::FIREWALL_OPS,
         Area::Storage => housekeeping::STORAGE_OPS,
         Area::Schedules => housekeeping::SCHEDULE_OPS,
@@ -62,7 +62,7 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         }
         Area::Routing => schema_with_ops::<routing::RouteInput>(ops),
         Area::Policies => schema_with_ops::<routing::PolicyInput>(ops),
-        Area::Nat => schema_with_ops::<filtering::NatInput>(ops),
+        Area::Nat => schema_with_ops::<nat::NatInput>(ops),
         Area::Firewall => schema_with_ops::<filtering::FirewallInput>(ops),
         Area::Storage => schema_with_ops::<housekeeping::StorageInput>(ops),
         Area::Schedules => schema_with_ops::<housekeeping::ScheduleInput>(ops),
@@ -141,7 +141,7 @@ async fn network_write(server: &KccMcp, area: Area, arguments: Value) -> Result<
         Area::Segments => segments::segments(server, arguments).await,
         Area::Routing => routing::routing(server, arguments).await,
         Area::Policies => routing::policies(server, arguments).await,
-        Area::Nat => filtering::nat(server, arguments).await,
+        Area::Nat => nat::nat(server, arguments).await,
         Area::Firewall => filtering::firewall(server, arguments).await,
         Area::Interfaces => interfaces::interfaces(server, arguments).await,
         Area::Wan => interfaces::wan(server, arguments).await,

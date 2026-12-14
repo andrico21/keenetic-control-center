@@ -1,0 +1,15 @@
+{
+  "entry": [
+    {
+      "address": "2001:db8::40",
+      "bytes": 4096,
+      "description": "pinhole-1",
+      "index": 1,
+      "interface": "ISP",
+      "packets": 32,
+      "policy": "permit",
+      "port": 40000,
+      "protocol": "udp"
+    }
+  ]
+}

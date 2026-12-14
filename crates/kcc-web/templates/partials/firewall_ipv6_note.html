@@ -1,0 +1,4 @@
+{#- The router's firmware lacks the feature of an IPv6 page: a note in place of the table. -#}
+<div class="lan-region routing-region" id="routing-region"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <p class="notice" data-tone="info" role="note">{{ note }}</p>
+</div>

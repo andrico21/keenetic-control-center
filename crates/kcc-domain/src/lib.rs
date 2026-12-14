@@ -376,15 +376,17 @@ pub enum DomainError {
     /// The router lists no item with the key a removal or a setting names; nothing was sent.
     ///
     /// The item is a static lease, DHCP pool, schedule, schedule action, WireGuard peer, speed
-    /// limit, segment option, interface, application filter profile, rule or assignment, or
-    /// `IntelliQoS` category.
+    /// limit, segment option, interface, application filter profile, rule or assignment,
+    /// `IntelliQoS` category, IPv6 access list, rule or binding, or IPv6 pinhole.
     #[error("the router lists no such item")]
     ItemAbsent,
-    /// More than one row the router keeps has the key a removal names; nothing was sent.
+    /// More than one row the router keeps has the key a removal names, or another row (an IPv6
+    /// rule or pinhole) begins with its words and the router may remove it too; nothing was sent.
     #[error("the key names more than one row the router keeps")]
     ItemAmbiguous,
     /// The router already lists the item an addition names (an application filter profile, a
-    /// rule of one, an assignment of the same profile); nothing was sent.
+    /// rule of one, an assignment of the same profile, an IPv6 rule, binding or pinhole);
+    /// nothing was sent.
     #[error("the router already lists this item")]
     ItemExists,
     /// A client or a segment is still assigned the application filter profile a removal

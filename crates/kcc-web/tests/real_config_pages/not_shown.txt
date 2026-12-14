@@ -38,6 +38,7 @@
 /ui/r/home/firewall/upnp | bytes | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
 /ui/r/home/firewall/upnp | interface | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
 /ui/r/home/firewall/upnp | policy | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
+/ui/r/home/firewall/ipv6/upnp | bytes | a live counter, rate or timestamp, not configuration: left out of the table on purpose (shown formatted only where the page has a column for it)
 /ui/r/home/internet | ac-mac | an internal handle or vendor detail of the router: left out on purpose
 /ui/r/home/internet | fail | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision
 /ui/r/home/internet | ipv6 | BACKLOG: no column yet, listed in docs/BACKLOG.md for an owner decision

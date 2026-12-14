@@ -79,6 +79,14 @@ the manuals and the fake router only.
   and treats a not-found status as "not configured"; what a router without `crypto` answers
   to exactly that request is not checked (the fake answers a path below an absent node with
   `{}`, like the captured IPv6 access-list answer).
+- IPv6 firewall and pinholes (unverified on hardware): the stored words of an `ipv6 access-list`
+  rule (`host <address>` or a bare address, `<address>/<length>`, `port eq`/`port range`), the
+  accepted `no` form of a rule and of `interface ... ipv6 access-group`, whether a binding in a
+  direction replaces another list there, whether `no ipv6 static ...` takes every row that begins
+  with the same words, and the stored form of an `ipv6 static rule <n>` property are assumed: the
+  capture holds empty answers for all three families. The read-back compares the running
+  configuration's words, so a router that stores a rule in another spelling is reported as not
+  verified, not as applied.
 - `components preview`: kcc asks with `POST {}` (the only form tried), not `GET`; the staged
   shape (`install` and `remove` lists), the meaning of `queued` in the list, and a component
   staged for installation are assumed (nothing was staged on the tour).

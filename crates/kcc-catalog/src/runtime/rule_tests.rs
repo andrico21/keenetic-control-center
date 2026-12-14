@@ -16,11 +16,11 @@ use super::{
     data::{
         DESTRUCTIVE_FAMILIES, DESTRUCTIVE_PATHS, MANAGEMENT_INTERFACE_SUFFIXES,
         MANAGEMENT_INTERFACE_TREES, MANAGEMENT_PATHS, MANAGEMENT_PREFIXES,
-        PERSISTS_IMMEDIATELY_PATHS, RCI_LAYER_PATHS, argument_kind,
+        PERSISTS_IMMEDIATELY_PATHS, PREFIX_NO_PATHS, RCI_LAYER_PATHS, argument_kind,
     },
     path_matches,
 };
-use crate::{ArgumentKind, CatalogError, Risk};
+use crate::{ArgumentKind, CatalogError, CommandSource, Risk};
 
 /// A misspelled overlay must fail with its pattern, even if risk tests share that rule.
 #[test]
@@ -142,6 +142,7 @@ struct OverlayFile {
     destructive: Vec<OverlayRule>,
     destructive_family: Vec<OverlayRule>,
     rci_layer: Vec<OverlayRule>,
+    prefix_no: Vec<OverlayRule>,
 }
 
 #[derive(serde::Deserialize)]
@@ -194,6 +195,27 @@ fn overlay_families_and_rci_layer_mirror_the_runtime_tables() -> Result<(), Box<
             catalog.risk(family).or(Some(Risk::Destructive)),
             Some(Risk::Destructive)
         );
+    }
+    Ok(())
+}
+
+/// `catalog/overlay.toml` documents exactly the `no` forms the runtime adds, and each names a
+/// router-only command of the 5.1 catalog whose own data does not say it has one.
+#[test]
+fn overlay_prefix_no_paths_mirror_the_runtime_table() -> Result<(), Box<dyn Error>> {
+    let overlay: OverlayFile = toml::from_str(include_str!("../../../../catalog/overlay.toml"))?;
+    let documented: BTreeSet<&str> = overlay
+        .prefix_no
+        .iter()
+        .flat_map(|rule| rule.paths.iter().map(String::as_str))
+        .collect();
+    let enforced: BTreeSet<&str> = PREFIX_NO_PATHS.iter().copied().collect();
+    assert_eq!(documented, enforced);
+    let catalog = catalog_for("5.1.0")?;
+    for path in PREFIX_NO_PATHS {
+        let command = catalog.lookup(path).ok_or("dead prefix_no path")?;
+        assert_eq!(command.source, CommandSource::Router, "{path}");
+        assert!(command.prefix_no, "{path}");
     }
     Ok(())
 }

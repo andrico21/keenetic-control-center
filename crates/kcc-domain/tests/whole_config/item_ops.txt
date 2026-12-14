@@ -40,6 +40,9 @@ DHCP static lease | op:Dhcp/static_lease | op:Dhcp/static_lease | r/dhcp/leases/
 DHCP pool | op:Dhcp/pool | op:Dhcp/pool | r/dhcp/pools/edit | r/dhcp/pools/remove | dhcp pool | dhcp remove-pool | kcc_dhcp_write:pool | kcc_dhcp_write:pool+remove
 Firewall rule | op:Firewall/rule | op:Firewall/rule | r/firewall/rule/new | r/firewall/rule/remove | firewall rule | firewall rule --remove | kcc_firewall_write:rule | kcc_firewall_write:rule+remove
 Firewall binding | op:Firewall/binding | op:Firewall/binding | r/firewall/bind | r/firewall/unbind | firewall bind | firewall bind --remove | kcc_firewall_write:binding | kcc_firewall_write:binding+remove
+IPv6 firewall rule | op:Firewall/ipv6_rule | op:Firewall/ipv6_rule | r/firewall/ipv6/rule/new | r/firewall/ipv6/rule/remove | firewall ipv6 rule | firewall ipv6 rule --remove | kcc_firewall_write:ipv6_rule | kcc_firewall_write:ipv6_rule+remove
+IPv6 firewall binding | op:Firewall/ipv6_binding | op:Firewall/ipv6_binding | r/firewall/ipv6/bind | r/firewall/ipv6/unbind | firewall ipv6 bind | firewall ipv6 bind --remove | kcc_firewall_write:ipv6_binding | kcc_firewall_write:ipv6_binding+remove
+IPv6 pinhole | op:Nat/ipv6_pinhole | op:Nat/ipv6_pinhole | r/nat/ipv6/new | r/nat/ipv6/remove | nat ipv6 pinhole | nat ipv6 pinhole --remove | kcc_nat_write:ipv6_pinhole | kcc_nat_write:ipv6_pinhole+remove
 Known client | op:Clients/register | op:Clients/remove | r/clients/name | r/clients/remove | clients register | clients remove | kcc_clients_write:register | kcc_clients_write:remove
 Internet connection | op:Wan/create | op:Wan/delete | r/internet/create | r/internet/delete | wan create | wan delete | kcc_wan_write:create | kcc_wan_write:delete
 Network segment | op:Segments/create | op:Segments/delete | r/segments/create | r/segments/delete | segments create | segments delete | kcc_segments_write:create | kcc_segments_write:delete

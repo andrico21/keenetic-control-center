@@ -106,8 +106,8 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_dhcp_read` | read | yes | no | `pools`, `static_leases`, `bindings`, `neighbours` | Read DHCP pools, static leases, bindings and neighbours |
 | `kcc_segments_read` | read | yes | no | `read_segments`, `read_options` | Read network segments and their options |
 | `kcc_policies_read` | read | yes | no | `list` | Read connection policies |
-| `kcc_nat_read` | read | yes | no | `forwards`, `interfaces`, `sessions`, `conntrack_ipv4`, `conntrack_ipv6` | Read port forwards, NAT interfaces, sessions and the connection tracking tables |
-| `kcc_firewall_read` | read | yes | no | `access_lists`, `upnp_redirects` | Read access lists and UPnP redirects |
+| `kcc_nat_read` | read | yes | no | `forwards`, `interfaces`, `sessions`, `conntrack_ipv4`, `conntrack_ipv6`, `ipv6_pinholes` | Read port forwards, NAT interfaces, IPv6 pinholes, sessions and the connection tracking tables |
+| `kcc_firewall_read` | read | yes | no | `access_lists`, `upnp_redirects`, `ipv6_access_lists`, `upnp_pinholes` | Read IPv4 and IPv6 access lists, UPnP redirects and UPnP pinholes |
 | `kcc_interfaces_write` | write | no | no | `up`, `down`, `description`, `security_level`, `speed`, `duplex`, `flowcontrol`, `link_group` | Change interface state, description or security level |
 | `kcc_wan_write` | write | no | no | `create`, `delete`, `address_static`, `address_dhcp`, `identity`, `password`, `connect_via`, `priority`, `mtu`, `default_route` | Create, delete or change internet connections |
 | `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering`, `standard`, `tx_burst`, `beamforming_explicit`, `beamforming_implicit`, `downlink_mumimo`, `uplink_mumimo`, `downlink_ofdma`, `uplink_ofdma`, `target_waketime`, `spatial_reuse`, `network_add`, `network_remove`, `network_band_steering`, `network_ft`, `network_ft_mdid`, `network_ft_key`, `network_mlo`, `network_isolation`, `network_rrm`, `network_wps`, `acl_type`, `acl_address`, `acl_clear` | Change Wi-Fi access point, radio and network settings, and add or remove a network |
@@ -119,8 +119,8 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_segments_write` | write | no | no | `create`, `delete`, `mdns`, `igmp_proxy`, `igmp_role`, `pppoe_pass`, `ipv6_subnet`, `speed_limit` | Create or delete network segments and change their options and speed limits |
 | `kcc_routing_write` | write | no | no | `ipv4_route`, `ipv6_route` | Add or remove static routes |
 | `kcc_policies_write` | write | no | no | `policy`, `description`, `permit`, `multipath`, `route`, `rate_limit_input`, `rate_limit_output`, `standalone` | Change connection policies |
-| `kcc_nat_write` | write | no | no | `forward`, `interface` | Add or remove port forwards and NAT interfaces |
-| `kcc_firewall_write` | write | no | no | `rule`, `binding` | Change access-list rules and bindings |
+| `kcc_nat_write` | write | no | no | `forward`, `interface`, `ipv6_pinhole` | Add or remove port forwards, NAT interfaces and IPv6 pinholes |
+| `kcc_firewall_write` | write | no | no | `rule`, `binding`, `ipv6_rule`, `ipv6_binding` | Change IPv4 and IPv6 access-list rules and bindings |
 
 ## Toolset `vpn` (4 tools)
 

@@ -33,7 +33,7 @@ mod tests {
 
     /// One line of each family: the source line, the start of the line the plan shows for it,
     /// the disposition and the rule that must decide it.
-    const FAMILIES: [(&str, Disposition, &str); 17] = [
+    const FAMILIES: [(&str, Disposition, &str); 18] = [
         (
             "authentication tag tag-1 method method-1",
             Disposition::NeedsInput,
@@ -91,6 +91,11 @@ mod tests {
         ),
         (
             "interface Bridge0 ipv6 access-group acl-1 in",
+            Disposition::NeedsInput,
+            GUARD,
+        ),
+        (
+            "ipv6 access-list acl-1 permit tcp any any port eq 443",
             Disposition::NeedsInput,
             GUARD,
         ),

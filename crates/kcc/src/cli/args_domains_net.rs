@@ -2,7 +2,7 @@
 
 use clap::{Subcommand, ValueEnum};
 
-use super::args_domains::Toggle;
+use super::{args_dom_ipv6::Ipv6NatCommand, args_domains::Toggle};
 
 /// Router account commands.
 #[derive(Debug, Subcommand)]
@@ -214,6 +214,9 @@ pub enum NatCommand {
         /// Interface name.
         name: String,
     },
+    /// IPv6 pinholes.
+    #[command(subcommand)]
+    Ipv6(Ipv6NatCommand),
 }
 
 /// Component queue actions.

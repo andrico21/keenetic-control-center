@@ -8,6 +8,21 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **IPv6 firewall and pinholes.** The Firewall tab gains an IPv6 page (`/ui/r/<router>/firewall/ipv6`,
+  with the lists applied to interfaces and the UPnP pinhole table), the NAT tab an IPv6 pinhole page
+  (`/ui/r/<router>/nat/ipv6`), the CLI `kcc firewall ipv6 ...` and `kcc nat ipv6 ...`, and the MCP
+  tools the operations `ipv6_rule`, `ipv6_binding`, `ipv6_pinhole` and the reads `ipv6_access_lists`,
+  `upnp_pinholes` and `ipv6_pinholes`. A rule (`any`, an address or a prefix on each side, an exact
+  port or range for TCP and UDP) is added to a list that its first rule creates; applying the list to
+  an interface is a change of its own, so a rule never filters before somebody applies its list.
+  Every value is parsed once in the domain planner, an interface or list is named with the router's
+  exact spelling, a rule or pinhole the router lists is not added twice, a removal another rule
+  extends is refused, and each line is read back with the lines beside it. A list applied to the
+  interface kcc reaches the router through (or one that is applied to it) is a management change.
+  Migration holds a pinhole whose interface the target lacks and copies the others; IPv6 rules and
+  bindings stay held for the operator. The catalog's `no` form of an IPv6 rule and binding comes from
+  an overlay (`[[prefix_no]]`) and is unchecked on hardware.
+
 - **File sharing and media: the SMB server and its shares, WebDAV, DLNA, the torrent client,
   udpxy and printers.** kcc had no page for the router's file-sharing family. The Network section
   now has Applications (`/ui/r/<router>/apps`), `kcc apps ...` and the MCP tools `kcc_apps_read`

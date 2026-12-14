@@ -11,6 +11,8 @@ mod catalog_types;
 mod cli;
 mod cli_grammar;
 #[cfg(test)]
+mod cli_ipv6_access_list_tests;
+#[cfg(test)]
 mod cli_leaf_tests;
 #[cfg(test)]
 mod cli_nvox_context_tests;

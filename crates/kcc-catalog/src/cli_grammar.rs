@@ -43,7 +43,7 @@ pub(crate) fn command_forms<'syntax>(
     };
     let mut expanded = Vec::new();
     for form in polarity_forms(&forms, negative)? {
-        expanded.extend(expand_sequence(form)?);
+        expanded.extend(expand_line(form)?);
     }
     if parents.len().saturating_mul(expanded.len()) > 4096 {
         return None;
@@ -73,7 +73,7 @@ pub(crate) fn command_forms<'syntax>(
 /// The parent context path: `path` without the trailing words the form spells as its
 /// own top-level keywords, in order and starting with the form's first word.
 fn parent_path<'path>(path: &'path str, positive: &[&Synopsis]) -> Option<&'path str> {
-    let keywords = positive
+    let top_level = positive
         .iter()
         .filter_map(|node| match node {
             Synopsis::Keyword(word) => Some(word.as_str()),
@@ -84,13 +84,33 @@ fn parent_path<'path>(path: &'path str, positive: &[&Synopsis]) -> Option<&'path
             | Synopsis::Argument(_) => None,
         })
         .collect::<Vec<_>>();
-    let Some(Synopsis::Keyword(first)) = positive.first() else {
-        return None;
+    let first = match positive.first() {
+        Some(Synopsis::Keyword(word)) => word.as_str(),
+        Some(lines @ Synopsis::Alternative(_)) => match shared_keyword(lines)? {
+            Synopsis::Keyword(word) => word.as_str(),
+            Synopsis::Sequence(_)
+            | Synopsis::Optional(_)
+            | Synopsis::Group(_)
+            | Synopsis::Alternative(_)
+            | Synopsis::Argument(_) => return None,
+        },
+        Some(
+            Synopsis::Sequence(_)
+            | Synopsis::Optional(_)
+            | Synopsis::Group(_)
+            | Synopsis::Argument(_),
+        )
+        | None => return None,
+    };
+    let keywords = if top_level.is_empty() {
+        vec![first]
+    } else {
+        top_level
     };
     let words = path.split(' ').collect::<Vec<_>>();
     let start = (0..words.len()).find(|start| {
         let suffix = words.get(*start..).unwrap_or_default();
-        suffix.first() == Some(&first.as_str()) && {
+        suffix.first() == Some(&first) && {
             let mut spelled = keywords.iter();
             suffix
                 .iter()
@@ -209,4 +229,47 @@ fn expand_sequence<'syntax>(nodes: &[&'syntax Synopsis]) -> Option<Vec<Vec<&'syn
             .collect();
     }
     Some(forms)
+}
+
+/// The keyword a command's lines share, when its manual spells them as one alternative.
+///
+/// The first choice carries the word and the other choices are grouped phrases without it:
+/// `(permit {a} | {b} | {c})` is `permit a`, `permit b` and `permit c`.
+fn shared_keyword(node: &Synopsis) -> Option<&Synopsis> {
+    let Synopsis::Alternative(choices) = node else {
+        return None;
+    };
+    let (first, others) = choices.split_first()?;
+    let Synopsis::Sequence(words) = first else {
+        return None;
+    };
+    let lead = words
+        .first()
+        .filter(|word| matches!(word, Synopsis::Keyword(_)))?;
+    (!others.is_empty()
+        && others
+            .iter()
+            .all(|choice| matches!(choice, Synopsis::Group(_))))
+    .then_some(lead)
+}
+
+/// The finite forms of one manual line: its alternatives, each of the choices of a line that
+/// shares its keyword given that keyword first.
+fn expand_line<'syntax>(form: &[&'syntax Synopsis]) -> Option<Vec<Vec<&'syntax Synopsis>>> {
+    let [node] = form else {
+        return expand_sequence(form);
+    };
+    let (Some(lead), Synopsis::Alternative(choices)) = (shared_keyword(node), *node) else {
+        return expand_sequence(form);
+    };
+    let mut forms = Vec::new();
+    for (position, choice) in choices.iter().enumerate() {
+        for mut expanded in expand(choice)? {
+            if position > 0 {
+                expanded.insert(0, lead);
+            }
+            forms.push(expanded);
+        }
+    }
+    (forms.len() <= 4096).then_some(forms)
 }

@@ -33,6 +33,8 @@ mod dns_entries;
 mod exposed;
 #[path = "cli_domain_writes/gate.rs"]
 mod gate;
+#[path = "cli_domain_writes/ipv6.rs"]
+mod ipv6;
 #[path = "cli_domain_writes/item_removals.rs"]
 mod item_removals;
 #[path = "cli_domain_writes/jobs.rs"]

@@ -27,8 +27,12 @@
 /ui/r/home/firewall | rc:/access-list#has=action | Firewall rule | cell except: a rule in a form kcc cannot place is listed by its stored words and has no Remove (left out of todo 36; the owner decides)
 /ui/r/home/firewall/interfaces | config:ip access-group | Firewall binding | cell
 /ui/r/home/firewall/upnp | item:show-upnp-redirect:/entry | - | runtime: a redirect a device asked of the router
+/ui/r/home/firewall/ipv6 | ? | IPv6 firewall rule | cell except: a rule in a form kcc cannot place (a port operator other than eq, an ICMP message, a numbered protocol) is listed by its stored words and has no Remove
+/ui/r/home/firewall/ipv6/bindings | ? | IPv6 firewall binding | cell
+/ui/r/home/firewall/ipv6/upnp | item:show-upnp-pinhole:/entry | - | runtime: a pinhole a device asked of the router
 /ui/r/home/nat | rc:/ip/static | Port forward | cell
 /ui/r/home/nat/interfaces | rc:/ip/nat#has=interface | NAT interface | cell
+/ui/r/home/nat/ipv6 | config:ipv6 static | IPv6 pinhole | cell except: a pinhole line in a form kcc cannot place is listed by its stored words and has no Remove
 /ui/r/home/nat/sessions | item:show-ip-nat: | - | runtime: a connection of the router's own table
 /ui/r/home/nat/conntrack/ipv4 | ? | - | runtime: a connection of the router's own tracking table (an assumed shape)
 /ui/r/home/nat/conntrack/ipv6 | ? | - | runtime: a connection of the router's own tracking table

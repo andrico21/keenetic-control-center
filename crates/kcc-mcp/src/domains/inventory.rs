@@ -81,13 +81,13 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Nat,
         "kcc_nat_read",
         "network-write",
-        "Read port forwards, NAT interfaces, sessions and the connection tracking tables",
+        "Read port forwards, NAT interfaces, IPv6 pinholes, sessions and the connection tracking tables",
     ),
     (
         Area::Firewall,
         "kcc_firewall_read",
         "network-write",
-        "Read access lists and UPnP redirects",
+        "Read IPv4 and IPv6 access lists, UPnP redirects and UPnP pinholes",
     ),
     (
         Area::VpnClients,
@@ -223,13 +223,13 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Nat,
         "kcc_nat_write",
         "network-write",
-        "Add or remove port forwards and NAT interfaces",
+        "Add or remove port forwards, NAT interfaces and IPv6 pinholes",
     ),
     (
         Area::Firewall,
         "kcc_firewall_write",
         "network-write",
-        "Change access-list rules and bindings",
+        "Change IPv4 and IPv6 access-list rules and bindings",
     ),
     (
         Area::VpnClients,

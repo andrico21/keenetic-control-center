@@ -43,6 +43,8 @@ Entware | remove | not driven: needs an Entware drive and its SSH host, which a 
 Entware | setup | not driven: needs an Entware drive and its SSH host, which a replay has not
 Entware | timezone | not driven: needs an Entware drive and its SSH host, which a replay has not
 Firewall | binding | replayed
+Firewall | ipv6_rule | replayed
+Firewall | ipv6_binding | replayed
 Interfaces | up | replayed
 Interfaces | down | replayed
 Interfaces | description | replayed
@@ -70,6 +72,7 @@ Mesh | auto_ap_shutdown | replayed
 Mesh | member_update_channel | replayed
 Nat | forward | replayed
 Nat | interface | replayed
+Nat | ipv6_pinhole | replayed
 Policies | policy | replayed
 Policies | description | replayed
 Policies | permit | replayed

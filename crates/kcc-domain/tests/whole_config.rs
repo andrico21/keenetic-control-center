@@ -52,6 +52,8 @@ mod replay_apps;
 mod replay_dns;
 #[path = "whole_config/replay_dyndns.rs"]
 mod replay_dyndns;
+#[path = "whole_config/replay_ipv6.rs"]
+mod replay_ipv6;
 #[path = "whole_config/replay_lan.rs"]
 mod replay_lan;
 #[path = "whole_config/replay_links.rs"]

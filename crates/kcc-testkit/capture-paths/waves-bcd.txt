@@ -84,10 +84,6 @@ show system rrd memory
 show system cpustat
 show clock timezone-list
 
-# C1 IPv6 pinholing and the pinhole table
-show rc ipv6 static
-show upnp pinhole
-
 # C3 dynamic DNS
 show rc dyndns
 show dyndns

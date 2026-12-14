@@ -119,20 +119,36 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
 /// Checks that a NAT plan whose line the router acknowledges and keeps nothing of fails its
 /// read-back.
 async fn nat_write(changes: &mut ChangeSet, router: &RouterCtx, op: &str) -> TestResult {
-    let plan = match op {
-        "interface" => nat::change::plan_add_interface(router, "Coverage67")?,
-        "forward" => nat::change::plan_add_forward(
-            router,
-            &nat::model::PortForward::to_address(
-                nat::model::Protocol::Tcp,
-                "ISP",
-                8_067,
-                "192.0.2.67",
-            ),
-        )?,
+    let result = match op {
+        "interface" => {
+            let plan = nat::change::plan_add_interface(router, "Coverage67")?;
+            nat::change::apply(changes, router, &plan).await.map(drop)
+        }
+        "forward" => {
+            let plan = nat::change::plan_add_forward(
+                router,
+                &nat::model::PortForward::to_address(
+                    nat::model::Protocol::Tcp,
+                    "ISP",
+                    8_067,
+                    "192.0.2.67",
+                ),
+            )?;
+            nat::change::apply(changes, router, &plan).await.map(drop)
+        }
+        "ipv6_pinhole" => {
+            let pinhole = nat::pinhole::model::Pinhole::new("02:00:00:00:00:67")?
+                .with_protocol(nat::pinhole::model::Protocol::Tcp)
+                .on_interface("ISP")
+                .with_ports(8_067, None)?;
+            let plan = nat::pinhole::change::plan_add(router, &pinhole).await?;
+            nat::pinhole::change::apply(changes, &plan)
+                .await
+                .map(drop)
+                .map_err(DomainError::Workflow)
+        }
         _ => return Err("uncovered NAT operation".into()),
     };
-    let result = nat::change::apply(changes, router, &plan).await;
     assert!(
         matches!(
             result,

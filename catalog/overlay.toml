@@ -33,3 +33,7 @@ reason = "The live RCI surface starts this polling operation with POST."
 [[persists_immediately]]
 paths = ["system country"]
 reason = "The manual states that the selected country is permanently stored without configuration save."
+
+[[prefix_no]]
+paths = ["ipv6 access-list permit", "ipv6 access-list deny", "interface ipv6 access-group"]
+reason = "The router's own command tree lists the IPv6 access-list rule lines and the IPv6 binding of a list to an interface, and its `no` completion answers for every command, so it cannot tell whether they have a `no` form. kcc removes what it adds, and the removal of an IPv6 rule or binding is the `no` form of the line that added it, as for the IPv4 access list and binding; the commands stay router-only, and the `no` form is checked on a router first."

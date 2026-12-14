@@ -146,6 +146,14 @@ pub(super) const RCI_LAYER_PATHS: &[&str] = &[
 /// (`[[persists_immediately]]` in `catalog/overlay.toml`).
 pub(super) const PERSISTS_IMMEDIATELY_PATHS: &[&str] = &["system country"];
 
+/// Router-only commands whose `no` form is known to remove what the command adds, although the
+/// router's command tree cannot say so (`[[prefix_no]]` in `catalog/overlay.toml`).
+pub(super) const PREFIX_NO_PATHS: &[&str] = &[
+    "ipv6 access-list permit",
+    "ipv6 access-list deny",
+    "interface ipv6 access-group",
+];
+
 /// Prefix rules affecting management access.
 pub(super) const MANAGEMENT_PREFIXES: &[&str] = &[
     "user ",
@@ -254,7 +262,7 @@ fn load(version: CatalogVersion) -> Result<CatalogData, CatalogError> {
                 path: raw.path.clone(),
                 models: raw.models,
                 kind: raw.kind,
-                prefix_no: raw.prefix_no,
+                prefix_no: raw.prefix_no || PREFIX_NO_PATHS.contains(&raw.path.as_str()),
                 arguments,
                 source: raw.source,
                 hidden: raw.hidden,

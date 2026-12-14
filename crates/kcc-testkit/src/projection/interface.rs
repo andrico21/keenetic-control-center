@@ -46,8 +46,10 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
             [state] if matches!(state.as_str(), "up" | "down") => {
                 drop(fields.insert("state".to_owned(), Value::String(state.clone())));
             }
-            [ip, access_group, acl, direction] if ip == "ip" && access_group == "access-group" => {
-                let bindings = fields.entry("ip".to_owned()).or_insert_with(|| json!({}));
+            [family, access_group, acl, direction]
+                if (family == "ip" || family == "ipv6") && access_group == "access-group" =>
+            {
+                let bindings = fields.entry(family.clone()).or_insert_with(|| json!({}));
                 if let Some(rows) = bindings
                     .as_object_mut()
                     .map(|branch| branch.entry("access-group").or_insert_with(|| json!([])))

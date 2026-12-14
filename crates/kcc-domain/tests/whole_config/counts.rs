@@ -68,6 +68,13 @@ async fn read_network(router: &RouterCtx, key: &str) -> Result<Value, String> {
         "Routing/ipv6_routes" => json(routing::read::ipv6_table(router).await),
         "Firewall/access_lists" => json(firewall::read::access_lists(router).await),
         "Firewall/upnp_redirects" => json(firewall::read::upnp_redirects(router).await),
+        "Firewall/upnp_pinholes" => json(firewall::upnp_pinhole::read(router).await),
+        "Firewall/ipv6_access_lists" => json(
+            firewall::ipv6::read::listing(router)
+                .await
+                .map(|listing| listing.to_value()),
+        ),
+        "Nat/ipv6_pinholes" => json(nat::pinhole::read::rows(router).await),
         "VpnClients/interfaces" => json(vpn_clients::read_clients(router).await),
         _ => json(dns::read_configuration(router).await),
     }

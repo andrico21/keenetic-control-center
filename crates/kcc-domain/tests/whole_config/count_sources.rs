@@ -66,6 +66,17 @@ pub(crate) const READS: &[(&str, &str, Expected)] = &[
         Expected::Item("show-upnp-redirect", "/entry"),
     ),
     (
+        "Firewall/upnp_pinholes",
+        "",
+        Expected::Item("show-upnp-pinhole", "/entry"),
+    ),
+    (
+        "Firewall/ipv6_access_lists",
+        "/lists",
+        Expected::Config("ipv6 access-list "),
+    ),
+    ("Nat/ipv6_pinholes", "", Expected::Config("ipv6 static ")),
+    (
         "VpnClients/interfaces",
         "",
         Expected::Interfaces("Wireguard"),

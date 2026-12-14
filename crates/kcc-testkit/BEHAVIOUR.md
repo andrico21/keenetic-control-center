@@ -398,6 +398,21 @@ access-list address <mac>` removes that one address.
 - `ipv6 access-list <name> permit|deny ...` stores its rules on every profile (the CLI
   engine does not consult the catalog), without the property lines of `access-list`.
   **assumed**
+- `interface <name> ipv6 access-group <list> <in|out>` is stored as the line sent, one line per
+  list and direction, and projected like the IPv4 binding (`ipv6.access-group` of the interface
+  in `show rc interface`). **assumed**. The planners read IPv6 lists, bindings and pinholes from
+  the running configuration's words, not from a `show rc` row shape: the real KN-1811 5.1.10
+  answers `{}` for `show rc ipv6 access-list` and `[]` for `show rc ipv6 static`, so no row shape
+  is known (**captured: empty answers only**).
+- `ipv6 static [<protocol>] [<interface>] <mac> [<port> [through <end-port>]]` is stored as the
+  line sent; a line replaces one that begins with its words and `no ipv6 static ...` removes
+  every line that begins with its words (the rule of `ip static`). `ipv6 static rule <n>
+  disable|schedule <name>` is stored as a line and sets a property of the n-th row. All
+  **assumed**; the pinhole planner refuses a removal another row extends for that reason.
+- `show upnp pinhole` answers the fixture `real-5.1.10/show-upnp-pinhole.json` (**captured
+  shape, synthetic values**: an `entry` list of `address`, `bytes`, `description`, `index`,
+  `interface`, `packets`, `policy`, `port` and `protocol`) or 404 without a fixture; a router
+  with none answers `{}` (**captured**).
 - Every profile seeds running and startup `kcc-config` ASTs from
   `fixtures/<hw_id>/startup-config.txt`. Seed addresses are documentation ranges.
 - `GET /ci/running-config.txt` and `GET /ci/startup-config.txt` print canonical AST text in

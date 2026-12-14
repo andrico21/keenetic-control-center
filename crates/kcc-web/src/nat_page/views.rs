@@ -223,6 +223,8 @@ pub(crate) enum View {
     ConntrackIpv4,
     /// The IPv6 connection tracking table.
     ConntrackIpv6,
+    /// The IPv6 pinholes.
+    Ipv6,
 }
 
 /// The view switch on `router`, `shown` current.
@@ -241,6 +243,7 @@ pub(crate) fn views(router: &str, shown: View) -> Vec<TabLink> {
             "nat/conntrack/ipv6",
             keys::WEB_NAT_CONNTRACK_IPV6,
         ),
+        (View::Ipv6, "nat/ipv6", keys::WEB_NAT_IPV6),
     ]
     .into_iter()
     .map(|(each, tail, label)| view(format!("/ui/r/{router}/{tail}"), label, each == shown))

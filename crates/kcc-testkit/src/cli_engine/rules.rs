@@ -31,6 +31,7 @@ const INTERFACE_RULES: &[LeafRule] = &[
     leaf(&["authentication", "identity"], 3, Some(3), 2),
     leaf(&["connect", "via"], 3, Some(3), 2),
     leaf(&["ip", "access-group"], 4, Some(4), 4),
+    leaf(&["ipv6", "access-group"], 4, Some(4), 4),
     leaf(&["security-level"], 2, Some(2), 1),
     leaf(&["up"], 1, Some(1), 1),
     leaf(&["down"], 1, Some(1), 1),
@@ -277,6 +278,7 @@ fn ordinary_shape(command: &[String]) -> Option<Shape> {
         || starts_with(command, &["components", "remove"])
         || starts_with(command, &["ipv6", "route"])
         || starts_with(command, &["ip", "static"])
+        || starts_with(command, &["ipv6", "static"])
         || starts_with(command, &["ip", "route"])
     {
         command.len()

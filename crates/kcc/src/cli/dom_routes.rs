@@ -21,6 +21,7 @@ use super::{
     },
     change::{Gate, applied},
     context::Ctx,
+    dom_ipv6,
     domains::Session,
     exit::{Exit, Failure, Outcome},
 };
@@ -124,7 +125,7 @@ fn ipv6(args: &RouteArgs) -> Outcome<Ipv6Route> {
 /// Returns the command's failure with its exit code.
 // NOT cancel-safe: changes may apply before cancellation.
 pub(crate) async fn nat(ctx: &Ctx, command: NatCommand) -> Outcome {
-    let permission = match command {
+    let permission = match &command {
         NatCommand::Forwards
         | NatCommand::StartupForwards
         | NatCommand::Interfaces
@@ -137,10 +138,12 @@ pub(crate) async fn nat(ctx: &Ctx, command: NatCommand) -> Outcome {
         | NatCommand::RemoveForward(_)
         | NatCommand::AddInterface { name: _ }
         | NatCommand::RemoveInterface { name: _ } => Permission::Write,
+        NatCommand::Ipv6(sub) => dom_ipv6::nat_permission(sub),
     };
     let session = Session::open(ctx, permission).await?;
     let router = session.router();
     let operation = match command {
+        NatCommand::Ipv6(sub) => return dom_ipv6::pinholes(&session, sub).await,
         NatCommand::Forwards => return session.show(&nat::read::running_forwards(router).await?),
         NatCommand::StartupForwards => {
             return session.show(&nat::read::startup_forwards(router).await?);
