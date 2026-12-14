@@ -1567,6 +1567,31 @@ pub const DOMAINS_NVOX_LINE_UNREAD: MessageKey = MessageKey::new("domains-nvox-l
 pub const DOMAINS_NVOX_LINE_UNREAD_ENABLED: MessageKey =
     MessageKey::new("domains-nvox-line-unread-enabled");
 
+/// `domains-tunnel-not-created` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_NOT_CREATED: MessageKey = MessageKey::new("domains-tunnel-not-created");
+
+/// `domains-tunnel-removed` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_REMOVED: MessageKey = MessageKey::new("domains-tunnel-removed");
+
+/// `domains-tunnel-not-removed` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_NOT_REMOVED: MessageKey = MessageKey::new("domains-tunnel-not-removed");
+
+/// `domains-tunnel-not-removed-up` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_NOT_REMOVED_UP: MessageKey =
+    MessageKey::new("domains-tunnel-not-removed-up");
+
+/// `domains-tunnel-not-ours` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_NOT_OURS: MessageKey = MessageKey::new("domains-tunnel-not-ours");
+
+/// `domains-tunnel-not-ours-up` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_NOT_OURS_UP: MessageKey = MessageKey::new("domains-tunnel-not-ours-up");
+
+/// `domains-tunnel-unread` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_UNREAD: MessageKey = MessageKey::new("domains-tunnel-unread");
+
+/// `domains-tunnel-unread-up` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_UNREAD_UP: MessageKey = MessageKey::new("domains-tunnel-unread-up");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -1766,6 +1791,9 @@ pub const MIGRATE_REASON_VOLUME_PATH: MessageKey = MessageKey::new("migrate-reas
 /// `migrate-reason-nvox-line-held` in `migrate.ftl`.
 pub const MIGRATE_REASON_NVOX_LINE_HELD: MessageKey =
     MessageKey::new("migrate-reason-nvox-line-held");
+
+/// `migrate-reason-tunnel-held` in `migrate.ftl`.
+pub const MIGRATE_REASON_TUNNEL_HELD: MessageKey = MessageKey::new("migrate-reason-tunnel-held");
 
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
@@ -12141,8 +12169,131 @@ pub const WEB_FIREWALL_IPV6_MANAGE: MessageKey = MessageKey::new("web-firewall-i
 pub const WEB_FIREWALL_IPV6_UPNP_MISSING: MessageKey =
     MessageKey::new("web-firewall-ipv6-upnp-missing");
 
+/// `web-vpn-tab-tunnels` in `web.ftl`.
+pub const WEB_VPN_TAB_TUNNELS: MessageKey = MessageKey::new("web-vpn-tab-tunnels");
+
+/// `web-vpn-tunnels-empty` in `web.ftl`.
+pub const WEB_VPN_TUNNELS_EMPTY: MessageKey = MessageKey::new("web-vpn-tunnels-empty");
+
+/// `web-vpn-tunnel-login` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_LOGIN: MessageKey = MessageKey::new("web-vpn-tunnel-login");
+
+/// `web-vpn-tunnel-secrets` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_SECRETS: MessageKey = MessageKey::new("web-vpn-tunnel-secrets");
+
+/// `web-vpn-tunnel-add` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_ADD: MessageKey = MessageKey::new("web-vpn-tunnel-add");
+
+/// `web-vpn-tunnel-add-title` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_ADD_TITLE: MessageKey = MessageKey::new("web-vpn-tunnel-add-title");
+
+/// `web-vpn-tunnel-kind` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND: MessageKey = MessageKey::new("web-vpn-tunnel-kind");
+
+/// `web-vpn-tunnel-kind-pptp` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_PPTP: MessageKey = MessageKey::new("web-vpn-tunnel-kind-pptp");
+
+/// `web-vpn-tunnel-kind-l2tp` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_L2TP: MessageKey = MessageKey::new("web-vpn-tunnel-kind-l2tp");
+
+/// `web-vpn-tunnel-kind-sstp` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_SSTP: MessageKey = MessageKey::new("web-vpn-tunnel-kind-sstp");
+
+/// `web-vpn-tunnel-kind-openvpn` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_OPENVPN: MessageKey = MessageKey::new("web-vpn-tunnel-kind-openvpn");
+
+/// `web-vpn-tunnel-kind-ipip` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_IPIP: MessageKey = MessageKey::new("web-vpn-tunnel-kind-ipip");
+
+/// `web-vpn-tunnel-kind-gre` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_GRE: MessageKey = MessageKey::new("web-vpn-tunnel-kind-gre");
+
+/// `web-vpn-tunnel-kind-eoip` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_EOIP: MessageKey = MessageKey::new("web-vpn-tunnel-kind-eoip");
+
+/// `web-vpn-tunnel-kind-ipv6in4` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_IPV6IN4: MessageKey = MessageKey::new("web-vpn-tunnel-kind-ipv6in4");
+
+/// `web-vpn-tunnel-kind-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_ERROR: MessageKey = MessageKey::new("web-vpn-tunnel-kind-error");
+
+/// `web-vpn-tunnel-name-help` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_NAME_HELP: MessageKey = MessageKey::new("web-vpn-tunnel-name-help");
+
+/// `web-vpn-tunnel-name-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_NAME_ERROR: MessageKey = MessageKey::new("web-vpn-tunnel-name-error");
+
+/// `web-vpn-tunnel-peer` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_PEER: MessageKey = MessageKey::new("web-vpn-tunnel-peer");
+
+/// `web-vpn-tunnel-peer-help` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_PEER_HELP: MessageKey = MessageKey::new("web-vpn-tunnel-peer-help");
+
+/// `web-vpn-tunnel-peer-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_PEER_ERROR: MessageKey = MessageKey::new("web-vpn-tunnel-peer-error");
+
+/// `web-vpn-tunnel-description` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_DESCRIPTION: MessageKey = MessageKey::new("web-vpn-tunnel-description");
+
+/// `web-vpn-tunnel-description-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_DESCRIPTION_ERROR: MessageKey =
+    MessageKey::new("web-vpn-tunnel-description-error");
+
+/// `web-vpn-tunnel-login-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_LOGIN_ERROR: MessageKey = MessageKey::new("web-vpn-tunnel-login-error");
+
+/// `web-vpn-tunnel-password` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_PASSWORD: MessageKey = MessageKey::new("web-vpn-tunnel-password");
+
+/// `web-vpn-tunnel-password-rule` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_PASSWORD_RULE: MessageKey =
+    MessageKey::new("web-vpn-tunnel-password-rule");
+
+/// `web-vpn-tunnel-via` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_VIA: MessageKey = MessageKey::new("web-vpn-tunnel-via");
+
+/// `web-vpn-tunnel-via-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_VIA_ERROR: MessageKey = MessageKey::new("web-vpn-tunnel-via-error");
+
+/// `web-vpn-tunnel-source` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_SOURCE: MessageKey = MessageKey::new("web-vpn-tunnel-source");
+
+/// `web-vpn-tunnel-source-help` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_SOURCE_HELP: MessageKey = MessageKey::new("web-vpn-tunnel-source-help");
+
+/// `web-vpn-tunnel-source-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_SOURCE_ERROR: MessageKey = MessageKey::new("web-vpn-tunnel-source-error");
+
+/// `web-vpn-tunnel-address` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_ADDRESS: MessageKey = MessageKey::new("web-vpn-tunnel-address");
+
+/// `web-vpn-tunnel-address-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_ADDRESS_ERROR: MessageKey =
+    MessageKey::new("web-vpn-tunnel-address-error");
+
+/// `web-vpn-tunnel-mask` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_MASK: MessageKey = MessageKey::new("web-vpn-tunnel-mask");
+
+/// `web-vpn-tunnel-mask-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_MASK_ERROR: MessageKey = MessageKey::new("web-vpn-tunnel-mask-error");
+
+/// `web-vpn-tunnel-eoip-id` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_EOIP_ID: MessageKey = MessageKey::new("web-vpn-tunnel-eoip-id");
+
+/// `web-vpn-tunnel-eoip-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_EOIP_ERROR: MessageKey = MessageKey::new("web-vpn-tunnel-eoip-error");
+
+/// `web-vpn-tunnel-up` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_UP: MessageKey = MessageKey::new("web-vpn-tunnel-up");
+
+/// `web-vpn-tunnel-remove-title` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_REMOVE_TITLE: MessageKey = MessageKey::new("web-vpn-tunnel-remove-title");
+
+/// `web-vpn-tunnel-remove-text` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_REMOVE_TEXT: MessageKey = MessageKey::new("web-vpn-tunnel-remove-text");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3727] = [
+pub static ALL: [MessageKey; 3776] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12629,6 +12780,14 @@ pub static ALL: [MessageKey; 3727] = [
     DOMAINS_NVOX_LINE_NOT_OURS_ENABLED,
     DOMAINS_NVOX_LINE_UNREAD,
     DOMAINS_NVOX_LINE_UNREAD_ENABLED,
+    DOMAINS_TUNNEL_NOT_CREATED,
+    DOMAINS_TUNNEL_REMOVED,
+    DOMAINS_TUNNEL_NOT_REMOVED,
+    DOMAINS_TUNNEL_NOT_REMOVED_UP,
+    DOMAINS_TUNNEL_NOT_OURS,
+    DOMAINS_TUNNEL_NOT_OURS_UP,
+    DOMAINS_TUNNEL_UNREAD,
+    DOMAINS_TUNNEL_UNREAD_UP,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -12690,6 +12849,7 @@ pub static ALL: [MessageKey; 3727] = [
     MIGRATE_REASON_NTCE_PROFILE_HELD,
     MIGRATE_REASON_VOLUME_PATH,
     MIGRATE_REASON_NVOX_LINE_HELD,
+    MIGRATE_REASON_TUNNEL_HELD,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,
@@ -15870,4 +16030,44 @@ pub static ALL: [MessageKey; 3727] = [
     WEB_FIREWALL_IPV6_PAGE,
     WEB_FIREWALL_IPV6_MANAGE,
     WEB_FIREWALL_IPV6_UPNP_MISSING,
+    WEB_VPN_TAB_TUNNELS,
+    WEB_VPN_TUNNELS_EMPTY,
+    WEB_VPN_TUNNEL_LOGIN,
+    WEB_VPN_TUNNEL_SECRETS,
+    WEB_VPN_TUNNEL_ADD,
+    WEB_VPN_TUNNEL_ADD_TITLE,
+    WEB_VPN_TUNNEL_KIND,
+    WEB_VPN_TUNNEL_KIND_PPTP,
+    WEB_VPN_TUNNEL_KIND_L2TP,
+    WEB_VPN_TUNNEL_KIND_SSTP,
+    WEB_VPN_TUNNEL_KIND_OPENVPN,
+    WEB_VPN_TUNNEL_KIND_IPIP,
+    WEB_VPN_TUNNEL_KIND_GRE,
+    WEB_VPN_TUNNEL_KIND_EOIP,
+    WEB_VPN_TUNNEL_KIND_IPV6IN4,
+    WEB_VPN_TUNNEL_KIND_ERROR,
+    WEB_VPN_TUNNEL_NAME_HELP,
+    WEB_VPN_TUNNEL_NAME_ERROR,
+    WEB_VPN_TUNNEL_PEER,
+    WEB_VPN_TUNNEL_PEER_HELP,
+    WEB_VPN_TUNNEL_PEER_ERROR,
+    WEB_VPN_TUNNEL_DESCRIPTION,
+    WEB_VPN_TUNNEL_DESCRIPTION_ERROR,
+    WEB_VPN_TUNNEL_LOGIN_ERROR,
+    WEB_VPN_TUNNEL_PASSWORD,
+    WEB_VPN_TUNNEL_PASSWORD_RULE,
+    WEB_VPN_TUNNEL_VIA,
+    WEB_VPN_TUNNEL_VIA_ERROR,
+    WEB_VPN_TUNNEL_SOURCE,
+    WEB_VPN_TUNNEL_SOURCE_HELP,
+    WEB_VPN_TUNNEL_SOURCE_ERROR,
+    WEB_VPN_TUNNEL_ADDRESS,
+    WEB_VPN_TUNNEL_ADDRESS_ERROR,
+    WEB_VPN_TUNNEL_MASK,
+    WEB_VPN_TUNNEL_MASK_ERROR,
+    WEB_VPN_TUNNEL_EOIP_ID,
+    WEB_VPN_TUNNEL_EOIP_ERROR,
+    WEB_VPN_TUNNEL_UP,
+    WEB_VPN_TUNNEL_REMOVE_TITLE,
+    WEB_VPN_TUNNEL_REMOVE_TEXT,
 ];

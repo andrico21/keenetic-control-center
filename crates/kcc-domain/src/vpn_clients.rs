@@ -8,6 +8,7 @@ mod peer_removal;
 mod read;
 mod render;
 pub mod secrets;
+pub mod tunnel;
 mod tunnels;
 pub mod wireguard;
 #[path = "vpn_clients/wireguard/fields.rs"]
@@ -18,13 +19,12 @@ pub mod wireguard_status;
 
 use core::result::Result as CoreResult;
 
-use kcc_app::{permissions::Permission, workflow::CliChangeRequest};
-use kcc_catalog::Risk;
+use kcc_app::workflow::CliChangeRequest;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use self::wireguard::{WireGuardConfig, WireGuardParseError};
-use crate::{ChangeOp, DomainDescriptor, DomainId, OperationDescriptor, Result, RouterCtx};
+use crate::{ChangeOp, DomainDescriptor, DomainId, Result, RouterCtx, descriptor};
 
 /// Supported VPN client interface type.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
@@ -291,13 +291,10 @@ pub enum VpnClientChange {
 /// VPN client domain metadata.
 pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     id: DomainId::VpnClients,
-    read_ops: &[OperationDescriptor {
-        name: "interfaces",
-        catalog_path: "show interface",
-        risk: Risk::Read,
-        permission: Permission::Read,
-        persists_immediately: false,
-    }],
+    read_ops: &[
+        descriptor::read("interfaces", "show interface"),
+        descriptor::read("tunnels", "show interface"),
+    ],
     write_ops: change::WRITES,
     required_components: &[],
 };

@@ -751,3 +751,15 @@ injected, not observed behaviour.
   configures anything under `nvox`. Assumed about a real router: that a SIP line created with a
   `disable` line does not register, that `no nvox sip <id> disable` enables it, and that
   `count` and `offset` page the call history and the phone book.
+- Tunnel connections (**assumed throughout: no capture of a router with one exists**): an interface
+  named by a kind's prefix and digits (`PPTP`, `L2TP`, `SSTP`, `OpenVPN`, `IPIP`, `Gre`, `EoIP`,
+  `IPv6in4`) is projected with `type` set to the prefix, `peer` (a string) for a PPP connection,
+  `tunnel{source, destination, eoip{id}}` for an IP tunnel, `authentication{identity, password{ns3}}`,
+  `connect.via`, `ip.address{address, mask}` and `up: true` once `up` was written; a new interface is
+  down. `interface <name> peer <word>`, `tunnel source|destination <word>`, `tunnel eoip id <n>` and
+  `tunnel gre keepalive ...` are leaves of the simulator's grammar with one row each, replaced by
+  the same line and taken by `no interface <name>` with the rest of the context. The server and the
+  far end are kept in clear, as a real router prints them; the request log shows a line of either as
+  secret-bearing, like a password. The password is stored encoded and projected as the marker `ns3`.
+  `show interface` carries the same members, which is what the interface-read masking is tested
+  against.

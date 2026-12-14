@@ -129,6 +129,9 @@ VpnClients | ipsec_psk | replayed
 VpnClients | ike_psk | replayed
 VpnClients | profile_psk | replayed
 VpnClients | profile_xauth | replayed
+VpnClients | tunnel_add | replayed
+VpnClients | tunnel_remove | replayed
+VpnClients | tunnel_switch | replayed
 VpnServers | ike_psk | replayed
 VpnServers | password | replayed
 Wan | create | replayed

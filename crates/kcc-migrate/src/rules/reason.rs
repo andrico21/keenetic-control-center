@@ -133,6 +133,10 @@ pub enum Reason {
     /// without its password.
     #[serde(rename = "migration-reason-nvox-line-held")]
     NvoxLineHeld,
+    /// A line of a tunnel connection held because its server, password or far end is not sent: a
+    /// connection is sent whole or not at all.
+    #[serde(rename = "migration-reason-tunnel-held")]
+    TunnelHeld,
 }
 
 impl Reason {
@@ -177,6 +181,7 @@ impl Reason {
             Self::NtceProfileHeld => "migration-reason-ntce-profile-held",
             Self::VolumePath => "migration-reason-volume-path",
             Self::NvoxLineHeld => "migration-reason-nvox-line-held",
+            Self::TunnelHeld => "migration-reason-tunnel-held",
         }
     }
 }

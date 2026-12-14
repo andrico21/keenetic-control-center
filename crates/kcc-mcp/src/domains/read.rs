@@ -112,7 +112,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::KeenDns => &["status", "access"],
         Area::Dns => &["dns_proxy", "running_configuration"],
         Area::Dyndns => &["profiles", "state", "updaters"],
-        Area::VpnClients => &["interfaces"],
+        Area::VpnClients => &["interfaces", "tunnels"],
         Area::VpnServers => &["configuration"],
         Area::Interfaces => &["list", "get", "statistics", "traffic_history"],
         Area::Wan => &["connections"],
@@ -247,6 +247,7 @@ async fn dispatch(
         Area::Components if input.op == "list" => json(components::read_components(ctx).await),
         Area::Components => json(components::read_pending(ctx).await),
         Area::KeenDns | Area::Dns | Area::Dyndns => name_read(ctx, area, &input.op).await,
+        Area::VpnClients if input.op == "tunnels" => json(vpn_clients::tunnel::read(ctx).await),
         Area::VpnClients => match keys {
             Keys::Shown => json(with_keys(vpn_clients::read_clients_revealed(ctx).await)),
             Keys::Hidden => json(vpn_clients::read_clients(ctx).await),

@@ -128,9 +128,9 @@ VPN clients and servers.
 
 | Tool | Permission | Read-only | Destructive | Operations | Description |
 |---|---|---|---|---|---|
-| `kcc_vpn_clients_read` | read | yes | no | `interfaces` | Read VPN client tunnels |
+| `kcc_vpn_clients_read` | read | yes | no | `interfaces`, `tunnels` | Read VPN client tunnels |
 | `kcc_vpn_servers_read` | read | yes | no | `configuration` | Read VPN server configuration |
-| `kcc_vpn_clients_write` | write | no | no | `create`, `delete`, `enabled`, `wireguard_generate_key`, `wireguard_listen_port`, `wireguard_peer`, `wireguard_endpoint`, `wireguard_allowed_ip`, `wireguard_keepalive`, `zerotier_network`, `zerotier_routes`, `openvpn_routes`, `openconnect_protocol`, `proxy_protocol`, `proxy_upstream`, `ike_policy`, `ike_proposal`, `ipsec_profile`, `ipsec_transform`, `crypto_map`, `ppp_password`, `ipsec_psk`, `ike_psk`, `profile_psk`, `profile_xauth` | Create and configure VPN client tunnels, or remove a WireGuard peer |
+| `kcc_vpn_clients_write` | write | no | no | `create`, `delete`, `enabled`, `wireguard_generate_key`, `wireguard_listen_port`, `wireguard_peer`, `wireguard_endpoint`, `wireguard_allowed_ip`, `wireguard_keepalive`, `zerotier_network`, `zerotier_routes`, `openvpn_routes`, `openconnect_protocol`, `proxy_protocol`, `proxy_upstream`, `ike_policy`, `ike_proposal`, `ipsec_profile`, `ipsec_transform`, `crypto_map`, `ppp_password`, `ipsec_psk`, `ike_psk`, `profile_psk`, `profile_xauth`, `tunnel_add`, `tunnel_remove`, `tunnel_switch` | Create and configure VPN client tunnels, or remove a WireGuard peer |
 | `kcc_vpn_servers_write` | write | no | no | `vpn_service`, `sstp_service`, `ipsec_service`, `openconnect_service`, `vpn_interface`, `vpn_pool`, `sstp_interface`, `sstp_pool`, `wireguard_interface`, `openconnect_interface`, `openconnect_pool`, `ipsec_virtual_ip`, `ike_psk`, `password` | Configure VPN servers |
 
 ## Toolset `dns` (6 tools)

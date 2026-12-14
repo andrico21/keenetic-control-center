@@ -15,4 +15,5 @@ mod proxy_rules;
 mod rules;
 mod secrets;
 mod tokens;
+mod tunnel_rules;
 mod wifi_rules;

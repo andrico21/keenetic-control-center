@@ -63,3 +63,5 @@ Ntce/profile_remove | DomainError::ItemAbsent | every source | the replayed rout
 Ntce/assign_host | DomainError::ItemAbsent | every source | the replayed router lists no profile to assign and no assignment of the synthetic client, so both are refused unsent
 Ntce/assign_interface | DomainError::ItemAbsent | every source | the replayed router lists no profile to assign and no assignment of the segment, so both are refused unsent
 Ntce/qos_priority | DomainError::Validation | capture only | the captured router lists IntelliQoS categories the catalog has no keyword for, so the catalog refuses the priority line unsent; kcc changes only the categories both know
+VpnClients/tunnel_remove | DomainError::ItemAbsent | every source | the replay removes a synthetic connection the replayed router does not list (a verbatim replay keeps nothing the addition wrote); the planner refuses it unsent
+VpnClients/tunnel_switch | DomainError::ItemAbsent | every source | the replay brings a synthetic connection up and down that the replayed router does not list; the planner refuses it unsent

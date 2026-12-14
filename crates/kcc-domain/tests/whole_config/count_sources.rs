@@ -1,5 +1,6 @@
 //! (C) Where the expected number of items of each table read comes from.
 
+use kcc_domain::vpn_clients::tunnel::TunnelKind;
 use kcc_testkit::capture::replay::Replay;
 use serde_json::Value;
 
@@ -19,6 +20,8 @@ pub(crate) enum Expected {
     Connections,
     /// The Wi-Fi radios of the tree: `WifiMaster` interfaces without a slash.
     Radios,
+    /// The tunnel connections of the tree: interfaces named by a kind's prefix and a number.
+    Tunnels,
 }
 
 /// One table read: its registry key (`DomainId/op`, a `#` suffix tells the counts of one
@@ -81,6 +84,7 @@ pub(crate) const READS: &[(&str, &str, Expected)] = &[
         "",
         Expected::Interfaces("Wireguard"),
     ),
+    ("VpnClients/tunnels", "", Expected::Tunnels),
     (
         "Dns/running_configuration#lists",
         "/object-group/fqdn",
@@ -207,6 +211,15 @@ pub(crate) fn expected(replay: &Replay, rc: &Value, expected: Expected) -> usize
                 members
                     .keys()
                     .filter(|name| name.starts_with("WifiMaster") && !name.contains('/'))
+                    .count()
+            }),
+        Expected::Tunnels => rc
+            .get("interface")
+            .and_then(Value::as_object)
+            .map_or(0, |members| {
+                members
+                    .keys()
+                    .filter(|name| TunnelKind::ALL.iter().any(|kind| kind.names(name)))
                     .count()
             }),
         Expected::Interfaces(prefix) => {

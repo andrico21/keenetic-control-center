@@ -621,7 +621,8 @@ key (the Write permission, like a route or a port forward; deleting the connecti
 stays destructive), or with `kcc vpn remove-wireguard-peer <tunnel> --public-key <key>` or
 `wireguard_peer` with `remove: true` over MCP; a key the router does not list is refused
 before anything is sent. Client types other than
-WireGuard have no create form, but their credentials can be set: the password of an L2TP/IPsec, PPTP or SSTP connection, the
+WireGuard have no create form here (PPTP, L2TP and SSTP connections are added on the Tunnels tab),
+but their credentials can be set: the password of an L2TP/IPsec, PPTP or SSTP connection, the
 IPsec key of an L2TP/IPsec connection, and the pre-shared key and XAuth password of an
 IPsec connection's profile (row actions). On the servers tab, Set pre-shared key sets
 the IPsec/IKEv2 server's IKE key, and Set an account's password sets the password a
@@ -629,6 +630,37 @@ router account uses with the PPTP/L2TP, SSTP and OpenConnect servers. A server t
 has no settings for (for IPsec/IKEv2, no crypto map; for the others, no configuration
 node) shows a Not configured pill instead of a state. A server's address pool shows two
 rows, First address and Number of addresses.
+
+### Tunnel connections
+
+The Tunnels tab (`/ui/r/<router>/vpn/tunnels`, `kcc vpn tunnel-list`, `kcc_vpn_clients_read` op
+`tunnels`) lists the PPTP, L2TP, SSTP and OpenVPN connections and the IPIP, GRE, EoIP and
+IPv6-in-IPv4 tunnels of the router with their kind, state, login and whether a server or far end
+and a password are set; neither is ever shown. Add tunnel (`kcc vpn tunnel-add <kind> <name>
+--peer <server or far end>`, `kcc_vpn_clients_write` op `tunnel_add`) takes the kind, a name made
+of the kind's prefix and a number (`PPTP0`, `L2TP0`, `SSTP0`, `IPIP0`, `Gre0`, `EoIP0`,
+`IPv6in40`), the server of a PPP connection or the IP
+address of an IP tunnel's other end, and for a PPTP, L2TP or SSTP connection a login and a
+password (typed twice in the dialog; from `--password-file`, `KCC_PASSWORD` or a prompt on the
+command line, `secret` over MCP). An IP tunnel can take a near end (`--source`, an IPv4 address
+or an interface the router lists), an address and mask of its own interface and, for EoIP, its
+number. Every value is checked once, before anything is sent, by the same planner for the Web, the
+command line and MCP. The router runs every line of a batch whatever an earlier one did, so the
+connection is built down as one change, read back line by line (the server and the password as
+stored and different from what was there), and only then brought up, when you ask, as a second
+change; a change that fails is followed by the removal of the connection, but only when the router
+still lists it holding what the addition set, and the message says exactly what is left. The server
+and the far end are configuration the router prints in clear: kcc keeps them in protected storage
+while it works and never in a log line, an audit entry, an error or a tool result. A KN-1811 on 5.1
+does not have the `tunnel` commands (they need the IPIP, GRE or EoIP component), so adding an IP
+tunnel there is refused before any request. A PPTP or L2TP connection is also listed as a connection on the Internet page (its kinds include PPTP and
+L2TP); it is added and removed on the Tunnels tab. OpenVPN connections are listed, brought up and down and
+removed, but not added: the catalog has no command for the profile they are made from. Bringing a
+connection up or down and removing it (`tunnel-enable`, `tunnel-remove`, `tunnel_switch`,
+`tunnel_remove`) name it exactly as the router lists it, so another letter case or a number the
+router does not list is refused with nothing sent; a removal is a write like adding one. They are
+management changes (confirmation and the recovery timer) when the connection may carry kcc's own
+connection, and so is adding a tunnel with an address of its own interface.
 
 ## System
 

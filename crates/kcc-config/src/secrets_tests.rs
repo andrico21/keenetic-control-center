@@ -187,3 +187,43 @@ fn a_transfer_code_is_redacted_and_an_access_mode_is_not() {
         ]
     );
 }
+
+/// The server of a PPP connection and the far end of an IP tunnel are private endpoints: the
+/// router prints them in clear, the registry hides them, and the lines beside them stay.
+///
+/// # Panics
+///
+/// Panics when an endpoint leaks or a benign line changes.
+#[test]
+fn redacts_the_server_and_the_far_end_of_a_tunnel() {
+    let input = concat!(
+        "interface PPTP0\n peer endpoint-one.example.test\n authentication identity user-1\n!\n",
+        "interface Gre0\n tunnel source 192.0.2.5\n tunnel destination 198.51.100.7\n!\n",
+        "interface Bridge0\n peer-isolation\n!\n",
+    );
+    let parsed = parse(input);
+    assert!(parsed.is_ok(), "tunnel fixture must parse");
+    let lines: Vec<String> = parsed
+        .as_ref()
+        .map(redact)
+        .map_or_default(|ast| flatten(&ast))
+        .into_iter()
+        .map(|line| line.to_string())
+        .collect();
+    let text = lines.join("\n");
+    for secret in ["endpoint-one.example.test", "198.51.100.7"] {
+        assert!(!text.contains(secret), "{secret} leaked: {lines:?}");
+    }
+    for kept in [
+        "authentication identity user-1",
+        "tunnel source 192.0.2.5",
+        "peer-isolation",
+    ] {
+        assert!(text.contains(kept), "{kept} changed: {lines:?}");
+    }
+    assert_eq!(
+        lines.iter().filter(|line| line.contains(REDACTED)).count(),
+        2,
+        "only the two endpoints are replaced: {lines:?}"
+    );
+}

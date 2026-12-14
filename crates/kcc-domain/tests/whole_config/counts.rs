@@ -76,6 +76,7 @@ async fn read_network(router: &RouterCtx, key: &str) -> Result<Value, String> {
         ),
         "Nat/ipv6_pinholes" => json(nat::pinhole::read::rows(router).await),
         "VpnClients/interfaces" => json(vpn_clients::read_clients(router).await),
+        "VpnClients/tunnels" => json(vpn_clients::tunnel::read(router).await),
         _ => json(dns::read_configuration(router).await),
     }
 }

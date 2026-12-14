@@ -33,6 +33,8 @@ pub(crate) enum Tab {
     Routes,
     /// VPN client connections.
     Connections,
+    /// Tunnel connections: PPTP, L2TP, SSTP, OpenVPN, IPIP, GRE, `EoIP`, IPv6-in-IPv4.
+    Tunnels,
     /// VPN servers.
     VpnServers,
 }
@@ -48,7 +50,7 @@ impl Tab {
     ];
 
     /// The VPN tabs, in order.
-    const VPN: [Self; 2] = [Self::Connections, Self::VpnServers];
+    const VPN: [Self; 3] = [Self::Connections, Self::Tunnels, Self::VpnServers];
 
     /// The DNS tab named by the route segment `slug`.
     pub(crate) fn dns(slug: &str) -> Option<Self> {
@@ -65,6 +67,7 @@ impl Tab {
             Self::Records => "records",
             Self::Lists => "lists",
             Self::Routes => "routes",
+            Self::Tunnels => "tunnels",
             Self::VpnServers => "servers",
         }
     }
@@ -75,7 +78,7 @@ impl Tab {
             Self::Servers | Self::Filtering | Self::Records | Self::Lists | Self::Routes => {
                 Section::Dns
             }
-            Self::Connections | Self::VpnServers => Section::Vpn,
+            Self::Connections | Self::Tunnels | Self::VpnServers => Section::Vpn,
         }
     }
 
@@ -97,6 +100,7 @@ impl Tab {
             Self::Lists => keys::WEB_DNS_TAB_LISTS,
             Self::Routes => keys::WEB_DNS_TAB_ROUTES,
             Self::Connections => keys::WEB_VPN_TAB_CONNECTIONS,
+            Self::Tunnels => keys::WEB_VPN_TAB_TUNNELS,
             Self::VpnServers => keys::WEB_VPN_TAB_SERVERS,
         }
     }
@@ -107,7 +111,7 @@ impl Tab {
             Self::Servers | Self::Filtering | Self::Records | Self::Lists | Self::Routes => {
                 &Self::DNS
             }
-            Self::Connections | Self::VpnServers => &Self::VPN,
+            Self::Connections | Self::Tunnels | Self::VpnServers => &Self::VPN,
         }
     }
 }

@@ -1,5 +1,7 @@
 //! `kcc_vpn_clients_write`.
 
+mod tunnel;
+
 use kcc_domain::vpn_clients::{
     self, VpnClientChange,
     secrets::{self as client_secrets, CredentialTarget},
@@ -49,6 +51,9 @@ pub(super) const CLIENT_OPS: &[&str] = &[
     "ike_psk",
     "profile_psk",
     "profile_xauth",
+    "tunnel_add",
+    "tunnel_remove",
+    "tunnel_switch",
 ];
 
 /// The VPN client operations that remove what they otherwise add.
@@ -71,7 +76,7 @@ pub(super) struct VpnInput {
     /// Flag for enable/accept operations.
     #[serde(default)]
     enabled: Option<bool>,
-    /// Port, pool size, or keepalive seconds.
+    /// Port, pool size, keepalive seconds, or the number of an `EoIP` tunnel.
     #[serde(default)]
     number: Option<u16>,
     /// WireGuard peer public key.
@@ -80,17 +85,41 @@ pub(super) struct VpnInput {
     /// Endpoint, allowed IP, pool begin, upstream host, network id, or protocol.
     #[serde(default)]
     value: Option<String>,
-    /// Mask for `wireguard_allowed_ip`.
+    /// Mask for `wireguard_allowed_ip` and for the address of `tunnel_add`.
     #[serde(default)]
     mask: Option<String>,
     /// `wireguard_peer`: removes the peer of `public_key` instead of adding it; the router
     /// must list it. Every other operation refuses it.
     #[serde(default)]
     remove: bool,
-    /// Pre-shared key or password; never returned or logged.
+    /// Pre-shared key or password; never returned or logged. For `tunnel_add` the password of a
+    /// PPTP, L2TP or SSTP connection.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     secret: Option<SecretString>,
+    /// `tunnel_add`: the kind: `pptp`, `l2tp`, `sstp`, `ipip`, `gre`, `eoip` or `ipv6in4`.
+    #[serde(default)]
+    kind: Option<String>,
+    /// `tunnel_add`: the server of a PPTP, L2TP or SSTP connection, or the far end of an IP
+    /// tunnel; never returned or logged.
+    #[serde(default)]
+    #[schemars(with = "Option<String>")]
+    peer: Option<SecretString>,
+    /// `tunnel_add`: the login of a PPTP, L2TP or SSTP connection.
+    #[serde(default)]
+    login: Option<String>,
+    /// `tunnel_add`: the description.
+    #[serde(default)]
+    description: Option<String>,
+    /// `tunnel_add`: the near end of an IP tunnel, an IPv4 address or a listed interface.
+    #[serde(default)]
+    source: Option<String>,
+    /// `tunnel_add`: the address of an IP tunnel's own interface; `mask` goes with it.
+    #[serde(default)]
+    address: Option<String>,
+    /// `tunnel_add`: the interface a PPTP, L2TP or SSTP connection is made through.
+    #[serde(default)]
+    via: Option<String>,
 }
 
 /// Builds the curated VPN client change of `input`.
@@ -189,6 +218,9 @@ pub(super) async fn clients(server: &KccMcp, arguments: Value) -> Result<Value, 
         (input.host.clone(), &input.op, input.confirm),
     )
     .await?;
+    if tunnel::TUNNEL_OPS.contains(&input.op.as_str()) {
+        return tunnel::run(server, &opened, input).await;
+    }
     let target = |name| match input.op.as_str() {
         "ppp_password" => Some(CredentialTarget::Ppp(name)),
         "ipsec_psk" => Some(CredentialTarget::IpsecInterface(name)),

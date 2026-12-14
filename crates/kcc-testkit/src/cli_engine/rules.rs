@@ -161,7 +161,11 @@ pub(super) fn classify(command: &[String]) -> Option<Shape> {
         (
             &["interface"],
             2,
-            &[INTERFACE_RULES, super::wifi_rules::RADIO_RULES],
+            &[
+                INTERFACE_RULES,
+                super::wifi_rules::RADIO_RULES,
+                super::tunnel_rules::TUNNEL_RULES,
+            ],
         ),
         (&["mws", "wlan"], 3, &[super::wifi_rules::WLAN_RULES]),
         (&["ip", "dhcp", "pool"], 4, &[DHCP_POOL_RULES]),

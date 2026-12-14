@@ -76,6 +76,8 @@ mod replay_segments;
 mod replay_servers;
 #[path = "whole_config/replay_system.rs"]
 mod replay_system;
+#[path = "whole_config/replay_tunnel.rs"]
+mod replay_tunnel;
 #[path = "whole_config/replay_vpn.rs"]
 mod replay_vpn;
 #[path = "whole_config/replay_wifi.rs"]

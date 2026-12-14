@@ -21,7 +21,7 @@ use super::{
     vpn_peer_psk::PeerKey,
     vpn_peers,
     vpn_read::{exists, free_wireguard},
-    vpn_servers_tab, vpn_tabs,
+    vpn_servers_tab, vpn_tabs, vpn_tunnels,
 };
 use crate::{
     WebState,
@@ -50,6 +50,8 @@ pub(crate) enum Spot {
     Connections,
     /// The peers of one WireGuard connection.
     Peers(String),
+    /// The tunnel connections tab.
+    Tunnels,
     /// The servers tab.
     Servers,
 }
@@ -58,7 +60,7 @@ impl Spot {
     /// The domain writes the region's controls come from.
     pub(crate) const fn operations(&self) -> &'static [OperationDescriptor] {
         match self {
-            Self::Connections | Self::Peers(_) => vpn_clients::DESCRIPTOR.write_ops,
+            Self::Connections | Self::Peers(_) | Self::Tunnels => vpn_clients::DESCRIPTOR.write_ops,
             Self::Servers => vpn_servers::DESCRIPTOR.write_ops,
         }
     }
@@ -87,6 +89,26 @@ pub(crate) async fn connections(
         Visit::new(&state, &user, &router).with_table_query(query),
         caller,
         Spot::Connections,
+    )
+    .await
+}
+
+/// `GET /ui/r/{router}/vpn/tunnels`: the tunnel connections tab.
+// NOT cancel-safe: it only reads router state to render the region, but it may sign in first, and a
+// sign-in dropped mid-way can leave an orphaned router session.
+pub(crate) async fn tunnels(
+    State(state): State<WebState>,
+    Path(router): Path<String>,
+    Query(query): Query<TableQuery>,
+    headers: HeaderMap,
+    current: CurrentSession,
+    user: CurrentUser,
+) -> Response {
+    let caller = Caller::new(&headers, &current, &user);
+    show(
+        Visit::new(&state, &user, &router).with_table_query(query),
+        caller,
+        Spot::Tunnels,
     )
     .await
 }
@@ -130,6 +152,7 @@ pub(crate) async fn peers(
 async fn show(visit: Visit<'_>, caller: Caller<'_>, spot: Spot) -> Response {
     let tab = match spot {
         Spot::Connections | Spot::Peers(_) => Tab::Connections,
+        Spot::Tunnels => Tab::Tunnels,
         Spot::Servers => Tab::VpnServers,
     };
     let shell = visit.shell(caller, tab).await;
@@ -149,7 +172,7 @@ async fn show(visit: Visit<'_>, caller: Caller<'_>, spot: Spot) -> Response {
             page.titled(tr(locale, keys::WEB_VPN_PEERS_TITLE, Some(&args)))
                 .with_back(back)
         }
-        Spot::Connections | Spot::Servers => page,
+        Spot::Connections | Spot::Tunnels | Spot::Servers => page,
     })
 }
 
@@ -162,6 +185,10 @@ pub(crate) async fn region(ctx: &RouterCtx, spot: &Spot, viewer: &Viewer) -> (Re
     match spot {
         Spot::Servers => match vpn_servers::read_servers(ctx).await {
             Ok(status) => vpn_servers_tab::servers(&status, viewer),
+            Err(error) => failed(error),
+        },
+        Spot::Tunnels => match vpn_clients::tunnel::read(ctx).await {
+            Ok(rows) => vpn_tunnels::tunnels(&rows, viewer),
             Err(error) => failed(error),
         },
         Spot::Connections => match vpn_clients::read_clients(ctx).await {

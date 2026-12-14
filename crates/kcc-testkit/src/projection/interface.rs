@@ -5,12 +5,13 @@ use core::fmt::Write as _;
 use md5::{Digest as _, Md5};
 use serde_json::{Map, Value, json};
 
-use super::matching;
+use super::{insert_path, matching};
 
 mod access_list;
 pub(super) mod keyed;
 mod link;
 mod radio;
+mod tunnel;
 mod wan;
 
 /// Synthetic encoded marker with plausible NS3 length and no recoverable secret material.
@@ -32,6 +33,7 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
         wan::extend(fields, command);
         link::extend(fields, command);
         radio::extend(fields, command);
+        tunnel::extend(fields, name, command);
         access_list::extend(fields, command);
         super::segment_options::interface_line(fields, command);
         match command {
@@ -76,10 +78,11 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
                 {
                     drop(fields.insert("type".to_owned(), Value::String(kind.to_owned())));
                 }
-                drop(fields.insert(
-                    "authentication".to_owned(),
-                    json!({"password":{"ns3":NS3_PRESENCE}}),
-                ));
+                insert_path(
+                    fields,
+                    &["authentication", "password"],
+                    json!({"ns3":NS3_PRESENCE}),
+                );
             }
             [wireguard, private_key]
                 if wireguard == "wireguard" && private_key == "private-key" =>

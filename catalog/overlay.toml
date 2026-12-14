@@ -26,6 +26,10 @@ reason = "These arguments carry credentials even where the manual's structural V
 paths = ["mws wlan wpa psk", "mws wlan ft iapp key"]
 reason = "The Wi-Fi network (`mws wlan`) password and its 802.11r inter-AP key are credentials the manual types String; the router prints the key in clear in its configuration and its `show rc` answer, so kcc holds neither in a plan, a log line, an audit entry or a page."
 
+[[secret]]
+paths = ["interface peer", "interface tunnel destination"]
+reason = "The server of a PPTP, L2TP or SSTP connection and the far end of an IPIP, GRE, EoIP or IPv6-in-IPv4 tunnel name a private endpoint the manual types String; the router prints them in clear in its configuration and its `show rc` answer, so kcc holds neither in a plan, a log line, an audit entry or a page."
+
 [[post_only_show]]
 paths = ["show log"]
 reason = "The live RCI surface starts this polling operation with POST."

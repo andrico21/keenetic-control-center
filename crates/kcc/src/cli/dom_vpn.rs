@@ -21,9 +21,11 @@ use kcc_i18n::keys;
 use zeroize::Zeroizing;
 
 use super::{
+    args_dom_tunnel::TunnelCommand,
     args_dom_vpn::{CryptoKind, ProtocolKind, RoutesKind, SecretKind, VpnCommand},
     context::Ctx,
     dom_net::new_secret,
+    dom_vpn_tunnel,
     dom_wire::object,
     domains::Session,
     exit::{Exit, Failure, Outcome},
@@ -37,6 +39,8 @@ const MAX_CONF_BYTES: u64 = 64 * 1024;
 enum Request {
     /// The VPN connections.
     List,
+    /// A tunnel connection command.
+    Tunnel(TunnelCommand),
     /// A WireGuard tunnel from a `.conf` file.
     Import {
         /// New interface name.
@@ -72,6 +76,7 @@ pub(crate) async fn vpn(ctx: &Ctx, command: VpnCommand) -> Outcome {
             };
             return session.show(&clients);
         }
+        Request::Tunnel(tunnel) => return dom_vpn_tunnel::tunnel(ctx, tunnel).await,
         Request::Import { name, file } => return import(ctx, &name, &file).await,
         Request::Secret { kind, name } => return secret(ctx, kind, &name).await,
         Request::Change(change) => change,
@@ -161,6 +166,7 @@ fn read_conf(path: &Path) -> Outcome<Zeroizing<String>> {
 fn request(command: VpnCommand) -> Request {
     let change = match command {
         VpnCommand::List => return Request::List,
+        VpnCommand::Tunnel(tunnel) => return Request::Tunnel(tunnel),
         VpnCommand::WireguardImport { name, file } => return Request::Import { name, file },
         VpnCommand::Secret { kind, name } => return Request::Secret { kind, name },
         VpnCommand::Create { name } => VpnClientChange::Create { name },

@@ -61,6 +61,10 @@ mod vpn_read;
 mod vpn_reveal;
 mod vpn_servers_tab;
 mod vpn_tabs;
+mod vpn_tunnel_add;
+mod vpn_tunnel_form;
+mod vpn_tunnel_item;
+mod vpn_tunnels;
 
 use axum::{
     Router,
@@ -91,6 +95,19 @@ pub(crate) fn routes() -> Router<WebState> {
         )
         .route("/ui/r/{router}/dns/{tab}", get(dns_pages::tab))
         .route("/ui/r/{router}/vpn", get(vpn_pages::connections))
+        .route("/ui/r/{router}/vpn/tunnels", get(vpn_pages::tunnels))
+        .route(
+            "/ui/r/{router}/vpn/tunnel/add",
+            get(vpn_tunnel_add::dialog).post(vpn_tunnel_add::add),
+        )
+        .route(
+            "/ui/r/{router}/vpn/tunnel/remove",
+            get(vpn_tunnel_item::dialog).post(vpn_tunnel_item::remove),
+        )
+        .route(
+            "/ui/r/{router}/vpn/tunnel/state",
+            post(vpn_tunnel_item::switch),
+        )
         .route("/ui/r/{router}/vpn/servers", get(vpn_pages::servers))
         .route("/ui/r/{router}/vpn/peers/{tunnel}", get(vpn_pages::peers))
         .route(

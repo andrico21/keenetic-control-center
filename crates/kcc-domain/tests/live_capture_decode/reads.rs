@@ -4,7 +4,8 @@ use core::time::Duration;
 
 use kcc_domain::{
     RouterCtx, clients, components, dhcp, dns, entware, firewall, keendns, logging, mesh, nat,
-    policies, router_users, routing, schedules, services, storage, system, vpn_servers, wifi,
+    policies, router_users, routing, schedules, services, storage, system, vpn_clients::tunnel,
+    vpn_servers, wifi,
 };
 use kcc_rci::{RciBody, RciPath};
 use kcc_telemetry::logs::parser::parse_records_now;
@@ -456,6 +457,20 @@ async fn live_diagnostics_ping() -> TestResult {
             return Err("the captured ping wrote no output line".into());
         }
         Ok(written.len())
+    })
+    .await
+}
+
+/// The capture's `show interface` and `show rc interface` decode as tunnel connections: the
+/// owner's router has none, so the read answers an empty list instead of failing on any row of the
+/// other interfaces.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_tunnels() -> TestResult {
+    decodes(async |router: &RouterCtx| {
+        tunnel::read(router)
+            .await
+            .map_err(|error| error.to_string())
     })
     .await
 }

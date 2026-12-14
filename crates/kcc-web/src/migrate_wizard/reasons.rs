@@ -166,6 +166,7 @@ pub(super) fn reason(
         (None, Reason::NtceProfileHeld) => keys::MIGRATE_REASON_NTCE_PROFILE_HELD,
         (None, Reason::VolumePath) => keys::MIGRATE_REASON_VOLUME_PATH,
         (None, Reason::NvoxLineHeld) => keys::MIGRATE_REASON_NVOX_LINE_HELD,
+        (None, Reason::TunnelHeld) => keys::MIGRATE_REASON_TUNNEL_HELD,
     };
     tr(locale, key, Some(&args))
 }

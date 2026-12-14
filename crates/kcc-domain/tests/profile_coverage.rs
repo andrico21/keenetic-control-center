@@ -66,6 +66,10 @@ const SINGLE_PROFILE: &[(&str, &str)] = &[
         "replays one real KN-1811 5.1.10 configuration, the capture or its committed real-shape fixtures; its firmware is the capture's own",
     ),
     (
+        "tunnel_foreign",
+        "races the compensation of a failed connection addition against somebody else on a slow router: its moments are found in the request log of one firmware line's flow",
+    ),
+    (
         "wifi_network_adoption",
         "the compensation of a failed `mws wlan` addition exists only where the catalog has the command (5.1); 4.3 refuses the plan before any request, which wifi_network_add pins on every profile",
     ),

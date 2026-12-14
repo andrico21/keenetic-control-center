@@ -86,6 +86,15 @@ MCP client is written anywhere.
   interface reads, because you need it to configure the other end of the tunnel. The new
   public key that a migration or preset apply regenerates is listed in that run's report
   for the same reason.
+- The server of a PPTP, L2TP or SSTP connection and the far end of an IPIP, GRE, EoIP or
+  IPv6-in-IPv4 tunnel, which a router prints in clear and kcc treats as private endpoints. The
+  Tunnels tab and `kcc vpn tunnel-list` show only whether each is set, the generic interface reads
+  show `<redacted>` under `peer` and `tunnel.destination`, the configuration redaction replaces
+  them, and a plan, an error, a log line, an audit entry and a tool result never hold them; the
+  `--peer` argument of `kcc vpn tunnel-add` is the one place you type one on a command line, and
+  it appears in your shell's history and process list like any argument. A connection's password
+  is stored encoded by the router and is never read back, only compared as stored and different
+  from the one before.
 - Router data in any place other than the state directory, unless you configure log
   forwarding.
 

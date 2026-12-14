@@ -42,6 +42,7 @@ mod pinhole;
 mod profile;
 pub mod reason;
 mod telephony;
+mod tunnel;
 
 /// Resulting treatment of one flattened source command.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -452,6 +453,7 @@ pub(crate) fn classify_settled(
     network::hold_without_password(&lines, &mut classified);
     profile::hold_incomplete(&lines, &mut classified);
     telephony::hold_without_password(&lines, &mut classified);
+    tunnel::hold_without_secrets(&lines, &mut classified);
     Ok(classified)
 }
 

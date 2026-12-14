@@ -66,6 +66,7 @@ where
     for (name, member) in &mut extra {
         shield(name, member);
     }
+    shield_endpoints(&mut extra);
     if let Some(Value::Object(stored)) = credentials {
         let presence = stored
             .into_iter()
@@ -76,6 +77,21 @@ where
         ));
     }
     Ok(extra)
+}
+
+/// Masks the private endpoints of a tunnel connection: the server of a PPP connection (`peer`)
+/// and the far end of an IP tunnel (`tunnel.destination`).
+fn shield_endpoints(extra: &mut BTreeMap<String, Value>) {
+    if let Some(peer) = extra.get_mut("peer") {
+        *peer = Value::String(MASKED.to_owned());
+    }
+    if let Some(destination) = extra
+        .get_mut("tunnel")
+        .and_then(Value::as_object_mut)
+        .and_then(|tunnel| tunnel.get_mut("destination"))
+    {
+        *destination = Value::String(MASKED.to_owned());
+    }
 }
 
 /// Removes every `ns3` member below `value`.

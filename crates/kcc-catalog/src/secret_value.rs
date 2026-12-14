@@ -267,7 +267,11 @@ pub(crate) fn secret_path(path: &str) -> bool {
     }) || words.windows(2).any(|pair| {
         matches!(
             pair,
-            ["iapp", "key"] | ["snmp", "community"] | ["wpa", "psk"]
+            ["iapp", "key"]
+                | ["snmp", "community"]
+                | ["wpa", "psk"]
+                | ["interface", "peer"]
+                | ["tunnel", "destination"]
         )
     }) || words
         .windows(3)

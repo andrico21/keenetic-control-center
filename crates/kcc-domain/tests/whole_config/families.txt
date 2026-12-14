@@ -20,6 +20,14 @@ interface GigabitEthernet | Interfaces | web network interfaces; mcp interfaces.
 interface GigabitEthernet/Vlan | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface GigabitEthernet/port | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level speed duplex flowcontrol link_group
 interface PPPoE | Wan | web internet; mcp wan.connections | create delete identity password connect_via priority mtu default_route
+interface PPTP | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
+interface L2TP | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
+interface SSTP | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
+interface OpenVPN | VpnClients | web vpn; mcp vpn_clients.tunnels | create delete enabled tunnel_switch
+interface IPIP | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
+interface Gre | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
+interface EoIP | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
+interface IPv6in4 | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
 interface WifiMaster | Wifi | web wifi radios; mcp wifi.radios | channel channel_width power country_code band_steering standard tx_burst beamforming_explicit beamforming_implicit downlink_mumimo uplink_mumimo downlink_ofdma uplink_ofdma target_waketime spatial_reuse
 interface WifiMaster/AccessPoint | Wifi | web wifi, web wifi acl; mcp wifi.access_point, wifi.acl | ssid wpa_psk encryption_enable encryption_wpa2 encryption_wpa3 hide_ssid up schedule acl_type acl_address acl_clear
 interface WifiMaster/WifiStation | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level

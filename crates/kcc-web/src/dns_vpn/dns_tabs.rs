@@ -47,7 +47,9 @@ pub(crate) fn tab(state: &DnsState, tab: Tab, viewer: &Viewer) -> (Region, Vec<A
         Tab::Records => dns_entry_tabs::records(state, viewer),
         Tab::Lists => dns_entry_tabs::lists(state, viewer),
         Tab::Routes => dns_entry_tabs::routes(state, viewer),
-        Tab::Connections | Tab::VpnServers => (Region::new(viewer.locale()), Vec::new()),
+        Tab::Connections | Tab::Tunnels | Tab::VpnServers => {
+            (Region::new(viewer.locale()), Vec::new())
+        }
     }
 }
 

@@ -99,6 +99,8 @@ fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
             rest @ ..,
         ]
         | ["iapp", "key", rest @ ..]
+        | ["peer", rest @ ..]
+        | ["tunnel", "destination", rest @ ..]
         | ["ipsec", "preshared-key", rest @ ..]
         | ["crypto", "ike", "key", _, rest @ ..]
         | [

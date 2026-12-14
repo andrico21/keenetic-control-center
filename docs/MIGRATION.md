@@ -28,7 +28,7 @@ configuration lines:
 | `policies` | `ip policy` | none |
 | `static-routes` | `ip route`, `ipv6 route` | none |
 | `firewall` | `access-list`, `interface * ip access-group` | none |
-| `vpn-clients` | WireGuard, OpenVPN, IPsec, ZeroTier, OpenConnect and proxy interface settings, L2TP/PPTP/SSTP interfaces, `crypto` | WireGuard keys regenerated |
+| `vpn-clients` | WireGuard, OpenVPN, IPsec, ZeroTier, OpenConnect and proxy interface settings, L2TP/PPTP/SSTP interfaces, IPIP, GRE, EoIP and IPv6-in-IPv4 tunnels, `crypto` | WireGuard keys regenerated |
 | `wifi` | Wi-Fi SSID, authentication, encryption, hidden SSID, schedule, up | kept encrypted |
 | `system-baseline` | time zone, NTP, remote syslog, SSH/Telnet/UPnP/NTP services, SSH/Telnet/HTTP security levels | kept encrypted |
 | `router-users` | `user` | kept encrypted |
@@ -560,3 +560,15 @@ When a scheduled-mode save succeeds but disarm fails, the saved configuration al
 contains the changes. A subsequent reboot or scheduled rollback loads that saved
 configuration; it does not necessarily undo the migration. Keep the pre-run backup
 if you need to restore the earlier configuration.
+
+### Tunnel connections
+
+A tunnel connection (`interface PPTP<n>`, `L2TP<n>`, `SSTP<n>`, `OpenVPN<n>`, `IPIP<n>`, `Gre<n>`,
+`EoIP<n>`, `IPv6in4<n>`) is sent whole or not at all. Its lines are copied, the server and the far
+end through the secret handling (they are never in a plan text) and a PPP connection's password as the
+router stores it, and when one of those lines is not sent (the target holds another password the
+operator has not decided about, or its catalog cannot build the line) every other line of the
+connection is held with its reason, so a connection never arrives without its server or password
+and is never brought up to nowhere. The target needs the matching component (PPTP, L2TP, SSTP,
+OpenVPN, IPIP, GRE or EoIP); the component identifiers have not been verified on a router, so a
+target that lacks one refuses the lines itself instead of the plan waiting for an installation.

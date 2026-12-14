@@ -21,6 +21,9 @@ pub(super) const WRITES: &[OperationDescriptor] = &[
     descriptor::write("create", "interface"),
     descriptor::write("delete", "interface"),
     descriptor::write("enabled", "interface up"),
+    descriptor::write("tunnel_add", "interface"),
+    descriptor::write("tunnel_remove", "interface"),
+    descriptor::write("tunnel_switch", "interface up"),
     descriptor::write("wireguard_generate_key", "interface wireguard private-key"),
     descriptor::write("wireguard_import", "interface wireguard private-key"),
     descriptor::write(

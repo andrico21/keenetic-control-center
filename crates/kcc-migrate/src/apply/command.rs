@@ -9,6 +9,7 @@ use kcc_config::{
     ns3,
     quoting::quote_cli_word,
 };
+use kcc_domain::vpn_clients::tunnel::TunnelKind;
 use kcc_rci::ObjectName;
 use secrecy::{ExposeSecret as _, SecretString};
 use serde_json::json;
@@ -21,6 +22,11 @@ fn secret_kind(words: &[&str]) -> Option<(&'static str, &'static str)> {
     match words {
         ["interface", _name, "authentication", "wpa-psk", _secret] => {
             Some(("interface authentication wpa-psk", "psk"))
+        }
+        ["interface", name, "authentication", "password", _secret]
+            if TunnelKind::ALL.iter().any(|kind| kind.names(name)) =>
+        {
+            Some(("interface authentication password", "password"))
         }
         ["mws", "wlan", _id, "wpa", "psk", _secret] => Some(("mws wlan wpa psk", "psk")),
         ["mws", "wlan", _id, "ft", "iapp", "key", _secret] => Some(("mws wlan ft iapp key", "key")),

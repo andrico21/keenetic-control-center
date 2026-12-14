@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use clap::{Subcommand, ValueEnum};
 
-use super::args_domains::Toggle;
+use super::{args_dom_tunnel::TunnelCommand, args_domains::Toggle};
 
 /// Tunnels whose routes the server may push.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -61,6 +61,9 @@ pub enum SecretKind {
 #[derive(Debug, Subcommand)]
 #[non_exhaustive]
 pub enum VpnCommand {
+    /// The PPTP, L2TP, SSTP, IPIP, GRE, `EoIP` and IPv6-in-IPv4 connections.
+    #[command(flatten)]
+    Tunnel(TunnelCommand),
     /// List VPN connections.
     List,
     /// Create a tunnel interface, e.g. `Wireguard1`.

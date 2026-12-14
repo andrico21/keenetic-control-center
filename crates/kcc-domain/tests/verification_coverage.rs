@@ -216,6 +216,7 @@ mod tests {
                         }
                         DomainId::Entware => entware::check(fixture.context(), operation.name),
                         DomainId::VpnClients | DomainId::VpnServers => {
+                            assert!(fixture.handle().configure("interface PPTP67"));
                             vpn::check(fixture.context(), domain.id, operation.name).await
                         }
                         DomainId::Clients

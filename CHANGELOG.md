@@ -24,6 +24,24 @@ All notable changes to this project are documented in this file. The format is b
   stay held for the operator. The catalog's `no` form of an IPv6 rule and binding comes from an
   overlay (`[[prefix_no]]`) and is unchecked on hardware.
 
+- **Tunnel connections: PPTP, L2TP, SSTP, OpenVPN, IPIP, GRE, EoIP and IPv6-in-IPv4.** The VPN
+  page has a Tunnels tab (`/ui/r/<router>/vpn/tunnels`), `kcc vpn tunnel-list|tunnel-add|
+  tunnel-remove|tunnel-enable` and the `tunnels` read and the `tunnel_add`, `tunnel_remove` and
+  `tunnel_switch` writes of `kcc_vpn_clients_read` and `kcc_vpn_clients_write`. Adding a connection
+  takes its kind, its name (the kind's prefix and a number), its server or far end and what the kind
+  needs (a login and a password; a near end, an address and an EoIP number); every value is checked
+  once, by the domain planner, before anything is sent. The connection is built down, read back line
+  by line (its server and password as stored and different from what was there), and only then
+  brought up, as a second change; a change that fails is followed by the removal of the connection
+  when the router still lists it holding what the addition set, and the message says exactly what is
+  left. Bringing a connection up or down and removing it name it as the router lists it, in that
+  letter case, and are management changes where it may carry kcc's own connection. The server and
+  the far end are secrets: shown as set or not set, masked in the interface reads and the
+  configuration redaction, copied by a migration through the secret handling, which holds a
+  connection whose secret line is not sent whole. An OpenVPN connection is listed and managed but
+  not added (the catalog has no command for its profile), and an IP tunnel is refused on a KN-1811
+  on 5.1, whose catalog lacks `interface tunnel`.
+
 - **File sharing and media: the SMB server and its shares, WebDAV, DLNA, the torrent client,
   udpxy and printers.** kcc had no page for the router's file-sharing family. The Network section
   now has Applications (`/ui/r/<router>/apps`), `kcc apps ...` and the MCP tools `kcc_apps_read`

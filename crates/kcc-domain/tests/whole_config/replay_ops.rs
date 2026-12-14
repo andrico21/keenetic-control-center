@@ -20,7 +20,7 @@ use crate::{
     outcome::{self, Outcome},
     replay_acl, replay_admin, replay_apps, replay_dns, replay_dyndns, replay_ipv6, replay_lan,
     replay_links, replay_net, replay_ntce, replay_nvox, replay_segments, replay_servers,
-    replay_system, replay_vpn, replay_wifi,
+    replay_system, replay_tunnel, replay_vpn, replay_wifi,
     support::Fixture,
 };
 
@@ -268,6 +268,7 @@ async fn wan_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResul
 pub(crate) async fn replay(fixture: &Fixture, rc: &Value) -> TestResult<Outcomes> {
     let mut out = Outcomes::new();
     replay_vpn::replay(fixture, rc, &mut out).await?;
+    replay_tunnel::replay(fixture, &mut out).await?;
     interfaces_ops(fixture, rc, &mut out).await?;
     wifi_ops(fixture, rc, &mut out).await?;
     wan_ops(fixture, rc, &mut out).await?;

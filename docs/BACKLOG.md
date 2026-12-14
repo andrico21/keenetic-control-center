@@ -718,3 +718,27 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - The page of the KN-1811 on 5.1 says DLNA, the torrent client and udpxy are missing because the
   catalog was probed without them; firmware 4.3 and 5.0 catalogs carry no such probe, so a router
   that lacks them on those lines is told by the router's own refusal of the line.
+
+## Tunnel connections (PPTP, L2TP, SSTP, OpenVPN, IPIP, GRE, EoIP, IPv6-in-IPv4)
+
+- No capture of a router with a tunnel connection exists: the owner's KN-1811 on 5.1.10 has none, and
+  its catalog probe lacks `interface tunnel ...`, `interface openvpn ...` and `interface ipsec ...`.
+  The interface names (`PPTP`, `L2TP`, `SSTP`, `OpenVPN`, `IPIP`, `Gre`, `EoIP`, `IPv6in4`), the
+  `type` words, the shape of `peer`, `tunnel.source`, `tunnel.destination` and `tunnel.eoip.id` in
+  `show rc interface` and the answer of a router to each line are assumed from the catalog and the
+  manual; the fake router and `crates/kcc-testkit/BEHAVIOUR.md` mark them so. Verify on hardware that
+  a new interface is down until `up`, that `no interface <name> up` takes it down, that the
+  read-back of the server and the far end holds as the router prints them, and what the interface
+  types of the five tunnel kinds are called in `show interface`.
+- An IP tunnel is refused where the catalog's probe lacks its commands (the KN-1811 on 5.1); on
+  4.3, whose catalog carries no probe, the router's own refusal of a line is what stops it, and the
+  addition then removes the connection it made.
+- OpenVPN connections cannot be added: the catalog has no command for the profile (`.ovpn`) a
+  connection is made from.
+- The component identifiers of the tunnel kinds are unverified, so a migration does not wait for a
+  component on the target.
+- A connection's own settings beyond the ones the addition takes (`ipcp default-route`, `ip global`,
+  MTU, `tunnel gre keepalive`, `ipsec` of an L2TP connection) are read nowhere and written nowhere.
+- Migration: the password of a tunnel connection is copied as the router stores it
+  (`interface <name> authentication password ns3 ...`); the same line of a PPPoE connection is still
+  left out as unsupported, as before.

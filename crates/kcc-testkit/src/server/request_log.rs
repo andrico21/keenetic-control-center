@@ -7,7 +7,7 @@ use super::{Shared, lock};
 use crate::RequestRecord;
 
 /// Command fields whose value is a secret; a parser line holding one is logged as `None`.
-const SECRET_MARKERS: [&str; 9] = [
+const SECRET_MARKERS: [&str; 10] = [
     " password ",
     "private-key",
     "preshared-key",
@@ -17,12 +17,17 @@ const SECRET_MARKERS: [&str; 9] = [
     "ike key",
     " wpa psk ",
     " iapp key ",
+    " tunnel destination ",
 ];
 
-/// Whether `line` carries a secret: a marker word, or a booking whose fifth word is a
-/// hexadecimal transfer code (the access modes `auto`, `cloud` and `direct` are not).
+/// Whether `line` carries a secret.
+///
+/// It does when it holds a marker word, names the server of a connection
+/// (`interface <name> peer <server>`), or is a booking whose fifth word is a hexadecimal
+/// transfer code (the access modes `auto`, `cloud` and `direct` are not).
 fn holds_secret(line: &str) -> bool {
     SECRET_MARKERS.iter().any(|marker| line.contains(marker))
+        || (line.starts_with("interface ") && line.split(' ').nth(2) == Some("peer"))
         || line
             .strip_prefix("ndns book-name ")
             .and_then(|rest| rest.split(' ').nth(2))

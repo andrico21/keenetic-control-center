@@ -6,6 +6,7 @@ use kcc_domain::{
     vpn_clients::{
         self, VpnClientChange, WireGuardAsc,
         secrets::{self, CredentialTarget},
+        tunnel::{self, TunnelKind, TunnelSwitch, spec::TunnelSpec},
     },
     vpn_servers::{self, VpnServerChange, VpnServerService},
 };
@@ -31,6 +32,9 @@ pub(super) async fn check(router: &RouterCtx, domain: DomainId, op: &str) -> Tes
         return checked(vpn_clients::change_request(
             &vpn_clients::plan_wireguard_import(router, &name, &parsed).await?,
         )?);
+    }
+    if let Some(plan) = tunnel_plan(router, op).await? {
+        return checked(vpn_clients::change_request(&plan)?);
     }
     if let Some(target) = credential(op)? {
         return checked(vpn_clients::change_request(&secrets::plan(
@@ -105,6 +109,26 @@ pub(super) async fn check(router: &RouterCtx, domain: DomainId, op: &str) -> Tes
     checked(vpn_clients::change_request(
         &vpn_clients::plan_change(router, &change).await?,
     )?)
+}
+
+/// The plan of a tunnel connection operation on the connection `PPTP67`, which the router
+/// lists for the removal and the switch; `None` for any other operation.
+async fn tunnel_plan(router: &RouterCtx, op: &str) -> TestResult<Option<kcc_domain::ChangeOp>> {
+    Ok(Some(match op {
+        "tunnel_add" => {
+            let mut spec = TunnelSpec::new(
+                TunnelKind::Pptp,
+                "PPTP68".to_owned(),
+                SecretString::from("peer-68.example.test".to_owned()),
+            );
+            spec.login = Some("user-68".to_owned());
+            spec.password = Some(SecretString::from("coverage-pw-68".to_owned()));
+            tunnel::plan_add(router, &spec).await?
+        }
+        "tunnel_remove" => tunnel::plan_remove(router, "PPTP67").await?,
+        "tunnel_switch" => tunnel::plan_switch(router, "PPTP67", TunnelSwitch::Up).await?,
+        _ => return Ok(None),
+    }))
 }
 
 /// Maps credential operations to their typed target.

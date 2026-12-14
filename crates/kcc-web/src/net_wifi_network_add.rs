@@ -69,9 +69,16 @@ async fn bridges(domain: &RouterCtx) -> Result<Vec<String>, DomainError> {
         .collect())
 }
 
-/// The Add network dialog, answering a change that ran with the note of its work beside the
-/// outcome, as the pages that report one do.
-struct Noted(FormDialog);
+/// An Add dialog, answering a change that ran with the note of its work beside the outcome, as
+/// the pages that report one do.
+pub(crate) struct Noted(FormDialog);
+
+impl Noted {
+    /// The answer of `dialog`, noting what its change left.
+    pub(crate) const fn new(dialog: FormDialog) -> Self {
+        Self(dialog)
+    }
+}
 
 impl submit::Form for Noted {
     fn answer_invalid(self, invalid: Invalid, locale: Locale) -> Response {
@@ -158,7 +165,7 @@ pub(crate) async fn add(
     Ok(Submission::new(
         action,
         &params,
-        Noted(draft.form(&router, locale, &segments)),
+        Noted::new(draft.form(&router, locale, &segments)),
         resubmit,
     )
     .refreshing_after_failure()
