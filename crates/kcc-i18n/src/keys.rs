@@ -1400,6 +1400,9 @@ pub const DOMAINS_CLIENTS: MessageKey = MessageKey::new("domains-clients");
 pub const DOMAINS_ENTWARE_DRIVE_IN_USE: MessageKey =
     MessageKey::new("domains-entware-drive-in-use");
 
+/// `domains-item-hidden` in `domains.ftl`.
+pub const DOMAINS_ITEM_HIDDEN: MessageKey = MessageKey::new("domains-item-hidden");
+
 /// `domains-wifi-network-not-created` in `domains.ftl`.
 pub const DOMAINS_WIFI_NETWORK_NOT_CREATED: MessageKey =
     MessageKey::new("domains-wifi-network-not-created");
@@ -12139,7 +12142,7 @@ pub const WEB_FIREWALL_IPV6_UPNP_MISSING: MessageKey =
     MessageKey::new("web-firewall-ipv6-upnp-missing");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3726] = [
+pub static ALL: [MessageKey; 3727] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12581,6 +12584,7 @@ pub static ALL: [MessageKey; 3726] = [
     DOMAINS_WIFI_SSID,
     DOMAINS_CLIENTS,
     DOMAINS_ENTWARE_DRIVE_IN_USE,
+    DOMAINS_ITEM_HIDDEN,
     DOMAINS_WIFI_NETWORK_NOT_CREATED,
     DOMAINS_WIFI_NETWORK_REMOVED,
     DOMAINS_WIFI_NETWORK_NOT_REMOVED,

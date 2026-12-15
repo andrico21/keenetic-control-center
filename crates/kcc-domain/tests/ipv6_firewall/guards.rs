@@ -49,7 +49,7 @@ async fn a_rule_that_a_listed_rule_extends_is_not_added() -> TestResult {
 
     let refused = change::plan_add_rule(fixture.context(), "Wan6", &broader).await;
 
-    assert!(matches!(refused, Err(DomainError::ItemAmbiguous)));
+    assert!(matches!(refused, Err(DomainError::ItemHidden)));
     assert_eq!(fixture.commands_sent().len(), before);
     fixture.shutdown().await?;
     Ok(())
@@ -111,6 +111,49 @@ async fn an_unbinding_names_the_interface_it_takes_the_list_off() -> TestResult 
             format!("no interface {interface} ipv6 access-group Wan6 in")
         );
     }
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// A rule is refused only when a listed rule begins with its WORDS: port 2 is added beside a
+/// listed port 22, where a text prefix would refuse it.
+#[tokio::test]
+async fn a_rule_whose_last_word_starts_a_longer_listed_word_is_added() -> TestResult {
+    let fixture = Fixture::spawn(Firmware::V5_1).await?;
+    assert!(
+        fixture
+            .handle()
+            .configure("ipv6 access-list Wan6 permit tcp any any port eq 22")
+    );
+
+    let planned = change::plan_add_rule(fixture.context(), "Wan6", &web_rule("any", 2)?).await?;
+
+    assert_eq!(
+        first_line(&planned)?,
+        "ipv6 access-list Wan6 permit tcp any any port eq 2"
+    );
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// An unbinding names the list as well: a list that is not the one bound on the interface is
+/// absent, and nothing is sent.
+#[tokio::test]
+async fn an_unbinding_names_the_list_it_takes_off() -> TestResult {
+    let fixture = Fixture::spawn(Firmware::V5_1).await?;
+    for line in [
+        "ipv6 access-list Wan6 permit tcp any any port eq 80",
+        "ipv6 access-list Other permit tcp any any port eq 80",
+        "interface ISP ipv6 access-group Wan6 in",
+    ] {
+        assert!(fixture.handle().configure(line), "{line}");
+    }
+    let before = fixture.commands_sent().len();
+
+    let other = change::plan_unbind(fixture.context(), "ISP", "Other", Direction::In).await;
+
+    assert!(matches!(other, Err(DomainError::ItemAbsent)));
+    assert_eq!(fixture.commands_sent().len(), before);
     fixture.shutdown().await?;
     Ok(())
 }

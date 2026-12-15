@@ -26,7 +26,7 @@ use crate::{
 ///
 /// Returns [`DomainError::ItemAbsent`] when the router lists no interface of that name,
 /// [`DomainError::ItemExists`] when the router lists the pinhole already,
-/// [`DomainError::ItemAmbiguous`] when a listed row begins with its words (the read-back could
+/// [`DomainError::ItemHidden`] when a listed row begins with its words (the read-back could
 /// not tell the addition from that row),
 /// [`DomainError::Validation`] when the catalog refuses the line, and the read's errors.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
@@ -46,7 +46,7 @@ pub async fn plan_add(router: &RouterCtx, pinhole: &Pinhole) -> Result<ChangeOp>
         .iter()
         .any(|row| row.words.starts_with(&own))
     {
-        return Err(DomainError::ItemAmbiguous);
+        return Err(DomainError::ItemHidden);
     }
     let words = line(&own);
     command(router, &lines, &words, false)

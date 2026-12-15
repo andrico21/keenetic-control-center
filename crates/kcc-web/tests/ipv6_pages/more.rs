@@ -174,3 +174,53 @@ async fn an_older_router_shows_a_note_in_place_of_what_its_firmware_lacks() -> T
     );
     Ok(())
 }
+
+/// An addition a longer listed rule or pinhole hides is refused in the words of an addition
+/// (the key of its own, not the removal's), and nothing is sent.
+#[tokio::test]
+async fn an_addition_a_longer_listed_row_hides_is_refused_in_the_words_of_an_addition() -> TestResult
+{
+    let fixture = Fixture::new().await?;
+    listed(&fixture);
+    let operator = fixture.login("operator").await?;
+    let before = fixture.handle().running_config_text();
+    let hidden = en(keys::DOMAINS_ITEM_HIDDEN);
+
+    let rule = text(
+        fixture
+            .post(
+                &format!("{RULES}/rule/new"),
+                &operator,
+                &form(&[
+                    ("list", "Wan6"),
+                    ("action", "permit"),
+                    ("protocol", "tcp"),
+                    ("source", "any"),
+                    ("destination", "any"),
+                ]),
+            )
+            .await?,
+    )
+    .await?;
+    let pinhole = text(
+        fixture
+            .post(
+                &format!("{PINHOLES}/new"),
+                &operator,
+                &form(&[("mac", "02:00:00:00:00:01"), ("protocol", "tcp")]),
+            )
+            .await?,
+    )
+    .await?;
+
+    for answer in [rule, pinhole] {
+        assert!(answer.contains("data-tone=\"error\""), "{answer}");
+        assert!(answer.contains(&hidden), "{answer}");
+    }
+    assert_eq!(
+        fixture.handle().running_config_text(),
+        before,
+        "nothing sent"
+    );
+    Ok(())
+}

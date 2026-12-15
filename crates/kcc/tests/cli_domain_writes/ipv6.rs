@@ -1,6 +1,8 @@
 //! `kcc firewall ipv6 ...` and `kcc nat ipv6 ...`: rules, bindings and pinholes added, listed and
 //! removed, and a value the planner refuses exits with a validation status.
 
+use kcc_i18n::{bundle::tr, keys, locale::Locale};
+
 use super::{lab::Lab, support::TestResult};
 
 /// The arguments of the rule the tests add, with `remove` when it is the removal.
@@ -96,5 +98,58 @@ async fn an_ipv6_pinhole_is_opened_listed_and_closed() -> TestResult {
 
     let after = lab.json(&["nat", "ipv6", "pinholes"])?;
     assert!(!after.to_string().contains("02:00:00:00:00:01"), "{after}");
+    lab.shutdown().await
+}
+
+/// An addition a longer listed rule or pinhole hides is refused with the words of an addition
+/// (the key of its own, not the removal's), and nothing is sent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_addition_a_longer_listed_row_hides_is_refused_in_the_words_of_an_addition() -> TestResult
+{
+    let lab = Lab::spawn("").await?;
+    drop(lab.json(&rule(false))?);
+    drop(lab.json(&[
+        "nat",
+        "ipv6",
+        "pinhole",
+        "02:00:00:00:00:01",
+        "--protocol",
+        "tcp",
+        "--interface",
+        "ISP",
+        "--port",
+        "443",
+    ])?);
+    let before = lab.fake.running_config_text();
+    let hidden = tr(Locale::En, keys::DOMAINS_ITEM_HIDDEN, None);
+
+    let broader_rule = lab.run(&[
+        "firewall",
+        "ipv6",
+        "rule",
+        "CliAcl",
+        "--protocol",
+        "tcp",
+        "--source",
+        "2001:db8::/32",
+        "--destination",
+        "2001:db8::1",
+    ])?;
+    let broader_pinhole = lab.run(&[
+        "nat",
+        "ipv6",
+        "pinhole",
+        "02:00:00:00:00:01",
+        "--protocol",
+        "tcp",
+        "--interface",
+        "ISP",
+    ])?;
+
+    for refused in [&broader_rule, &broader_pinhole] {
+        assert_eq!(refused.code, 4_i32, "{refused:?}");
+        assert!(refused.stderr.contains(&hidden), "{refused:?}");
+    }
+    assert_eq!(lab.fake.running_config_text(), before);
     lab.shutdown().await
 }

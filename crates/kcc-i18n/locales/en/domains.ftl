@@ -14,6 +14,7 @@ domains-wifi = Wi-Fi
 domains-wifi-ssid = Network name (SSID)
 domains-clients = Clients
 domains-entware-drive-in-use = This drive holds Entware: ejecting or initializing it stops Entware and the services it runs. Acknowledge that Entware runs from this drive to continue.
+domains-item-hidden = A row the router already lists begins with the same values (for example the same rule or entry with an extra port), so the router could not tell this addition from it. Nothing was sent. Remove the longer row first, or name more values.
 domains-wifi-network-not-created = The Wi-Fi network { $name } was not created, or somebody else has deleted it again.
 domains-wifi-network-removed = The Wi-Fi network { $name } was created and removed again, so none is left on the router.
 domains-wifi-network-not-removed = The Wi-Fi network { $name } was created and could not be removed again. kcc did not send the command that enables it, but somebody else may have enabled it. Remove it on the router by hand.

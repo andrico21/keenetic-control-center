@@ -105,6 +105,9 @@ impl From<DomainError> for Failure {
             DomainError::EntwareDriveInUse => {
                 return Self::message(Exit::Policy, keys::DOMAINS_ENTWARE_DRIVE_IN_USE, &[]);
             }
+            DomainError::ItemHidden => {
+                return Self::message(Exit::Validation, keys::DOMAINS_ITEM_HIDDEN, &[]);
+            }
             DomainError::PermissionDenied | DomainError::ConfirmationRequired => Exit::Policy,
             DomainError::InvalidResponse
             | DomainError::UnreadableAnswer(_)

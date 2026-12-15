@@ -382,8 +382,13 @@ pub enum DomainError {
     ItemAbsent,
     /// More than one row the router keeps has the key a removal names, or another row (an IPv6
     /// rule or pinhole) begins with its words and the router may remove it too; nothing was sent.
+    /// An addition that such a row hides is [`DomainError::ItemHidden`].
     #[error("the key names more than one row the router keeps")]
     ItemAmbiguous,
+    /// A row the router lists begins with the words of the IPv6 rule or pinhole an addition
+    /// names, so a read-back could not tell the addition from that row; nothing was sent.
+    #[error("a row the router lists begins with the words of this addition")]
+    ItemHidden,
     /// The router already lists the item an addition names (an application filter profile, a
     /// rule of one, an assignment of the same profile, an IPv6 rule, binding or pinhole);
     /// nothing was sent.

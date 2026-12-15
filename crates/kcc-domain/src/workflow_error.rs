@@ -77,6 +77,7 @@ impl From<DomainError> for WorkflowError {
             | DomainError::DnsEntryExists
             | DomainError::ItemAbsent
             | DomainError::ItemAmbiguous
+            | DomainError::ItemHidden
             | DomainError::ItemExists
             | DomainError::FilterProfileInUse
             | DomainError::DhcpPoolInUse

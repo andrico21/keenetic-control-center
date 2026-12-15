@@ -389,8 +389,8 @@ async fn a_pinhole_that_a_listed_row_extends_is_not_added() -> TestResult {
     )
     .await;
 
-    assert!(matches!(all_ports, Err(DomainError::ItemAmbiguous)));
-    assert!(matches!(one_port, Err(DomainError::ItemAmbiguous)));
+    assert!(matches!(all_ports, Err(DomainError::ItemHidden)));
+    assert!(matches!(one_port, Err(DomainError::ItemHidden)));
     assert_eq!(fixture.commands_sent().len(), before);
     fixture.shutdown().await?;
     Ok(())

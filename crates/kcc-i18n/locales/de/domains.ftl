@@ -14,6 +14,7 @@ domains-wifi = WLAN
 domains-wifi-ssid = Netzwerkname (SSID)
 domains-clients = Clients
 domains-entware-drive-in-use = Auf diesem Laufwerk liegt Entware: Auswerfen oder Initialisieren beendet Entware und die von ihm gestarteten Dienste. Bestätigen Sie, dass Entware von diesem Laufwerk läuft, um fortzufahren.
+domains-item-hidden = Der Router listet bereits einen Eintrag, der mit denselben Werten beginnt (etwa dieselbe Regel oder derselbe Eintrag mit einem zusätzlichen Port), und könnte dieses Hinzufügen nicht davon unterscheiden. Es wurde nichts gesendet. Entfernen Sie zuerst den längeren Eintrag oder nennen Sie mehr Werte.
 domains-wifi-network-not-created = Das WLAN-Netzwerk { $name } wurde nicht erstellt oder von jemand anderem wieder entfernt.
 domains-wifi-network-removed = Das WLAN-Netzwerk { $name } wurde erstellt und wieder entfernt, auf dem Router bleibt keines zurück.
 domains-wifi-network-not-removed = Das WLAN-Netzwerk { $name } wurde erstellt und konnte nicht wieder entfernt werden. kcc hat den Befehl zum Aktivieren nicht gesendet, aber jemand anderes kann es aktiviert haben. Entfernen Sie es von Hand am Router.
