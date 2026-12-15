@@ -57,12 +57,9 @@ pub(crate) fn details(client: &VpnClientStatus, locale: Locale) -> Vec<String> {
         let count = wireguard.peers.len();
         lines.push(said(locale, keys::WEB_VPN_DETAIL_PEERS, ("count", count)));
     }
-    let peers = [&client.l2tp_ipsec, &client.pptp, &client.sstp]
-        .into_iter()
-        .flatten()
-        .filter_map(|ppp| ppp.peer.clone())
-        .chain(client.ipsec.as_ref().and_then(|ipsec| ipsec.peer.clone()));
-    lines.extend(peers.map(|peer| said(locale, keys::WEB_VPN_DETAIL_PEER, ("peer", peer))));
+    if let Some(peer) = client.ipsec.as_ref().and_then(|ipsec| ipsec.peer.clone()) {
+        lines.push(said(locale, keys::WEB_VPN_DETAIL_PEER, ("peer", peer)));
+    }
     if let Some(network) = client
         .zerotier
         .as_ref()

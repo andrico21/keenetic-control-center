@@ -35,9 +35,14 @@ All notable changes to this project are documented in this file. The format is b
   brought up, as a second change; a change that fails is followed by the removal of the connection
   when the router still lists it holding what the addition set, and the message says exactly what is
   left. Bringing a connection up or down and removing it name it as the router lists it, in that
-  letter case, and are management changes where it may carry kcc's own connection. The server and
-  the far end are secrets: shown as set or not set, masked in the interface reads and the
-  configuration redaction, copied by a migration through the secret handling, which holds a
+  letter case, and are management changes where it may carry kcc's own connection. Removing a
+  connection is destructive, as `kcc vpn delete` is (the router's name typed in the Web,
+  `--confirm-destructive` on the command line); only the removal that undoes a failed addition runs
+  under the addition's write permission, and it leaves a connection alone whose server, password,
+  address or any other setting somebody changed after the addition built it. The server and
+  the far end are secrets: shown as set or not set (the connections tab, `kcc vpn list` and
+  `kcc_vpn_clients_read` report a PPP server as set, never by name), masked in the interface
+  reads, in every raw read and in the configuration redaction, copied by a migration through the secret handling, which holds a
   connection whose secret line is not sent whole. An OpenVPN connection is listed and managed but
   not added (the catalog has no command for its profile), and an IP tunnel is refused on a KN-1811
   on 5.1, whose catalog lacks `interface tunnel`.

@@ -3,7 +3,14 @@
 
 use kcc_app::workflow::{ChangeSet, WorkflowError};
 
-use super::{Tunnel, add::TunnelAddError, item, plan::request, read, spec::TunnelSpec};
+use super::{
+    Tunnel,
+    add::TunnelAddError,
+    item,
+    plan::request,
+    read::{self, Stamp},
+    spec::TunnelSpec,
+};
 use crate::{RouterCtx, workflow_error::raised_before_the_send};
 
 /// Whether the `listed` value is not at odds with what `set` asks for: unset, or the same.
@@ -30,6 +37,10 @@ fn describes(spec: &TunnelSpec, row: &Tunnel) -> bool {
 /// Removes the connection of a failed addition, when it still holds what the addition set, and
 /// says what is left.
 ///
+/// `built` is the stamp of the connection taken right after the build was sent: what the
+/// connection holds of its server or far end, its password, its addresses and its other
+/// settings must still be that, or somebody else changed it and it is left alone.
+///
 /// The router's state is taken first: the removal's own conflict check then refuses any change
 /// made after it. The connections are read second, so the read sees every change made before
 /// the state was taken. No connection of that name listed: nothing of the addition is there.
@@ -45,21 +56,26 @@ pub(super) async fn run(
     changes: &mut ChangeSet,
     router: &RouterCtx,
     (spec, enabling, failure): (&TunnelSpec, bool, WorkflowError),
+    built: Option<Stamp>,
 ) -> TunnelAddError {
     // Only the enabling can have brought the connection up, and only when it was sent.
     let may_be_up = enabling && !raised_before_the_send(&failure);
     let source = Box::new(failure);
-    let observed = match changes.adopt_current_state().await {
-        Ok(()) => read::tunnels(router).await.ok(),
-        Err(_unread) => None,
+    let observed = match (changes.adopt_current_state().await, built) {
+        (Ok(()), Some(before)) => read::tunnels(router)
+            .await
+            .ok()
+            .zip(read::stamp(router, &spec.id).await.ok())
+            .map(|(rows, now)| (rows, now == before)),
+        (Err(_), _) | (Ok(()), None) => None,
     };
-    let Some(rows) = observed else {
+    let Some((rows, unchanged)) = observed else {
         return TunnelAddError::Unread { source, may_be_up };
     };
     let Some(row) = rows.iter().find(|row| row.id == spec.id) else {
         return TunnelAddError::NotCreated { source };
     };
-    if !describes(spec, row) {
+    if !unchanged || !describes(spec, row) {
         return TunnelAddError::NotOurs { source, may_be_up };
     }
     let planned = match item::removal(router, &row.id, &rows).await {

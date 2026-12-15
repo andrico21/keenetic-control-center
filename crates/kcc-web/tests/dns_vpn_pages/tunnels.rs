@@ -79,6 +79,11 @@ async fn each_role_sees_the_tunnels_tab_and_only_its_controls() -> TestResult {
         );
         assert_eq!(page.contains(add), changes, "{account} add");
         assert_eq!(page.contains(remove), changes, "{account} remove");
+        assert_eq!(
+            page.contains("/ui/r/home/vpn/tunnel/state"),
+            changes,
+            "{account} switch"
+        );
     }
     let viewer = fixture.login("viewer").await?;
     let refused = fixture
@@ -253,10 +258,67 @@ async fn a_connection_is_switched_and_removed_only_under_its_exact_name() -> Tes
         .await?;
     assert_eq!(down.status(), StatusCode::OK);
     assert!(!fixture.handle().running_config_text().contains("PPTP0 up"));
+    let admin = fixture.login("admin").await?;
     let removal = fixture
-        .post_form("/ui/r/home/vpn/tunnel/remove?tunnel=PPTP0", &operator, &[])
+        .post_form(
+            "/ui/r/home/vpn/tunnel/remove?tunnel=PPTP0",
+            &admin,
+            &[("confirm", "yes"), ("confirm_name", "home")],
+        )
         .await?;
     assert_eq!(removal.status(), StatusCode::OK);
     assert!(!fixture.handle().running_config_text().contains("PPTP0"));
+    Ok(())
+}
+
+/// The tunnels tab removes a connection only once the router's name is typed.
+///
+/// Only a role that may destroy gets it removed, as for any destructive change: before the name
+/// is typed, and for a role that may only write, nothing is sent.
+#[tokio::test]
+async fn a_removal_waits_for_the_router_name_and_a_role_that_may_destroy() -> TestResult {
+    for account in ["operator", "writer", "admin"] {
+        let fixture = Fixture::new().await?;
+        for line in ["interface PPTP0", "interface OpenVPN0"] {
+            assert!(fixture.handle().configure(line), "{line}");
+        }
+        let browser = fixture.login(account).await?;
+        let before = fixture.handle().request_log().len();
+        for name in ["PPTP0", "OpenVPN0"] {
+            for typed in ["", "PPTP0", "lab-1"] {
+                let answer = fixture
+                    .post_form(
+                        &format!("/ui/r/home/vpn/tunnel/remove?tunnel={name}"),
+                        &browser,
+                        &[("confirm", "yes"), ("confirm_name", typed)],
+                    )
+                    .await?;
+                assert_eq!(
+                    answer.status(),
+                    StatusCode::OK,
+                    "{account} {name} {typed:?}"
+                );
+            }
+        }
+        assert_eq!(
+            commands_since(&fixture, before),
+            Vec::<String>::new(),
+            "{account}"
+        );
+        let typed = [("confirm", "yes"), ("confirm_name", "home")];
+        let removal = fixture
+            .post_form(
+                "/ui/r/home/vpn/tunnel/remove?tunnel=OpenVPN0",
+                &browser,
+                &typed,
+            )
+            .await?;
+        assert_eq!(removal.status(), StatusCode::OK, "{account}");
+        assert_eq!(
+            !fixture.handle().running_config_text().contains("OpenVPN0"),
+            account == "admin",
+            "{account}"
+        );
+    }
     Ok(())
 }

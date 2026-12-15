@@ -56,25 +56,45 @@ pub fn is_secret_name(name: &str) -> bool {
             || SECRET_PARTS.iter().any(|part| normalized.contains(part)))
 }
 
-/// Replaces every member of `value` whose name is a secret ([`is_secret_name`]) with the
-/// string `marker`, whatever the member holds: a scalar, an object or an array.
+/// Whether the member `name` of the object called `parent` holds a secret.
+///
+/// That is a secret name ([`is_secret_name`]), the server of a PPP connection (a text `peer`:
+/// the `peer` of a WireGuard interface holds rows), or the far end of an IP tunnel (the
+/// `destination` of a `tunnel`). `parent` is empty for the root and for an array element.
+#[must_use]
+#[inline]
+pub fn is_secret_member(parent: &str, name: &str, member: &Value) -> bool {
+    is_secret_name(name)
+        || (name == "peer" && member.is_string())
+        || (name == "destination" && parent == "tunnel")
+}
+
+/// Replaces every member of `value` that is a secret ([`is_secret_member`]) with the string
+/// `marker`, whatever the member holds: a scalar, an object or an array.
 #[inline]
 #[expect(
     clippy::module_name_repetitions,
     reason = "callers import it unqualified next to `redact_text`; `json` names the input"
 )]
 pub fn mask_json(value: &mut Value, marker: &str) {
+    mask_below(value, "", marker);
+}
+
+/// [`mask_json`] of the members of `value`, an object called `parent`.
+fn mask_below(value: &mut Value, parent: &str, marker: &str) {
     match value {
         Value::Object(object) => {
             for (name, member) in object.iter_mut() {
-                if is_secret_name(name) {
+                if is_secret_member(parent, name, member) {
                     *member = Value::String(marker.to_owned());
                 } else {
-                    mask_json(member, marker);
+                    mask_below(member, name, marker);
                 }
             }
         }
-        Value::Array(items) => items.iter_mut().for_each(|item| mask_json(item, marker)),
+        Value::Array(items) => items
+            .iter_mut()
+            .for_each(|item| mask_below(item, parent, marker)),
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
 }

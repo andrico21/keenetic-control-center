@@ -70,6 +70,14 @@ const SINGLE_PROFILE: &[(&str, &str)] = &[
         "races the compensation of a failed connection addition against somebody else on a slow router: its moments are found in the request log of one firmware line's flow",
     ),
     (
+        "tunnel_foreign_edit",
+        "races the compensation of a failed connection addition against somebody else's edit on a slow router: its moments are found in the request log of one firmware line's flow",
+    ),
+    (
+        "tunnel_undo",
+        "races the compensation of a failed connection addition against a neighbour taken meanwhile on a slow router: its moment is found in the request log of one firmware line's flow",
+    ),
+    (
         "wifi_network_adoption",
         "the compensation of a failed `mws wlan` addition exists only where the catalog has the command (5.1); 4.3 refuses the plan before any request, which wifi_network_add pins on every profile",
     ),

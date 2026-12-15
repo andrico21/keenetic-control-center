@@ -1,7 +1,7 @@
 //! Result shaping: secret redaction, client pseudonyms, projection, and the byte budget.
 
 use kcc_app::audit::receipt::AuditReceipt;
-use kcc_config::mask::{is_secret_name, mask_json};
+use kcc_config::mask::{is_secret_member, mask_json};
 use serde_json::Value;
 
 use super::{call::shows_keys, scrub::pseudonymize, truncate::Shaping};
@@ -87,20 +87,27 @@ const KEY_MEMBERS: [&str; 2] = ["private-key", "preshared-key"];
 /// The call this is made for returns the key values of a read that asked for them; every
 /// other secret-named member is masked as always.
 fn mask_but_keys(value: &mut Value) {
+    mask_keys_below(value, "");
+}
+
+/// [`mask_but_keys`] of the members of `value`, an object called `parent`.
+fn mask_keys_below(value: &mut Value, parent: &str) {
     match value {
         Value::Object(object) => {
             for (name, member) in object.iter_mut() {
                 if KEY_MEMBERS.contains(&name.as_str()) && member.is_string() {
                     continue;
                 }
-                if is_secret_name(name) {
+                if is_secret_member(parent, name, member) {
                     *member = Value::String("<redacted>".to_owned());
                 } else {
-                    mask_but_keys(member);
+                    mask_keys_below(member, name);
                 }
             }
         }
-        Value::Array(items) => items.iter_mut().for_each(mask_but_keys),
+        Value::Array(items) => items
+            .iter_mut()
+            .for_each(|item| mask_keys_below(item, parent)),
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
 }

@@ -17,6 +17,7 @@ mod support;
 )]
 mod tunnel_support;
 
+use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::{
     DomainError,
@@ -234,7 +235,10 @@ async fn only_a_tunnel_address_makes_the_addition_a_management_change() -> TestR
     let unreached = Fixture::spawn_unreached(Firmware::V5_1).await?;
     let plain = tunnel::plan_add(unreached.context(), &pptp("PPTP0")).await?;
     unreached.shutdown().await?;
-    assert_eq!(plain.risk, Risk::Write);
+    assert_eq!(
+        (plain.risk, plain.permission),
+        (Risk::Write, Permission::Write)
+    );
 
     let fixture = Fixture::spawn_model(Model::Kn1010).await?;
     let mut spec = gre("Gre0");
@@ -243,6 +247,10 @@ async fn only_a_tunnel_address_makes_the_addition_a_management_change() -> TestR
     let with = tunnel::plan_add(fixture.context(), &spec).await?;
     fixture.shutdown().await?;
     assert_eq!((without.risk, with.risk), (Risk::Write, Risk::Management));
+    assert_eq!(
+        (without.permission, with.permission),
+        (Permission::Write, Permission::Write)
+    );
     Ok(())
 }
 

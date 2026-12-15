@@ -241,4 +241,65 @@ mod tests {
         assert_eq!(lab.router("lab-1")?.request_count(), before, "no request");
         lab.stop().await
     }
+
+    /// A removal is confirmed and permitted as a deletion is.
+    ///
+    /// For a role that may write, both refuse without the confirmation and send nothing, and both
+    /// run with it; the same role's failed addition is taken away again.
+    #[tokio::test]
+    async fn a_removal_is_guarded_and_permitted_as_a_deletion_is() -> TestResult {
+        let writer = Role::new(
+            "writer".to_owned(),
+            vec![Permission::Read, Permission::Write],
+            vec!["*".to_owned()],
+        );
+        let router = FakeRouter::builder(Profile::default())
+            .faults(FaultInjection::default().fail_parse_matching("authentication identity", 1))
+            .build()?;
+        let lab = Lab::start(vec![("lab-1", router)], writer).await?;
+        for line in ["interface PPTP0", "interface OpenVPN0"] {
+            assert!(lab.router("lab-1")?.configure(line), "{line}");
+        }
+        let call = async |op: &str, name: &str, confirm: bool| {
+            let arguments = json!({"host": "lab-1", "op": op, "name": name, "confirm": confirm});
+            lab.call("kcc_vpn_clients_write", arguments, false).await
+        };
+        let before = lines_sent(lab.router("lab-1")?);
+        let (unconfirmed_deletion, unconfirmed_removal) = (
+            call("delete", "PPTP0", false).await?,
+            call("tunnel_remove", "OpenVPN0", false).await?,
+        );
+        assert!(
+            unconfirmed_deletion.error().is_some(),
+            "{unconfirmed_deletion:?}"
+        );
+        assert_eq!(
+            unconfirmed_removal.error(),
+            unconfirmed_deletion.error(),
+            "{unconfirmed_removal:?}"
+        );
+        assert_eq!(lines_sent(lab.router("lab-1")?), before);
+
+        let (deletion, removal) = (
+            call("delete", "PPTP0", true).await?,
+            call("tunnel_remove", "OpenVPN0", true).await?,
+        );
+        assert_eq!(
+            removal.error(),
+            deletion.error(),
+            "{removal:?} {deletion:?}"
+        );
+        assert_eq!(listed(&lab).await?, 0);
+
+        let failed = lab
+            .call(
+                "kcc_vpn_clients_write",
+                add(&server(), &marker("password")),
+                false,
+            )
+            .await?;
+        assert_eq!(failed.error(), Some("router_rejected"), "{failed:?}");
+        assert_eq!(listed(&lab).await?, 0, "the failed addition is gone");
+        lab.stop().await
+    }
 }

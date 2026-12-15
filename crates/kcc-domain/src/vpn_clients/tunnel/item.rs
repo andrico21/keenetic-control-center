@@ -35,7 +35,13 @@ fn listed<'rows>(rows: &'rows [Tunnel], typed: &str) -> Result<&'rows Tunnel> {
 }
 
 /// The removal of the connection `id`, read back as gone with the connections `rows` beside
-/// it still there; a write, raised to management where the connection may carry kcc's own.
+/// it still there.
+///
+/// It is classified as `vpn delete` classifies the removal of a connection: destructive, and a
+/// management change where the connection may carry kcc's own.
+///
+/// The removal that undoes a failed addition is sent under the addition's own write permission
+/// whatever the plan's risk: what the addition made, the addition's permission takes away.
 ///
 /// # Errors
 ///
@@ -52,26 +58,7 @@ pub(super) async fn removal(router: &RouterCtx, id: &str, rows: &[Tunnel]) -> Re
         format!("no interface {}", cli_token::token(id)?),
         validated,
     )?);
-    classified(router, operation).await
-}
-
-/// `operation` classified by the router's topology.
-///
-/// It is a write unless the connection may carry kcc's own, which the catalog's destructive class
-/// for taking an interface away or down does not lift: a connection kcc adds is one kcc takes
-/// away or down again as a write.
-///
-/// # Errors
-///
-/// As [`change::classify`].
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, read requests; cancellation changes nothing on the router.
-async fn classified(router: &RouterCtx, operation: ChangeOp) -> Result<ChangeOp> {
-    let mut classified = change::classify(router, operation).await?;
-    if classified.risk == Risk::Destructive {
-        classified.risk = Risk::Write;
-    }
-    Ok(classified)
+    change::classify(router, operation).await
 }
 
 /// Plans the removal of the connection listed as `typed`.
@@ -116,5 +103,11 @@ pub(super) async fn switch(
         format!("{prefix}interface {} up", cli_token::token(&row.id)?),
         validated,
     )?);
-    classified(router, operation).await
+    // Bringing a connection down is a write, as `vpn enabled` plans it, though the catalog
+    // calls `no interface .. up` destructive.
+    let mut classified = change::classify(router, operation).await?;
+    if classified.risk == Risk::Destructive {
+        classified.risk = Risk::Write;
+    }
+    Ok(classified)
 }

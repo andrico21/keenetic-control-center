@@ -8,6 +8,7 @@
 use core::error::Error;
 use std::process;
 
+use kcc_app::permissions::Permission;
 use kcc_i18n::{bundle::tr_named, keys, locale::Locale};
 use kcc_testkit::{FaultInjection, RequestRecord};
 use serde_json::Value;
@@ -118,7 +119,13 @@ async fn a_connection_is_added_switched_and_removed_without_its_secrets() -> Tes
     assert_eq!(added.code, 0_i32, "{added:?}");
     let rows = lab.json(&["vpn", "tunnel-list"])?;
     let down = lab.run(&["--yes", "vpn", "tunnel-enable", "PPTP0", "off"])?;
-    let removed = lab.run(&["--yes", "vpn", "tunnel-remove", "PPTP0"])?;
+    let removed = lab.run(&[
+        "--confirm-destructive",
+        "lab-1",
+        "vpn",
+        "tunnel-remove",
+        "PPTP0",
+    ])?;
     let left = listed(&lab)?;
     let audit = lab.audit_text()?;
 
@@ -201,7 +208,13 @@ async fn a_removal_names_the_connection_exactly_as_the_router_lists_it() -> Test
     let before = lines_sent(&lab);
     for name in ["pptp0", "PPTP1", "PPTP"] {
         for arguments in [
-            vec!["--yes", "vpn", "tunnel-remove", name],
+            vec![
+                "--confirm-destructive",
+                "lab-1",
+                "vpn",
+                "tunnel-remove",
+                name,
+            ],
             vec!["--yes", "vpn", "tunnel-enable", name, "off"],
         ] {
             let run = lab.run(&arguments)?;
@@ -210,5 +223,84 @@ async fn a_removal_names_the_connection_exactly_as_the_router_lists_it() -> Test
     }
     assert_eq!(lines_sent(&lab), before);
     assert_eq!(listed(&lab)?, ["PPTP0"]);
+    lab.shutdown().await
+}
+
+/// `kcc vpn list`, in text and as JSON, reports a PPP connection without naming its server.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_vpn_list_does_not_name_a_ppp_server() -> TestResult {
+    let lab = Lab::spawn("").await?;
+    let line = format!("interface PPTP0 peer {}", server());
+    assert!(lab.fake.configure(&line), "{line}");
+    for arguments in [vec!["vpn", "list"], vec!["--json", "vpn", "list"]] {
+        let run = lab.run(&arguments)?;
+        assert_eq!(run.code, 0_i32, "{arguments:?} {run:?}");
+        assert!(
+            run.stdout.contains("PPTP0"),
+            "{arguments:?}: the connection is listed"
+        );
+        assert!(
+            !run.stdout.contains(&server()) && !run.stderr.contains(&server()),
+            "{arguments:?}"
+        );
+    }
+    lab.shutdown().await
+}
+
+/// A role with `Write` and no `Destructive` removes no connection through `tunnel-remove`.
+///
+/// It cannot through `vpn delete` either, whatever the kind, and the router is sent no line; the
+/// same role's failed addition is still taken away again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_writer_removes_no_connection_vpn_delete_refuses_but_a_failed_add_is_undone() -> TestResult
+{
+    let lab = Lab::with_faults(
+        "role = \"writer\"",
+        FaultInjection::default().fail_parse_matching("authentication identity", 1),
+    )
+    .await?;
+    lab.add_role("writer", [Permission::Read, Permission::Write])?;
+    for line in ["interface PPTP0", "interface OpenVPN0"] {
+        assert!(lab.fake.configure(line), "{line}");
+    }
+    let before = lines_sent(&lab);
+    for name in ["PPTP0", "OpenVPN0"] {
+        for arguments in [
+            vec!["--confirm-destructive", "lab-1", "vpn", "delete", name],
+            vec![
+                "--confirm-destructive",
+                "lab-1",
+                "vpn",
+                "tunnel-remove",
+                name,
+            ],
+        ] {
+            let run = lab.run(&arguments)?;
+            assert_eq!(run.code, 10_i32, "{arguments:?} {run:?}");
+        }
+    }
+    assert_eq!(lines_sent(&lab), before, "a refusal sent a line");
+    assert_eq!(listed(&lab)?, ["OpenVPN0", "PPTP0"]);
+
+    let password = lab.env.write("tunnel-password", &marker("password"))?;
+    let path = password.to_str().ok_or("non-UTF-8 path")?;
+    let run = lab.run(&[
+        "--password-file",
+        path,
+        "vpn",
+        "tunnel-add",
+        "pptp",
+        "PPTP1",
+        "--peer",
+        &server(),
+        "--login",
+        "user-5",
+    ])?;
+    assert_eq!(run.code, 6_i32, "{run:?}");
+    assert_eq!(
+        listed(&lab)?,
+        ["OpenVPN0", "PPTP0"],
+        "the failed addition is gone"
+    );
     lab.shutdown().await
 }

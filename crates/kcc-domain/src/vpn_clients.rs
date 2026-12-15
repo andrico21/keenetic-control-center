@@ -20,7 +20,7 @@ pub mod wireguard_status;
 use core::result::Result as CoreResult;
 
 use kcc_app::workflow::CliChangeRequest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de::IgnoredAny};
 use serde_json::Value;
 
 use self::wireguard::{WireGuardConfig, WireGuardParseError};
@@ -95,13 +95,26 @@ pub struct IpsecStatus {
     pub preshared_key_present: Option<SecretPresence>,
 }
 
+/// Whether the router reports a value at all, read without keeping it.
+///
+/// # Errors
+///
+/// Returns the deserializer's error when the input is not well formed.
+fn reported<'de, D>(deserializer: D) -> CoreResult<Option<bool>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Option::<IgnoredAny>::deserialize(deserializer).map(|value| value.map(|_| true))
+}
+
 /// Non-secret PPP-derived VPN client details.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 #[non_exhaustive]
 pub struct PppVpnStatus {
-    /// Remote peer.
-    pub peer: Option<String>,
+    /// Whether the router reports a server, never its name: the server is a secret.
+    #[serde(rename = "peer", deserialize_with = "reported")]
+    pub peer_set: Option<bool>,
     /// Authentication secret presence, never its value.
     #[serde(rename = "password")]
     pub password_present: Option<SecretPresence>,

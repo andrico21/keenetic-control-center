@@ -68,7 +68,7 @@ async fn the_only_connection_is_removed_and_the_read_back_passes() -> TestResult
 
         assert_eq!(
             (plan.risk, plan.permission),
-            (Risk::Write, Permission::Write)
+            (Risk::Destructive, Permission::Write)
         );
         assert!(outcome.is_ok(), "{firmware:?}: {outcome:?}");
         assert!(rows.is_empty(), "{firmware:?}: {rows:?}");
@@ -209,9 +209,10 @@ async fn bringing_a_connection_up_or_down_is_read_back() -> TestResult {
     Ok(())
 }
 
-/// A connection that owns the address kcc reaches the router on is a management change to
-/// remove or bring down; another one is a write. A router whose own connection cannot be
-/// placed fails closed.
+/// A connection that owns the address kcc reaches the router on is a management change.
+///
+/// Removing it or bringing it down is one; removing another one is destructive, as `vpn delete`
+/// is. A router whose own connection cannot be placed fails closed.
 #[tokio::test]
 async fn a_connection_that_carries_kcc_is_a_management_change() -> TestResult {
     let owner = json!({
@@ -232,7 +233,7 @@ async fn a_connection_that_carries_kcc_is_a_management_change() -> TestResult {
         verdicts,
         [
             ("PPTP0", Risk::Management, Risk::Management),
-            ("PPTP1", Risk::Write, Risk::Write)
+            ("PPTP1", Risk::Destructive, Risk::Write)
         ]
     );
 
@@ -244,13 +245,14 @@ async fn a_connection_that_carries_kcc_is_a_management_change() -> TestResult {
     Ok(())
 }
 
-/// A connection beside a number-keyed, VLAN-only topology is a write.
+/// A connection beside a number-keyed, VLAN-only topology is no management change.
 ///
 /// The router keys its ports by number and its bridge includes VLAN interfaces, never a port:
 /// the bridge owns kcc's address and a connection beside it carries nothing; the bridge's own
 /// name is no connection and is refused.
 #[tokio::test]
-async fn a_connection_beside_a_number_keyed_vlan_only_topology_is_a_write() -> TestResult {
+async fn a_connection_beside_a_number_keyed_vlan_only_topology_is_no_management_change()
+-> TestResult {
     let builder = FakeRouter::builder(Profile::new(Model::Kn3810, Firmware::V5_1)?)
         .show_fixture("interface", vlan_ports::listing())
         .faults(vlan_ports::faults());
@@ -262,7 +264,81 @@ async fn a_connection_beside_a_number_keyed_vlan_only_topology_is_a_write() -> T
     let bridge = tunnel::plan_remove(fixture.context(), "Bridge0").await;
     fixture.shutdown().await?;
 
-    assert_eq!((removal.risk, down.risk), (Risk::Write, Risk::Write));
+    assert_eq!((removal.risk, down.risk), (Risk::Destructive, Risk::Write));
     assert!(matches!(bridge, Err(DomainError::ItemAbsent)), "{bridge:?}");
+    Ok(())
+}
+
+/// Removing or bringing down a connection is classified as `vpn delete` and `vpn enabled` do.
+///
+/// That holds whatever the connection's kind: a role that may not delete a connection cannot
+/// remove it through the tunnel commands either.
+#[tokio::test]
+async fn removing_a_connection_is_classified_as_vpn_delete_classifies_it() -> TestResult {
+    let fixture = Fixture::spawn(Firmware::V5_1).await?;
+    for line in ["interface PPTP0", "interface OpenVPN0"] {
+        assert!(fixture.handle().configure(line), "{line}");
+    }
+    for name in ["PPTP0", "OpenVPN0"] {
+        let removal = tunnel::plan_remove(fixture.context(), name).await?;
+        let down = tunnel::plan_switch(fixture.context(), name, TunnelSwitch::Down).await?;
+        let delete = vpn_clients::plan_change(
+            fixture.context(),
+            &vpn_clients::VpnClientChange::Delete {
+                name: name.to_owned(),
+            },
+        )
+        .await?;
+        let disable = vpn_clients::plan_change(
+            fixture.context(),
+            &vpn_clients::VpnClientChange::Enabled {
+                name: name.to_owned(),
+                enabled: false,
+            },
+        )
+        .await?;
+        assert_eq!(
+            (removal.risk, removal.permission),
+            (delete.risk, delete.permission),
+            "{name} removal"
+        );
+        assert_eq!(
+            (down.risk, down.permission),
+            (disable.risk, disable.permission),
+            "{name} down"
+        );
+        assert_eq!(removal.risk, Risk::Destructive, "{name}");
+    }
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// A switch reads the neighbours back too: a router that takes a neighbour while it applies the
+/// line fails the read-back, though the line itself took effect.
+#[tokio::test]
+async fn a_switch_is_read_back_against_the_connections_beside_it() -> TestResult {
+    for switch in [TunnelSwitch::Up, TunnelSwitch::Down] {
+        let fixture = Fixture::spawn(Firmware::V5_1).await?;
+        for line in ["interface PPTP0", "interface PPTP0 up", "interface PPTP1"] {
+            assert!(fixture.handle().configure(line), "{line}");
+        }
+        let plan = tunnel::plan_switch(fixture.context(), "PPTP0", switch).await?;
+        let beside = plan
+            .verify
+            .iter()
+            .filter(|check| check.expected == json!(["interface", "PPTP1"]))
+            .map(|check| format!("{:?}", check.predicate))
+            .collect::<Vec<_>>();
+        assert!(fixture.handle().configure("no interface PPTP1"));
+
+        let outcome = apply(&fixture, &plan).await?;
+        fixture.shutdown().await?;
+
+        assert_eq!(beside, ["Some(ConfigCommand)"], "{switch:?}");
+        assert!(
+            matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+            "{switch:?}: {outcome:?}"
+        );
+    }
     Ok(())
 }

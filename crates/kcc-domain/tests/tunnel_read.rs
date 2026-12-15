@@ -19,7 +19,10 @@ mod tunnel_support;
 
 use kcc_domain::{
     interfaces,
-    vpn_clients::tunnel::{self, TunnelKind},
+    vpn_clients::{
+        self,
+        tunnel::{self, TunnelKind},
+    },
 };
 use kcc_testkit::model::{Firmware, Model};
 use serde_json::json;
@@ -132,5 +135,28 @@ async fn a_server_and_a_far_end_are_set_for_the_model_and_masked_for_the_interfa
         assert!(!text.contains(&server()), "{text}");
         assert!(!text.contains(&far_end()), "{text}");
     }
+    Ok(())
+}
+
+/// The VPN client read the Web, the command line and the tools share reports a PPP server as
+/// set, never by name.
+#[tokio::test]
+async fn the_vpn_client_read_reports_a_ppp_server_as_set_and_never_by_name() -> TestResult {
+    let fixture = Fixture::spawn_model(Model::Kn1010).await?;
+    let line = format!("interface PPTP0 peer {}", server());
+    assert!(fixture.handle().configure(&line), "{line}");
+
+    let clients = vpn_clients::read_clients(fixture.context()).await?;
+    fixture.shutdown().await?;
+
+    let text = serde_json::to_string(&clients)?;
+    assert!(!text.contains(&server()), "{text}");
+    assert!(
+        clients
+            .iter()
+            .filter_map(|client| client.pptp.as_ref())
+            .any(|pptp| pptp.peer_set == Some(true)),
+        "{text}"
+    );
     Ok(())
 }

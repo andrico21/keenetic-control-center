@@ -168,16 +168,18 @@ pub(super) async fn run(
                     source: Box::new(source),
                 });
             }
-            return Err(undo::run(changes, router, (spec, false, source)).await);
+            let built = read::stamp(router, &spec.id).await.ok();
+            return Err(undo::run(changes, router, (spec, false, source), built).await);
         }
     };
     let Some(enabling) = enable else {
         return Ok(built);
     };
+    let stamp = read::stamp(router, &spec.id).await.ok();
     match changes.apply_cli(enabling).await {
         Ok(result) => Ok(result),
         // The build was sent: whatever stopped the enabling, the connection is there to undo.
-        Err(source) => Err(undo::run(changes, router, (spec, true, source)).await),
+        Err(source) => Err(undo::run(changes, router, (spec, true, source), stamp).await),
     }
 }
 

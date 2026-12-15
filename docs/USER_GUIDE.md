@@ -651,14 +651,20 @@ stored and different from what was there), and only then brought up, when you as
 change; a change that fails is followed by the removal of the connection, but only when the router
 still lists it holding what the addition set, and the message says exactly what is left. The server
 and the far end are configuration the router prints in clear: kcc keeps them in protected storage
-while it works and never in a log line, an audit entry, an error or a tool result. A KN-1811 on 5.1
+while it works and never in a log line, an audit entry, an error or a tool result; the VPN
+connections list, `kcc vpn list`, `kcc_vpn_clients_read` op `interfaces` and a raw read of
+`show interface` or `show rc interface` show a PPP server as set, or as `<redacted>`. A KN-1811 on 5.1
 does not have the `tunnel` commands (they need the IPIP, GRE or EoIP component), so adding an IP
 tunnel there is refused before any request. A PPTP or L2TP connection is also listed as a connection on the Internet page (its kinds include PPTP and
 L2TP); it is added and removed on the Tunnels tab. OpenVPN connections are listed, brought up and down and
 removed, but not added: the catalog has no command for the profile they are made from. Bringing a
 connection up or down and removing it (`tunnel-enable`, `tunnel-remove`, `tunnel_switch`,
 `tunnel_remove`) name it exactly as the router lists it, so another letter case or a number the
-router does not list is refused with nothing sent; a removal is a write like adding one. They are
+router does not list is refused with nothing sent. Removing a connection is classified as
+`kcc vpn delete` classifies it: destructive (the router's name typed in the Web, `--confirm-destructive` on
+the command line, and a role that may destroy where the surface checks it); only the removal that undoes
+a failed addition runs under the addition's own write permission. Bringing a connection up or down is a
+write, as `kcc vpn enable` is. They are
 management changes (confirmation and the recovery timer) when the connection may carry kcc's own
 connection, and so is adding a tunnel with an address of its own interface.
 

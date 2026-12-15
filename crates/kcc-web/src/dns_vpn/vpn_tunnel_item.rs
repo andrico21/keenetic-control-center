@@ -155,7 +155,7 @@ pub(crate) async fn dialog(
 }
 
 /// `POST /ui/r/{router}/vpn/tunnel/remove?tunnel=`: removes the connection and reads the
-/// connections back.
+/// connections back; the fields may come in the query too, as a confirmation sends them again.
 ///
 /// # Errors
 ///
@@ -169,14 +169,18 @@ pub(crate) async fn remove(
     Query(query): Query<Vec<(String, String)>>,
     headers: HeaderMap,
     user: CurrentUser,
+    Form(pairs): Form<Vec<(String, String)>>,
 ) -> Result<Response, Answer> {
-    let name = named(&Params::of(query))?;
+    let values = Params::new(query, pairs);
+    let name = named(&values)?;
     let action = REMOVE.open(&state, &user, &router).await?;
     let locale = action.locale();
-    let params = Params::default();
-    let resubmit = Resubmit::new(address(&router, &name), "#page-outcome");
+    let resubmit = Resubmit::new(
+        values.again(&format!("/ui/r/{router}/vpn/tunnel/remove")),
+        "#page-outcome",
+    );
     Ok(
-        Submission::new(action, &params, Replying::new(Formless), resubmit)
+        Submission::new(action, &values, Replying::new(Formless), resubmit)
             .submit_reading(
                 async |_params, ctx| {
                     let rows = tunnel::read(ctx)

@@ -130,6 +130,44 @@ fn ppp_cases() -> Vec<Case> {
     ]
 }
 
+/// The PPP connections whose field is over its bound.
+fn bound_cases() -> Vec<Case> {
+    vec![
+        (
+            "a password over 128 bytes",
+            {
+                let mut spec = pptp("PPTP0");
+                spec.password = Some(SecretString::from("x".repeat(129)));
+                spec
+            },
+            TunnelField::Password,
+        ),
+        (
+            "a server over 253 bytes",
+            {
+                let mut spec = pptp("PPTP0");
+                spec.peer = SecretString::from("x".repeat(254));
+                spec
+            },
+            TunnelField::Peer,
+        ),
+        (
+            "a login over 64 bytes",
+            {
+                let mut spec = pptp("PPTP0");
+                spec.login = Some("x".repeat(65));
+                spec
+            },
+            TunnelField::Login,
+        ),
+        (
+            "a name with too many digits",
+            pptp("PPTP1234567"),
+            TunnelField::Id,
+        ),
+    ]
+}
+
 /// The IP tunnels that break a rule.
 fn tunnel_cases() -> Vec<Case> {
     vec![
@@ -194,7 +232,7 @@ fn tunnel_cases() -> Vec<Case> {
 /// refuse.
 #[tokio::test]
 async fn a_field_that_breaks_a_rule_is_refused_before_any_request() -> TestResult {
-    let cases = [ppp_cases(), tunnel_cases()].concat();
+    let cases = [ppp_cases(), bound_cases(), tunnel_cases()].concat();
     for firmware in PROFILES {
         let fixture = Fixture::spawn(firmware).await?;
         for (what, spec, field) in &cases {
@@ -217,5 +255,23 @@ async fn a_field_that_breaks_a_rule_is_refused_before_any_request() -> TestResul
         fixture.shutdown().await?;
         assert_eq!(sent, Vec::<String>::new(), "{firmware:?}");
     }
+    Ok(())
+}
+
+/// The longest values the rules allow are planned, so a rule that tightens is caught as one
+/// that loosens is.
+#[tokio::test]
+async fn the_longest_values_a_rule_allows_are_planned() -> TestResult {
+    let fixture = Fixture::spawn(PROFILES[0]).await?;
+    let mut spec = pptp("PPTP123456");
+    spec.password = Some(SecretString::from("x".repeat(128)));
+    spec.peer = SecretString::from("x".repeat(253));
+    spec.login = Some("x".repeat(64));
+    spec.description = Some("x".repeat(64));
+
+    let planned = tunnel::plan_add(fixture.context(), &spec).await;
+    fixture.shutdown().await?;
+
+    assert!(planned.is_ok(), "{:?}", planned.err());
     Ok(())
 }

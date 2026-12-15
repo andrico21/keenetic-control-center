@@ -88,9 +88,13 @@ MCP client is written anywhere.
   for the same reason.
 - The server of a PPTP, L2TP or SSTP connection and the far end of an IPIP, GRE, EoIP or
   IPv6-in-IPv4 tunnel, which a router prints in clear and kcc treats as private endpoints. The
-  Tunnels tab and `kcc vpn tunnel-list` show only whether each is set, the generic interface reads
-  show `<redacted>` under `peer` and `tunnel.destination`, the configuration redaction replaces
-  them, and a plan, an error, a log line, an audit entry and a tool result never hold them; the
+  Tunnels tab and `kcc vpn tunnel-list` show only whether each is set, the connections tab,
+  `kcc vpn list` and `kcc_vpn_clients_read` report the server of a PPP connection as set (`peer`:
+  `true`), the generic interface reads and every raw read (`kcc_rci_read`, the Web command
+  explorer, `kcc` raw reads) show `<redacted>` under a text `peer` and under `tunnel.destination`,
+  the configuration redaction replaces them, and a plan, an error, a log line, an audit entry and a
+  tool result never hold them (the L2TP/IPsec gateway address of the connections read is the one
+  `peer` text that is not the server of a tunnel connection, and the raw reads mask it too); the
   `--peer` argument of `kcc vpn tunnel-add` is the one place you type one on a command line, and
   it appears in your shell's history and process list like any argument. A connection's password
   is stored encoded by the router and is never read back, only compared as stored and different
