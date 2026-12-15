@@ -12,10 +12,6 @@
 )]
 
 #[path = "tunnel_support/race.rs"]
-#[expect(
-    dead_code,
-    reason = "each integration crate uses only the helpers it needs"
-)]
 mod race;
 mod support;
 #[path = "tunnel_support/helpers.rs"]
@@ -29,7 +25,7 @@ use kcc_domain::vpn_clients::tunnel::add::TunnelAddError;
 use kcc_testkit::FaultInjection;
 
 use crate::{
-    race::{Moment, add_while, slow_router},
+    race::{Moment, add_while, last_change, slow_router},
     support::TestResult,
     tunnel_support::{holds, lines_received},
 };
@@ -61,6 +57,33 @@ async fn a_removed_connection_is_reported_removed_when_a_neighbour_goes_meanwhil
         "{received:?}"
     );
     assert!(!built && !neighbour, "{received:?}");
+    assert!(
+        matches!(&outcome, Err(TunnelAddError::Removed { source: _ })),
+        "{outcome:?}"
+    );
+    Ok(())
+}
+
+/// A failed enabling that did bring the connection up is still removed: the stamp that proves
+/// the connection is ours leaves out the `up` line, which the enabling itself changed.
+///
+/// A neighbour somebody else had taken goes while the enabling is on its way, so its read-back
+/// of the neighbours fails after `up` was applied.
+#[tokio::test]
+async fn a_connection_the_failed_enabling_brought_up_is_still_removed() -> TestResult {
+    let fixture = slow_router(FaultInjection::default()).await?;
+    assert!(fixture.handle().configure("interface PPTP9"));
+
+    let outcome = add_while(&fixture, last_change(3), &["no interface PPTP9"]).await?;
+    let received = lines_received(&fixture);
+    let built = holds(&fixture, "interface PPTP0")?;
+    fixture.shutdown().await?;
+
+    assert!(
+        received.iter().any(|line| line == "no interface PPTP0"),
+        "{received:?}"
+    );
+    assert!(!built, "{received:?}");
     assert!(
         matches!(&outcome, Err(TunnelAddError::Removed { source: _ })),
         "{outcome:?}"
