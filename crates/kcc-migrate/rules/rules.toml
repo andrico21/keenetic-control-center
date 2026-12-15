@@ -243,6 +243,12 @@ disposition = "needs-input"
 reason_key = "migration-reason-review-required"
 
 [[rule]]
+id = "review-ipv6-static-rule"
+match = "ipv6 static rule **"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+
+[[rule]]
 id = "review-dhcp-relay"
 match = "interface * ip dhcp relay **"
 disposition = "needs-input"

@@ -202,4 +202,21 @@ mod tests {
         );
         Ok(())
     }
+
+    /// A line that sets a property of "the n-th pinhole row" of the source is held for the
+    /// operator and sends nothing: the numbering differs on the target.
+    #[test]
+    fn a_position_bound_pinhole_line_is_held() -> Result<(), Box<dyn Error>> {
+        let none = InterfaceMap::default();
+        for line in [
+            "ipv6 static rule 1 disable\n",
+            "ipv6 static rule 0 schedule night\n",
+        ] {
+            let found = classify(line, &none, &BTreeSet::new())?;
+            let item = found.last().ok_or("a line")?;
+            assert_eq!(item.disposition, Disposition::NeedsInput, "{line}");
+            assert!(item.output.is_none(), "{line}");
+        }
+        Ok(())
+    }
 }

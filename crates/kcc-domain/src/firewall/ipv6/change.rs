@@ -38,7 +38,9 @@ use crate::{
 ///
 /// Returns [`DomainError::InvalidCliToken`] for a list name that is not one safe word,
 /// [`DomainError::ItemExists`] when the rule is listed in the list already or another list
-/// has the name in another case, [`DomainError::Validation`] when the catalog refuses the
+/// has the name in another case, [`DomainError::ItemAmbiguous`] when a listed rule of the list
+/// begins with the rule's words (the read-back could not tell the addition from that rule),
+/// [`DomainError::Validation`] when the catalog refuses the
 /// line (the router lacks IPv6 access lists), and the read's errors.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single download.
@@ -51,6 +53,7 @@ pub async fn plan_add_rule(router: &RouterCtx, list: &str, rule: &Rule) -> Resul
         Some(existing) if stored(existing, rule).next().is_some() => {
             return Err(DomainError::ItemExists);
         }
+        Some(existing) if extended(existing, rule) => return Err(DomainError::ItemAmbiguous),
         Some(existing) => bound_risk(router, &listing, existing).await,
         None if case_variant(&listing, name.as_str()) => return Err(DomainError::ItemExists),
         None => Risk::Write,
@@ -196,6 +199,14 @@ fn stored<'list>(
     list.entries()
         .iter()
         .filter(move |entry| Rule::from_words(entry.rule().words()).as_ref() == Some(rule))
+}
+
+/// Whether a rule of `list` begins with the words of `rule`.
+fn extended(list: &AccessList, rule: &Rule) -> bool {
+    let words = rule.words();
+    list.entries()
+        .iter()
+        .any(|entry| entry.rule().words().starts_with(&words))
 }
 
 /// Whether a list has `name` in another case.

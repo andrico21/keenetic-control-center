@@ -16,12 +16,13 @@ All notable changes to this project are documented in this file. The format is b
   port or range for TCP and UDP) is added to a list that its first rule creates; applying the list to
   an interface is a change of its own, so a rule never filters before somebody applies its list.
   Every value is parsed once in the domain planner, an interface or list is named with the router's
-  exact spelling, a rule or pinhole the router lists is not added twice, a removal another rule
-  extends is refused, and each line is read back with the lines beside it. A list applied to the
-  interface kcc reaches the router through (or one that is applied to it) is a management change.
-  Migration holds a pinhole whose interface the target lacks and copies the others; IPv6 rules and
-  bindings stay held for the operator. The catalog's `no` form of an IPv6 rule and binding comes from
-  an overlay (`[[prefix_no]]`) and is unchecked on hardware.
+  exact spelling, a rule or pinhole the router lists is not added twice, an addition or removal
+  that another listed rule or pinhole begins with is refused, and each line is read back with the
+  lines beside it. A list applied to the interface kcc reaches the router through (or one that is
+  applied to it) is a management change. Migration holds a pinhole whose interface the target lacks
+  and copies the others; IPv6 rules, bindings and the position-bound `ipv6 static rule <n>` lines
+  stay held for the operator. The catalog's `no` form of an IPv6 rule and binding comes from an
+  overlay (`[[prefix_no]]`) and is unchecked on hardware.
 
 - **File sharing and media: the SMB server and its shares, WebDAV, DLNA, the torrent client,
   udpxy and printers.** kcc had no page for the router's file-sharing family. The Network section

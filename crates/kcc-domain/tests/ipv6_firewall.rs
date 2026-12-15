@@ -11,6 +11,8 @@
 
 #[path = "ipv6_firewall/binding.rs"]
 mod binding;
+#[path = "ipv6_firewall/guards.rs"]
+mod guards;
 #[path = "ipv6_firewall/removal.rs"]
 mod removal;
 mod support;

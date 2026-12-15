@@ -14,8 +14,8 @@ use crate::{
 };
 
 /// The refusal table: `<DomainId>/<op> | <variant> | <seen on> | <why it is right>`, with
-/// `Enum/Variant` for a change enum value and `<seen on>` one of [`EVERY_SOURCE`] and
-/// [`CAPTURE_ONLY`].
+/// `Enum/Variant` for a change enum value and `<seen on>` one of [`EVERY_SOURCE`],
+/// [`CAPTURE_ONLY`] and [`COMMITTED_ONLY`].
 const REFUSALS: &str = include_str!("refusals.txt");
 
 /// The refusal happens on the committed fixtures and on the capture alike.
@@ -24,12 +24,15 @@ const EVERY_SOURCE: &str = "every source";
 /// The refusal needs an item only the capture holds.
 const CAPTURE_ONLY: &str = "capture only";
 
+/// The refusal needs an item the committed fixtures hold and the capture lacks.
+const COMMITTED_ONLY: &str = "committed only";
+
 /// The fewest words that make a reason more than a label.
 const SHORTEST_REASON: usize = 5;
 
 /// One listed refusal.
 pub(crate) struct Row {
-    /// Where it must happen: [`EVERY_SOURCE`] or [`CAPTURE_ONLY`].
+    /// Where it must happen: [`EVERY_SOURCE`], [`CAPTURE_ONLY`] or [`COMMITTED_ONLY`].
     pub seen_on: &'static str,
     /// Why the refusal is right.
     pub why: &'static str,
@@ -54,8 +57,9 @@ pub(crate) fn rows() -> TestResult<BTreeMap<(String, String), Row>> {
 
 /// The problems of the `seen` refusals (operation, variant) against the `listed` ones.
 ///
-/// A refusal with no row, a row that no longer happens (on the capture a `capture only` row
-/// counts too), a row with a bad source column and a reason that is no sentence.
+/// A refusal with no row, a row that no longer happens (a `capture only` row counts on the
+/// capture alone, a `committed only` row on the committed fixtures alone), a row with a bad
+/// source column and a reason that is no sentence.
 pub(crate) fn problems(
     seen: &BTreeSet<(String, String)>,
     listed: &BTreeMap<(String, String), Row>,
@@ -67,13 +71,17 @@ pub(crate) fn problems(
         .map(|(key, variant)| format!("{key}: refused with {variant}, no row in refusals.txt"))
         .collect();
     for ((key, variant), row) in listed {
-        if ![EVERY_SOURCE, CAPTURE_ONLY].contains(&row.seen_on) {
+        if ![EVERY_SOURCE, CAPTURE_ONLY, COMMITTED_ONLY].contains(&row.seen_on) {
             found.push(format!("{key} {variant}: source column `{}`", row.seen_on));
         }
         if row.why.split_whitespace().count() < SHORTEST_REASON {
             found.push(format!("{key} {variant}: the reason is not a sentence"));
         }
-        let due = row.seen_on == EVERY_SOURCE || on_capture;
+        let due = match row.seen_on {
+            CAPTURE_ONLY => on_capture,
+            COMMITTED_ONLY => !on_capture,
+            _ => true,
+        };
         if due && !seen.contains(&(key.clone(), variant.clone())) {
             found.push(format!("{key}: {variant} is listed but no longer happens"));
         }
@@ -106,6 +114,13 @@ fn refusal_problems_name_unlisted_vanished_and_unexplained_refusals() {
             ),
             row(EVERY_SOURCE, "refused"),
         ),
+        (
+            ("Dhcp/list".to_owned(), "DomainError::Validation".to_owned()),
+            row(
+                COMMITTED_ONLY,
+                "only the committed fixtures hold a list of this kind",
+            ),
+        ),
     ]
     .into();
     let seen: BTreeSet<(String, String)> = [
@@ -127,7 +142,12 @@ fn refusal_problems_name_unlisted_vanished_and_unexplained_refusals() {
             "Dhcp/new: refused with DomainError::Validation, no row in refusals.txt",
             "Dhcp/gone: DomainError::Validation is listed but no longer happens",
             "Dhcp/label DomainError::Validation: the reason is not a sentence",
+            "Dhcp/list: DomainError::Validation is listed but no longer happens",
         ]
+    );
+    assert!(
+        capture.iter().all(|line| !line.contains("Dhcp/list")),
+        "a committed-only row is not due on the capture"
     );
     assert_eq!(
         capture

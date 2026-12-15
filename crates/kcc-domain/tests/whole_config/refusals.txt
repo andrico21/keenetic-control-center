@@ -5,7 +5,8 @@
 # variants (`DomainError::Validation`, `WorkflowError::CatalogValidation`, `RciError::Rci`).
 # `<seen on>` is `every source` (the committed fixtures and the capture: it must happen on
 # both) or `capture only` (it needs an item only the capture holds; it must happen on the
-# capture). An unlisted refusal fails, and so does a listed one that no longer happens.
+# capture) or `committed only` (it needs an item the capture lacks; it must happen on the
+# committed fixtures). An unlisted refusal fails, and so does a listed one that no longer happens.
 
 Clients/wake | RciError::Rci Command::Base 7405600 | every source | the replay fake's CLI grammar has no rule for `ip hotspot wake` and answers no such command; the planner built the line from the real shape and the catalog accepted it, so nothing of the product refused it and its read-back is not exercised
 Components/check_update | RciError::Rci Command::Base 7405600 | every source | the replay fake's CLI grammar has no rule for `components check-update` and answers no such command; the planner built the line from the real shape and the catalog accepted it, so nothing of the product refused it and its read-back is not exercised
@@ -17,8 +18,8 @@ DnsChange/NextDnsHost | RciError::Rci Command::Base 7405600 | every source | the
 DnsChange/NextDnsInterface | RciError::Rci Command::Base 7405600 | every source | the replay fake's CLI grammar has no rule for `nextdns assign interface` and answers no such command; the planner built the line from the real shape and the catalog accepted it, so nothing of the product refused it and its read-back is not exercised
 DnsChange/RemoveAssignHostPreset | DomainError::Validation | capture only | the capture is anonymised and names the client of a filter row with a word that is not a MAC address, so the catalog refuses the removal's MAC argument unsent; a router lists its clients by MAC address and the committed fixtures replay one
 DnsChange/Route | WorkflowError::SecretCommand::Line | every source | a route with neither a gateway nor an interface renders as a line that does not match its request, so the workflow refuses it unsent; the Web form requires an interface and kcc never sends such a route
-Firewall/ipv6_binding | DomainError::ItemAbsent | every source | the replay binds and unbinds a list that its own earlier addition was meant to create, but the replay router applies nothing, so it lists no such list or binding; the planner refuses it unsent
-Firewall/ipv6_rule | DomainError::ItemAbsent | every source | the replay removes a rule from a list that its own earlier addition was meant to create, but the replay router applies nothing, so it lists no such rule; the planner refuses it unsent
+Firewall/ipv6_binding | DomainError::ItemAbsent | committed only | the replay binds and unbinds a list that its own earlier addition was meant to create, but the replay router applies nothing, so it lists no such list or binding; the planner refuses it unsent
+Firewall/ipv6_rule | DomainError::ItemAbsent | committed only | the replay removes a rule from a list that its own earlier addition was meant to create, but the replay router applies nothing, so it lists no such rule; the planner refuses it unsent
 Firewall/rule | DomainError::FirewallRuleAbsent | every source | the replay asks for the change or removal of a rule the router does not list; nothing is sent
 Mesh/member_reboot | RciError::Rci Command::Base 7405600 | every source | the replay fake's CLI grammar has no rule for `mws member reboot` and answers no such command; the planner built the line from the real shape and the catalog accepted it, so nothing of the product refused it and its read-back is not exercised
 Mesh/update_check | RciError::Rci Command::Base 7405600 | every source | the replay fake's CLI grammar has no rule for `mws member update check` and answers no such command; the planner built the line from the real shape and the catalog accepted it, so nothing of the product refused it and its read-back is not exercised

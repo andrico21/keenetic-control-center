@@ -12,6 +12,7 @@
 
 mod support;
 
+use kcc_app::workflow::CliCommand;
 use kcc_domain::{
     DomainError,
     nat::pinhole::{
@@ -20,7 +21,11 @@ use kcc_domain::{
         read,
     },
 };
-use kcc_testkit::FaultInjection;
+use kcc_testkit::{
+    FakeRouter, FaultInjection,
+    model::{Firmware, Model, Profile},
+    vlan_ports,
+};
 
 use crate::support::{Fixture, PROFILES, TestResult};
 
@@ -355,4 +360,73 @@ async fn a_neighbour_that_is_gone_after_an_addition_fails_the_read_back() -> Tes
 fn a_protocol_is_read_in_any_case() {
     assert_eq!(Protocol::named("TCPUDP"), Some(Protocol::TcpUdp));
     assert_eq!(Protocol::named("Icmp6"), Some(Protocol::Icmp6));
+}
+
+/// A pinhole that a longer listed row begins with (all ports over one port, one port over a
+/// range) cannot be told from that row by a read-back: the addition is refused and nothing is
+/// sent.
+#[tokio::test]
+async fn a_pinhole_that_a_listed_row_extends_is_not_added() -> TestResult {
+    let fixture = Fixture::spawn(PROFILES[1]).await?;
+    for line in [
+        format!("ipv6 static tcp {HOST_ONE} 443"),
+        format!("ipv6 static udp {HOST_TWO} 80 through 90"),
+    ] {
+        assert!(fixture.handle().configure(&line), "{line}");
+    }
+    let before = fixture.commands_sent().len();
+
+    let all_ports = change::plan_add(
+        fixture.context(),
+        &Pinhole::new(HOST_ONE)?.with_protocol(Protocol::Tcp),
+    )
+    .await;
+    let one_port = change::plan_add(
+        fixture.context(),
+        &Pinhole::new(HOST_TWO)?
+            .with_protocol(Protocol::Udp)
+            .with_ports(80, None)?,
+    )
+    .await;
+
+    assert!(matches!(all_ports, Err(DomainError::ItemAmbiguous)));
+    assert!(matches!(one_port, Err(DomainError::ItemAmbiguous)));
+    assert_eq!(fixture.commands_sent().len(), before);
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// An interface typed as its row key is sent as the row's own id, for an addition and a
+/// removal, on a router that keys its ports by number.
+#[tokio::test]
+async fn an_interface_typed_as_its_row_key_is_sent_as_the_rows_id() -> TestResult {
+    let builder = FakeRouter::builder(Profile::new(Model::Kn1811, Firmware::V5_1)?)
+        .show_fixture("interface", vlan_ports::listing())
+        .faults(vlan_ports::faults());
+    let fixture = Fixture::spawn_builder(builder, None).await?;
+    let typed = Pinhole::new(HOST_ONE)?
+        .with_protocol(Protocol::Tcp)
+        .on_interface("2")
+        .with_ports(443, None)?;
+
+    let added = change::plan_add(fixture.context(), &typed).await?;
+    assert!(fixture.handle().configure(&format!(
+        "ipv6 static tcp GigabitEthernet0/2 {HOST_ONE} 443"
+    )));
+    let removed = change::plan_remove(fixture.context(), &typed).await?;
+
+    for planned in [&added, &removed] {
+        let sent = planned
+            .commands
+            .first()
+            .map(CliCommand::expose_for_send)
+            .transpose()?
+            .map(|line| line.as_str().to_owned());
+        assert!(
+            sent.is_some_and(|line| line.contains(" GigabitEthernet0/2 ")),
+            "the key spelling reached the router"
+        );
+    }
+    fixture.shutdown().await?;
+    Ok(())
 }

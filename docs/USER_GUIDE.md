@@ -527,7 +527,8 @@ destination are `any`, an IPv6 address or a prefix such as `2001:db8::/32`, with
 a port range for TCP and UDP. A list is created by its first rule and applied to an interface as a
 change of its own, so a rule filters nothing until its list is applied. kcc refuses before
 anything is sent a list or an interface the router does not list (with exactly that spelling), a
-rule the list has already and a removal that another listed rule extends. A rule the page cannot
+rule the list has already, and an addition or removal that another listed rule extends (the
+read-back could not tell them apart); the same goes for a pinhole that another pinhole begins with. A rule the page cannot
 express (another port operator, an ICMP message, a numbered protocol) is listed by its stored
 words and cannot be removed here. The same changes are `kcc firewall ipv6 ...` and the MCP tool
 `kcc_firewall_write` (`ipv6_rule`, `ipv6_binding`).

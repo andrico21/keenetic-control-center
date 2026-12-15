@@ -18,7 +18,7 @@ use kcc_testkit::{
 use crate::support::{Fixture, TestResult};
 
 /// A KN-1811 whose ports sit behind VLANs and are keyed by number, with the list `Wan6`.
-async fn behind_vlans() -> TestResult<Fixture> {
+pub(super) async fn behind_vlans() -> TestResult<Fixture> {
     let builder = FakeRouter::builder(Profile::new(Model::Kn1811, Firmware::V5_1)?)
         .show_fixture("interface", vlan_ports::listing())
         .faults(vlan_ports::faults());
