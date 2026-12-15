@@ -910,3 +910,13 @@ This catches the mutation at `prompt.rs:58`: passing `self.name.clone()` instead
 
 ## 2026-12-13 Stack landing
 MCP tool cap raised 80 to 81 (apps + nvox each added a tool; documented in BACKLOG). Follow-ups: WD2 N1/N2/N3/N5/N8 (dead Switch::per_printer, setting dialog does not pre-fill current value, files over 300 lines), HTTP proxy write not wired, 8 over-300-line files grew in nvox. Wave C units (IPv6 firewall, others), A1b, todos 49/50 still open.
+
+## [2026-12-14] WC3 (C1 IPv6 firewall and pinholes) decisions, value-free
+- IPv6 lists, bindings and pinholes are read from the running-configuration words, not a `show rc` shape: the capture holds `{}` for `ipv6 access-list` and `[]` for `ipv6 static`, so no row shape exists; the rule's identity is the typed value (`firewall::ipv6::model::Rule`) parsed back from the stored words.
+- A rule add is one line and a binding is a second, separate change (the user applies the list); a pinhole add is one line. No multi-step add, so no compensation exists to prove ownership of (lessons 1 and 13 are N/A and pinned by single-line plans, the refused-line tests and the silent-no-op tests).
+- Management class: a rule change on a list applied to an interface kcc may reach the router through, and a binding on such an interface, use the shared `interfaces_risk` (topology; fails closed); a pinhole is Write.
+- The catalog could not validate the removals: `ipv6 access-list permit|deny` and `interface ipv6 access-group` are router-only with no known `no` form, and the permit/deny synopsis is one alternative of whole lines. Both fixed in kcc-catalog (shared-keyword alternative in cli_grammar.rs; `[[prefix_no]]` overlay, mirrored by `PREFIX_NO_PATHS`). The `no` form itself is unverified on hardware (BACKLOG).
+- Migration: IPv6 ACL rule and binding lines are held for the operator by the existing router-only-above-write guard (Management class), a pinhole copies and follows the interface map, and a pinhole naming an interface the target lacks is held (`rules/pinhole.rs`).
+
+## 2026-12 Wave C stack
+C1 IPv6 firewall: an add hidden by a longer listed row is refused (ItemHidden), not read back loosely. C5 tunnels: Add = build down + enable second; compensation proves ownership with a digest stamp that skips the up line; L2TP/IPsec gateway shown in clear on Web/CLI but masked on MCP (BACKLOG). Host rustc moved 1.100.0 -> 1.100.1 mid-run (stale cached rlibs; CI uses its own toolchain).

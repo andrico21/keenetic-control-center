@@ -1136,3 +1136,28 @@ Reference only: no code is copied and no dependency is added. Local copy of its 
 - A failed multi-step add whose compensation removal is read back WITH neighbour specs can report "could not be removed" when only a foreign neighbour change failed the check; the compensation must re-read and report the truth (line gone = removed again). Neighbour-race tests that count running-config downloads must count the plan's own reads (two for the SIP add) before the first read-back.
 - Mutants that compile-fail (unused import or dead code under `-D warnings`-style lints) look "red" with exit 101 and no named test: check that the failed list is non-empty, and re-write the patch so it compiles.
 - A credential change needs its own neighbour-read-back pin (sample-count mutant survived until a test dropped a neighbour during the password read-back).
+
+## [2026-12-14] WC3 (C1 IPv6 firewall and pinholes) progress, value-free
+- The worktree named in the brief (/home/andrico/kcc-wt/wc3) does not exist; `git worktree list` shows it under /home/andrico/keenetic-control-center/kcc-wt/wc3.
+- The catalog marks `ipv6 access-list permit|deny` and `interface ipv6 access-group` router-only with no `no` form known and a synopsis shaped as one alternative of whole lines (`permit (A | B | C)` with the word on the first choice only). kcc-catalog gained: a shared-keyword alternative in cli_grammar.rs, and an overlay table `[[prefix_no]]` (data.rs PREFIX_NO_PATHS + overlay.toml + parity test) so the removals can be validated; the commands stay router-only.
+- The replay router of the whole-config suite applies nothing, so a replay that adds and then removes sees the second plan refused as absent (rows in refusals.txt, "every source").
+- IPv6 lists, bindings and pinholes are read from the running-configuration text (words), not from a `show rc` JSON shape: the capture holds `{}` and `[]` for them, so no row shape is known.
+
+## [2026-12-14] WC5 (todo 46 C5, tunnel connections) progress
+- A tunnel connection is an `interface <Prefix><n>` (PPTP, L2TP, SSTP, OpenVPN, IPIP, Gre, EoIP, IPv6in4; names and `type` words ASSUMED, no capture holds one). The add is built down, read back, then `up` as a second change; the compensation re-reads the connections AFTER `adopt_current_state` and removes only a row that still holds the description/login/source/EoIP number the add set.
+- `interface peer` and `interface tunnel destination` are secrets by three registries: `catalog/overlay.toml [[secret]]`, `kcc_catalog::secret_value::secret_path` (the template binder `CliCommand::from_template` refuses a slot whose path is not secret) and `kcc_config::secrets` (config text redaction). The generic interface read masks `peer` and `tunnel.destination` (`interfaces/models.rs`).
+- The fake's request log shows an `interface <name> peer <word>` line and a `tunnel destination` line as secret-bearing (`server/request_log.rs`); a test that wants the planted server absent from "the log" must use the placeholder form.
+- `no interface <name> up` is classed Destructive by the catalog: a tunnel switch/removal is lowered to Write after `classify` (Management stays). A brand-new interface cannot carry kcc, so the add is Write; only a tunnel `ip address` floors it at Management.
+- A router (KN-1811 5.1) whose catalog probe lacks `interface tunnel *` is refused by `lacks(path)` before any request; tests for IP tunnels use `Fixture::spawn_model(Model::Kn1010)`.
+- Migration: `interface <tunnel> authentication password ns3 ...` needs the `secret_kind` arm in `kcc-migrate/src/apply/command.rs` (restricted to tunnel names: PPPoE's password stays unsupported as before); a group whose secret line is not sent is held whole (`rules/tunnel.rs`).
+
+## [2026-12-14] WC3 lessons, value-free
+- A catalog with `UnsupportedCliSyntax` for a router-only command can still bind a line through `ValidatedRequest::renders_cli` once the grammar reads its synopsis; check `validate_cli`, `validate` and `renders_cli` separately.
+- `cargo test -p <crate>` stops at the first failing test binary: use `--no-fail-fast` for the whole-crate run, or later binaries are silently not run.
+- A shared failure arm (`page_kit/failure.rs`) has machine-read codes pinned by other suites: change the text, never the code.
+- The clippy profile flags `matches!(.., Struct { .. })`, `assert!(x.is_empty())`, shadowed bindings and a first doc paragraph over one sentence in tests and sources alike.
+
+## R27 (verifier of WC5 tunnels) lessons, 2026-12-15
+- A warm target shared by several source trees (scratch, pristine, a base extract) can serve a stale rebuilt kcc-testkit: a fake that suddenly refuses a leaf it accepted before. After any build of another tree, `touch` the crates you test and re-run a known-green test before trusting a batch.
+- Secrets declared in the catalog/config registries are not the raw-read masker (`kcc_config::mask::is_secret_name` is name based): grep every read surface (raw RCI read tool, Web console, `vpn list`, Connections tab) for a planted marker when a unit declares a new secret.
+- A lowering of `Destructive` to `Write` must be compared with the existing command that sends the same line (`vpn delete`): same line, two permission outcomes is a parity break.

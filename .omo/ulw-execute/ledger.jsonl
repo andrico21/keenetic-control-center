@@ -1228,3 +1228,5 @@
 {"event":"incident","note":"disk-full ENOSPC from two parallel target copies; recovered, 291 GB free, ledger and git intact"}
 {"event":"stack-landing","note":"waves B-D units (system options, Wi-Fi, segment/shaper, ntce, DDNS/ACL, mesh/extras, cifs/applications, nvox) independently confirmed; stack tip 48a4b65f: G0 PASS, G1 only xtask-deny failed then fixed (xtask lockfile), supply chain clean, range leak scan hits=0"}
 {"event":"push","sha":"43559024","note":"pushed; CI green except Test (macos-latest): ld __eh_frame section too large (kcc bin). Fix worker macfix dispatched."}
+{"event":"ci-green","sha":"8135afa7","note":"wave D landed; macOS link fixed by dev profile opt-level 1 for deps, kcc, kcc-web; test job timeout 90; all Test jobs green"}
+{"event":"stack-landing","note":"wave C units C1 IPv6 firewall and C5 tunnels independently verified (R26/R26b, R27/R27b + final fix rounds), stacked tip 53c578a8: G0 PASS (STK5), G1 PASS, supply chain clean, range leak scan hits=0"}

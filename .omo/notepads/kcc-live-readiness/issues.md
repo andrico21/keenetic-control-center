@@ -525,3 +525,12 @@ Two 45 GB target copies (wd2, wd3) were started at 65 GB free; the disk hit ENOS
 
 ## 2026-12-13 macOS link failure after the wave D push
 43559024: all CI jobs pass except Test (macos-latest): `ld: __eh_frame section too large (max 16MB)` linking the kcc bin. The binary outgrew the compact-unwind limit (apps + nvox units). Fix in worktree macfix; master is red until it lands.
+
+## [2026-12-14] WC3 found outside scope, value-free
+- `KCC_LIVE_CAPTURE_DIR=<run10> cargo test -p kcc-domain --test live_capture_decode -- --ignored live_firewall_access_lists live_real_shape_fixtures_match_the_capture` fails on the unchanged IPv4 read and on the `show-rc-user` / `show-rc-sstp-server` parity (names `user-8..11` in the capture against `user-2..5` in the fixtures): run 10 has no `running-config` item (config downloads were not requested), so every read of the running-configuration text sees no lines; and the user rows differ in number.
+- The worktree path of the WC3 brief (/home/andrico/kcc-wt/wc3) does not exist; the worktree is /home/andrico/keenetic-control-center/kcc-wt/wc3.
+
+## [2026-12-14] WC5 found outside its item (not fixed)
+- `kcc-migrate/src/apply/command.rs` `secret_kind`: `interface <name> authentication password ns3 ...` is `Unsupported` for non-tunnel names (PPPoE password in a migration); repro: classify `interface PPPoE0 authentication password ns3 <payload>` on the default fake KN-1811.
+- `kcc-domain/src/vpn_clients/change.rs`: `Delete`/`Create`/`Enabled` take any name (no exact-case listed-first); `Create` makes a bare `interface <name>` group.
+- run 10 capture: `live_firewall_access_lists`, `live_pool_removals`, `live_dhcp_pool_interfaces`, `live_real_shape_fixtures_match_the_capture` (show-rc-sstp-server users) and whole_config `Dhcp/static_lease`/`Dhcp/pool` refusals fail on the run-10 capture; the committed fixtures pass.
