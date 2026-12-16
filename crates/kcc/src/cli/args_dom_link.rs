@@ -7,6 +7,7 @@ use clap::{Subcommand, ValueEnum};
 use super::{
     args_dom_acl::AclCommand,
     args_dom_admin::LevelChoice,
+    args_dom_charts::RadioMonitorCommand,
     args_dom_mesh::MeshSettingCommand,
     args_dom_options::LinkCommand,
     args_dom_wifi::{RadioOptionChoice, WifiNetworkCommand},
@@ -156,6 +157,9 @@ pub enum WifiCommand {
     },
     /// Associated stations.
     Stations,
+    /// A radio's channels, channel utilisation and spectrum.
+    #[command(flatten)]
+    Monitor(RadioMonitorCommand),
     /// Wireless access lists of segments and access points.
     Acl {
         /// The access list command.

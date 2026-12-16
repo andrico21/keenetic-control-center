@@ -8,6 +8,7 @@
     <h1 class="page__title">{{ t(keys::WEB_CLIENTS_TITLE) }}</h1>
   </div>
   <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
+  <p class="page__text"><a href="/ui/r/{{ router }}/clients/traffic">{{ t(keys::WEB_CLIENTS_TRAFFIC_TITLE) }}</a></p>
   {{ kit::outcome_region() }}
   {%- if let Some(message) = problem %}
   {{ kit::read_problem(message) }}

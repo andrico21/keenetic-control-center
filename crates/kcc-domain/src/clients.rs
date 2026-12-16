@@ -2,6 +2,8 @@
 
 mod command;
 pub(crate) mod hotspot;
+/// The traffic charts of the clients.
+pub mod traffic;
 
 use alloc::{collections::BTreeMap, vec};
 use core::result::Result as CoreResult;

@@ -8,6 +8,8 @@
 //! - `GET /ui/r/{router}/clients`: connected and remembered clients, filtered by state,
 //!   connection and text, sorted and paged; `GET|POST .../clients/{action}?mac=` runs a
 //!   row action (`name`, `access`, `policy`, `schedule`, `priority`, `wake`, `remove`).
+//! - `GET /ui/r/{router}/clients/traffic[?attribute=&mac=]`: the clients that moved the most
+//!   traffic and one client's traffic over time, read only.
 //! - `GET|POST /ui/r/{router}/clients/speed[?mac=]` and `.../speed-remove?mac=` set and remove
 //!   a client's speed limit; `.../unregistered-limit` and `.../unregistered-limit-remove` the
 //!   limit of every unregistered client.
@@ -49,6 +51,7 @@ mod segment_options;
 mod segment_review;
 mod segments;
 mod speed;
+mod traffic;
 
 use askama::Template;
 use axum::{
@@ -69,6 +72,7 @@ pub(crate) fn routes() -> Router<WebState> {
     Router::new()
         .route("/ui/clients", get(landing::page))
         .route("/ui/r/{router}/clients", get(clients::page))
+        .route("/ui/r/{router}/clients/traffic", get(traffic::page))
         .route(
             "/ui/r/{router}/clients/{action}",
             get(client_actions::dialog).post(client_actions::act),

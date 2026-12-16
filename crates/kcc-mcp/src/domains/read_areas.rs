@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use super::{
     read::{Keys, ReadInput, json, name, with_keys},
+    read_monitor,
     table::Area,
 };
 use crate::{McpFailure, support::errors::map_domain};
@@ -197,6 +198,9 @@ pub(super) async fn network_read(
         (Area::Wifi, "radios") => json(wifi::read_radios(ctx).await),
         (Area::Wifi, "networks") => json(wifi::networks::read(ctx).await),
         (Area::Wifi, "acl") => json(wifi::acl::read(ctx).await),
+        (Area::Wifi, "channels" | "channel_utilization" | "spectrum") => {
+            read_monitor::wifi(ctx, input).await
+        }
         (Area::Wifi, _) => json(wifi::read_stations(ctx).await),
         (Area::Mesh, "members") => json(mesh::read_members(ctx).await),
         (Area::Mesh, "associations") => json(mesh::read_associations(ctx).await),

@@ -5,6 +5,7 @@ use core::net::Ipv4Addr;
 use clap::{Args, Subcommand};
 
 use super::{
+    args_dom_charts::ClientTrafficCommand,
     args_dom_speed::{ClientSpeedCommand, SegmentOptionCommand},
     args_domains::Toggle,
 };
@@ -104,6 +105,9 @@ pub enum ClientsCommand {
     /// The speed limits of clients and of every unregistered client.
     #[command(flatten)]
     Speed(ClientSpeedCommand),
+    /// The traffic charts of clients.
+    #[command(flatten)]
+    Traffic(ClientTrafficCommand),
 }
 
 /// DHCP commands.

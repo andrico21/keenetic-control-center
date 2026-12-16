@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{%- import "partials/kit_macros.html" as kit -%}
+{%- import "partials/monitor_macros.html" as monitor -%}
+{%- block title %}{{ t(keys::WEB_CLIENTS_TRAFFIC_TITLE) }}{% endblock %}
+{%- block content %}
+<div class="page lan-page">
+  {%- include "partials/lan_tabs.html" %}
+  <div class="page-head">
+    <h1 class="page__title">{{ t(keys::WEB_CLIENTS_TRAFFIC_TITLE) }}</h1>
+  </div>
+  <p class="identity"><a href="/ui/r/{{ router }}/clients">{{ router_name(router) }}</a></p>
+  <p class="page__text">{{ t(keys::WEB_CLIENTS_TRAFFIC_TEXT) }}</p>
+  {%- if let Some(message) = problem %}
+  {{ kit::read_problem(message) }}
+  {%- endif %}
+  {{ monitor::choices(t(keys::WEB_MONITOR_ATTRIBUTE), attributes) }}
+  {%- if let Some(message) = note %}
+  <p class="panel__note" id="monitor-note">{{ message }}</p>
+  {%- endif %}
+  {%- if let Some(chart) = chart %}
+  {{ monitor::series(chart) }}
+  {%- endif %}
+  {%- if !entries.is_empty() %}
+  <div class="table-wrap">
+    <table class="table net-table" aria-label="{{ t(keys::WEB_CLIENTS_TRAFFIC_TITLE) }}">
+      <thead><tr>
+        <th scope="col">{{ t(keys::WEB_CLIENTS_COL_NAME) }}</th>
+        <th scope="col">{{ t(keys::WEB_CLIENTS_COL_MAC) }}</th>
+        <th scope="col">{{ t(keys::WEB_CLIENTS_COL_IP) }}</th>
+        <th scope="col">{{ t(keys::WEB_CLIENTS_TRAFFIC_MEASURED) }}</th>
+      </tr></thead>
+      <tbody>
+        {%- for entry in entries %}
+        <tr>
+          <td>{{ entry.name }}</td>
+          <td class="mono"><a href="{{ entry.href }}">{{ entry.mac }}</a></td>
+          <td class="mono">{{ entry.ip }}</td>
+          <td class="numeric">{{ entry.value }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+  {%- endif %}
+</div>
+{%- endblock %}

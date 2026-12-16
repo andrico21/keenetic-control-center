@@ -21,13 +21,13 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Wifi,
         "kcc_wifi_read",
         "core",
-        "Read Wi-Fi access points, radios, stations and networks",
+        "Read Wi-Fi access points, radios, stations and networks, and a radio's channels, channel utilization and spectrum",
     ),
     (
         Area::Clients,
         "kcc_clients_read",
         "core",
-        "Read connected and known clients and their speed limits",
+        "Read connected and known clients, their speed limits and their traffic charts",
     ),
     (
         Area::Routing,

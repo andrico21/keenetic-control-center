@@ -12400,8 +12400,90 @@ pub const WEB_SELFTEST_EMPTY: MessageKey = MessageKey::new("web-selftest-empty")
 /// `web-system-cable-title` in `web.ftl`.
 pub const WEB_SYSTEM_CABLE_TITLE: MessageKey = MessageKey::new("web-system-cable-title");
 
+/// `web-wifi-monitor-title` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_TITLE: MessageKey = MessageKey::new("web-wifi-monitor-title");
+
+/// `web-wifi-monitor-text` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_TEXT: MessageKey = MessageKey::new("web-wifi-monitor-text");
+
+/// `web-wifi-monitor-radio` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_RADIO: MessageKey = MessageKey::new("web-wifi-monitor-radio");
+
+/// `web-wifi-monitor-view` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_VIEW: MessageKey = MessageKey::new("web-wifi-monitor-view");
+
+/// `web-wifi-monitor-channels` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_CHANNELS: MessageKey = MessageKey::new("web-wifi-monitor-channels");
+
+/// `web-wifi-monitor-channel` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_CHANNEL: MessageKey = MessageKey::new("web-wifi-monitor-channel");
+
+/// `web-wifi-monitor-utilization` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_UTILIZATION: MessageKey =
+    MessageKey::new("web-wifi-monitor-utilization");
+
+/// `web-wifi-monitor-spectrum` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_SPECTRUM: MessageKey = MessageKey::new("web-wifi-monitor-spectrum");
+
+/// `web-wifi-monitor-no-radio` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_NO_RADIO: MessageKey = MessageKey::new("web-wifi-monitor-no-radio");
+
+/// `web-wifi-monitor-no-channels` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_NO_CHANNELS: MessageKey =
+    MessageKey::new("web-wifi-monitor-no-channels");
+
+/// `web-wifi-monitor-pick-channel` in `web.ftl`.
+pub const WEB_WIFI_MONITOR_PICK_CHANNEL: MessageKey =
+    MessageKey::new("web-wifi-monitor-pick-channel");
+
+/// `web-monitor-attribute` in `web.ftl`.
+pub const WEB_MONITOR_ATTRIBUTE: MessageKey = MessageKey::new("web-monitor-attribute");
+
+/// `web-monitor-unavailable` in `web.ftl`.
+pub const WEB_MONITOR_UNAVAILABLE: MessageKey = MessageKey::new("web-monitor-unavailable");
+
+/// `web-monitor-chart-empty` in `web.ftl`.
+pub const WEB_MONITOR_CHART_EMPTY: MessageKey = MessageKey::new("web-monitor-chart-empty");
+
+/// `web-monitor-chart-label` in `web.ftl`.
+pub const WEB_MONITOR_CHART_LABEL: MessageKey = MessageKey::new("web-monitor-chart-label");
+
+/// `web-monitor-chart-range` in `web.ftl`.
+pub const WEB_MONITOR_CHART_RANGE: MessageKey = MessageKey::new("web-monitor-chart-range");
+
+/// `web-monitor-chart-cut` in `web.ftl`.
+pub const WEB_MONITOR_CHART_CUT: MessageKey = MessageKey::new("web-monitor-chart-cut");
+
+/// `web-clients-traffic-title` in `web.ftl`.
+pub const WEB_CLIENTS_TRAFFIC_TITLE: MessageKey = MessageKey::new("web-clients-traffic-title");
+
+/// `web-clients-traffic-text` in `web.ftl`.
+pub const WEB_CLIENTS_TRAFFIC_TEXT: MessageKey = MessageKey::new("web-clients-traffic-text");
+
+/// `web-clients-traffic-none` in `web.ftl`.
+pub const WEB_CLIENTS_TRAFFIC_NONE: MessageKey = MessageKey::new("web-clients-traffic-none");
+
+/// `web-clients-traffic-unknown` in `web.ftl`.
+pub const WEB_CLIENTS_TRAFFIC_UNKNOWN: MessageKey = MessageKey::new("web-clients-traffic-unknown");
+
+/// `web-clients-traffic-measured` in `web.ftl`.
+pub const WEB_CLIENTS_TRAFFIC_MEASURED: MessageKey =
+    MessageKey::new("web-clients-traffic-measured");
+
+/// `web-clients-traffic-rxbytes` in `web.ftl`.
+pub const WEB_CLIENTS_TRAFFIC_RXBYTES: MessageKey = MessageKey::new("web-clients-traffic-rxbytes");
+
+/// `web-clients-traffic-txbytes` in `web.ftl`.
+pub const WEB_CLIENTS_TRAFFIC_TXBYTES: MessageKey = MessageKey::new("web-clients-traffic-txbytes");
+
+/// `web-clients-traffic-rxspeed` in `web.ftl`.
+pub const WEB_CLIENTS_TRAFFIC_RXSPEED: MessageKey = MessageKey::new("web-clients-traffic-rxspeed");
+
+/// `web-clients-traffic-txspeed` in `web.ftl`.
+pub const WEB_CLIENTS_TRAFFIC_TXSPEED: MessageKey = MessageKey::new("web-clients-traffic-txspeed");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3812] = [
+pub static ALL: [MessageKey; 3838] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -16214,4 +16296,30 @@ pub static ALL: [MessageKey; 3812] = [
     WEB_SELFTEST_TITLE,
     WEB_SELFTEST_EMPTY,
     WEB_SYSTEM_CABLE_TITLE,
+    WEB_WIFI_MONITOR_TITLE,
+    WEB_WIFI_MONITOR_TEXT,
+    WEB_WIFI_MONITOR_RADIO,
+    WEB_WIFI_MONITOR_VIEW,
+    WEB_WIFI_MONITOR_CHANNELS,
+    WEB_WIFI_MONITOR_CHANNEL,
+    WEB_WIFI_MONITOR_UTILIZATION,
+    WEB_WIFI_MONITOR_SPECTRUM,
+    WEB_WIFI_MONITOR_NO_RADIO,
+    WEB_WIFI_MONITOR_NO_CHANNELS,
+    WEB_WIFI_MONITOR_PICK_CHANNEL,
+    WEB_MONITOR_ATTRIBUTE,
+    WEB_MONITOR_UNAVAILABLE,
+    WEB_MONITOR_CHART_EMPTY,
+    WEB_MONITOR_CHART_LABEL,
+    WEB_MONITOR_CHART_RANGE,
+    WEB_MONITOR_CHART_CUT,
+    WEB_CLIENTS_TRAFFIC_TITLE,
+    WEB_CLIENTS_TRAFFIC_TEXT,
+    WEB_CLIENTS_TRAFFIC_NONE,
+    WEB_CLIENTS_TRAFFIC_UNKNOWN,
+    WEB_CLIENTS_TRAFFIC_MEASURED,
+    WEB_CLIENTS_TRAFFIC_RXBYTES,
+    WEB_CLIENTS_TRAFFIC_TXBYTES,
+    WEB_CLIENTS_TRAFFIC_RXSPEED,
+    WEB_CLIENTS_TRAFFIC_TXSPEED,
 ];

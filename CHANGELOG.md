@@ -27,6 +27,19 @@ All notable changes to this project are documented in this file. The format is b
   because the catalog cannot build the `output-directory` command. The command words of the capture, its
   reset and `enable` are unchecked on hardware.
 
+- **Wi-Fi monitor and client traffic charts (read only).** A Wi-Fi monitor page
+  (`/ui/r/<router>/wifi/monitor`) draws a radio's channel utilization and the spectrum of a channel
+  over time and lists the radio's channels; a traffic page (`/ui/r/<router>/clients/traffic`) ranks the
+  clients that moved the most traffic and draws one client's traffic over time. The same reads are
+  `kcc wifi channels|utilization|spectrum` and `kcc clients traffic-summary|traffic-chart|traffic-series`
+  on the command line and the reads `channels`, `channel_utilization`, `spectrum`, `traffic_summary`,
+  `traffic_chart` and `traffic_series` of `kcc_wifi_read` and `kcc_clients_read`. Nothing is
+  changed on the router. A radio is named in the router's exact spelling, the attribute and detail go
+  through the catalog, and a refusal is made before any request is sent; a series keeps its newest 600
+  samples and a ranking its first 100 rows; a router model that lacks a chart says so. The router
+  refused these reads in the capture of a KN-1811 on 5.1.10 (they need arguments), so their answer
+  shapes are assumed from the manuals and unchecked on hardware.
+
 - **IPv6 firewall and pinholes.** The Firewall tab gains an IPv6 page (`/ui/r/<router>/firewall/ipv6`,
   with the lists applied to interfaces and the UPnP pinhole table), the NAT tab an IPv6 pinhole page
   (`/ui/r/<router>/nat/ipv6`), the CLI `kcc firewall ipv6 ...` and `kcc nat ipv6 ...`, and the MCP

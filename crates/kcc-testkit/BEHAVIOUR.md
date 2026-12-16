@@ -781,3 +781,17 @@ injected, not observed behaviour.
   `show interface cable-diagnostics` and `show self-test` only from a served show fixture
   (`show_fixture("interface/cable-diagnostics", ..)` keyed by port name, as the fake keys every named show answer, and `show_fixture("self-test", ..)`); kcc keeps
   the scalar members of the answer as flat rows, whatever their names.
+
+
+## Monitoring reads: Wi-Fi charts and client traffic (**assumed: every model and line**)
+
+The run-10 capture of a KN-1811 on 5.1.10 holds none of these answers (the router refused the
+reads without arguments), so every shape is **assumed** from the manuals. The reads are root POSTs
+that carry their arguments as members of the command's own object (`{"show": {"interface":
+{"channels": {"name": <radio>}}}}`). The fake serves them from synthetic show fixtures (`interface/channels`,
+`interface/channel-utilization/rrd`, `interface/spectrum/rrd`, `ip/hotspot/rrd`, `ip/hotspot/summary`,
+`ip/hotspot/chart`): a series is `{"data": [{"t", "v"}, ...]}` keyed by the radio or client MAC the request
+names, a ranking `{"host": [{mac, name, ip, rxbytes, txbytes}, ...]}`, channels a list of
+`{number, dfs}` keyed by radio. The attribute, detail, count and channel of a request do not change
+the answer. The catalog, not the fake, decides which model has a read: `channel-utilization rrd` and
+`spectrum rrd` are absent on KN-1811 5.1 and `show ip hotspot chart` exists only there.

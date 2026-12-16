@@ -26,7 +26,8 @@
 //!   options; `GET .../wifi/network?name=`: a Wi-Fi network's settings;
 //!   `GET|POST .../wifi/{network-option,network-mdid,network-add,network-remove}` and
 //!   `.../wifi/network-ft-key`: its options, mobility domain, addition, removal and 802.11r
-//!   key.
+//!   key; `GET .../wifi/monitor[?radio=&view=&channel=&attribute=]`: a radio's channels,
+//!   channel utilisation and spectrum, read only.
 //! - `GET /ui/r/{router}/mesh`: the mesh members; `POST .../mesh/action`: their actions.
 //! - Stream `GET /ui/sse/r/{router}/network/traffic?name=`: one interface's traffic.
 
@@ -46,8 +47,8 @@ use crate::{
     net_interfaces, net_internet, net_internet_address, net_internet_create, net_internet_delete,
     net_internet_edit, net_internet_order, net_internet_settings, net_mesh, net_mesh_log,
     net_mesh_setting_actions, net_port_link, net_wifi, net_wifi_acl, net_wifi_edit, net_wifi_mdid,
-    net_wifi_network_add, net_wifi_network_remove, net_wifi_networks, net_wifi_option,
-    net_wifi_settings, net_wifi_standard,
+    net_wifi_monitor, net_wifi_network_add, net_wifi_network_remove, net_wifi_networks,
+    net_wifi_option, net_wifi_settings, net_wifi_standard,
     page_kit::{gate::Controls, request},
     table::rows::TableQuery,
 };
@@ -84,6 +85,7 @@ pub(crate) fn routes() -> Router<WebState> {
 fn wifi_routes() -> Router<WebState> {
     Router::new()
         .route("/ui/r/{router}/wifi", get(net_wifi::page))
+        .route("/ui/r/{router}/wifi/monitor", get(net_wifi_monitor::page))
         .route(
             "/ui/r/{router}/wifi/settings",
             get(net_wifi_settings::settings),

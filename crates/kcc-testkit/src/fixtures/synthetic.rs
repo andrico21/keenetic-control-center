@@ -3,6 +3,7 @@
 use serde_json::{Map, Value, json};
 
 mod dyndns;
+mod monitor;
 
 use crate::model::Model;
 
@@ -59,6 +60,15 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
         ("mws/associations", json!({})),
         ("upnp/redirect", json!({})),
         ("dyndns/updaters", dyndns::updaters()),
+        ("interface/channels", monitor::channels()),
+        (
+            "interface/channel-utilization/rrd",
+            monitor::radio_series(4),
+        ),
+        ("interface/spectrum/rrd", monitor::radio_series(3)),
+        ("ip/hotspot/rrd", monitor::client_series()),
+        ("ip/hotspot/summary", monitor::ranking()),
+        ("ip/hotspot/chart", monitor::ranking()),
     ];
     for (key, value) in fixtures {
         drop(root.insert(key.to_owned(), value));

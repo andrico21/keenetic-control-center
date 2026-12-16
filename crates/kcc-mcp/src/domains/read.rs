@@ -2,8 +2,8 @@
 
 use kcc_app::permissions::Permission;
 use kcc_domain::{
-    DomainError, RouterCtx, applications, clients, components, diagnostics, monitor, policies,
-    router_users, services, traffic_shape, vpn_clients, vpn_servers,
+    DomainError, RouterCtx, applications, components, diagnostics, monitor, policies, router_users,
+    services, traffic_shape, vpn_clients, vpn_servers,
 };
 use kcc_rci::ObjectName;
 use schemars::JsonSchema;
@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use super::{
     read_areas::{name_read, network_read, system_read},
-    read_ntce, read_nvox,
+    read_monitor, read_ntce, read_nvox,
     read_page::paged,
     table::Area,
 };
@@ -54,12 +54,54 @@ pub(crate) struct ReadInput {
     /// Projected fields of the list items.
     #[serde(default)]
     fields: Option<Vec<String>>,
+    /// Series attribute of the monitor reads: `load` or `valid` (`channel_utilization`),
+    /// `active`, `dfs`, `load`, `radar` or `valid` (`spectrum`), `rxbytes`, `rxspeed`,
+    /// `txbytes` or `txspeed` (`traffic_summary`, `traffic_series`).
+    #[serde(default)]
+    attribute: Option<String>,
+    /// Detail level of a monitor series, 0 to 11 (the router's default when absent).
+    #[serde(default)]
+    detail: Option<u8>,
+    /// Wi-Fi channel number of `spectrum`.
+    #[serde(default)]
+    channel: Option<u32>,
+    /// Client MAC address of `traffic_series`.
+    #[serde(default)]
+    mac: Option<String>,
+    /// How many clients `traffic_summary` asks for (at most 100 are kept).
+    #[serde(default)]
+    count: Option<u32>,
 }
 
 impl ReadInput {
     /// The read operation the call names.
     pub(super) fn op(&self) -> &str {
         &self.op
+    }
+
+    /// The series attribute the call names, when it names one.
+    pub(super) fn attribute(&self) -> Option<&str> {
+        self.attribute.as_deref()
+    }
+
+    /// The series detail level the call names, when it names one.
+    pub(super) const fn detail(&self) -> Option<u8> {
+        self.detail
+    }
+
+    /// The Wi-Fi channel the call names, when it names one.
+    pub(super) const fn channel(&self) -> Option<u32> {
+        self.channel
+    }
+
+    /// The client MAC address the call names, when it names one.
+    pub(super) fn mac(&self) -> Option<&str> {
+        self.mac.as_deref()
+    }
+
+    /// The client count the call names, when it names one.
+    pub(super) const fn count(&self) -> Option<u32> {
+        self.count
     }
 
     /// The log line count the call names, when it names one.
@@ -89,7 +131,13 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
             "usb_options",
         ],
         Area::Diagnostics => &["system_log", "rules", "status", "self_test", "cable_result"],
-        Area::Clients => &["list", "speed_limits"],
+        Area::Clients => &[
+            "list",
+            "speed_limits",
+            "traffic_summary",
+            "traffic_chart",
+            "traffic_series",
+        ],
         Area::RouterUsers | Area::Policies | Area::Services => &["list"],
         Area::Dhcp => &["pools", "static_leases", "bindings", "neighbours"],
         Area::Segments => &["read_segments", "read_options"],
@@ -116,7 +164,16 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::VpnServers => &["configuration"],
         Area::Interfaces => &["list", "get", "statistics", "traffic_history"],
         Area::Wan => &["connections"],
-        Area::Wifi => &["access_point", "radios", "stations", "networks", "acl"],
+        Area::Wifi => &[
+            "access_point",
+            "radios",
+            "stations",
+            "networks",
+            "acl",
+            "channels",
+            "channel_utilization",
+            "spectrum",
+        ],
         Area::Mesh => &["members", "associations", "settings", "log"],
         Area::Ntce => read_ntce::OPS,
         Area::Apps => &["state"],
@@ -238,7 +295,7 @@ async fn dispatch(
         Area::System => system_read(ctx, &input.op).await,
         Area::Diagnostics => diagnostics_read(ctx, input).await,
         Area::Clients if input.op == "speed_limits" => json(traffic_shape::read_shapes(ctx).await),
-        Area::Clients => json(clients::read_clients(ctx).await),
+        Area::Clients => read_monitor::clients(ctx, input).await,
         Area::RouterUsers => json(router_users::read_users(ctx).await),
         Area::Policies => json(policies::read::policies(ctx).await),
         Area::Services => json(services::read_services(ctx).await),

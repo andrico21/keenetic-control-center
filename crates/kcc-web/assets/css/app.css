@@ -1237,6 +1237,30 @@ h3 {
   font-size: var(--text-small);
 }
 
+/* ---------- Monitoring series ---------- */
+
+.series-chart {
+  margin: 0 0 var(--space-4);
+}
+
+.series-chart__svg {
+  inline-size: 100%;
+  block-size: var(--chart-height);
+  border: 1px solid var(--color-border);
+}
+
+.series-chart__line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.series-chart__caption {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
 /* ---------- Router form ---------- */
 
 .form-page {

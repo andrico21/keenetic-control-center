@@ -162,6 +162,15 @@ of every unregistered client asks for the confirmation and runs inside the route
 timer, as any change that can cut kcc off does (it is not known whether that limit covers
 kcc's own path, and a limit that locks kcc out is rolled back by the timer); removing it does not.
 
+Traffic by client (`/clients/traffic`, linked from the Clients page) ranks the clients that moved
+the most traffic by received or sent bytes or speed (the first 100 rows at most) and, for a client
+chosen by its MAC address, charts its traffic over time (the newest 600 samples). Names, MAC
+addresses and addresses are shown only to a role that may read the router and are never logged.
+Command line: `kcc clients traffic-summary --attribute rxbytes [--count 20]`, `traffic-chart` and
+`traffic-series --mac <mac> --attribute rxspeed`; over MCP, `kcc_clients_read` with
+`traffic_summary`, `traffic_chart` and `traffic_series`. They only read and need Read; a MAC
+address the router does not list as a client is refused before a series is read.
+
 ## DHCP
 
 `/ui/r/<router>/dhcp` has tabs for pools, static leases, current bindings and ARP
@@ -325,6 +334,16 @@ The network area has tabs:
   the other two are gone, the refused one stays, and the page reports the router's refusal.
   `kcc wifi acl` and MCP `kcc_wifi_write` (`acl_type`, `acl_address`, `acl_clear`) do the
   same.
+
+- **Wi-Fi monitor** (`/wifi/monitor`, linked from the Wi-Fi page): pick a radio, then see its
+  channel utilization or the spectrum of one of its channels over time as a chart, or the list of
+  its channels (each links to its spectrum). Utilization charts `load` or `valid`; a spectrum
+  `active`, `dfs`, `load`, `radar` or `valid`. A series keeps its newest 600 samples. A router
+  model that has no such chart says so. Command line: `kcc wifi channels --radio <radio>`,
+  `utilization --radio <radio> --attribute load [--detail <0-11>]` and `spectrum --radio <radio>
+  --channel <n> --attribute load`; over MCP, `kcc_wifi_read` with `channels`, `channel_utilization`
+  and `spectrum` (`name`, `attribute`, `detail`, `channel`). They only read; the radio must be one
+  the router lists, spelled exactly, and nothing is sent for one it does not.
 
 A new password of a router account, a PPP connection or a Wi-Fi access point (Web, MCP
 and CLI alike) is verified without reading it: kcc reads the stored, encoded value before

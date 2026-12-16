@@ -22,6 +22,8 @@ pub mod acl;
 pub mod acl_plan;
 /// Tolerant, secret-free Wi-Fi response models.
 pub mod models;
+/// The channels, channel utilisation and spectrum of a radio.
+pub mod monitor;
 /// Adding a Wi-Fi network: how a failed addition ended.
 pub mod network_add;
 /// Plans for Wi-Fi networks, the `mws wlan` groups.

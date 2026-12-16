@@ -89,8 +89,8 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_config_save` | save | no | no | - | Explicitly save the running configuration to the startup configuration, so applied changes survive a reboot |
 | `kcc_system_read` | read | yes | no | `version`, `system`, `clock_date`, `ntp_status`, `system_mode`, `internet_status`, `ping_check`, `storage_media`, `storage_usb`, `schedules`, `caption`, `performance`, `conntrack`, `indicators`, `usb_options` | Read system identity, clock, NTP, mode, internet status, storage and schedules |
 | `kcc_interfaces_read` | read | yes | no | `list`, `get`, `statistics`, `traffic_history` | Read interfaces, one interface, statistics or traffic history |
-| `kcc_wifi_read` | read | yes | no | `access_point`, `radios`, `stations`, `networks`, `acl` | Read Wi-Fi access points, radios, stations and networks |
-| `kcc_clients_read` | read | yes | no | `list`, `speed_limits` | Read connected and known clients and their speed limits |
+| `kcc_wifi_read` | read | yes | no | `access_point`, `radios`, `stations`, `networks`, `acl`, `channels`, `channel_utilization`, `spectrum` | Read Wi-Fi access points, radios, stations and networks, and a radio's channels, channel utilization and spectrum |
+| `kcc_clients_read` | read | yes | no | `list`, `speed_limits`, `traffic_summary`, `traffic_chart`, `traffic_series` | Read connected and known clients, their speed limits and their traffic charts |
 | `kcc_routing_read` | read | yes | no | `ipv4_routes`, `ipv6_routes` | Read the IPv4 and IPv6 routing tables |
 
 ## Toolset `network-write` (22 tools)

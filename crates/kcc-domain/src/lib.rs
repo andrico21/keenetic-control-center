@@ -19,6 +19,7 @@ mod planning;
 mod pointer;
 mod rc_nodes;
 mod request_words;
+mod show_args;
 mod workflow_error;
 
 pub mod applications;
@@ -46,6 +47,7 @@ pub mod router_users;
 pub mod routing;
 pub mod schedules;
 pub mod segments;
+pub mod series;
 pub mod services;
 pub mod storage;
 pub mod system;

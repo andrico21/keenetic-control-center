@@ -1,0 +1,23 @@
+{#- The pieces of the monitoring pages: a row of choices (`monitor_link::Link`, the one shown marked current) and one series drawn as an inline SVG line (`series_chart::SeriesChart`) with its range in words and the note that older samples were left out. -#}
+
+{%- macro choices(label, links) -%}
+<nav class="tabs" aria-label="{{ label }}">
+  <ul class="tabs__list">
+    {%- for choice in links %}
+    <li><a class="tabs__link" href="{{ choice.href() }}"{% if choice.current() %} aria-current="page"{% endif %}>{{ choice.label() }}</a></li>
+    {%- endfor %}
+  </ul>
+</nav>
+{%- endmacro -%}
+
+{%- macro series(chart) -%}
+<figure class="series-chart">
+  <svg class="series-chart__svg" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="{{ chart.label() }}">
+    <polyline class="series-chart__line" points="{{ chart.points() }}"></polyline>
+  </svg>
+  <figcaption class="series-chart__caption">{{ chart.caption() }}</figcaption>
+</figure>
+{%- if let Some(cut) = chart.cut() %}
+<p class="panel__note">{{ cut }}</p>
+{%- endif %}
+{%- endmacro -%}

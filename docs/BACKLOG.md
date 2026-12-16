@@ -771,3 +771,21 @@ answer is kept as the change's failure when it refuses); no capture shows the ro
 The filter text is part of the planned change, so the `Debug` text of a plan operation carries it;
 no kcc log or audit entry prints a plan (audit entries name only the operation and the interface),
 and the plan stays inside the process.
+
+## Monitoring reads: Wi-Fi charts and client traffic (unverified on hardware)
+
+- The capture of a KN-1811 on 5.1.10 holds none of `show interface <radio> channels`,
+  `channel-utilization rrd`, `spectrum rrd`, `show ip hotspot summary`, `chart` and `<mac> rrd`: the
+  router refused them without arguments (`Command::Root`, `Network::Interface::WifiRadio`; `chart`
+  answered `Hotspot::AccountingView`). Their answer shapes (a list of points bare or under `data`,
+  each `{t, v}`, `[t, v]` or a number; a ranking as a list of client rows) are assumed from the
+  manuals and the firmware's other `rrd` reads, and the request shape (arguments as members of the
+  command's own object, `detail` as the keyword string) is assumed from the catalog. A shape the
+  decoder does not know shows as an empty series, not as an error.
+- The catalog marks `channel-utilization rrd` and `spectrum rrd` absent on the KN-1811 (and
+  `show ip hotspot chart` exists only on it); kcc refuses them there before sending and the Web says
+  the router does not offer the chart. Whether another model answers them as assumed is unchecked.
+- Values are kept in whole units (a fraction is dropped), which suits counters, speeds and
+  percentages but not a series that measures below one unit.
+- `kcc-capture` has no item for a read that needs a radio or a client; the live step reads them by
+  hand (see the claim of unit C7). `kcc-telemetry` still charts only the per-interface gauges.

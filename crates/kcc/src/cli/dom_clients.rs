@@ -18,6 +18,7 @@ use super::{
     args_dom_speed::ClientSpeedCommand,
     change::{Gate, applied},
     context::Ctx,
+    dom_charts,
     domains::Session,
     exit::{Exit, Failure, Outcome},
 };
@@ -27,6 +28,7 @@ const fn clients_permission(command: &ClientsCommand) -> Permission {
     match command {
         ClientsCommand::List
         | ClientsCommand::Show { mac: _ }
+        | ClientsCommand::Traffic(_)
         | ClientsCommand::Speed(ClientSpeedCommand::SpeedLimits) => Permission::Read,
         ClientsCommand::Register { mac: _, name: _ }
         | ClientsCommand::Remove { mac: _ }
@@ -75,6 +77,7 @@ pub(crate) async fn clients(ctx: &Ctx, command: ClientsCommand) -> Outcome {
     let router = session.router();
     let operation = match command {
         ClientsCommand::List => return list_clients(&session).await,
+        ClientsCommand::Traffic(traffic) => return dom_charts::traffic(&session, traffic).await,
         ClientsCommand::Speed(ClientSpeedCommand::SpeedLimits) => {
             return session.show(&traffic_shape::read_shapes(router).await?);
         }
