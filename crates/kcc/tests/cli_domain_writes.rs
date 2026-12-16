@@ -51,6 +51,8 @@ mod link;
 mod master_key;
 #[path = "cli_domain_writes/mesh_settings.rs"]
 mod mesh_settings;
+#[path = "cli_domain_writes/monitor.rs"]
+mod monitor;
 #[path = "cli_domain_writes/nat_collateral.rs"]
 mod nat_collateral;
 #[path = "cli_domain_writes/ntce_assigned.rs"]

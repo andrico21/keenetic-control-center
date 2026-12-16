@@ -11,6 +11,7 @@ use super::{
     args_dom_jobs::{ComponentsCommand, DiagnosticsCommand},
     args_dom_lan::{ClientsCommand, DhcpCommand, SegmentsCommand},
     args_dom_link::{InterfacesCommand, MeshCommand, WanCommand, WifiCommand},
+    args_dom_monitor::MonitorCommand,
     args_dom_ntce::NtceCommand,
     args_dom_nvox::NvoxCommand,
     args_dom_options::OptionCommand,
@@ -82,6 +83,9 @@ pub enum DomainCommand {
     /// Dynamic DNS profiles.
     #[command(subcommand)]
     Dyndns(DyndnsCommand),
+    /// Packet capture, the cable test and the self-test.
+    #[command(subcommand)]
+    Monitor(MonitorCommand),
     /// VPN client connections.
     #[command(subcommand)]
     Vpn(VpnCommand),

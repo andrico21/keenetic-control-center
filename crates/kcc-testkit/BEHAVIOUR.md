@@ -763,3 +763,21 @@ injected, not observed behaviour.
   secret-bearing, like a password. The password is stored encoded and projected as the marker `ns3`.
   `show interface` carries the same members, which is what the interface-read masking is tested
   against.
+- Packet capture (`monitor capture interface <name> ...`): **captured**: `show monitor capture
+  interface status` answers `monitor.capture.interface.<name>` objects with `id`,
+  `capture-file` and a `statistics` object (`started`, `started-at`, `capture-duration`,
+  `file` and the byte and frame counters), and `show monitor capture interface` answers `{}`
+  on a router without a rule (KN-1811 5.1.10; the fixture holds synthetic values). **Assumed**,
+  because no capture of a router with a rule exists: each field of a rule is one line
+  (`buffer-size`, `capture-size`, `max-frame-size`, `timeout`, `direction`, `filter`,
+  `output-directory` take a value; `promisc-mode`, `rfmon-mode` and `enable` take none) that a
+  later line of the same field replaces, `enable` starts the capture and shows as
+  `statistics.started` in the status answer (counters stay zero, no frame is ever captured),
+  `reset` drops every line of the interface (rule, run and data) and there is no `no` form
+  (the catalog has none). The directions are `in`, `out` and `both`. A router with no rule is
+  absent from the status answer unless the fixture lists it.
+- Cable test and self-test (**assumed**: the owner's router refused both reads): the fake
+  accepts `interface <port> cable-diagnostics` as an action that stores nothing and answers
+  `show interface cable-diagnostics` and `show self-test` only from a served show fixture
+  (`show_fixture("interface/cable-diagnostics", ..)` keyed by port name, as the fake keys every named show answer, and `show_fixture("self-test", ..)`); kcc keeps
+  the scalar members of the answer as flat rows, whatever their names.

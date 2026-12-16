@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{%- import "partials/kit_macros.html" as kit -%}
+{%- block title %}{{ t(tabs.title()) }}{% endblock %}
+{%- block content %}
+<div class="page system-page">
+  <div class="page-head">
+    <h1 class="page__title">{{ t(tabs.title()) }}</h1>
+    {%- if add %}
+    <div class="page-head__actions"><button class="button button--primary" type="button" hx-get="/ui/r/{{ router }}/system/capture/rule" hx-target="#dialog-content">{{ t(keys::WEB_CAPTURE_ADD) }}</button></div>
+    {%- endif %}
+  </div>
+  <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
+  {%- include "partials/system_tabs.html" %}
+  <p class="page__text">{{ t(keys::WEB_CAPTURE_INTRO) }}</p>
+  {{ kit::outcome_region() }}
+  {%- if let Some(message) = problem %}
+  {{ kit::read_problem(message) }}
+  {%- endif %}
+  {%- if !available %}
+  <p class="notice" data-tone="info">{{ t(keys::WEB_CAPTURE_UNAVAILABLE) }}</p>
+  {%- endif %}
+  {%- if let Some(table) = rules %}
+  <section class="system-region" aria-labelledby="capture-title">
+    <h2 class="panel__title" id="capture-title">{{ t(keys::WEB_CAPTURE_RULES) }}</h2>
+    {%- include "partials/kit_table.html" %}
+  </section>
+  {%- endif %}
+</div>
+{%- endblock %}

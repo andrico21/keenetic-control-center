@@ -28,13 +28,17 @@ pub(crate) enum Tab {
     Logs,
     /// Network diagnostics.
     Diagnostics,
+    /// Packet capture rules and their captures.
+    Capture,
+    /// The cable test and the self-test.
+    Cable,
     /// Indicators, buttons and USB settings.
     Device,
 }
 
 impl Tab {
     /// Every system page, in tab order.
-    const ALL: [Self; 12] = [
+    const ALL: [Self; 14] = [
         Self::General,
         Self::Users,
         Self::Services,
@@ -46,6 +50,8 @@ impl Tab {
         Self::Ddns,
         Self::Logs,
         Self::Diagnostics,
+        Self::Capture,
+        Self::Cable,
         Self::Device,
     ];
 
@@ -63,6 +69,8 @@ impl Tab {
             Self::Ddns => "ddns",
             Self::Logs => "logs",
             Self::Diagnostics => "diagnostics",
+            Self::Capture => "capture",
+            Self::Cable => "cable",
             Self::Device => "device",
         }
     }
@@ -81,6 +89,8 @@ impl Tab {
             Self::Ddns => keys::WEB_SYSTEM_DDNS_TITLE,
             Self::Logs => keys::WEB_SYSTEM_LOGS_TITLE,
             Self::Diagnostics => keys::WEB_SYSTEM_DIAGNOSTICS_TITLE,
+            Self::Capture => keys::WEB_SYSTEM_CAPTURE_TITLE,
+            Self::Cable => keys::WEB_SYSTEM_CABLE_TITLE,
             Self::Device => keys::WEB_SYSTEM_DEVICE_TITLE,
         }
     }

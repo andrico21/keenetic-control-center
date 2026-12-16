@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{%- import "partials/kit_macros.html" as kit -%}
+{%- block title %}{{ t(tabs.title()) }}{% endblock %}
+{%- block content %}
+<div class="page system-page">
+  <div class="page-head">
+    <h1 class="page__title">{{ t(tabs.title()) }}</h1>
+  </div>
+  <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
+  {%- include "partials/system_tabs.html" %}
+  <p class="page__text">{{ t(keys::WEB_CABLE_INTRO) }}</p>
+  {{ kit::outcome_region() }}
+  {%- if let Some(message) = problem %}
+  {{ kit::read_problem(message) }}
+  {%- endif %}
+  <section class="system-region" aria-labelledby="cable-title">
+    <h2 class="panel__title" id="cable-title">{{ t(keys::WEB_CABLE_TITLE) }}</h2>
+    {%- let table = ports %}
+    {%- include "partials/kit_table.html" %}
+  </section>
+  <section class="system-region" aria-labelledby="selftest-title">
+    <h2 class="panel__title" id="selftest-title">{{ t(keys::WEB_SELFTEST_TITLE) }}</h2>
+    {%- if self_test.is_empty() %}
+    <p class="panel__note">{{ t(keys::WEB_SELFTEST_EMPTY) }}</p>
+    {%- else %}
+    <dl class="settings">
+      {%- for row in self_test %}
+      <div class="settings__row">
+        <dt class="settings__label">{{ row.key }}</dt>
+        <dd class="settings__value">{{ row.value }}</dd>
+      </div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+  </section>
+</div>
+{%- endblock %}

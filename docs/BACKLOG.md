@@ -274,7 +274,7 @@ Found while building and reviewing the Entware and MCP work. None is a security 
 - The Entware page region is not read again when the setup job ends: the done line offers Save, and a reload shows the new settings. The second acknowledgement for the drive Entware runs from is a query flag (`entware_ok=yes`) that a crafted same-session POST can carry; the household DNS sentence stands beside the control, not inside the typed-name dialog. The default-password warning shows only in the enrolment answer (the record keeps no flag), and an unreadable SSH record shows neither Revoke nor Forget here (a direct POST to `/disable` works). A direct `probe` POST with SSH management off still reads the host key.
 - The shared typed-name dialog stays open over a started job on the Components page (`crates/kcc-web/src/system_pages/component_commit.rs`, `commit`; the Entware setup closes it with `respond::close_dialog`). Its initial focus is on Close, not the password field, and its input edge is faint in dark mode.
 - CLI: an empty or newline-only password file sends one empty-password attempt (shared with `router add`), a BOM and surrounding spaces count as part of the password, `--json` does not print the Active re-bootstrap and `router remove` notices (`--yes` is still required), after `ssh disable` the key line stays on the router and `router remove` no longer warns, and a stalled RCI makes the SSH commands exit 6 with the generic RCI text after 10 s. The exit-4 headline "rejected before anything was sent" also prints for an unknown package or service, although one listing was read. The chroot warning prints before a busy refusal. The `kcc` CLI and `kcc serve` need a main-thread stack of about 768 to 784 KiB (measured with `ulimit -s`; 776 KiB passes and 768 KiB overflows for `kcc serve` with OAuth), against Windows' 1 MiB: every new command family and `block_on` arm raises it, so box big futures and re-measure.
-- MCP: JSON schemas carry no `maxLength`. The tool-count cap (`tools().len() <= 81` in `crates/kcc-mcp/src/tests/gates.rs`, `domain_tools.rs` and `preset_tools.rs`) is full at today's 81 tools (`kcc_rci_help` took the 73rd, `kcc_ntce_read` and `kcc_ntce_write` the 74th and 75th, `kcc_dyndns_read` and `kcc_dyndns_write` the 76th and 77th, `kcc_apps_read` and `kcc_apps_write` the 78th and 79th, `kcc_nvox_read` and `kcc_nvox_write` the 80th and 81st); a tool beyond the 81st needs a new cap.
+- MCP: JSON schemas carry no `maxLength`. The tool-count cap (`tools().len() <= 82` in `crates/kcc-mcp/src/tests/gates.rs`, `domain_tools.rs` and `preset_tools.rs`) is full at today's 82 tools (`kcc_rci_help` took the 73rd, `kcc_ntce_read` and `kcc_ntce_write` the 74th and 75th, `kcc_dyndns_read` and `kcc_dyndns_write` the 76th and 77th, `kcc_apps_read` and `kcc_apps_write` the 78th and 79th, `kcc_nvox_read` and `kcc_nvox_write` the 80th and 81st, `kcc_monitor_write` the 82nd; its reads are operations of `kcc_diagnostics_read`); a tool beyond the 82nd needs a new cap.
 - `kcc_job_cancel` for an Entware job now needs `Destructive` on the router; other job kinds keep `Write`.
 
 ### MCP settings and listeners
@@ -743,3 +743,24 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - Migration: the password of a tunnel connection is copied as the router stores it
   (`interface <name> authentication password ns3 ...`); the same line of a PPPoE connection is still
   left out as unsupported, as before.
+
+## Packet capture, cable test and self-test: unverified on hardware
+
+The capture rule, Start and Reset rest on the catalog's `monitor capture interface` commands and
+the run-10 capture of a KN-1811 on 5.1.10, whose `show monitor capture interface status` holds
+one object per interface and whose `show monitor capture interface` is empty (the router had no
+rule). No write was run. Check on a test router: (1) the words of `direction` (kcc offers `in`, `out`
+and `both`; the catalog types the argument String); (2) whether a rule's lines appear in the running
+configuration as `monitor capture interface <name> <field> ...` (kcc reads the rules and every
+read-back from them) and whether `enable` is kept there at all (Start is read back from
+`statistics.started` of the status answer, and a router that keeps no `enable` line shows none);
+(3) what `reset` does: kcc takes it as stopping the capture and dropping the interface's rule and
+data, and reads back that no line of the interface is left, so a router that only clears the data
+fails that read-back; (4) that a capture ends by itself at its duration or size; (5) the shapes of
+`show interface cable-diagnostics` and `show self-test` (the router refused both in the capture, so
+kcc keeps their scalar members as flat rows) and that `interface <port> cable-diagnostics` is
+accepted on the models that list it; (6) whether the cable test needs the port's link to be up.
+The catalog has no `no` form for any capture command, so a single field cannot be cleared: Reset
+and a new rule are the way back. Migration keeps skipping every `monitor` line
+(`diagnostic-capture`): copying a rule's settings would make the planner hold each one as
+`needs-input` (the catalog classes them above a write) and block the plan until it is left out.

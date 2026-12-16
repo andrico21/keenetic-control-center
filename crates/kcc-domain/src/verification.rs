@@ -66,6 +66,10 @@ pub const ACTIONS_WITHOUT_STATE: &[(&str, &str)] = &[
         "ip http ssl acme revoke",
         "ACME revocation is an external asynchronous action.",
     ),
+    (
+        "interface cable-diagnostics",
+        "The cable test runs on the port and its result is read apart; the router keeps no configuration line of it.",
+    ),
 ];
 
 /// Returns the documented reason when a command has no readable postcondition.

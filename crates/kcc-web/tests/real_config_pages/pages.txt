@@ -63,3 +63,6 @@
 /ui/r/home/wifi/acl | rc:/interface/Bridge0/mac/access-list/address | Wi-Fi access list address | cell
 # The phone lines page lists the phone ports the router reports; its SIP lines and options are panels of facts, not table rows.
 /ui/r/home/phone/lines | item:show-nvox-fxs-ports:/ports/port | - | runtime: a phone port of the router's own state
+/ui/r/home/system/capture | config:monitor capture interface | Packet capture rule | cell
+# The cable page lists each Ethernet port by name with the result of its last cable test; the link members of a port (duplex, link, counters) belong to the network pages.
+/ui/r/home/system/cable | ? | - | runtime: an Ethernet port of the router's own state, with the result of its last cable test

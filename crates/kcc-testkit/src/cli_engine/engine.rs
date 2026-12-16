@@ -46,6 +46,11 @@ pub(crate) fn apply(ast: &mut Ast, line: &str) -> bool {
     if apply_known_host(ast, positive_words, negated) {
         return true;
     }
+    if super::monitor_rules::cable_test(positive_words, negated)
+        || super::monitor_rules::reset(ast, positive_words, negated)
+    {
+        return true;
+    }
     if super::acl_rules::apply(ast, positive_words, negated) {
         return true;
     }

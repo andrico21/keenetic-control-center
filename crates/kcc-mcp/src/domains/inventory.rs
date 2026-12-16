@@ -123,7 +123,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Diagnostics,
         "kcc_diagnostics_read",
         "system-admin",
-        "Read the system log",
+        "Read the system log, the packet capture rules and status, an Ethernet port's last cable test and the router's self-test",
     ),
     (
         Area::RouterUsers,
@@ -266,6 +266,12 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         "kcc_system_write",
         "system-admin",
         "Change system identity, clock and NTP; reboot or factory reset",
+    ),
+    (
+        Area::Monitor,
+        "kcc_monitor_write",
+        "system-admin",
+        "Set the packet capture rule of an interface, start a bounded capture, reset it, or test an Ethernet port's cable",
     ),
     (
         Area::Diagnostics,

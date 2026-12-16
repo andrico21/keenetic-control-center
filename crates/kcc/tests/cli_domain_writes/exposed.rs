@@ -3,8 +3,9 @@
 
 use kcc_domain::DomainId::{
     self, Applications, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Dyndns,
-    Entware, Firewall, Interfaces, KeenDns, Logging, Mesh, Nat, Ntce, Nvox, Policies, RouterUsers,
-    Routing, Schedules, Segments, Services, Storage, System, VpnClients, VpnServers, Wan, Wifi,
+    Entware, Firewall, Interfaces, KeenDns, Logging, Mesh, Monitor, Nat, Ntce, Nvox, Policies,
+    RouterUsers, Routing, Schedules, Segments, Services, Storage, System, VpnClients, VpnServers,
+    Wan, Wifi,
 };
 
 /// One registry write operation and the CLI subcommand that runs it.
@@ -34,6 +35,10 @@ const fn on(domain: DomainId, op: &'static str, command: &'static str) -> Exposu
 /// each peer's `PresharedKey` from the `.conf` file, so it is reached through
 /// `vpn wireguard-import`.
 pub(crate) const EXPOSED: &[Exposure] = &[
+    on(Monitor, "rule", "monitor set"),
+    on(Monitor, "start", "monitor start"),
+    on(Monitor, "reset", "monitor reset"),
+    on(Monitor, "cable_test", "monitor cable-test"),
     on(Dyndns, "create", "dyndns create"),
     on(Dyndns, "remove", "dyndns remove"),
     on(Dyndns, "service", "dyndns service"),

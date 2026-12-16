@@ -1,0 +1,38 @@
+{
+  "monitor": {
+    "capture": {
+      "interface": {
+        "Bridge0": {
+          "capture-file": "",
+          "id": "Bridge0",
+          "statistics": {
+            "bytes-captured": 0,
+            "bytes-total": 0,
+            "capture-duration": "",
+            "file": "",
+            "frames-captured": 0,
+            "frames-dropped": 0,
+            "frames-lost": 0,
+            "started": false,
+            "started-at": ""
+          }
+        },
+        "PPPoE0": {
+          "capture-file": "",
+          "id": "PPPoE0",
+          "statistics": {
+            "bytes-captured": 0,
+            "bytes-total": 0,
+            "capture-duration": "",
+            "file": "",
+            "frames-captured": 0,
+            "frames-dropped": 0,
+            "frames-lost": 0,
+            "started": false,
+            "started-at": ""
+          }
+        }
+      }
+    }
+  }
+}

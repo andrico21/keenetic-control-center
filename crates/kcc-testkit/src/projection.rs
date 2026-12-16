@@ -12,6 +12,7 @@ mod interface;
 mod management;
 mod mesh;
 mod mesh_settings;
+mod monitor;
 mod net_rows;
 mod ntce;
 mod ntp;
@@ -165,6 +166,7 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
         )),
         "mws/member" => Some(mesh::members(&command_lines, fixture)),
         "dyndns" => Some(dyndns::shown(&command_lines)),
+        "monitor/capture/interface/status" => Some(monitor::shown(&command_lines, fixture)),
         "schedule" => Some(schedule::shown(fixture, &command_lines)),
         "ip/hotspot" => Some(hotspot(&command_lines, fixture)),
         "ip/dhcp/bindings" => Some(leases(&command_lines, fixture)),

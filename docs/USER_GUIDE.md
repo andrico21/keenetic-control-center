@@ -758,6 +758,25 @@ connection, and so is adding a tunnel with an address of its own interface.
   not put a password or token in it. A change to a profile whose domain is the name kcc reaches the
   router by asks first and runs inside the fail-safe timer. `kcc dyndns` and MCP
   `kcc_dyndns_read` and `kcc_dyndns_write` do the same.
+- **Packet capture** (`/system/capture`): the router's capture rules with how each capture
+  stands. Set a rule gives an interface (spelled as the router lists it, such as `Bridge0`) a
+  direction, a buffer, a largest size or a duration (the capture's bounds), the largest frame
+  and a packet filter (the storage directory the router writes to is shown, not settable: the
+  catalog cannot build its command). Only the fields you fill in are sent, each is read back
+  with the lines beside it, and the rule never starts the capture. Start refuses a rule with
+  neither a duration (at most an hour) nor a largest size, and a capture that already runs, and
+  is read back from the router's status of that interface. Stop and reset stops the capture and
+  drops the rule and the data of that interface. The router's catalog classes all of it
+  destructive (a capture writes to the router's storage): it needs the destructive permission and
+  the router name typed. Captured frames and counters are private and nothing is logged.
+- **Cable test and self-test** (`/system/cable`): the router's Ethernet ports with the result
+  of their last cable test, as the rows the router answered, and the router's self-test the same
+  way. Test cable takes the port's link down for a moment: kcc cannot tell which port carries its
+  own connection, so every test is a management change that asks first and runs inside the
+  fail-safe timer.
+
+  On the command line: `kcc monitor rules|status|set|start|reset|cable-test|cable-result|
+  self-test`; MCP: the reads of `kcc_diagnostics_read` and `kcc_monitor_write`.
 - **Log**: the router log, live, with search and download. With `[logs] enabled` the
   page follows the router's log collector, so viewers add no router requests; otherwise
   all viewers of a router share one reader that asks the router at most every 5 seconds

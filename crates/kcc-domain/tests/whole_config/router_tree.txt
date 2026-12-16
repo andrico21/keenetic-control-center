@@ -37,7 +37,7 @@ ls | F29 F35 | catalog-only | file listing: the file manager is not modelled
 mdns | F13 | modelled | Segments
 media | F35 | modelled | Storage
 mkdir | F29 | catalog-only | make directory: the file manager is not modelled
-monitor | F40 | catalog-only | packet capture has no kcc domain; classified destructive until decided
+monitor | F40 | modelled | Monitor
 more | F29 | catalog-only | file view: the file manager is not modelled
 mws | F12 F14 | modelled | Mesh Wifi
 ndns | F24 | modelled | KeenDns

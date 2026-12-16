@@ -31,6 +31,7 @@ pub(super) async fn name_read(ctx: &RouterCtx, area: Area, op: &str) -> Result<V
         (
             Area::System
             | Area::Diagnostics
+            | Area::Monitor
             | Area::Clients
             | Area::Dhcp
             | Area::Segments
@@ -206,6 +207,7 @@ pub(super) async fn network_read(
         (
             Area::System
             | Area::Diagnostics
+            | Area::Monitor
             | Area::Clients
             | Area::RouterUsers
             | Area::Policies

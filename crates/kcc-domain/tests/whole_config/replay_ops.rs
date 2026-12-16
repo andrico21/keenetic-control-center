@@ -19,8 +19,8 @@ use crate::{
     capture::TestResult,
     outcome::{self, Outcome},
     replay_acl, replay_admin, replay_apps, replay_dns, replay_dyndns, replay_ipv6, replay_lan,
-    replay_links, replay_net, replay_ntce, replay_nvox, replay_segments, replay_servers,
-    replay_system, replay_tunnel, replay_vpn, replay_wifi,
+    replay_links, replay_monitor, replay_net, replay_ntce, replay_nvox, replay_segments,
+    replay_servers, replay_system, replay_tunnel, replay_vpn, replay_wifi,
     support::Fixture,
 };
 
@@ -287,5 +287,6 @@ pub(crate) async fn replay(fixture: &Fixture, rc: &Value) -> TestResult<Outcomes
     replay_nvox::replay(fixture, rc, &mut out).await?;
     replay_dyndns::replay(fixture, rc, &mut out).await?;
     replay_acl::replay(fixture, rc, &mut out).await?;
+    replay_monitor::replay(fixture, &mut out).await?;
     Ok(out)
 }

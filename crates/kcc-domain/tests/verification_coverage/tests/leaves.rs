@@ -1,5 +1,5 @@
-//! Registry coverage of the dynamic DNS and wireless access list writes: a router that
-//! acknowledges a line and applies nothing never passes the read-back.
+//! Registry coverage of the dynamic DNS, wireless access list and packet capture writes: a
+//! router that acknowledges a line and applies nothing never passes the read-back.
 
 use kcc_app::workflow::{ChangeSet, WorkflowError};
 use kcc_domain::{
@@ -12,6 +12,11 @@ use kcc_domain::{
         setting::Setting,
         values::{AccountName, DomainName, Interval, ProfileName, UpdateUrl},
     },
+    monitor::{
+        self,
+        spec::{RawRule, RuleSpec},
+    },
+    verification,
     wifi::{
         acl::{AclAddress, AclType},
         acl_plan,
@@ -35,6 +40,8 @@ fn not_shown<T>(result: &Result<T, WorkflowError>) -> bool {
 pub(super) fn prepare(fixture: &Fixture, domain: DomainId) {
     let lines: &[&str] = if domain == DomainId::Dyndns {
         &["dyndns profile coverage67 domain coverage.invalid"]
+    } else if domain == DomainId::Monitor {
+        &["monitor capture interface Bridge0 timeout 5000"]
     } else if domain == DomainId::Wifi {
         &[
             "interface WifiMaster0/AccessPoint0 mac access-list type deny",
@@ -45,6 +52,29 @@ pub(super) fn prepare(fixture: &Fixture, domain: DomainId) {
     };
     for line in lines {
         assert!(fixture.handle().configure(line), "{line}");
+    }
+}
+
+/// Drives the write `op` of `domain`, one of the domains of this file, against a router that
+/// applies nothing.
+///
+/// # Panics
+///
+/// Panics when the write escapes the read-back.
+pub(super) async fn write(
+    fixture: &Fixture,
+    changes: &mut ChangeSet,
+    domain: DomainId,
+    op: &str,
+) -> TestResult {
+    if domain == DomainId::Dyndns {
+        dyndns_write(fixture, changes, op).await
+    } else if domain == DomainId::Monitor {
+        monitor_write(fixture, changes, op).await
+    } else if domain == DomainId::Wifi {
+        acl_write(fixture, changes, op).await
+    } else {
+        Err("not a domain of the leaf writes".into())
     }
 }
 
@@ -133,6 +163,56 @@ pub(super) async fn acl_write(fixture: &Fixture, changes: &mut ChangeSet, op: &s
     );
     let result = changes
         .apply_cli(acl_plan::acl_change_request(&name, &operation))
+        .await;
+    assert!(not_shown(&result), "a no-op {op} escaped verification");
+    Ok(())
+}
+
+/// Drives the capture or cable-test write `op` against a router that applies nothing: a plan
+/// with a read-back never passes it, and the cable test, which keeps no state, is a documented
+/// action without one.
+///
+/// # Panics
+///
+/// Panics when the write escapes the read-back.
+pub(super) async fn monitor_write(
+    fixture: &Fixture,
+    changes: &mut ChangeSet,
+    op: &str,
+) -> TestResult {
+    let router = fixture.context();
+    let name = "Bridge0".parse()?;
+    let operation = match op {
+        "rule" => {
+            let spec = RuleSpec::parse(&RawRule {
+                timeout_ms: Some("9000"),
+                ..RawRule::default()
+            })?;
+            monitor::plan::plan_set(router, &name, &spec).await?
+        }
+        "start" => monitor::plan::plan_start(router, &name).await?,
+        "reset" => monitor::plan::plan_reset(router, &name).await?,
+        "cable_test" => {
+            let port = "GigabitEthernet0/1".parse()?;
+            let planned = monitor::plan::plan_cable_test(router, &port).await?;
+            let path = planned
+                .requests
+                .first()
+                .map(|request| request.path.as_str());
+            assert!(
+                path.and_then(verification::action_without_state).is_some(),
+                "a cable test keeps no state and must be a documented action"
+            );
+            return Ok(());
+        }
+        _ => return Err("uncovered capture operation".into()),
+    };
+    assert!(
+        !operation.verify.is_empty(),
+        "the plan of {op} has no read-back"
+    );
+    let result = changes
+        .apply_cli(monitor::change_request(&operation, name.as_str()))
         .await;
     assert!(not_shown(&result), "a no-op {op} escaped verification");
     Ok(())

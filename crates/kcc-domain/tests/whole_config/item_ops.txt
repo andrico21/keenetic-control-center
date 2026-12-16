@@ -93,3 +93,4 @@ Wi-Fi access list address | op:Wifi/acl_address | op:Wifi/acl_address | r/wifi/a
 SMB share | op:Applications/share | op:Applications/share | r/apps/share-add | r/apps/share-remove | apps share add | apps share remove | kcc_apps_write:share | kcc_apps_write:share+remove
 DLNA directory | op:Applications/directory | op:Applications/directory | r/apps/directory-add | r/apps/directory-remove | apps directory add | apps directory remove | kcc_apps_write:directory | kcc_apps_write:directory+remove
 SIP line | op:Nvox/line_add | op:Nvox/line_remove | r/nvox/line-add | r/nvox/line-remove | nvox line-add | nvox line-remove | kcc_nvox_write:line_add | kcc_nvox_write:line_remove
+Packet capture rule | op:Monitor/rule | op:Monitor/reset | r/system/capture/rule | r/system/capture/reset | monitor set | monitor reset | kcc_monitor_write:rule | kcc_monitor_write:reset

@@ -229,6 +229,7 @@ mod tests {
                         | DomainId::Ntce
                         | DomainId::Applications
                         | DomainId::Nvox
+                        | DomainId::Monitor
                         | DomainId::Mesh => {
                             execution::check(firmware, domain.id, operation.name).await
                         }

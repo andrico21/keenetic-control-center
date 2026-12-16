@@ -8,6 +8,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **Packet capture, cable test and self-test.** A new Capture tab (`/ui/r/<router>/system/capture`) and a Cable tab (`/ui/r/<router>/system/cable`),
+  `kcc monitor rules|status|set|start|reset|cable-test|cable-result|self-test`, the reads `rules`,
+  `status`, `self_test` and `cable_result` of `kcc_diagnostics_read` and the new tool
+  `kcc_monitor_write` (`rule`, `start`, `reset`, `cable_test`); the diagnostic jobs keep their
+  read permission, and the tool count cap of the MCP tests rises from 81 to 82. A rule (`monitor capture interface <name> ...`: direction,
+  buffer, size and duration bounds, frame size, filter, promiscuous and monitor mode) is validated once in the domain planner, names an interface the router lists in its exact
+  spelling, is read back line by line with the lines beside it and never starts the capture; Start is
+  a plan of its own that refuses a rule with neither a duration nor a size, and a capture that
+  already runs, and is read back from the router's status of that interface. The catalog classes the
+  capture commands destructive (a capture writes to the router's storage), so the rule, Start and
+  Reset need the destructive permission and the router name typed. Reset stops the capture and drops
+  the rule and its data. The cable test of an Ethernet port takes its link down, so it is always a
+  management change (confirmation and the fail-safe timer). The result of the test and the
+  self-test are shown as the rows the router answers (their shapes are not captured). Migration
+  skips the lines of a capture rule, as before (the storage directory is bound to a volume and
+  `enable` would start a capture on the target); the storage directory itself is not settable,
+  because the catalog cannot build the `output-directory` command. The command words of the capture, its
+  reset and `enable` are unchecked on hardware.
+
 - **IPv6 firewall and pinholes.** The Firewall tab gains an IPv6 page (`/ui/r/<router>/firewall/ipv6`,
   with the lists applied to interfaces and the UPnP pinhole table), the NAT tab an IPv6 pinhole page
   (`/ui/r/<router>/nat/ipv6`), the CLI `kcc firewall ipv6 ...` and `kcc nat ipv6 ...`, and the MCP

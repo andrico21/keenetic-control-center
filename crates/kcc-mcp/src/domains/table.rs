@@ -4,7 +4,7 @@ use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::{
     DomainDescriptor, applications, clients, components, dhcp, diagnostics, dns, dyndns, firewall,
-    interfaces, keendns, logging, mesh, nat, ntce, nvox, policies, router_users, routing,
+    interfaces, keendns, logging, mesh, monitor, nat, ntce, nvox, policies, router_users, routing,
     schedules, segments, services, storage, system, vpn_clients, vpn_servers, wan, wifi,
 };
 
@@ -59,6 +59,8 @@ pub(crate) enum Area {
     Dns,
     /// Dynamic DNS profiles.
     Dyndns,
+    /// Packet capture and the cable test.
+    Monitor,
     /// VPN client tunnels.
     VpnClients,
     /// VPN servers.
@@ -102,6 +104,7 @@ impl Area {
             Self::Logging => logging::DESCRIPTOR,
             Self::Dns => dns::DESCRIPTOR,
             Self::Dyndns => dyndns::DESCRIPTOR,
+            Self::Monitor => monitor::DESCRIPTOR,
             Self::VpnClients => vpn_clients::DESCRIPTOR,
             Self::VpnServers => vpn_servers::DESCRIPTOR,
             Self::Interfaces => interfaces::DESCRIPTOR,

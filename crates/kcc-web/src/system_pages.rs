@@ -37,11 +37,20 @@
 //!   filtered, followed live and downloadable (reads; downloads are audited).
 //! - `GET /ui/r/{router}/system/diagnostics` and `POST`: ping, traceroute, ARP ping and
 //!   iperf3, each started as a job (reads).
+//! - `GET /ui/r/{router}/system/capture`, `GET|POST .../capture/rule`, `POST
+//!   .../capture/start|reset?name=`: the capture rules and their captures (destructive).
+//! - `GET /ui/r/{router}/system/cable`, `POST .../cable/test?name=`: the Ethernet ports with
+//!   their last cable result, the cable test (management) and the self-test (read).
 //! - Jobs: `GET /ui/sse/r/{router}/system/jobs/{job}` follows a job the pages started,
 //!   `POST .../system/jobs/{job}/cancel` stops a diagnostic.
 //! - Streams (merged outside the request timeout, capped per session): the job stream
 //!   above and `GET /ui/sse/r/{router}/system/logs[?q=]`, the live log.
 
+mod cable;
+mod capture;
+mod capture_actions;
+mod capture_form;
+mod capture_tables;
 mod component_commit;
 mod component_queue;
 mod components;
@@ -171,6 +180,24 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/system/diagnostics",
             get(diagnostics::page).post(diagnostics::start),
+        )
+        .route("/ui/r/{router}/system/capture", get(capture::page))
+        .route(
+            "/ui/r/{router}/system/capture/rule",
+            get(capture_actions::rule_dialog).post(capture_actions::rule),
+        )
+        .route(
+            "/ui/r/{router}/system/capture/start",
+            post(capture_actions::start),
+        )
+        .route(
+            "/ui/r/{router}/system/capture/reset",
+            post(capture_actions::reset),
+        )
+        .route("/ui/r/{router}/system/cable", get(cable::page))
+        .route(
+            "/ui/r/{router}/system/cable/test",
+            post(capture_actions::cable),
         )
         .route(
             "/ui/r/{router}/system/jobs/{job}/cancel",

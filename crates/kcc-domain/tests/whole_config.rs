@@ -60,6 +60,8 @@ mod replay_lan;
 mod replay_links;
 #[path = "whole_config/replay_mesh.rs"]
 mod replay_mesh;
+#[path = "whole_config/replay_monitor.rs"]
+mod replay_monitor;
 #[path = "whole_config/replay_net.rs"]
 mod replay_net;
 #[path = "whole_config/replay_ntce.rs"]

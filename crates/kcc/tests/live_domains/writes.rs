@@ -97,6 +97,7 @@ pub(crate) async fn exercise(
         | DomainId::Wan
         | DomainId::Wifi
         | DomainId::Mesh
+        | DomainId::Monitor
         | _ => Ok(WriteResult::Skipped(no_write_reason(domain))),
     }
 }
@@ -124,6 +125,9 @@ const fn no_write_reason(domain: DomainId) -> &'static str {
         DomainId::Wan => "WAN writes can drop the internet connection",
         DomainId::Wifi => "Wi-Fi writes disconnect wireless clients",
         DomainId::Mesh => "mesh writes act on member nodes",
+        DomainId::Monitor => {
+            "a capture writes to the router's storage and a cable test drops a port's link"
+        }
         DomainId::Clients
         | DomainId::Routing
         | DomainId::Nat

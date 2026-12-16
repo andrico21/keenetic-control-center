@@ -6,8 +6,8 @@ use rmcp::model::JsonObject;
 use serde_json::Value;
 
 use super::{
-    apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, nat, ntce, nvox,
-    routing, segments, services, system, vpn, vpn_servers, wifi,
+    apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, monitor, nat, ntce,
+    nvox, routing, segments, services, system, vpn, vpn_servers, wifi,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -36,6 +36,7 @@ pub(crate) const fn write_ops(area: Area) -> &'static [&'static str] {
         Area::Logging => housekeeping::LOGGING_OPS,
         Area::Dns => dns::DNS_OPS,
         Area::Dyndns => dyndns::OPS,
+        Area::Monitor => monitor::OPS,
         Area::VpnClients => vpn::CLIENT_OPS,
         Area::VpnServers => vpn_servers::OPS,
         Area::Interfaces => interfaces::INTERFACE_OPS,
@@ -69,6 +70,7 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         Area::Logging => schema_with_ops::<housekeeping::LoggingInput>(ops),
         Area::Dns => schema_with_ops::<dns::DnsInput>(ops),
         Area::Dyndns => schema_with_ops::<dyndns::DyndnsInput>(ops),
+        Area::Monitor => schema_with_ops::<monitor::MonitorInput>(ops),
         Area::VpnClients => schema_with_ops::<vpn::VpnInput>(ops),
         Area::VpnServers => schema_with_ops::<vpn_servers::VpnServerInput>(ops),
         Area::Interfaces => schema_with_ops::<interfaces::InterfaceInput>(ops),
@@ -108,6 +110,7 @@ pub(crate) async fn write(
         Area::Logging => housekeeping::write_logging(server, arguments).await,
         Area::Dns => dns::dns(server, arguments).await,
         Area::Dyndns => dyndns::dyndns(server, arguments).await,
+        Area::Monitor => monitor::monitor(server, arguments).await,
         Area::VpnClients => vpn::clients(server, arguments).await,
         Area::VpnServers => vpn_servers::servers(server, arguments).await,
         Area::Clients
@@ -160,6 +163,7 @@ async fn network_write(server: &KccMcp, area: Area, arguments: Value) -> Result<
         | Area::Logging
         | Area::Dns
         | Area::Dyndns
+        | Area::Monitor
         | Area::VpnClients
         | Area::VpnServers
         | Area::Apps => Err(McpFailure::InvalidArguments),

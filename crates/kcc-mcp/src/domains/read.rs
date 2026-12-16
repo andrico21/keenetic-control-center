@@ -2,8 +2,8 @@
 
 use kcc_app::permissions::Permission;
 use kcc_domain::{
-    DomainError, RouterCtx, applications, clients, components, diagnostics, policies, router_users,
-    services, traffic_shape, vpn_clients, vpn_servers,
+    DomainError, RouterCtx, applications, clients, components, diagnostics, monitor, policies,
+    router_users, services, traffic_shape, vpn_clients, vpn_servers,
 };
 use kcc_rci::ObjectName;
 use schemars::JsonSchema;
@@ -88,7 +88,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
             "indicators",
             "usb_options",
         ],
-        Area::Diagnostics => &["system_log"],
+        Area::Diagnostics => &["system_log", "rules", "status", "self_test", "cable_result"],
         Area::Clients => &["list", "speed_limits"],
         Area::RouterUsers | Area::Policies | Area::Services => &["list"],
         Area::Dhcp => &["pools", "static_leases", "bindings", "neighbours"],
@@ -121,7 +121,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::Ntce => read_ntce::OPS,
         Area::Apps => &["state"],
         Area::Nvox => read_nvox::OPS,
-        Area::Storage | Area::Schedules | Area::Logging => &[],
+        Area::Storage | Area::Schedules | Area::Logging | Area::Monitor => &[],
     }
 }
 
@@ -236,9 +236,7 @@ async fn dispatch(
 ) -> Result<Value, McpFailure> {
     match area {
         Area::System => system_read(ctx, &input.op).await,
-        Area::Diagnostics => {
-            json(diagnostics::read_log(&ctx.client, input.max_lines.unwrap_or(100)).await)
-        }
+        Area::Diagnostics => diagnostics_read(ctx, input).await,
         Area::Clients if input.op == "speed_limits" => json(traffic_shape::read_shapes(ctx).await),
         Area::Clients => json(clients::read_clients(ctx).await),
         Area::RouterUsers => json(router_users::read_users(ctx).await),
@@ -265,6 +263,39 @@ async fn dispatch(
         | Area::Wan
         | Area::Wifi
         | Area::Mesh => network_read(ctx, area, input, (start, keys)).await,
-        Area::Storage | Area::Schedules | Area::Logging => Err(McpFailure::InvalidArguments),
+        Area::Storage | Area::Schedules | Area::Logging | Area::Monitor => {
+            Err(McpFailure::InvalidArguments)
+        }
+    }
+}
+
+/// The reads of the diagnostics tool: the log, then the packet capture, the cable result and
+/// the self-test.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+async fn diagnostics_read(ctx: &RouterCtx, input: &ReadInput) -> Result<Value, McpFailure> {
+    if input.op == "system_log" {
+        return json(diagnostics::read_log(&ctx.client, input.max_lines.unwrap_or(100)).await);
+    }
+    monitor_read(ctx, input).await
+}
+
+/// The packet capture, cable result and self-test reads.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+async fn monitor_read(ctx: &RouterCtx, input: &ReadInput) -> Result<Value, McpFailure> {
+    match input.op.as_str() {
+        "rules" => json(monitor::read::rules(ctx).await),
+        "status" => json(monitor::read::status(ctx).await),
+        "cable_result" => json(monitor::read::cable_result(ctx, name(input)?.as_str()).await),
+        _ => json(monitor::read::self_test(ctx).await),
     }
 }

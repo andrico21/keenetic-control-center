@@ -146,7 +146,7 @@ DNS proxy and KeenDNS.
 | `kcc_keendns_write` | write | no | no | `book_name`, `drop_name`, `proxy`, `proxy_upstream`, `cloud_security_level`, `proxy_access` | Change KeenDNS names, published web applications and remote access |
 | `kcc_dyndns_write` | write | no | no | `create`, `remove`, `service`, `domain`, `username`, `password`, `url`, `send_address`, `update_interval` | Create, change or remove dynamic DNS profiles; the profile password is never returned |
 
-## Toolset `system-admin` (17 tools)
+## Toolset `system-admin` (18 tools)
 
 System changes, diagnostics, router users, services, components, storage, schedules, logging and backups.
 
@@ -155,12 +155,13 @@ System changes, diagnostics, router users, services, components, storage, schedu
 | `kcc_backup_create` | write | no | no | - | Store the router's startup configuration as an encrypted backup |
 | `kcc_backup_list` | read | yes | no | - | List the router's encrypted backups |
 | `kcc_backup_diff` | read | yes | no | - | Diff two backups with secrets redacted |
-| `kcc_diagnostics_read` | read | yes | no | `system_log` | Read the system log |
+| `kcc_diagnostics_read` | read | yes | no | `system_log`, `rules`, `status`, `self_test`, `cable_result` | Read the system log, the packet capture rules and status, an Ethernet port's last cable test and the router's self-test |
 | `kcc_router_users_read` | read | yes | no | `list` | Read router login accounts |
 | `kcc_services_read` | read | yes | no | `list` | Read router services |
 | `kcc_apps_read` | read | yes | no | `state` | Read file sharing and media: the SMB server and its shares, WebDAV, DLNA, the torrent client, udpxy, printers and the users that may use file sharing |
 | `kcc_components_read` | read | yes | no | `list`, `pending` | Read installed and pending components |
 | `kcc_system_write` | write | no | yes | `hostname`, `domainname`, `description`, `timezone`, `ntp_server`, `ntp_master`, `ntp_sync_period`, `reboot`, `factory_reset`, `caption`, `cdn`, `zram`, `accelerator`, `conntrack_max_entries`, `conntrack_lockout_disable`, `conntrack_lockout_duration`, `conntrack_lockout_threshold`, `conntrack_sweep_threshold`, `led`, `led_power`, `button`, `usb_mode` | Change system identity, clock and NTP; reboot or factory reset |
+| `kcc_monitor_write` | write | no | yes | `rule`, `start`, `reset`, `cable_test` | Set the packet capture rule of an interface, start a bounded capture, reset it, or test an Ethernet port's cable |
 | `kcc_diagnostics_write` | read | yes | no | `ping`, `ping6`, `traceroute`, `arping`, `iperf3` | Start a diagnostic job (ping, traceroute, arping, iperf3) |
 | `kcc_router_users_write` | manage_users | no | no | `create`, `set_tag`, `set_password`, `delete` | Create, tag, set the password of or delete router accounts |
 | `kcc_services_write` | write | no | no | `set_service`, `management_port`, `management_security_level`, `http_ssl` | Change router services and management listeners |
@@ -222,4 +223,4 @@ Entware packages and services over the enrolled router's pinned SSH session; eve
 | `kcc_entware_packages` | destructive | no | yes | `list`, `upgradable`, `update`, `install`, `remove`, `upgrade` | List installed or upgradable Entware packages, or update the package lists, install, remove or upgrade one package over the router's pinned SSH session; mutations run as jobs; every operation is destructive |
 | `kcc_entware_services` | destructive | no | yes | `list`, `status`, `start`, `stop`, `restart`, `log` | List Entware services, read one's state or its log records (none found and a log the router answers as text both read as no records), or start, stop or restart it over the router's pinned SSH session; actions run as jobs; every operation is destructive |
 
-Total: 81 tools.
+Total: 82 tools.

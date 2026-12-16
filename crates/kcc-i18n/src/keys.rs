@@ -12292,8 +12292,116 @@ pub const WEB_VPN_TUNNEL_REMOVE_TITLE: MessageKey = MessageKey::new("web-vpn-tun
 /// `web-vpn-tunnel-remove-text` in `web.ftl`.
 pub const WEB_VPN_TUNNEL_REMOVE_TEXT: MessageKey = MessageKey::new("web-vpn-tunnel-remove-text");
 
+/// `web-system-capture-title` in `web.ftl`.
+pub const WEB_SYSTEM_CAPTURE_TITLE: MessageKey = MessageKey::new("web-system-capture-title");
+
+/// `web-capture-intro` in `web.ftl`.
+pub const WEB_CAPTURE_INTRO: MessageKey = MessageKey::new("web-capture-intro");
+
+/// `web-capture-add` in `web.ftl`.
+pub const WEB_CAPTURE_ADD: MessageKey = MessageKey::new("web-capture-add");
+
+/// `web-capture-unavailable` in `web.ftl`.
+pub const WEB_CAPTURE_UNAVAILABLE: MessageKey = MessageKey::new("web-capture-unavailable");
+
+/// `web-capture-rules` in `web.ftl`.
+pub const WEB_CAPTURE_RULES: MessageKey = MessageKey::new("web-capture-rules");
+
+/// `web-capture-empty` in `web.ftl`.
+pub const WEB_CAPTURE_EMPTY: MessageKey = MessageKey::new("web-capture-empty");
+
+/// `web-capture-interface` in `web.ftl`.
+pub const WEB_CAPTURE_INTERFACE: MessageKey = MessageKey::new("web-capture-interface");
+
+/// `web-capture-interface-help` in `web.ftl`.
+pub const WEB_CAPTURE_INTERFACE_HELP: MessageKey = MessageKey::new("web-capture-interface-help");
+
+/// `web-capture-direction` in `web.ftl`.
+pub const WEB_CAPTURE_DIRECTION: MessageKey = MessageKey::new("web-capture-direction");
+
+/// `web-capture-timeout` in `web.ftl`.
+pub const WEB_CAPTURE_TIMEOUT: MessageKey = MessageKey::new("web-capture-timeout");
+
+/// `web-capture-size` in `web.ftl`.
+pub const WEB_CAPTURE_SIZE: MessageKey = MessageKey::new("web-capture-size");
+
+/// `web-capture-bound-help` in `web.ftl`.
+pub const WEB_CAPTURE_BOUND_HELP: MessageKey = MessageKey::new("web-capture-bound-help");
+
+/// `web-capture-buffer` in `web.ftl`.
+pub const WEB_CAPTURE_BUFFER: MessageKey = MessageKey::new("web-capture-buffer");
+
+/// `web-capture-frame` in `web.ftl`.
+pub const WEB_CAPTURE_FRAME: MessageKey = MessageKey::new("web-capture-frame");
+
+/// `web-capture-filter` in `web.ftl`.
+pub const WEB_CAPTURE_FILTER: MessageKey = MessageKey::new("web-capture-filter");
+
+/// `web-capture-directory` in `web.ftl`.
+pub const WEB_CAPTURE_DIRECTORY: MessageKey = MessageKey::new("web-capture-directory");
+
+/// `web-capture-promiscuous` in `web.ftl`.
+pub const WEB_CAPTURE_PROMISCUOUS: MessageKey = MessageKey::new("web-capture-promiscuous");
+
+/// `web-capture-monitor-mode` in `web.ftl`.
+pub const WEB_CAPTURE_MONITOR_MODE: MessageKey = MessageKey::new("web-capture-monitor-mode");
+
+/// `web-capture-state` in `web.ftl`.
+pub const WEB_CAPTURE_STATE: MessageKey = MessageKey::new("web-capture-state");
+
+/// `web-capture-frames` in `web.ftl`.
+pub const WEB_CAPTURE_FRAMES: MessageKey = MessageKey::new("web-capture-frames");
+
+/// `web-capture-running` in `web.ftl`.
+pub const WEB_CAPTURE_RUNNING: MessageKey = MessageKey::new("web-capture-running");
+
+/// `web-capture-stopped` in `web.ftl`.
+pub const WEB_CAPTURE_STOPPED: MessageKey = MessageKey::new("web-capture-stopped");
+
+/// `web-capture-start` in `web.ftl`.
+pub const WEB_CAPTURE_START: MessageKey = MessageKey::new("web-capture-start");
+
+/// `web-capture-reset` in `web.ftl`.
+pub const WEB_CAPTURE_RESET: MessageKey = MessageKey::new("web-capture-reset");
+
+/// `web-capture-set-title` in `web.ftl`.
+pub const WEB_CAPTURE_SET_TITLE: MessageKey = MessageKey::new("web-capture-set-title");
+
+/// `web-capture-set-text` in `web.ftl`.
+pub const WEB_CAPTURE_SET_TEXT: MessageKey = MessageKey::new("web-capture-set-text");
+
+/// `web-capture-field-error` in `web.ftl`.
+pub const WEB_CAPTURE_FIELD_ERROR: MessageKey = MessageKey::new("web-capture-field-error");
+
+/// `web-cable-title` in `web.ftl`.
+pub const WEB_CABLE_TITLE: MessageKey = MessageKey::new("web-cable-title");
+
+/// `web-cable-intro` in `web.ftl`.
+pub const WEB_CABLE_INTRO: MessageKey = MessageKey::new("web-cable-intro");
+
+/// `web-cable-empty` in `web.ftl`.
+pub const WEB_CABLE_EMPTY: MessageKey = MessageKey::new("web-cable-empty");
+
+/// `web-cable-port` in `web.ftl`.
+pub const WEB_CABLE_PORT: MessageKey = MessageKey::new("web-cable-port");
+
+/// `web-cable-result` in `web.ftl`.
+pub const WEB_CABLE_RESULT: MessageKey = MessageKey::new("web-cable-result");
+
+/// `web-cable-test` in `web.ftl`.
+pub const WEB_CABLE_TEST: MessageKey = MessageKey::new("web-cable-test");
+
+/// `web-selftest-title` in `web.ftl`.
+pub const WEB_SELFTEST_TITLE: MessageKey = MessageKey::new("web-selftest-title");
+
+/// `web-selftest-empty` in `web.ftl`.
+pub const WEB_SELFTEST_EMPTY: MessageKey = MessageKey::new("web-selftest-empty");
+
+/// `web-system-cable-title` in `web.ftl`.
+pub const WEB_SYSTEM_CABLE_TITLE: MessageKey = MessageKey::new("web-system-cable-title");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3776] = [
+pub static ALL: [MessageKey; 3812] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -16070,4 +16178,40 @@ pub static ALL: [MessageKey; 3776] = [
     WEB_VPN_TUNNEL_UP,
     WEB_VPN_TUNNEL_REMOVE_TITLE,
     WEB_VPN_TUNNEL_REMOVE_TEXT,
+    WEB_SYSTEM_CAPTURE_TITLE,
+    WEB_CAPTURE_INTRO,
+    WEB_CAPTURE_ADD,
+    WEB_CAPTURE_UNAVAILABLE,
+    WEB_CAPTURE_RULES,
+    WEB_CAPTURE_EMPTY,
+    WEB_CAPTURE_INTERFACE,
+    WEB_CAPTURE_INTERFACE_HELP,
+    WEB_CAPTURE_DIRECTION,
+    WEB_CAPTURE_TIMEOUT,
+    WEB_CAPTURE_SIZE,
+    WEB_CAPTURE_BOUND_HELP,
+    WEB_CAPTURE_BUFFER,
+    WEB_CAPTURE_FRAME,
+    WEB_CAPTURE_FILTER,
+    WEB_CAPTURE_DIRECTORY,
+    WEB_CAPTURE_PROMISCUOUS,
+    WEB_CAPTURE_MONITOR_MODE,
+    WEB_CAPTURE_STATE,
+    WEB_CAPTURE_FRAMES,
+    WEB_CAPTURE_RUNNING,
+    WEB_CAPTURE_STOPPED,
+    WEB_CAPTURE_START,
+    WEB_CAPTURE_RESET,
+    WEB_CAPTURE_SET_TITLE,
+    WEB_CAPTURE_SET_TEXT,
+    WEB_CAPTURE_FIELD_ERROR,
+    WEB_CABLE_TITLE,
+    WEB_CABLE_INTRO,
+    WEB_CABLE_EMPTY,
+    WEB_CABLE_PORT,
+    WEB_CABLE_RESULT,
+    WEB_CABLE_TEST,
+    WEB_SELFTEST_TITLE,
+    WEB_SELFTEST_EMPTY,
+    WEB_SYSTEM_CABLE_TITLE,
 ];

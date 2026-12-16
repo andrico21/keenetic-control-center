@@ -87,11 +87,8 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
             return applications::write(firmware, op).await;
         }
         DomainId::Nvox => nvox::write(&mut changes, router, op).await?,
-        DomainId::Dyndns => {
-            leaves::dyndns_write(&fixture, &mut changes, op).await?;
-        }
-        DomainId::Wifi => {
-            leaves::acl_write(&fixture, &mut changes, op).await?;
+        DomainId::Dyndns | DomainId::Wifi | DomainId::Monitor => {
+            leaves::write(&fixture, &mut changes, domain, op).await?;
         }
         DomainId::System
         | DomainId::Internet

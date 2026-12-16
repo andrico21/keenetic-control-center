@@ -32,6 +32,8 @@ mod firewall;
 mod interfaces;
 #[path = "live_capture_decode/item_removals.rs"]
 mod item_removals;
+#[path = "live_capture_decode/monitor.rs"]
+mod monitor;
 #[path = "live_capture_decode/ntce.rs"]
 mod ntce;
 #[path = "live_capture_decode/nvox.rs"]
