@@ -565,6 +565,9 @@ pub struct RequestRecord {
     commands: Vec<Option<String>>,
     /// The prefixes of every root `help` item in body order, exactly as sent.
     help: Vec<String>,
+    /// Every root `show` item that carries arguments: the command's words and its argument
+    /// object, in body order.
+    shows: Vec<(String, Value)>,
 }
 
 impl RequestRecord {
@@ -609,6 +612,15 @@ impl RequestRecord {
     #[inline]
     pub fn help_prefixes(&self) -> impl Iterator<Item = &str> {
         self.help.iter().map(String::as_str)
+    }
+
+    /// Returns every root `show` item in body order as the command's words (`show interface
+    /// spectrum rrd`) and the argument object the client sent with it. The object is the
+    /// innermost member of the nested command, so a read of a name or a MAC address is seen
+    /// as the data it is.
+    #[inline]
+    pub fn show_arguments(&self) -> impl Iterator<Item = (&str, &Value)> {
+        self.shows.iter().map(|(path, args)| (path.as_str(), args))
     }
 }
 

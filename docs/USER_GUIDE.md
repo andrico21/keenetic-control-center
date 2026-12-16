@@ -166,8 +166,8 @@ Traffic by client (`/clients/traffic`, linked from the Clients page) ranks the c
 the most traffic by received or sent bytes or speed (the first 100 rows at most) and, for a client
 chosen by its MAC address, charts its traffic over time (the newest 600 samples). Names, MAC
 addresses and addresses are shown only to a role that may read the router and are never logged.
-Command line: `kcc clients traffic-summary --attribute rxbytes [--count 20]`, `traffic-chart` and
-`traffic-series --mac <mac> --attribute rxspeed`; over MCP, `kcc_clients_read` with
+Command line: `kcc clients traffic-summary --attribute rxbytes [--count 20] [--detail <0-3>]`,
+`traffic-chart` and `traffic-series --mac <mac> --attribute rxspeed [--detail <0-11>]`; over MCP, `kcc_clients_read` with
 `traffic_summary`, `traffic_chart` and `traffic_series`. They only read and need Read; a MAC
 address the router does not list as a client is refused before a series is read.
 
@@ -340,9 +340,9 @@ The network area has tabs:
   its channels (each links to its spectrum). Utilization charts `load` or `valid`; a spectrum
   `active`, `dfs`, `load`, `radar` or `valid`. A series keeps its newest 600 samples. A router
   model that has no such chart says so. Command line: `kcc wifi channels --radio <radio>`,
-  `utilization --radio <radio> --attribute load [--detail <0-11>]` and `spectrum --radio <radio>
-  --channel <n> --attribute load`; over MCP, `kcc_wifi_read` with `channels`, `channel_utilization`
-  and `spectrum` (`name`, `attribute`, `detail`, `channel`). They only read; the radio must be one
+  `utilization --radio <radio> --attribute load [--detail <0-3>]` and `spectrum --radio <radio>
+  --channel <n> --attribute load [--detail <0-2>]`; over MCP, `kcc_wifi_read` with `channels`,
+  `channel_utilization` and `spectrum` (`name`, `attribute`, `detail`, `channel`). They only read; the radio must be one
   the router lists, spelled exactly, and nothing is sent for one it does not.
 
 A new password of a router account, a PPP connection or a Wi-Fi access point (Web, MCP

@@ -65,6 +65,7 @@ pub(super) fn push(shared: &Shared, request: &Request) -> RecordIndex {
             query,
             commands: Vec::new(),
             help: Vec::new(),
+            shows: Vec::new(),
         });
         log.len().saturating_sub(1)
     };
@@ -86,10 +87,31 @@ pub(super) fn record_commands(shared: &Shared, RecordIndex(index): RecordIndex, 
         .filter_map(Value::as_str)
         .map(str::to_owned)
         .collect::<Vec<_>>();
+    let shows = body_items(body)
+        .into_iter()
+        .filter_map(|item| item.get("show"))
+        .map(show_words)
+        .collect::<Vec<_>>();
     if let Some(record) = lock(&shared.request_log).get_mut(index) {
         record.commands.extend(lines);
         record.help.extend(prefixes);
+        record.shows.extend(shows);
     }
+}
+
+/// The words of a nested `show` command and the object below them: the path descends while
+/// an object holds one member that is itself an object.
+fn show_words(mut node: &Value) -> (String, Value) {
+    let mut words = vec!["show".to_owned()];
+    while let Value::Object(members) = node
+        && members.len() == 1
+        && let Some((word, inner)) = members.iter().next()
+        && inner.is_object()
+    {
+        words.push(word.clone());
+        node = inner;
+    }
+    (words.join(" "), node.clone())
 }
 
 /// The items of a root body: the elements of a batch, or the object itself.

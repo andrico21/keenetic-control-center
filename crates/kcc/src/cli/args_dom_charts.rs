@@ -11,7 +11,8 @@ pub struct SeriesArgs {
     /// or `valid` for a spectrum, `rxbytes`, `rxspeed`, `txbytes` or `txspeed` for traffic.
     #[arg(long)]
     pub attribute: String,
-    /// The detail level of the series, 0 to 11; the router's default when absent.
+    /// The detail level of the series, 0 to 11 for a client series, 0 to 3 for a utilisation, 0
+    /// to 2 for a spectrum and 0 to 3 for the summary; the router's default when absent.
     #[arg(long)]
     pub detail: Option<u8>,
 }

@@ -15,7 +15,7 @@ mod support;
 mod tests {
     use kcc_domain::{
         DomainError, RouterCtx, clients,
-        series::{MAX_POINTS, MAX_ROWS, Window},
+        series::{self, MAX_POINTS, MAX_ROWS, Window},
         wifi::monitor,
     };
     use kcc_testkit::{
@@ -328,6 +328,71 @@ mod tests {
         let text = logs.text()?;
         assert!(!text.contains("02:00:00:00:10:03"));
         assert!(!text.contains("host-3"));
+        fixture.shutdown().await
+    }
+
+    #[tokio::test]
+    async fn a_spectrum_read_sends_the_radio_the_channel_the_attribute_and_the_detail() -> TestResult
+    {
+        let fixture = with_rrd(Vec::new()).await?;
+
+        drop(
+            monitor::read_spectrum(
+                fixture.context(),
+                ("WifiMaster1", 36),
+                Window::new("DFS", Some(2)),
+            )
+            .await?,
+        );
+
+        let log = fixture.handle().request_log();
+        let (path, arguments) = log
+            .iter()
+            .flat_map(kcc_testkit::RequestRecord::show_arguments)
+            .last()
+            .ok_or("no show read")?;
+        assert_eq!(path, "show interface spectrum rrd");
+        assert_eq!(
+            arguments,
+            &json!({"name": "WifiMaster1", "channel": 36_u32, "attribute": "dfs", "detail": "2"})
+        );
+        fixture.shutdown().await
+    }
+
+    #[tokio::test]
+    async fn a_radio_with_more_channels_than_the_bound_keeps_the_first_ones() -> TestResult {
+        let listed: Vec<Value> = (0_u32..500)
+            .map(|number| json!({"number": number}))
+            .collect();
+        let fixture =
+            with_rrd(vec![("interface/channels", json!({"WifiMaster0": listed}))]).await?;
+
+        let channels = monitor::read_channels(fixture.context(), "WifiMaster0").await?;
+
+        assert_eq!(
+            (channels.rows.len(), channels.total),
+            (monitor::MAX_CHANNELS, 500)
+        );
+        assert_eq!(channels.rows.first().and_then(|row| row.number), Some(0));
+        fixture.shutdown().await
+    }
+
+    #[tokio::test]
+    async fn a_refused_series_read_is_told_apart_from_a_failed_one() -> TestResult {
+        let fixture = Fixture::spawn(PROFILES[1]).await?;
+        let lacking =
+            monitor::read_utilization(fixture.context(), "WifiMaster0", Window::new("load", None))
+                .await;
+        let absent =
+            monitor::read_utilization(fixture.context(), "WifiMaster9", Window::new("load", None))
+                .await;
+
+        assert!(lacking.as_ref().is_err_and(series::is_unavailable));
+        assert!(
+            absent
+                .as_ref()
+                .is_err_and(|error| !series::is_unavailable(error))
+        );
         fixture.shutdown().await
     }
 }

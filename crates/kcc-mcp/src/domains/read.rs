@@ -59,7 +59,9 @@ pub(crate) struct ReadInput {
     /// `txbytes` or `txspeed` (`traffic_summary`, `traffic_series`).
     #[serde(default)]
     attribute: Option<String>,
-    /// Detail level of a monitor series, 0 to 11 (the router's default when absent).
+    /// Detail level of a monitor series: 0 to 11 for `traffic_series`, 0 to 3 for
+    /// `channel_utilization` and `traffic_summary`, 0 to 2 for `spectrum` (the router's default
+    /// when absent).
     #[serde(default)]
     detail: Option<u8>,
     /// Wi-Fi channel number of `spectrum`.

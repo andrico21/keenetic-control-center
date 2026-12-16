@@ -4,6 +4,7 @@
 //! traffic-summary|traffic-chart|traffic-series`; a radio, client or attribute the domain
 //! refuses is refused before a request is sent.
 
+use kcc_app::permissions::Permission;
 use serde_json::Value;
 
 use super::{lab::Lab, support::TestResult};
@@ -84,6 +85,73 @@ async fn an_unlisted_radio_or_client_or_a_hostile_attribute_is_refused() -> Test
     ] {
         let refused = lab.run(args)?;
         assert_ne!(refused.code, 0_i32, "{args:?}: {refused:?}");
+    }
+    lab.shutdown().await
+}
+
+/// One monitoring read of each command, with what it needs to be well formed.
+const READS: &[&[&str]] = &[
+    &["wifi", "channels", "--radio", "WifiMaster1"],
+    &[
+        "wifi",
+        "utilization",
+        "--radio",
+        "WifiMaster1",
+        "--attribute",
+        "load",
+    ],
+    &[
+        "wifi",
+        "spectrum",
+        "--radio",
+        "WifiMaster1",
+        "--channel",
+        "36",
+        "--attribute",
+        "load",
+    ],
+    &["clients", "traffic-summary", "--attribute", "rxbytes"],
+    &["clients", "traffic-chart"],
+    &[
+        "clients",
+        "traffic-series",
+        "--mac",
+        "02:00:00:00:10:03",
+        "--attribute",
+        "rxspeed",
+    ],
+];
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_viewer_may_run_every_monitoring_read() -> TestResult {
+    let lab = Lab::spawn("role = \"viewer\"").await?;
+    for args in READS {
+        let run = lab.run(args)?;
+        assert_ne!(run.code, 10_i32, "kcc {args:?}: {run:?}");
+    }
+    for args in READS
+        .iter()
+        .filter(|args| matches!(args.get(1), Some(&("channels" | "traffic-chart"))))
+    {
+        let run = lab.run(args)?;
+        assert_eq!(run.code, 0_i32, "kcc {args:?}: {run:?}");
+    }
+    lab.shutdown().await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_role_without_read_is_refused_every_monitoring_read_unsent() -> TestResult {
+    let lab = Lab::spawn("role = \"writer\"").await?;
+    lab.add_role("writer", [Permission::Write])?;
+    for args in READS {
+        let run = lab.run(args)?;
+        assert_eq!(run.code, 10_i32, "kcc {args:?}: {run:?}");
+        assert_eq!(
+            lab.fake.request_count(),
+            0,
+            "kcc {args:?}: {:?}",
+            lab.fake.request_log()
+        );
     }
     lab.shutdown().await
 }

@@ -177,3 +177,18 @@ async fn the_traffic_page_says_so_for_a_client_the_router_does_not_list() -> Tes
     assert!(!page.contains("<polyline"));
     Ok(())
 }
+
+#[tokio::test]
+async fn a_radio_the_router_does_not_list_falls_back_to_the_first_one() -> TestResult {
+    let fixture = with_series().await?;
+    let viewer = fixture.login("viewer").await?;
+
+    let response = fixture
+        .get("/ui/r/home/wifi/monitor?radio=WifiMaster9", &viewer)
+        .await?;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let page = text(response).await?;
+    assert!(page.contains("<polyline"), "{page}");
+    Ok(())
+}
