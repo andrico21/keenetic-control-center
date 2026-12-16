@@ -920,3 +920,13 @@ MCP tool cap raised 80 to 81 (apps + nvox each added a tool; documented in BACKL
 
 ## 2026-12 Wave C stack
 C1 IPv6 firewall: an add hidden by a longer listed row is refused (ItemHidden), not read back loosely. C5 tunnels: Add = build down + enable second; compensation proves ownership with a digest stamp that skips the up line; L2TP/IPsec gateway shown in clear on Web/CLI but masked on MCP (BACKLOG). Host rustc moved 1.100.0 -> 1.100.1 mid-run (stale cached rlibs; CI uses its own toolchain).
+
+## 2026-12 Owner answer on C8
+C8 (file manager: ls, mkdir, erase, copy, cat, access): build and test on the FAKE router only; no live check, nothing sent to the owner's router. Other pending questions took their defaults: startup-config read no; diagnostics own permission keep; admin raw preshared keys keep; Network page columns no; L2TP/IPsec gateway mask everywhere (my recommendation, taken).
+
+## 2026-12 Owner answers (final, replaces the defaults line above)
+2 startup-config GET read once: YES (permission given; todo 42 live step and todo 50 may use `GET /ci/*` for it only, via the standing script, value-free log). 4 admin raw preshared keys: visible for admins (keep). 5 L2TP/IPsec gateway: do NOT mask (keep clear on Web/CLI; MCP stays masked; BACKLOG note stays). 6 Network page extra columns (bridge members, WireGuard status): YES, add. 3 diagnostics permission: owner asked for details (open). C8: fake router only.
+3 diagnostics permission: owner chose B = OWN permission (a new Diagnostics permission; read-only roles can no longer start diagnostic jobs; admins keep it). Implement after the WC4/WC7 stack lands (WC4 touches the same diagnostics code): worker task D-PERM.
+
+## 2026-12 Wave C stack 2
+C4 monitor + C7 charts landed. CLI name collision resolved by renaming the C7 modules to args_dom_charts/dom_charts (CLI words unchanged). MCP tool cap 82. Owner answers recorded above (diagnostics own permission B to implement; Network page columns; C8 fake only).

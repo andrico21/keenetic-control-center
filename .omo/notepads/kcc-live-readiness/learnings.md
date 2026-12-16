@@ -1161,3 +1161,21 @@ Reference only: no code is copied and no dependency is added. Local copy of its 
 - A warm target shared by several source trees (scratch, pristine, a base extract) can serve a stale rebuilt kcc-testkit: a fake that suddenly refuses a leaf it accepted before. After any build of another tree, `touch` the crates you test and re-run a known-green test before trusting a batch.
 - Secrets declared in the catalog/config registries are not the raw-read masker (`kcc_config::mask::is_secret_name` is name based): grep every read surface (raw RCI read tool, Web console, `vpn list`, Connections tab) for a planted marker when a unit declares a new secret.
 - A lowering of `Destructive` to `Write` must be compared with the existing command that sends the same line (`vpn delete`): same line, two permission outcomes is a parity break.
+
+## [2026-12-16] WC4 (monitor: packet capture, cable test, self-test) progress
+- The catalog's CLI parser (`validate_cli`) takes a line word by word: a quoted argument with spaces is `InvalidCliSyntax`. A value with spaces (a packet filter) is validated as the one argument it is (`validate(path, {"bpf-program": text})`, no `name` member: the context name is not in a child command's body) and bound to its quoted line with `CliCommand::new`.
+- `monitor capture interface output-directory`: the catalog cannot build it (`UnsupportedCliSyntax`: the synopsis lists the argument twice), so kcc cannot set the storage directory; it is shown, never sent, and migration keeps skipping it.
+- The tool-count cap of the MCP tests is 81 and was full: the capture and cable-test operations ride the existing `kcc_diagnostics_read`/`kcc_diagnostics_write` tools (the interface in `value`, the rule's fields in `arguments`); `Area::write_meta` takes the monitor domain's permission and risk for them, the diagnostic jobs stay reads.
+- A named show answer of the fake is keyed by the name when its fixture is an object (`tree::select_show`): serve `interface/cable-diagnostics` as `{ "<port>": {...} }`.
+- A worker's first `cargo check`/`test` rebuilt every dependency (about 20 minutes of the shared machine); keep one cargo at a time.
+
+## WC7 (todo 45 item C7, monitoring reads; worktree wc7, uncommitted)
+- A read that carries arguments is a root POST `{"show": {<word>: {...: {<args>}}}}` (see `kcc_domain::show_args`); the catalog validates the arguments first (a `detail` keyword is a STRING in the catalog's eyes, a number is `InvalidValue`), and `Catalog::lacks(path)` (only probed on 5.1) refuses a command the model lacks before anything is sent.
+- `kcc-i18n` has a whole-crate guard `every_key_formats_in_every_locale` that formats every key with a FIXED set of argument names (`name`, `value`, `min`, `max`, `count`, `current`, `total`, ...): a new key with another argument name (`title`, `low`, `high`, `shown`) fails the whole crate.
+- Clippy here denies `float_arithmetic`, `as_conversions`, `default_numeric_fallback` (json! literals need `_u8` suffixes; build JSON from text in tests), `shadow_reuse`, `rest_pattern_accessible_field`, and a first doc paragraph over about 200 characters (the error has no span).
+- `show ip hotspot chart` exists only in the KN-1811 catalog (source: router); `channel-utilization rrd` and `spectrum rrd` are marked absent on KN-1811 5.1.
+
+## [2026-12-16] WC4 done (claim: .omo/evidence/claim-task-wc4-kcc-live-readiness.md)
+- Migration of `monitor` lines stays SkipHardware: a Copy rule is turned into `needs-input` by the planner guard (`router-only-above-write`) and blocks `plan`/`apply` until each line is left out, which is worse than the skip it replaces.
+- An equivalent survivor is expected where a gate exists twice (the descriptor and the plan, `.confirming` and the planned risk, `open` and `apply_cli`): mutate both, or prove the stricter side.
+- A tool folded into an existing MCP tool changes that tool's read-only hint (the class is the tool's, not the operation's): a destructive write belongs in a tool of its own, reads can ride a read tool.

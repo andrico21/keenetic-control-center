@@ -534,3 +534,12 @@ Two 45 GB target copies (wd2, wd3) were started at 65 GB free; the disk hit ENOS
 - `kcc-migrate/src/apply/command.rs` `secret_kind`: `interface <name> authentication password ns3 ...` is `Unsupported` for non-tunnel names (PPPoE password in a migration); repro: classify `interface PPPoE0 authentication password ns3 <payload>` on the default fake KN-1811.
 - `kcc-domain/src/vpn_clients/change.rs`: `Delete`/`Create`/`Enabled` take any name (no exact-case listed-first); `Create` makes a bare `interface <name>` group.
 - run 10 capture: `live_firewall_access_lists`, `live_pool_removals`, `live_dhcp_pool_interfaces`, `live_real_shape_fixtures_match_the_capture` (show-rc-sstp-server users) and whole_config `Dhcp/static_lease`/`Dhcp/pool` refusals fail on the run-10 capture; the committed fixtures pass.
+
+## WC7 (monitoring reads)
+- The run-10 capture holds none of the chart, channel, summary or per-client series answers (the router refused them without arguments), so every shape is assumed; `kcc-capture` has no item for a read that needs a radio or a client name.
+- `Catalog::lacks` is only probed for 5.1 (`absent_on`); on 4.3 a model without the read is asked and the router answers with an error (shown as a read failure, not as "this router does not offer it").
+
+## [2026-12-16] WC4 findings outside the item
+- `KCC_LIVE_CAPTURE_DIR=<run10> cargo test -p kcc-domain --test live_capture_decode -- --include-ignored`: 4 tests fail on the stack tip, none of them about `monitor`: `live_real_shape_fixtures_match_the_capture` (the `show-rc-sstp-server` fixture holds `users.user-2`, which the run-10 capture does not), `live_firewall_access_lists`-style decode ("access lists: 0 lists, 0/21 rules ..."), the DHCP pool decodes ("pools, planned, in use: 0, 0, 0" and "no pool bound an interface"). The run-10 capture and the committed run-9 fixtures differ in those families.
+- `KCC_LIVE_CAPTURE_DIR=<run10> cargo test -p kcc-domain --test whole_config`: `Dhcp/static_lease` refused `StaticLeaseOutsidePool` with no row in `refusals.txt`, and `Dhcp/pool` `DhcpPoolInUse` listed but no longer happens (capture only).
+- The MCP tool-count cap (81) was full: `kcc_monitor_write` is the 82nd tool and raises the three caps to 82 (`gates.rs`, `domain_tools.rs`, `preset_tools.rs`); another unit that adds a tool needs the sum.
