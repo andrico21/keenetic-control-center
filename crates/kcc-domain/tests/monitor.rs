@@ -20,6 +20,8 @@ mod read;
 mod reset;
 #[path = "monitor/rule.rs"]
 mod rule;
+#[path = "monitor/rule_readback.rs"]
+mod rule_readback;
 #[path = "monitor/spec.rs"]
 mod spec;
 #[path = "monitor/start.rs"]

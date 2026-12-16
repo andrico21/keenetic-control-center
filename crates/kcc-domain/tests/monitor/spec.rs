@@ -94,6 +94,30 @@ fn a_filter_that_could_carry_a_second_command_is_refused() {
     }
 }
 
+/// A filter of blanks only would replace a real filter with an empty one: it is refused, as
+/// is a filter over the longest the router's command takes, while the longest itself is kept.
+#[test]
+fn a_blank_or_overlong_filter_is_refused() -> TestResult {
+    let longest = "a".repeat(200);
+    let overlong = "a".repeat(201);
+    for refused in ["", "   ", " \t", overlong.as_str()] {
+        let outcome = RuleSpec::parse(&RawRule {
+            filter: Some(refused),
+            ..RawRule::default()
+        });
+        assert!(
+            matches!(outcome, Err(DomainError::Validation { issues: _ })),
+            "{} bytes: {outcome:?}",
+            refused.len()
+        );
+    }
+    drop(RuleSpec::parse(&RawRule {
+        filter: Some(&longest),
+        ..RawRule::default()
+    })?);
+    Ok(())
+}
+
 /// The directions are matched in any letter case, as the catalog matches a keyword.
 #[test]
 fn a_direction_is_matched_in_any_letter_case() -> TestResult {

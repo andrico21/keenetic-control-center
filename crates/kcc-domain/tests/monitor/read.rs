@@ -34,6 +34,26 @@ async fn the_captured_status_reads_into_one_row_per_interface() -> TestResult {
     Ok(())
 }
 
+/// A status row that does not carry the `started` flag reads as no capture running, so a start
+/// is not refused for a capture that is not there.
+#[tokio::test]
+async fn a_status_row_without_the_started_flag_reads_as_stopped() -> TestResult {
+    let fixture = Fixture::spawn_with_show(
+        Firmware::V5_1,
+        [(
+            "monitor/capture/interface/status",
+            json!({"monitor": {"capture": {"interface": {"Bridge0": {"statistics": {"frames-captured": 3_u8}}}}}}),
+        )],
+    )
+    .await?;
+    let rows = read::status(fixture.context()).await?;
+    assert_eq!(rows.len(), 1);
+    assert!(rows.iter().all(|row| !row.started));
+    assert_eq!(rows.first().and_then(|row| row.frames_captured), Some(3));
+    fixture.shutdown().await?;
+    Ok(())
+}
+
 /// The rules read from the running configuration: every field, the flags, a quoted filter as
 /// one value, and a field the domain does not know is ignored.
 #[tokio::test]

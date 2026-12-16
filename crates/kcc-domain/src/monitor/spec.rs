@@ -82,10 +82,10 @@ fn within(text: &str, bounds: (u32, u32), field: &str) -> Result<u32> {
 ///
 /// # Errors
 ///
-/// Returns [`crate::DomainError::Validation`] naming `field` for empty, overlong text or a
+/// Returns [`crate::DomainError::Validation`] naming `field` for blank, overlong text or a
 /// character `allowed` refuses.
 fn printable(text: &str, longest: usize, allowed: fn(char) -> bool, field: &str) -> Result<String> {
-    if text.is_empty() || text.len() > longest || !text.chars().all(allowed) {
+    if text.trim().is_empty() || text.len() > longest || !text.chars().all(allowed) {
         return Err(invalid(field));
     }
     Ok(text.to_owned())

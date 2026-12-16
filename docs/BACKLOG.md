@@ -764,3 +764,10 @@ The catalog has no `no` form for any capture command, so a single field cannot b
 and a new rule are the way back. Migration keeps skipping every `monitor` line
 (`diagnostic-capture`): copying a rule's settings would make the planner hold each one as
 `needs-input` (the catalog classes them above a write) and block the plan until it is left out.
+
+Known limits of the rule planner. A rule may be set while a capture runs on the same interface:
+kcc plans and sends it and the router decides what a running capture does with the new lines (its
+answer is kept as the change's failure when it refuses); no capture shows the router's behaviour.
+The filter text is part of the planned change, so the `Debug` text of a plan operation carries it;
+no kcc log or audit entry prints a plan (audit entries name only the operation and the interface),
+and the plan stays inside the process.
