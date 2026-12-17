@@ -169,15 +169,21 @@ mod tests {
     use super::{ArmedFate, SafetyNet};
 
     /// A management change needs only its own permission; a destructive one adds
-    /// `Destructive` once.
+    /// `Destructive` once, and a diagnostic always adds `Read`.
     #[test]
     fn required_adds_destructive_only_for_destructive_risk() {
-        use Permission::{Destructive, RawRci, Write};
+        use Permission::{Destructive, Diagnostics, RawRci, Read, Write};
         for (permission, risk, expected) in [
             (Write, Risk::Management, vec![Write]),
             (RawRci, Risk::Management, vec![RawRci]),
             (Write, Risk::Destructive, vec![Write, Destructive]),
             (Destructive, Risk::Destructive, vec![Destructive]),
+            (Diagnostics, Risk::Management, vec![Diagnostics, Read]),
+            (
+                Diagnostics,
+                Risk::Destructive,
+                vec![Diagnostics, Read, Destructive],
+            ),
         ] {
             assert_eq!(SafetyNet::required(permission, risk), expected);
         }

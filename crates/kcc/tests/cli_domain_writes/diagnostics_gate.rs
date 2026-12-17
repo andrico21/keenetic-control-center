@@ -109,3 +109,24 @@ async fn the_diagnostics_permission_gates_the_cable_test_and_the_capture()
     held.shutdown().await?;
     Ok(())
 }
+
+/// The capture and cable-test reads stay `Read`.
+///
+/// A viewer, which holds neither `Diagnostics` nor `Destructive`, is not refused by the gate
+/// and its reads reach the router.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_viewer_reads_the_capture_and_the_cable_result() -> Result<(), Box<dyn Error>> {
+    let lab = Lab::spawn("role = \"viewer\"").await?;
+    for args in [
+        &["monitor", "rules"][..],
+        &["monitor", "status"],
+        &["monitor", "self-test"],
+        &["monitor", "cable-result", "GigabitEthernet0/1"],
+    ] {
+        let before = lab.fake.request_count();
+        let run = lab.run(args)?;
+        assert_ne!(run.code, 10_i32, "viewer kcc {args:?}: {run:?}");
+        assert!(lab.fake.request_count() > before, "viewer kcc {args:?}");
+    }
+    lab.shutdown().await
+}

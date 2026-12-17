@@ -235,12 +235,17 @@ impl SafetyNet {
     }
 
     /// Permissions a change needs: its own `permission`, plus [`Permission::Destructive`] for
-    /// a destructive risk. The recovery timer kcc arms around a management change needs
-    /// nothing more than the change itself.
+    /// a destructive risk, and [`Permission::Read`] for [`Permission::Diagnostics`] (a
+    /// diagnostic is useless without reading its result, and the Web and the CLI require the
+    /// pair). The recovery timer kcc arms around a management change needs nothing more than
+    /// the change itself.
     #[must_use]
     #[inline]
     pub fn required(permission: Permission, risk: Risk) -> Vec<Permission> {
         let mut required = vec![permission];
+        if permission == Permission::Diagnostics {
+            required.push(Permission::Read);
+        }
         if risk >= Risk::Destructive && permission != Permission::Destructive {
             required.push(Permission::Destructive);
         }

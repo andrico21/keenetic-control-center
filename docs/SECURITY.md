@@ -251,8 +251,11 @@ Diagnostics. Built-in roles: `viewer` (Read), `operator` (Read, Write, Save, Mig
 Diagnostics) and `admin` (everything); custom roles add router-name globs. Diagnostics
 starts the ping, traceroute, ARP ping and iperf3 jobs, a packet capture change (which also
 needs Destructive) and the cable test, on the Web, the CLI and over MCP; results and status
-need Read. A custom role stored before the permission existed does not hold it, even with
-Write: it is never granted silently. ManageNotifications,
+need Read, and a start needs Read as well as Diagnostics on every surface. A custom role
+stored before the permission existed does not hold it, even with Write: it is never granted
+silently, and kcc logs no startup warning for it. RawRci bypasses this gate: a role holding it
+can start `tools ping` or a `monitor capture` change through the raw console, `kcc rci` or
+the MCP raw tool without Diagnostics, as RawRci is its own, higher power. ManageNotifications,
 ManageSchedules and ManageMcp, which open the notification, scheduled-action and MCP
 settings pages (`/ui/admin/notifications`, `/ui/admin/scheduled`, `/ui/admin/mcp`),
 belong to `admin` only by default. The role name `kcc-account` is reserved: no custom

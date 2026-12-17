@@ -69,8 +69,12 @@ async fn a_rule_is_a_destructive_plan_of_one_line_per_field_that_never_starts_th
     assert_eq!(operation.permission, Permission::Diagnostics);
     assert_eq!(
         SafetyNet::required(operation.permission, operation.risk),
-        [Permission::Diagnostics, Permission::Destructive],
-        "a capture needs both permissions"
+        [
+            Permission::Diagnostics,
+            Permission::Read,
+            Permission::Destructive
+        ],
+        "a capture needs the diagnostics, read and destructive permissions"
     );
     let lines: Vec<String> = operation
         .commands

@@ -116,6 +116,54 @@ mod tests {
         lab.stop().await
     }
 
+    /// A role holding `Diagnostics` without `Read` is refused on every diagnostic operation.
+    ///
+    /// The Web and the CLI need `Read` with `Diagnostics`; over MCP the same pair is refused
+    /// before anything is sent to the router.
+    #[tokio::test]
+    async fn diagnostics_without_read_starts_nothing() -> TestResult {
+        let monitor = |op: &str| json!({"host": "lab-1", "op": op, "name": "Bridge0", "timeout_ms": 1_000_u32, "confirm": true});
+        let ping_like =
+            |op: &str| json!({"host": "lab-1", "op": op, "arguments": {"host": "192.0.2.1"}});
+        let calls = [
+            ("kcc_diagnostics_write", ping_like("ping")),
+            ("kcc_diagnostics_write", ping_like("ping6")),
+            ("kcc_diagnostics_write", ping_like("traceroute")),
+            ("kcc_diagnostics_write", ping_like("arping")),
+            ("kcc_diagnostics_write", ping_like("iperf3")),
+            ("kcc_monitor_write", monitor("cable_test")),
+            ("kcc_monitor_write", monitor("rule")),
+            ("kcc_monitor_write", monitor("start")),
+            ("kcc_monitor_write", monitor("reset")),
+        ];
+        for held in [
+            &[Permission::Diagnostics][..],
+            &[Permission::Diagnostics, Permission::Write],
+            &[
+                Permission::Diagnostics,
+                Permission::Write,
+                Permission::Destructive,
+            ],
+        ] {
+            let lab = start(held).await?;
+            let before = lab.requests("lab-1")?;
+            for (tool, arguments) in &calls {
+                let refused = lab.call(tool, arguments.clone(), false).await;
+                assert!(
+                    refused.is_err() || refused?.error() == Some("forbidden"),
+                    "{held:?} ran {tool} {arguments}"
+                );
+            }
+            assert_eq!(
+                lab.requests("lab-1")?,
+                before,
+                "{held:?} reached the router"
+            );
+            lab.stop().await?;
+        }
+        Ok(())
+    }
+
     /// The administrator holds the permission and starts a diagnostic.
     #[tokio::test]
     async fn the_administrator_starts_a_diagnostic() -> TestResult {

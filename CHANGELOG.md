@@ -690,7 +690,12 @@ All notable changes to this project are documented in this file. The format is b
   not rewritten. The Roles page lists the permission in all six languages, and the diagnostics page
   tells a role without it why it has no form. `kcc_diagnostics_write` and `kcc_monitor_write` are
   no longer announced as read-only MCP tools. A role that manages MCP settings can only target a
-  role it covers, so an `mcp-admin`-style role needs `Diagnostics` to target `operator`.
+  role it covers, so an `mcp-admin`-style role needs `Diagnostics` to target `operator`. A start
+  needs `Read` as well as `Diagnostics` on every surface, MCP included. The upgrade gives no
+  startup warning for a custom role that lost the ability to start diagnostics. `roles.json` that
+  names `diagnostics` is refused as an unknown permission by an older binary, so a downgrade needs
+  the role edited first. `RawRci` (raw console, `kcc rci`, the MCP raw tool) still starts
+  diagnostics without `Diagnostics`.
 
 - **A command-line role without `Read` is refused before the router is contacted.** Every
   domain command opens a change set, which needs `Read`; a role holding `Write` alone was
