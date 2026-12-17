@@ -15,7 +15,6 @@ use axum::{
     response::{IntoResponse as _, Response},
 };
 use fluent_bundle::FluentArgs;
-use kcc_app::permissions::Permission;
 use kcc_domain::{
     RouterCtx,
     storage::{
@@ -157,7 +156,7 @@ pub(crate) async fn page(
                         match files::read_listing(&domain, &path).await {
                             Ok(listing) => {
                                 page.note = note(&listing, locale);
-                                let viewing = controls.holds(Permission::Write);
+                                let viewing = controls.holds(files::VIEW_PERMISSION);
                                 page.table = Some(files_table::entries(
                                     &listing,
                                     (&controls, viewing),

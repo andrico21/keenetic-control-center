@@ -14,7 +14,7 @@ use crate::{KccMcp, McpFailure};
 /// The file manager read operations.
 pub(super) const OPS: [&str; 3] = ["storage_files", "storage_file", "storage_access"];
 
-/// Runs one file manager read; the text of a file needs `Write`, the rest `Read`.
+/// Runs one file manager read; the text of a file needs [`files::VIEW_PERMISSION`], the rest `Read`.
 ///
 /// # Errors
 ///
@@ -23,7 +23,7 @@ pub(super) const OPS: [&str; 3] = ["storage_files", "storage_file", "storage_acc
 // mid-way can leave an orphaned router session.
 pub(super) async fn read(server: &KccMcp, input: &ReadInput) -> Result<Value, McpFailure> {
     let permission = if input.op() == "storage_file" {
-        Permission::Write
+        files::VIEW_PERMISSION
     } else {
         Permission::Read
     };

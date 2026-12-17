@@ -12,7 +12,7 @@ use axum::{
 };
 use kcc_catalog::Risk;
 use kcc_domain::{
-    ChangeOp, Result as DomainResult,
+    ChangeOp, DomainError, Result as DomainResult,
     storage::{self, file_plan, files, path::FilePath},
 };
 use kcc_i18n::{keys, locale::Locale};
@@ -208,11 +208,13 @@ pub(crate) async fn rmdir(
             &form,
             (
                 async |ctx| {
-                    let parent = path.parent().ok_or(Rejected::Missing)?;
-                    let rows = files::read_listing(ctx, &parent).await.map_err(|error| {
-                        Rejected::from(plan_failure(Family::Changes, locale, &error))
-                    })?;
-                    Ok(rows.entries.iter().any(|entry| entry.name == path.name()))
+                    files::lists(ctx, &path).await.map_err(|error| {
+                        if matches!(error, DomainError::InvalidFilePath) {
+                            Rejected::Missing
+                        } else {
+                            Rejected::from(plan_failure(Family::Changes, locale, &error))
+                        }
+                    })
                 },
                 async |ctx| {
                     planned(

@@ -1,6 +1,6 @@
 //! The text of one file at `/ui/r/{router}/system/storage/files/view?path=`.
 //!
-//! Showing a file needs `Write`, since a file can hold anything, and each view is audited as
+//! Showing a file needs [`files::VIEW_PERMISSION`], since a file can hold anything, and each view is audited as
 //! `web.storage_view`. The text is the domain's: secrets of configuration text replaced, cut at
 //! a bound. It is never logged.
 
@@ -10,7 +10,6 @@ use axum::{
     http::HeaderMap,
     response::{IntoResponse as _, Response},
 };
-use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::{
     DomainError,
@@ -36,8 +35,11 @@ use crate::{
 };
 
 /// Showing a file, audited as `web.storage_view`.
-const VIEW: Operation =
-    Operation::planned("more", (Permission::Write, Risk::Read), "web.storage_view");
+const VIEW: Operation = Operation::planned(
+    "more",
+    (files::VIEW_PERMISSION, Risk::Read),
+    "web.storage_view",
+);
 
 /// The page.
 #[derive(Template)]

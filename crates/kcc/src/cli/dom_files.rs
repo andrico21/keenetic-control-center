@@ -38,7 +38,7 @@ pub(crate) async fn list(ctx: &Ctx, raw: &str) -> Outcome {
     session.show(&files::read_listing(session.router(), &folder).await?)
 }
 
-/// `kcc storage view <path>`: the text of a file, which needs `Write`.
+/// `kcc storage view <path>`: the text of a file, which needs [`files::VIEW_PERMISSION`].
 ///
 /// # Errors
 ///
@@ -46,7 +46,7 @@ pub(crate) async fn list(ctx: &Ctx, raw: &str) -> Outcome {
 // NOT cancel-safe: reads only.
 pub(crate) async fn view(ctx: &Ctx, raw: &str) -> Outcome {
     let file = FilePath::parse(raw)?;
-    let session = Session::open(ctx, Permission::Write).await?;
+    let session = Session::open(ctx, files::VIEW_PERMISSION).await?;
     let who = session.target();
     let text = files::read_file(session.router(), who.id(), who.role(), &file).await?;
     session.show(&text)

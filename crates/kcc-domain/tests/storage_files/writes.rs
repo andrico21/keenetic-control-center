@@ -93,17 +93,16 @@ async fn erasing_a_file_leaves_its_neighbours() -> TestResult {
     Ok(())
 }
 
-/// A copy to a new name is read back with the source's size; a copy over a file replaces it.
+/// A copy to a new name is read back with the source's size.
 #[tokio::test]
-async fn a_file_is_copied_and_a_copy_replaces_a_file() -> TestResult {
+async fn a_file_is_copied_and_read_back() -> TestResult {
     for firmware in PROFILES {
         let fixture = Fixture::spawn(firmware).await?;
-        let admin = administrator();
         let source = at("Media0:/docs/readme.txt")?;
         let plan = plan_copy(
             fixture.context(),
             "router",
-            &admin,
+            &administrator(),
             (&source, &at("Media0:/docs/copy.txt")?),
             true,
         )
@@ -116,28 +115,36 @@ async fn a_file_is_copied_and_a_copy_replaces_a_file() -> TestResult {
                 .as_deref(),
             Some("hello\n")
         );
-        let over = plan_copy(
-            fixture.context(),
-            "router",
-            &admin,
-            (&source, &at("Media0:/notes.txt")?),
-            true,
-        )
-        .await?;
-        assert!(apply(&fixture, &over).await?.is_ok(), "{firmware}");
-        assert_eq!(
-            fixture.handle().file_text("Media0:/notes.txt").as_deref(),
-            Some("hello\n")
-        );
         assert_eq!(
             heard(&fixture),
-            [
-                "copy Media0:/docs/readme.txt Media0:/docs/copy.txt",
-                "copy Media0:/docs/readme.txt Media0:/notes.txt"
-            ]
+            ["copy Media0:/docs/readme.txt Media0:/docs/copy.txt"]
         );
         fixture.shutdown().await?;
     }
+    Ok(())
+}
+
+/// The read-back row of a copy holds the source's size: a file of another size at the
+/// destination is not a success.
+#[tokio::test]
+async fn a_copy_read_back_fails_on_a_destination_of_another_size() -> TestResult {
+    let faults = FaultInjection::default().silent_noop_path("parse");
+    let fixture = Fixture::spawn_with_faults(PROFILES[1], faults).await?;
+    let plan = plan_copy(
+        fixture.context(),
+        "router",
+        &administrator(),
+        (&at("Media0:/notes.txt")?, &at("Media0:/m.txt")?),
+        true,
+    )
+    .await?;
+    fixture.handle().plant_file("Media0:/m.txt", "x");
+    let outcome = apply(&fixture, &plan).await?;
+    assert!(
+        matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+        "{outcome:?}"
+    );
+    fixture.shutdown().await?;
     Ok(())
 }
 

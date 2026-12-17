@@ -10,7 +10,7 @@ use kcc_domain::{
 };
 
 use crate::{
-    helpers::{asked, at, viewer},
+    helpers::{asked, at, operator, viewer},
     support::{Fixture, PROFILES, TestResult, administrator},
 };
 
@@ -66,20 +66,49 @@ async fn a_missing_directory_does_not_list_as_empty() -> TestResult {
     Ok(())
 }
 
-/// A role that may only read cannot see file text, and the router is never asked.
+/// File text needs the destructive permission: a role that may read or write is refused
+/// before anything is sent, and the role that holds it is shown the text.
 #[tokio::test]
-async fn viewing_a_file_needs_write_and_asks_nothing_without_it() -> TestResult {
+async fn viewing_a_file_needs_destructive_and_asks_nothing_without_it() -> TestResult {
     for firmware in PROFILES {
         let fixture = Fixture::spawn(firmware).await?;
         let file = at("Media0:/notes.txt")?;
-        let refused = read_file(fixture.context(), "router", &viewer(), &file).await;
-        assert!(matches!(refused, Err(DomainError::PermissionDenied)));
+        for role in [viewer(), operator()] {
+            let refused = read_file(fixture.context(), "router", &role, &file).await;
+            assert!(matches!(refused, Err(DomainError::PermissionDenied)));
+        }
         assert_eq!(asked(&fixture, "more") + asked(&fixture, "ls"), 0);
         let text = read_file(fixture.context(), "router", &administrator(), &file).await?;
         assert_eq!(text.text, "notes\n");
         assert!(!text.truncated);
         fixture.shutdown().await?;
     }
+    Ok(())
+}
+
+/// A planted password hash, key and `password=` text never reach a role that only writes.
+#[tokio::test]
+async fn private_file_text_never_reaches_a_write_only_role() -> TestResult {
+    let fixture = Fixture::spawn(PROFILES[1]).await?;
+    let marker = format!("planted{}", process::id());
+    for (path, text) in [
+        ("Media0:/shadow", format!("root:{marker}hash:0:::\n")),
+        (
+            "Media0:/host.key",
+            format!("-----BEGIN KEY-----\n{marker}key\n"),
+        ),
+        ("Media0:/run.sh", format!("password={marker}text\n")),
+    ] {
+        fixture.handle().plant_file(path, &text);
+        let outcome = read_file(fixture.context(), "router", &operator(), &at(path)?).await;
+        assert!(
+            matches!(outcome, Err(DomainError::PermissionDenied)),
+            "{path}"
+        );
+        assert!(!format!("{outcome:?}").contains(&marker), "{path}");
+    }
+    assert_eq!(asked(&fixture, "more"), 0);
+    fixture.shutdown().await?;
     Ok(())
 }
 

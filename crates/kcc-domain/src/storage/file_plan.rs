@@ -214,19 +214,19 @@ pub async fn plan_erase(
 /// Plans the confirmed, destructive `copy <source> <destination>`.
 ///
 /// The source is a file the router lists, the destination's directory is listed, and the
-/// destination is a name it does not list or a file it lists exactly (which the copy
-/// replaces).
+/// destination is a name it does not list: a listed destination is refused, since a listing
+/// cannot tell a replaced file from one of the same size that was not replaced (erase it first,
+/// which is read back).
 ///
-/// The read-back is the destination row of the listing: a file with the source's size. A
-/// listing cannot tell a replaced file from one of the same size that was not replaced.
+/// The read-back is the destination row of the listing: a file with the source's size.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::PermissionDenied`], [`DomainError::ConfirmationRequired`],
 /// [`DomainError::InvalidFilePath`] for a volume root, [`DomainError::ItemAbsent`] when the
 /// source is not listed, [`DomainError::FileKindMismatch`] for a directory on either side,
-/// [`DomainError::ItemExists`] for the source itself or a destination that differs from a
-/// listed name only by case, [`DomainError::Validation`], and the read errors of a listing.
+/// [`DomainError::ItemExists`] for the source itself or a destination the directory lists
+/// (exactly or by case), [`DomainError::Validation`], and the read errors of a listing.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
 #[inline]
@@ -252,8 +252,8 @@ pub async fn plan_copy(
         Held::Exactly(entry) if entry.kind == EntryKind::Directory => {
             return Err(DomainError::FileKindMismatch);
         }
-        Held::ByCase => return Err(DomainError::ItemExists),
-        Held::Exactly(_) | Held::Free => {}
+        Held::Exactly(_) | Held::ByCase => return Err(DomainError::ItemExists),
+        Held::Free => {}
     }
     let request = validate(
         router,

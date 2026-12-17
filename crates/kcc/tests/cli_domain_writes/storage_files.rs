@@ -165,3 +165,20 @@ async fn an_operator_cannot_erase_or_copy_and_the_router_is_not_contacted()
     lab.shutdown().await?;
     Ok(())
 }
+
+/// The text of a file needs the destructive permission: an operator is refused with exit 10
+/// before the router is contacted, and an administrator reads it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_files_text_needs_the_destructive_permission() -> Result<(), Box<dyn Error>> {
+    let args = ["--router", "lab-1", "storage", "view", "Media0:/notes.txt"];
+    let operator = Lab::spawn("role = \"operator\"").await?;
+    let refused = operator.run(&args)?;
+    assert_eq!(refused.code, 10_i32, "{refused:?}");
+    assert_eq!(operator.fake.request_count(), 0);
+    operator.shutdown().await?;
+    let admin = Lab::spawn("role = \"admin\"").await?;
+    let shown = admin.run(&args)?;
+    assert_eq!(shown.code, 0_i32, "{shown:?}");
+    admin.shutdown().await?;
+    Ok(())
+}

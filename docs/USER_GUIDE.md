@@ -736,9 +736,11 @@ connection, and so is adding a tunnel with an address of its own interface.
   initializing the drive Entware runs from asks a second time.
   **Files** (`/system/storage/files`) lists a volume or a folder (500 rows at most), makes a
   folder, removes an empty one, copies a file and erases a file; erasing or copying needs the
-  destructive permission and the router name typed, and a copy replaces a file at its
-  destination. A file's text is shown to a role with the write permission, with the secrets of
-  configuration text replaced and cut at 64 KiB. **Permissions** (`/system/storage/access`) sets the
+  destructive permission and the router name typed, and a copy to a name the folder already
+  lists is refused (erase the old file first, which is read back). A file's text is shown only to a
+  role with the destructive permission, deliberately: a file can hold anything (a password hash, a
+  private key, a token), and only the secrets of configuration text are replaced, so a role that may
+  only write cannot read it. The text is cut at 64 KiB. **Permissions** (`/system/storage/access`) sets the
   access of a router user to a folder (forbidden, inherited, read, read/write or write) and removes
   a row. Names are letters, digits, dots, hyphens, underscores and plus signs; the router must list
   the folder and the user with the spelling you give. `kcc storage files|view|mkdir|rmdir|erase|copy|access|access-set|access-remove`

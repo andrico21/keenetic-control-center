@@ -506,6 +506,16 @@ per key; failed authentication records nothing. The firmware-update check sends 
 catalog-validated `components check-update` action, which changes no configuration,
 outside the change workflow and without an audit entry.
 
+## File manager text
+
+Showing the text of a file on the router (`kcc storage view`, the Web view page, the MCP read
+`storage_file`) needs `Destructive`, not `Write`. This is deliberate: a file can hold anything, such as
+an Entware password hash, an SSH private key or a token in a script, and only secrets in
+configuration syntax are replaced. A role that may only write must not read what it cannot change
+elsewhere. The permission is one constant (`VIEW_PERMISSION` in `kcc-domain`'s `storage/files.rs`)
+shared by the three surfaces, so the owner can relax it in one place. A copy never replaces a file: it
+is refused when the destination is listed, since the listing could not prove the replacement.
+
 ## Entware and SSH to the router
 
 Entware runs software as root on the router, so what kcc may do there is held tighter

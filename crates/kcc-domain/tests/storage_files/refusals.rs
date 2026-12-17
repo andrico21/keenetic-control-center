@@ -140,6 +140,15 @@ async fn copy_plans_are_refused_with_a_type_and_send_nothing() -> TestResult {
             );
         }
         let readme = at("Media0:/docs/readme.txt")?;
+        fixture.handle().plant_file("Media0:/same.txt", "abcdef");
+        for destination in ["Media0:/notes.txt", "Media0:/same.txt"] {
+            let outcome =
+                plan_copy(ctx, "router", &admin, (&readme, &at(destination)?), true).await;
+            assert!(
+                matches!(outcome, Err(DomainError::ItemExists)),
+                "a listed destination is refused: {destination}"
+            );
+        }
         let target = at("Media0:/x")?;
         assert!(matches!(
             plan_copy(ctx, "router", &admin, (&readme, &target), false).await,

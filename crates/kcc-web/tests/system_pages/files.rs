@@ -41,8 +41,8 @@ fn asked(fixture: &Fixture, command: &str) -> usize {
 
 /// Each role sees the volumes and the rows of a directory, and only the controls it may use.
 ///
-/// The viewer gets none, the operator the folder controls and the text, the administrator
-/// Erase and Copy as well.
+/// The viewer gets none, the operator the folder controls, the administrator the text, Erase
+/// and Copy as well.
 #[tokio::test]
 async fn each_role_sees_the_files_and_only_the_controls_it_may_use() -> TestResult {
     let fixture = Fixture::new().await?;
@@ -54,7 +54,7 @@ async fn each_role_sees_the_files_and_only_the_controls_it_may_use() -> TestResu
     let new_folder = "/system/storage/files/mkdir?dir=Media0%3A";
     for (account, folder, destructive, viewing) in [
         ("viewer", false, false, false),
-        ("operator", true, false, true),
+        ("operator", true, false, false),
         ("admin", true, true, true),
     ] {
         let browser = fixture.login(account).await?;
@@ -101,18 +101,21 @@ async fn a_hostile_directory_asks_the_router_nothing() -> TestResult {
     Ok(())
 }
 
-/// The text of a file needs `Write`: a viewer is refused and the router is not asked, an
-/// operator reads it.
+/// The text of a file needs `Destructive`: a viewer and an operator are refused and the router
+/// is not asked, an administrator reads it.
 #[tokio::test]
-async fn a_files_text_needs_write() -> TestResult {
+async fn a_files_text_needs_destructive() -> TestResult {
     let fixture = Fixture::new().await?;
     let url = format!("{FILES}/view?path=Media0%3A%2Fnotes.txt");
-    let viewer = fixture.login("viewer").await?;
-    let refused = fixture.get(&url, &viewer).await?;
-    assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+    for account in ["viewer", "operator"] {
+        let browser = fixture.login(account).await?;
+        let refused = fixture.get(&url, &browser).await?;
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN, "{account}");
+    }
     assert_eq!(asked(&fixture, "more"), 0);
-    let operator = fixture.login("operator").await?;
-    let shown = text(fixture.get(&url, &operator).await?).await?;
+    assert_eq!(asked(&fixture, "ls"), 0);
+    let admin = fixture.login("admin").await?;
+    let shown = text(fixture.get(&url, &admin).await?).await?;
     assert!(shown.contains("notes"), "{shown}");
     assert_eq!(asked(&fixture, "more"), 1);
     Ok(())
@@ -272,5 +275,35 @@ async fn a_folder_is_removed_when_empty_and_its_name_is_typed() -> TestResult {
         .await?;
     assert_eq!(done.status(), StatusCode::OK);
     assert_eq!(heard(&fixture), ["erase Media0:/old"]);
+    Ok(())
+}
+
+/// An empty folder beyond the first 500 rows of its parent is still found and removed.
+#[tokio::test]
+async fn a_folder_beyond_the_listing_bound_is_removed() -> TestResult {
+    let fixture = Fixture::new().await?;
+    for index in 0..600_u32 {
+        assert!(
+            fixture
+                .handle()
+                .configure(&format!("mkdir Media0:/d{index:03}"))
+        );
+    }
+    let operator = fixture.login("operator").await?;
+    let url = format!("{FILES}/rmdir?path=Media0%3A%2Fd599&dir=Media0%3A");
+    let done = fixture
+        .post(
+            &url,
+            &operator,
+            &form(&[
+                ("object", "d599"),
+                ("confirm_name", "d599"),
+                ("confirm", "yes"),
+            ]),
+        )
+        .await?;
+    assert_eq!(done.status(), StatusCode::OK);
+    assert_eq!(heard(&fixture), ["erase Media0:/d599"]);
+    assert!(!fixture.handle().file_listed("Media0:/d599"));
     Ok(())
 }

@@ -799,10 +799,12 @@ The owner kept these commands off a real router, so everything below was run onl
 - The shape of the `ls` answer (`{"entry":[{"name","type","size"}]}`, `type` `file` or `directory`), the
   request (`POST /rci/ls` with `{"directory": ...}`), the `more` answer (`{"text": ...}`), the path words a
   router accepts (`<volume>:/<name>`, which volume names `show media` gives), whether `erase` removes an empty
-  directory and refuses a full one, whether `copy` replaces a file at its destination, and the `show rc access`
+  directory and refuses a full one, and the `show rc access`
   rows (`{"directory","user","mode"}`) are all assumed from the catalog.
-- A copy over a file is read back as a file of the source's size: a listing cannot tell a replaced file from a same-size
-  file that was not replaced.
+- A copy is refused when its destination is listed, because a listing cannot tell a replaced file from a same-size
+  file that was not replaced; whether `copy` would replace a file on a real router is therefore never exercised.
+- Viewing a file's text needs the destructive permission (named constant `VIEW_PERMISSION` in the domain's `files.rs`); the owner
+  may relax it to write. A file can hold a password hash or a key and only configuration-syntax secrets are redacted.
 - The listing is read whole and cut after the read; a router with a very large directory still sends it all.
 - The read-back of a permission row checks up to 64 other rows beside the changed one.
 - The file manager pages do not read the listing back after a change: the outcome says what happened and the page is

@@ -25,6 +25,28 @@ pub const MAX_TEXT_BYTES: usize = 64 * 1024;
 /// The largest file `more` is asked for.
 pub const MAX_VIEWABLE_BYTES: u64 = 1024 * 1024;
 
+/// Whether the directory that holds `path` lists an entry with exactly its name, whatever the
+/// size of that directory (the listing a page shows is cut, this one is not).
+///
+/// # Errors
+///
+/// Returns [`DomainError::InvalidFilePath`] for a volume, and the read errors of a listing.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a single read request; cancellation changes nothing on the router.
+#[inline]
+pub async fn lists(router: &RouterCtx, path: &FilePath) -> Result<bool> {
+    let parent = path.parent().ok_or(DomainError::InvalidFilePath)?;
+    let entries = read_all(router, &parent).await?;
+    Ok(entries.iter().any(|entry| entry.name == path.name()))
+}
+
+/// The permission that shows the text of a file.
+///
+/// It is `Destructive`, not `Write`, on purpose: a file can hold a password hash, a private key or
+/// a token, and only secrets in configuration syntax are replaced. The Web, the CLI and MCP all use
+/// this one constant.
+pub const VIEW_PERMISSION: Permission = Permission::Destructive;
+
 /// The most characters of an entry name a surface gets.
 const MAX_NAME_CHARS: usize = 255;
 
@@ -171,8 +193,8 @@ pub async fn read_listing(router: &RouterCtx, directory: &FilePath) -> Result<Li
     })
 }
 
-/// Reads the text of the file `file` (`more`), which needs `Write` since a file can hold
-/// anything.
+/// Reads the text of the file `file` (`more`), which needs [`VIEW_PERMISSION`] since a file can
+/// hold anything.
 ///
 /// The listing of its directory must show a file of at most [`MAX_VIEWABLE_BYTES`]; secrets of
 /// configuration text are replaced and the text is cut at [`MAX_TEXT_BYTES`]. Nothing of it is
@@ -180,7 +202,7 @@ pub async fn read_listing(router: &RouterCtx, directory: &FilePath) -> Result<Li
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::PermissionDenied`] without `Write` on the router,
+/// Returns [`DomainError::PermissionDenied`] without [`VIEW_PERMISSION`] on the router,
 /// [`DomainError::InvalidFilePath`] for a volume, [`DomainError::ItemAbsent`] for a file the
 /// directory does not list, [`DomainError::FileKindMismatch`] for a directory,
 /// [`DomainError::FileTooLarge`] above [`MAX_VIEWABLE_BYTES`], and the read errors of a
@@ -194,7 +216,7 @@ pub async fn read_file(
     role: &Role,
     file: &FilePath,
 ) -> Result<FileText> {
-    authorize(role, Permission::Write, router_name)
+    authorize(role, VIEW_PERMISSION, router_name)
         .map_err(|_error| DomainError::PermissionDenied)?;
     let parent = file.parent().ok_or(DomainError::InvalidFilePath)?;
     let entries = read_all(router, &parent).await?;

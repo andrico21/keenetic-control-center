@@ -137,46 +137,47 @@ mod tests {
         lab.stop().await
     }
 
-    /// A role without `Write` can list a directory but not read a file's text, and the
-    /// router is not asked for it.
+    /// A role without `Destructive` (one that reads, or reads and writes) can list a directory
+    /// but not read a file's text, and the router is not asked for it.
     #[tokio::test]
-    async fn only_a_writer_reads_a_files_text() -> TestResult {
-        let reader = Role::new(
-            "reader".to_owned(),
-            [Permission::Read],
-            vec!["*".to_owned()],
-        );
-        let lab = lab_on(every(true), reader).await?;
-        let listing = lab
-            .call(
-                "kcc_system_read",
-                json!({"host": "lab-1", "op": "storage_files", "name": "Media0:/"}),
-                false,
-            )
-            .await?;
-        assert_eq!(listing.error(), None, "{listing:?}");
-        assert_eq!(
-            listing.value()?.pointer("/value/entries/0/name"),
-            Some(&json!("docs"))
-        );
-        let before = lab.requests("lab-1")?;
-        let text = lab
-            .call(
-                "kcc_system_read",
-                json!({"host": "lab-1", "op": "storage_file", "name": "Media0:/notes.txt"}),
-                false,
-            )
-            .await?;
-        assert_eq!(text.error(), Some("forbidden"), "{text:?}");
-        assert_eq!(lab.requests("lab-1")?, before, "the router was contacted");
-        let asked = lab
-            .router("lab-1")?
-            .request_log()
-            .iter()
-            .filter(|record| record.path() == "/rci/more")
-            .count();
-        assert_eq!(asked, 0);
-        lab.stop().await?;
+    async fn only_a_destructive_role_reads_a_files_text() -> TestResult {
+        for permissions in [
+            vec![Permission::Read],
+            vec![Permission::Read, Permission::Write],
+        ] {
+            let reader = Role::new("reader".to_owned(), permissions, vec!["*".to_owned()]);
+            let lab = lab_on(every(true), reader).await?;
+            let listing = lab
+                .call(
+                    "kcc_system_read",
+                    json!({"host": "lab-1", "op": "storage_files", "name": "Media0:/"}),
+                    false,
+                )
+                .await?;
+            assert_eq!(listing.error(), None, "{listing:?}");
+            assert_eq!(
+                listing.value()?.pointer("/value/entries/0/name"),
+                Some(&json!("docs"))
+            );
+            let before = lab.requests("lab-1")?;
+            let text = lab
+                .call(
+                    "kcc_system_read",
+                    json!({"host": "lab-1", "op": "storage_file", "name": "Media0:/notes.txt"}),
+                    false,
+                )
+                .await?;
+            assert_eq!(text.error(), Some("forbidden"), "{text:?}");
+            assert_eq!(lab.requests("lab-1")?, before, "the router was contacted");
+            let asked = lab
+                .router("lab-1")?
+                .request_log()
+                .iter()
+                .filter(|record| record.path() == "/rci/more")
+                .count();
+            assert_eq!(asked, 0);
+            lab.stop().await?;
+        }
         let writer = lab_on(every(true), admin()).await?;
         let shown = writer
             .call(

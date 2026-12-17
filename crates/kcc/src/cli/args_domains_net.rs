@@ -259,7 +259,7 @@ pub enum StorageCommand {
         /// Directory as `<volume>:/<name>`, e.g. `Media0:/docs`.
         path: String,
     },
-    /// Show the text of a file (needs the write permission; secrets are replaced and long
+    /// Show the text of a file (needs the destructive permission; secrets are replaced and long
     /// text is cut).
     View {
         /// File as `<volume>:/<name>/<file>`.
