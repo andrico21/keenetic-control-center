@@ -18,8 +18,21 @@ use crate::{
     vpn_clients::change,
 };
 
+/// What a removal does with the description of the station.
+#[derive(Clone, Debug)]
+pub(super) enum Description {
+    /// The description goes with the connection.
+    Clear,
+    /// The description is not the connection's: it stays as it is.
+    Leave,
+    /// The connection overwrote this description: it is put back.
+    Restore(String),
+}
+
 /// The removal of the connection `row` holds, read back as gone with the stations `rows` beside
 /// it still there.
+///
+/// `description` says what becomes of the station's description.
 ///
 /// The removal that undoes a failed addition is sent under the addition's own write
 /// permission whatever the plan's risk: what the addition made, the addition's permission
@@ -31,7 +44,11 @@ use crate::{
 /// read's errors.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, read requests; cancellation changes nothing on the router.
-pub(super) async fn removal(router: &RouterCtx, row: &Uplink, rows: &[Uplink]) -> Result<ChangeOp> {
+pub(super) async fn removal(
+    router: &RouterCtx,
+    (row, rows): (&Uplink, &[Uplink]),
+    description: Description,
+) -> Result<ChangeOp> {
     let id = row.id.as_str();
     let no = json!({"no": true});
     let word = |path: &str, tail: &str| -> Result<ValidatedCli> {
@@ -58,8 +75,18 @@ pub(super) async fn removal(router: &RouterCtx, row: &Uplink, rows: &[Uplink]) -
         let path = format!("interface encryption {}", cli_token::token(security)?);
         lines.push(word(&path, &format!(" encryption {security}"))?);
     }
-    if row.description.is_some() {
-        lines.push(word("interface description", " description")?);
+    match description {
+        Description::Clear if row.description.is_some() => {
+            lines.push(word("interface description", " description")?);
+        }
+        Description::Restore(text) => lines.push(line(
+            router,
+            id,
+            "interface description",
+            &json!({"description": text}),
+            &format!(" description {}", cli_token::quoted_text(&text)?),
+        )?),
+        Description::Clear | Description::Leave => {}
     }
     let mut operation = ChangeOp::new(
         Vec::new(),
@@ -101,7 +128,7 @@ pub(super) async fn forget(router: &RouterCtx, typed: &str) -> Result<ChangeOp> 
     if !row.is_configured() {
         return Err(DomainError::ItemAbsent);
     }
-    removal(router, row, &rows).await
+    removal(router, (row, &rows), Description::Clear).await
 }
 
 /// Plans a WPS exchange on the station listed as `typed`.

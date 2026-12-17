@@ -328,7 +328,8 @@ The network area has tabs:
   security (WPA2, WPA3, OWE or unsecured), the password typed twice where the security has one and
   an optional provider name. The connection is built down, read back and only then brought up; when a
   step fails, what the build set is cleared again, as long as the station still holds it and nobody
-  changed it meanwhile, and the message says what is left. Forget (typed station name) brings the
+  changed it meanwhile (a description the station held before stays, or is put back when the
+  provider name replaced it), and the message says what is left. Forget (typed station name) brings the
   station down and clears its network name, password, security and description. A station that may
   carry kcc's own connection to the router makes the change a management change: it asks for
   confirmation and arms the fail-safe timer. WPS starts a push-button exchange, in which the

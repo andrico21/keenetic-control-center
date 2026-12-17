@@ -80,6 +80,90 @@ async fn a_refused_line_of_a_connection_leaves_none_and_the_cli_says_so() -> Tes
     Ok(())
 }
 
+/// The arguments of the connection of `STATION` to `ssid-5`, with the password in `path`.
+const fn connect_args(path: &str) -> [&str; 10] {
+    [
+        "--lang",
+        "en",
+        "--yes",
+        "--password-file",
+        path,
+        "wifi",
+        "uplink",
+        "connect",
+        STATION,
+        "ssid-5",
+    ]
+}
+
+/// How many requests a clean connection makes before the request that sends a line holding
+/// `needle`.
+async fn requests_before_line(needle: &str) -> TestResult<u64> {
+    let lab = Lab::spawn("").await?;
+    let file = lab.env.write("uplink-password", &password())?;
+    let path = file.to_str().ok_or("non-UTF-8 path")?;
+    let run = lab.run(&connect_args(path))?;
+    let before = lab.fake.request_log().iter().position(|record| {
+        record
+            .commands()
+            .flatten()
+            .any(|line| line.contains(needle))
+    });
+    lab.shutdown().await?;
+    assert_eq!(run.code, 0_i32, "{run:?}");
+    Ok(u64::try_from(
+        before.ok_or("the clean connection sends that line")?,
+    )?)
+}
+
+/// Each way a connection can fail: the CLI exits non-zero and says what the router holds.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_outcome_of_a_failed_connection_is_said_by_the_cli() -> TestResult {
+    let build = requests_before_line(" ssid ").await?;
+    let enabling = requests_before_line(" up").await?;
+    let refuse = |lines: &[&str]| {
+        lines
+            .iter()
+            .fold(FaultInjection::default(), |faults, line| {
+                faults.fail_parse_matching(*line, 1)
+            })
+    };
+    for (faults, key) in [
+        (
+            refuse(&[" ssid", " encryption wpa2", " authentication wpa-psk"]),
+            keys::DOMAINS_UPLINK_NOT_MADE,
+        ),
+        (
+            refuse(&[" authentication wpa-psk", "no interface"]),
+            keys::DOMAINS_UPLINK_NOT_REMOVED,
+        ),
+        (
+            refuse(&["WifiStation0 up", "no interface"]),
+            keys::DOMAINS_UPLINK_NOT_REMOVED_UP,
+        ),
+        (
+            FaultInjection::default().fail_after_requests(build),
+            keys::DOMAINS_UPLINK_UNREAD,
+        ),
+        (
+            FaultInjection::default().fail_after_requests(enabling),
+            keys::DOMAINS_UPLINK_UNREAD_UP,
+        ),
+    ] {
+        let said = tr_named(Locale::En, key, STATION);
+        let lab = Lab::with_faults("", faults).await?;
+        let file = lab.env.write("uplink-password", &password())?;
+        let path = file.to_str().ok_or("non-UTF-8 path")?;
+
+        let run = lab.run(&connect_args(path))?;
+
+        assert_ne!(run.code, 0_i32, "{said}: {run:?}");
+        assert!(run.stderr.contains(&said), "{said}: {run:?}");
+        lab.shutdown().await?;
+    }
+    Ok(())
+}
+
 /// A station is connected, listed, started on WPS and forgotten, and the password is in no
 /// output or in the audit trail.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

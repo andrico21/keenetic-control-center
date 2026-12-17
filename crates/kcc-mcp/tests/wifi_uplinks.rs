@@ -132,6 +132,64 @@ mod tests {
         lab.stop().await
     }
 
+    /// Each way a connection can fail has its message in the reply.
+    ///
+    /// The reply keeps an error code, and a router that could be read holds no connection except
+    /// where the message says it stays.
+    #[tokio::test]
+    async fn every_outcome_of_a_failed_connection_is_in_the_reply() -> TestResult {
+        let refuse = |lines: &[&str]| {
+            lines
+                .iter()
+                .fold(FaultInjection::default(), |faults, line| {
+                    faults.fail_parse_matching(*line, 1)
+                })
+        };
+        for (faults, key, left) in [
+            (
+                refuse(&[" authentication wpa-psk"]),
+                keys::DOMAINS_UPLINK_REMOVED,
+                false,
+            ),
+            (
+                refuse(&[" ssid", " encryption wpa2", " authentication wpa-psk"]),
+                keys::DOMAINS_UPLINK_NOT_MADE,
+                false,
+            ),
+            (
+                refuse(&[" authentication wpa-psk", "no interface"]),
+                keys::DOMAINS_UPLINK_NOT_REMOVED,
+                true,
+            ),
+            (
+                refuse(&["WifiStation0 up", "no interface"]),
+                keys::DOMAINS_UPLINK_NOT_REMOVED_UP,
+                true,
+            ),
+        ] {
+            let said = tr_named(Locale::En, key, STATION);
+            let router = FakeRouter::builder(Profile::default())
+                .faults(faults)
+                .build()?;
+            let lab = Lab::start(vec![("lab-1", router)], admin()).await?;
+
+            let reply = lab
+                .call("kcc_wifi_write", connect(&password()), false)
+                .await?;
+
+            assert!(reply.error().is_some(), "{said}: {reply:?}");
+            let failure = reply.failure().ok_or("a failure")?;
+            assert_eq!(
+                failure.get("message").and_then(Value::as_str),
+                Some(said.as_str()),
+                "{failure}"
+            );
+            assert_eq!(configured(&listed(&lab).await?), left, "{said}");
+            lab.stop().await?;
+        }
+        Ok(())
+    }
+
     /// Each line of a connection is refused in turn: the reply keeps the code of the refusal,
     /// says the connection was made and cleared again, and the station holds none.
     #[tokio::test]

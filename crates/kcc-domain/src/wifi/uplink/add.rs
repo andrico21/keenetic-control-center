@@ -24,7 +24,7 @@ use super::{
     plan::{self, request},
     read,
     spec::UplinkSpec,
-    undo,
+    undo::{self, Built},
 };
 use crate::{DomainError, RouterCtx, interfaces::stamp, workflow_error::raised_before_the_send};
 
@@ -143,6 +143,10 @@ pub(super) async fn run(
     let rows = read::uplinks(router).await?;
     let planned = plan::build(router, spec, &rows)?;
     let id = spec.station.as_str();
+    let before = rows
+        .iter()
+        .find(|row| row.id == id)
+        .and_then(|row| row.description.clone());
     let building = request(&planned.build, "build", id)?;
     let enabling = request(&planned.enable, "enable", id)?;
     // Nothing is sent yet: a refusal here is no connection of ours.
@@ -160,10 +164,10 @@ pub(super) async fn run(
                 source: Box::new(source),
             });
         }
-        let built = stamp::take(router, id).await.ok();
+        let built = Built::new(stamp::take(router, id).await.ok(), before);
         return Err(undo::run(changes, router, (spec, false, source), built).await);
     }
-    let built = stamp::take(router, id).await.ok();
+    let built = Built::new(stamp::take(router, id).await.ok(), before);
     match changes.apply_cli(enabling).await {
         Ok(result) => Ok(result),
         // The build was sent: whatever stopped the enabling, the connection is there to undo.

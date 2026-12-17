@@ -3,19 +3,42 @@
 
 use kcc_app::workflow::{ChangeSet, WorkflowError};
 
-use super::{add::UplinkAddError, item, plan::request, read, spec::UplinkSpec};
+use super::{
+    add::UplinkAddError,
+    item::{self, Description},
+    plan::request,
+    read,
+    spec::UplinkSpec,
+};
 use crate::{
     RouterCtx,
     interfaces::stamp::{self, Stamp},
     workflow_error::raised_before_the_send,
 };
 
+/// What the station held before the build and right after it.
+pub(super) struct Built {
+    /// The stamp taken right after the build was sent, when the router could be read.
+    stamp: Option<Stamp>,
+    /// The description the station held before the build.
+    description: Option<String>,
+}
+
+impl Built {
+    /// The station as it was before the build (`description`) and as the build left it
+    /// (`stamp`).
+    pub(super) const fn new(stamp: Option<Stamp>, description: Option<String>) -> Self {
+        Self { stamp, description }
+    }
+}
+
 /// Removes what the build of a failed connection set, when the station still holds it, and
 /// says what is left.
 ///
-/// `built` is the stamp of the station taken right after the build was sent: what the station
-/// holds of its password and its other settings must still be that, or somebody else changed
-/// it and it is left alone.
+/// `built` carries the stamp of the station taken right after the build was sent: what the
+/// station holds of its password and its other settings must still be that, or somebody else
+/// changed it and it is left alone. The description is removed only when the build set one,
+/// and then the one the station held before is put back.
 ///
 /// The router's state is taken first: the removal's own conflict check then refuses any
 /// change made after it. The stations are read second, so the read sees every change made
@@ -32,12 +55,12 @@ pub(super) async fn run(
     changes: &mut ChangeSet,
     router: &RouterCtx,
     (spec, enabling, failure): (&UplinkSpec, bool, WorkflowError),
-    built: Option<Stamp>,
+    built: Built,
 ) -> UplinkAddError {
     // Only the enabling can have brought the station up, and only when it was sent.
     let may_be_up = enabling && !raised_before_the_send(&failure);
     let source = Box::new(failure);
-    let observed = match (changes.adopt_current_state().await, built) {
+    let observed = match (changes.adopt_current_state().await, built.stamp) {
         (Ok(()), Some(before)) => read::uplinks(router)
             .await
             .ok()
@@ -58,7 +81,12 @@ pub(super) async fn run(
     if !unchanged || (row.up && !may_be_up) {
         return UplinkAddError::NotOurs { source, may_be_up };
     }
-    let planned = match item::removal(router, row, &rows).await {
+    let description = match (&spec.description, built.description) {
+        (None, _) => Description::Leave,
+        (Some(_), None) => Description::Clear,
+        (Some(_), Some(before)) => Description::Restore(before),
+    };
+    let planned = match item::removal(router, (row, &rows), description).await {
         Ok(operation) => request(&operation, "remove", &row.id),
         Err(refused) => Err(refused),
     };

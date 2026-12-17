@@ -274,6 +274,93 @@ async fn a_connection_is_forgotten_only_after_the_station_name_is_typed() -> Tes
     Ok(())
 }
 
+/// The page the Connect dialog answers for a connection of `STATION` to `ssid-5`.
+async fn connect_page(fixture: &Fixture, secret: &str) -> TestResult<String> {
+    let operator = fixture.login("operator").await?;
+    let answer = fixture
+        .post_form(
+            &format!("{PAGE}/uplink-connect"),
+            &operator,
+            &[
+                ("station", STATION),
+                ("ssid", "ssid-5"),
+                ("security", "wpa2"),
+                ("secret", secret),
+                ("secret_again", secret),
+                ("provider", ""),
+                ("confirm", "yes"),
+                ("confirm_name", "home"),
+            ],
+        )
+        .await?;
+    text(answer).await
+}
+
+/// How many requests a clean connection makes before the request that sends a line holding
+/// `needle`.
+async fn requests_before_line(needle: &str) -> TestResult<u64> {
+    let fixture = fixture().await?;
+    let page = connect_page(&fixture, &password()).await?;
+    let before = fixture.handle().request_log().iter().position(|record| {
+        record
+            .commands()
+            .flatten()
+            .any(|line| line.contains(needle))
+    });
+    assert!(page.contains("ssid-5"), "{page}");
+    Ok(u64::try_from(
+        before.ok_or("the clean connection sends that line")?,
+    )?)
+}
+
+#[tokio::test]
+async fn every_outcome_of_a_failed_connection_is_said_on_the_page() -> TestResult {
+    let build = requests_before_line(" ssid ").await?;
+    let enabling = requests_before_line(" up").await?;
+    let refuse = |lines: &[&str]| {
+        lines
+            .iter()
+            .fold(FaultInjection::default(), |faults, line| {
+                faults.fail_parse_matching(*line, 1)
+            })
+    };
+    for (faults, key) in [
+        (
+            refuse(&[" ssid", " encryption wpa2", " authentication wpa-psk"]),
+            keys::DOMAINS_UPLINK_NOT_MADE,
+        ),
+        (
+            refuse(&[" authentication wpa-psk", "no interface"]),
+            keys::DOMAINS_UPLINK_NOT_REMOVED,
+        ),
+        (
+            refuse(&["WifiStation0 up", "no interface"]),
+            keys::DOMAINS_UPLINK_NOT_REMOVED_UP,
+        ),
+        (
+            FaultInjection::default().fail_after_requests(build),
+            keys::DOMAINS_UPLINK_UNREAD,
+        ),
+        (
+            FaultInjection::default().fail_after_requests(enabling),
+            keys::DOMAINS_UPLINK_UNREAD_UP,
+        ),
+    ] {
+        let secret = password();
+        let router = FakeRouter::builder(Profile::default())
+            .faults(faults)
+            .build()?;
+        let fixture = Fixture::with_router(router).await?;
+
+        let page = connect_page(&fixture, &secret).await?;
+
+        let said = tr_named(Locale::En, key, STATION);
+        assert!(page.contains(&said), "{said}: {page}");
+        assert!(!page.contains(&secret));
+    }
+    Ok(())
+}
+
 #[tokio::test]
 async fn a_refused_line_leaves_no_station_connected_and_the_page_says_so() -> TestResult {
     let secret = password();
