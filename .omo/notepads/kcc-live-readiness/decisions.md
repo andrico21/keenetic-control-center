@@ -930,3 +930,14 @@ C8 (file manager: ls, mkdir, erase, copy, cat, access): build and test on the FA
 
 ## 2026-12 Wave C stack 2
 C4 monitor + C7 charts landed. CLI name collision resolved by renaming the C7 modules to args_dom_charts/dom_charts (CLI words unchanged). MCP tool cap 82. Owner answers recorded above (diagnostics own permission B to implement; Network page columns; C8 fake only).
+
+## WC8 decisions
+- Files and permissions live in `kcc-domain::storage::{path,files,file_plan,access}`; the Web (system/storage/files, /access), CLI (`kcc storage ...`) and MCP (`kcc_storage_write`, `kcc_system_read` ops) share the planners. `mkdir`/`rmdir`/permission rows are `Write`; `erase`/`copy` are `Destructive` with confirmation; viewing a file's text needs `Write`.
+- `printer` stays under Applications (no catalog command beyond it is in scope).
+- The `access` migration rule is Copy (rows name a directory of a volume: not hardware); files are never migrated.
+
+## 2026-12 Owner decision: reading file text on the router (C8 more/cat)
+Option A: viewing the TEXT of a file requires the Destructive permission on Web, CLI and MCP (a Write-only role could otherwise read password hashes, SSH keys and free-text secrets it cannot change). Gate lives in one named constant. WC8 fix round R33 applies it.
+
+## 2026-12 Wave C/D stack 3
+Landed: Diagnostics permission (own permission; RawRci bypasses it, documented; existing custom roles lose diagnostics start, no startup warning), Network page columns, C8 file manager (fake router only; view needs Destructive via VIEW_PERMISSION; copy over a listed file refused), C6 wireless ISP (scan needs a router help probe and catalog entry: follow-up). Follow-ups: kcc-domain/src/wifi.rs 399 lines owed a split; kcc-testkit server.rs and lib.rs over 300; two NCOL sort-order mutants survive (notes).

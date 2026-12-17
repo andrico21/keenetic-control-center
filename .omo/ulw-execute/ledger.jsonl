@@ -1233,3 +1233,5 @@
 {"event":"ci-green","sha":"3796ec78","note":"wave C units C1 IPv6 firewall and C5 tunnels landed; first CI attempt had a cancelled macOS job and a clippy-migrate failure unrelated to code; the re-run passed; CI and Container green"}
 {"event":"owner-decision","note":"diagnostics gets its own permission (B); startup-config read yes; admin raw keys visible; gateway not masked; Network page columns yes; C8 fake only"}
 {"event":"stack-landing","note":"wave C units C4 diagnostics/monitor and C7 monitoring reads independently verified (R28, R29/R29b + fix rounds), stacked tip d6936402: STK6 gates, G1 PASS, supply chain clean, range leak scan hits=0"}
+{"event":"owner-decision","note":"C8 file text view needs Destructive (option A)"}
+{"event":"stack-landing","note":"DPERM diagnostics permission, NCOL network columns, C8 file manager (fake only), C6 wireless ISP independently verified (R30/R30b, R32/R32b, R33/R33b, R31/R31b/R31c); stack tip a48d66f0: STK7 gates, G1 PASS, supply chain clean, range leak scan hits=0"}
