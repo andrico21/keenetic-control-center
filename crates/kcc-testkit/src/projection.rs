@@ -181,8 +181,9 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
         )),
         "interface" => {
             let listed = fixture.cloned().unwrap_or_else(empty_object);
-            let configured =
+            let mut configured =
                 interface::keyed::keyed_like(&listed, interface::shown(&command_lines));
+            interface::status::keep_listed_members(&listed, &mut configured);
             Some(overlay(listed, configured))
         }
         "system" => Some(overlay(

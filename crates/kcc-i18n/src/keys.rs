@@ -12490,8 +12490,20 @@ pub const WEB_ADMIN_PERMISSION_DIAGNOSTICS: MessageKey =
 pub const WEB_SYSTEM_DIAG_NO_PERMISSION: MessageKey =
     MessageKey::new("web-system-diag-no-permission");
 
+/// `web-network-members` in `web.ftl`.
+pub const WEB_NETWORK_MEMBERS: MessageKey = MessageKey::new("web-network-members");
+
+/// `web-network-members-more` in `web.ftl`.
+pub const WEB_NETWORK_MEMBERS_MORE: MessageKey = MessageKey::new("web-network-members-more");
+
+/// `web-network-wireguard` in `web.ftl`.
+pub const WEB_NETWORK_WIREGUARD: MessageKey = MessageKey::new("web-network-wireguard");
+
+/// `web-network-wireguard-peers` in `web.ftl`.
+pub const WEB_NETWORK_WIREGUARD_PEERS: MessageKey = MessageKey::new("web-network-wireguard-peers");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3840] = [
+pub static ALL: [MessageKey; 3844] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -16332,4 +16344,8 @@ pub static ALL: [MessageKey; 3840] = [
     WEB_CLIENTS_TRAFFIC_TXSPEED,
     WEB_ADMIN_PERMISSION_DIAGNOSTICS,
     WEB_SYSTEM_DIAG_NO_PERMISSION,
+    WEB_NETWORK_MEMBERS,
+    WEB_NETWORK_MEMBERS_MORE,
+    WEB_NETWORK_WIREGUARD,
+    WEB_NETWORK_WIREGUARD_PEERS,
 ];

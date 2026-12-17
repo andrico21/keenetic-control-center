@@ -259,6 +259,9 @@ line: `kcc segments options`, `mdns`, `igmp-proxy`, `igmp-role`,
 The network area has tabs:
 
 - **Interfaces** (`/network`): every interface with state, address and traffic; a
+  Bridge members column lists the members of each bridge, and a WireGuard column shows a
+  connection's status, peers online, freshest handshake and bytes received and sent (both
+  read only, no key shown); a
   drawer shows details and a live traffic chart. Bring up or down, set the description
   or security level. Taking down the management interface is a risky change. The drawer
   of an Ethernet port also has Speed, Duplex, Flow control and Link aggregation: each

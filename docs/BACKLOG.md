@@ -789,3 +789,4 @@ and the plan stays inside the process.
   percentages but not a series that measures below one unit.
 - `kcc-capture` has no item for a read that needs a radio or a client; the live step reads them by
   hand (see the claim of unit C7). `kcc-telemetry` still charts only the per-interface gauges.
+- The Interfaces page's Bridge members and WireGuard columns read the `bridge.interface[]` and `wireguard` members of `show interface` as the run-10 capture shapes them. Unverified on hardware: that `last-handshake` 2147483647 means "never" on every firmware (the VPN page makes the same assumption), that the status word is shown as the router words it, and that a router with hundreds of peers answers `show interface` quickly; the fake's values (link up, peers offline, no traffic) are assumed.

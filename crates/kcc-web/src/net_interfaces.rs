@@ -1,7 +1,7 @@
 //! The interfaces page at `/ui/r/{router}/network`.
 //!
 //! Every interface the router reports, in a filterable, sortable table of 50 rows a page
-//! with its type, link, state, address and security level. Details opens an interface's
+//! with its type, link, state, address, security level, bridge members and WireGuard status. Details opens an interface's
 //! drawer (`net_interface_detail`); Enable and Disable are shown where the role may change
 //! them (`net_interface_actions`).
 

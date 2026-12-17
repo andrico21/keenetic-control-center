@@ -3394,3 +3394,7 @@ web-clients-traffic-rxspeed = Хуткасць прыёму
 web-clients-traffic-txspeed = Хуткасць адпраўкі
 web-admin-permission-diagnostics = Запуск дыягностыкі
 web-system-diag-no-permission = Ваша роля не можа запускаць дыягностыку, захоп пакетаў і праверку кабеля; вынікі вы па-ранейшаму можаце чытаць.
+web-network-members = Удзельнікі масту
+web-network-members-more = і яшчэ { $count }
+web-network-wireguard = WireGuard
+web-network-wireguard-peers = у сетцы { $current } з { $total } піраў

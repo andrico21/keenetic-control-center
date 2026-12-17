@@ -10,6 +10,7 @@ use kcc_i18n::{
 };
 
 use crate::{
+    net_interface_columns as columns,
     net_interface_line::Line,
     net_internet_order::reorder,
     net_wan::Link,
@@ -58,6 +59,8 @@ pub(crate) fn interfaces_view(
         ("state", keys::WEB_NETWORK_STATE),
         ("address", keys::WEB_NETWORK_ADDRESS),
         ("security", keys::WEB_NETWORK_SECURITY),
+        ("members", keys::WEB_NETWORK_MEMBERS),
+        ("wireguard", keys::WEB_NETWORK_WIREGUARD),
     ] {
         view = view.head(Head::sorted(said(locale, key), table.header(column)));
     }
@@ -96,6 +99,8 @@ pub(crate) fn interfaces_view(
             Cell::reported(locale, line.state_text(locale)),
             Cell::optional(line.address().map(str::to_owned)).class("mono"),
             Cell::reported(locale, line.level_text(locale)),
+            columns::members(locale, line.members()),
+            columns::wireguard(locale, line.wireguard()),
             Cell::acts(Layout::Wrapped("admin-actions"), acts, id),
         ]);
     }

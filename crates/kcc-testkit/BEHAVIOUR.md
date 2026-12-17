@@ -795,3 +795,9 @@ names, a ranking `{"host": [{mac, name, ip, rxbytes, txbytes}, ...]}`, channels 
 `{number, dfs}` keyed by radio. The attribute, detail, count and channel of a request do not change
 the answer. The catalog, not the fake, decides which model has a read: `channel-utilization rrd` and
 `spectrum rrd` are absent on KN-1811 5.1 and `show ip hotspot chart` exists only there.
+- `show interface` bridge members (captured shape, **assumed link**): a bridge lists `bridge.interface[]`
+  rows `{interface, link, inherited}` from its `include` and `inherit` lines (the capture has the
+  members and `inherited` as a string; the fake's link is always up and `inherited` names the
+  bridge); a bridge the fixture already lists members for keeps the fixture's. The WireGuard `wireguard{public-key, listen-port, status, peer[]}` status node of the
+  capture is not projected (the fake carries no tunnel traffic, and the VPN reads join its peers with
+  the configured ones): a test that needs it hands the real-shape fixture to `show_fixture`.

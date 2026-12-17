@@ -18,6 +18,8 @@ use crate::{
     cli_token, decode, descriptor, planning::validate, pointer, read_show,
 };
 
+/// Bridge members and WireGuard status, as the Network page's columns read them.
+pub mod columns;
 /// Interface change execution and its read-back.
 pub mod guard;
 pub(crate) mod listed;

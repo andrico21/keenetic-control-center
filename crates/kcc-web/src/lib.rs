@@ -174,6 +174,7 @@ mod nat_ipv6_page;
 mod nat_page;
 mod net_change;
 mod net_interface_actions;
+mod net_interface_columns;
 mod net_interface_detail;
 mod net_interface_edits;
 mod net_interface_line;

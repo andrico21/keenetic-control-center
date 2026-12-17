@@ -3366,3 +3366,7 @@ web-clients-traffic-rxspeed = Қабылдау жылдамдығы
 web-clients-traffic-txspeed = Жіберу жылдамдығы
 web-admin-permission-diagnostics = Диагностиканы іске қосу
 web-system-diag-no-permission = Сіздің рөліңіз диагностиканы, пакеттерді тұтқындауды және кабельді тексеруді іске қоса алмайды; нәтижелерін оқи аласыз.
+web-network-members = Көпір мүшелері
+web-network-members-more = және тағы { $count }
+web-network-wireguard = WireGuard
+web-network-wireguard-peers = желіде { $current } / { $total } пир

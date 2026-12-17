@@ -1,7 +1,10 @@
 //! One interface as the pages show it: its row of the interfaces table, and the security
 //! levels the page offers.
 
-use kcc_domain::interfaces::{Interface, SecurityLevel};
+use kcc_domain::interfaces::{
+    Interface, SecurityLevel,
+    columns::{BridgeMembers, WireGuardColumn, bridge_members, wireguard_status},
+};
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     keys,
@@ -81,6 +84,10 @@ pub(crate) struct Line {
     address: Option<String>,
     /// Security level, when reported.
     level: Option<Level>,
+    /// The members, when the interface is a bridge.
+    members: Option<BridgeMembers>,
+    /// The WireGuard status, when the interface is a WireGuard connection.
+    wireguard: Option<WireGuardColumn>,
 }
 
 impl Line {
@@ -100,7 +107,19 @@ impl Line {
                 .security_level
                 .as_deref()
                 .and_then(Level::from_slug),
+            members: bridge_members(interface),
+            wireguard: wireguard_status(interface),
         }
+    }
+
+    /// The bridge's members, when the interface is a bridge.
+    pub(crate) const fn members(&self) -> Option<&BridgeMembers> {
+        self.members.as_ref()
+    }
+
+    /// The WireGuard status, when the interface is a WireGuard connection.
+    pub(crate) const fn wireguard(&self) -> Option<&WireGuardColumn> {
+        self.wireguard.as_ref()
     }
 
     /// Interface id.
@@ -182,8 +201,16 @@ impl Line {
 }
 
 impl Row for Line {
-    const COLUMNS: &'static [&'static str] =
-        &["name", "type", "link", "state", "address", "security"];
+    const COLUMNS: &'static [&'static str] = &[
+        "name",
+        "type",
+        "link",
+        "state",
+        "address",
+        "security",
+        "members",
+        "wireguard",
+    ];
     const DEFAULT: Sort = Sort::new("name", Direction::Ascending);
 
     fn key(&self, column: &str) -> SortKey {
@@ -197,6 +224,15 @@ impl Row for Line {
             "state" => flag(self.enabled),
             "address" => text(self.address.as_deref()),
             "security" => text(self.level.map(Level::slug)),
+            "members" => self.members.as_ref().map_or(SortKey::Missing, |bridge| {
+                SortKey::Number(
+                    i128::try_from(bridge.listed.len().saturating_add(bridge.more))
+                        .unwrap_or(i128::MAX),
+                )
+            }),
+            "wireguard" => self.wireguard.as_ref().map_or(SortKey::Missing, |status| {
+                SortKey::Number(i128::try_from(status.online).unwrap_or(i128::MAX))
+            }),
             _ => SortKey::text(&self.id),
         }
     }
@@ -211,5 +247,10 @@ impl Row for Line {
         .into_iter()
         .flatten()
         .any(|value| value.to_lowercase().contains(needle))
+            || self
+                .members
+                .iter()
+                .flat_map(|bridge| &bridge.listed)
+                .any(|member| member.name.to_lowercase().contains(needle))
     }
 }

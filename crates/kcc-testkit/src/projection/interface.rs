@@ -11,6 +11,7 @@ mod access_list;
 pub(super) mod keyed;
 mod link;
 mod radio;
+pub(super) mod status;
 mod tunnel;
 mod wan;
 
@@ -124,6 +125,7 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
 /// A port's flow control and link aggregation are reported as `link::shown` words them.
 pub(super) fn shown(command_lines: &[Vec<String>]) -> Value {
     let mut projected = interfaces(command_lines);
+    status::bridge_members(&mut projected, command_lines);
     for entry in projected
         .as_object_mut()
         .into_iter()

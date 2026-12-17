@@ -3366,3 +3366,7 @@ web-clients-traffic-rxspeed = Empfangsgeschwindigkeit
 web-clients-traffic-txspeed = Sendegeschwindigkeit
 web-admin-permission-diagnostics = Diagnosen starten
 web-system-diag-no-permission = Ihre Rolle darf keine Diagnosen, Paketmitschnitte oder Kabeltests starten; die Ergebnisse können Sie weiterhin lesen.
+web-network-members = Bridge-Mitglieder
+web-network-members-more = und { $count } weitere
+web-network-wireguard = WireGuard
+web-network-wireguard-peers = { $current } von { $total } Peers online

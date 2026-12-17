@@ -3378,3 +3378,7 @@ web-clients-traffic-rxspeed = Receive speed
 web-clients-traffic-txspeed = Send speed
 web-admin-permission-diagnostics = Start diagnostics
 web-system-diag-no-permission = Your role cannot start diagnostics, packet captures or cable tests; you can still read their results.
+web-network-members = Bridge members
+web-network-members-more = and { $count } more
+web-network-wireguard = WireGuard
+web-network-wireguard-peers = { $current } of { $total } peers online
