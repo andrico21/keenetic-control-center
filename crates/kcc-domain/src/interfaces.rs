@@ -31,6 +31,7 @@ pub mod models;
 /// Ethernet port link settings: speed, duplex, flow control, link aggregation.
 pub mod port_link;
 mod revealed;
+pub(crate) mod stamp;
 
 /// Tolerant interface summary returned by `show interface`.
 pub type Interface = models::Interface;

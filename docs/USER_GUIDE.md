@@ -322,6 +322,23 @@ The network area has tabs:
   `kcc wifi network ...` and `kcc wifi radio-option` / `radio-standard` and the MCP tool
   `kcc_wifi_write` (`network_*` ops) do the same. The router's 802.11v setting and airtime
   fairness have no command kcc can validate and are not offered.
+- **Wireless ISP** (the Wireless ISP table of `/wifi`): the router's own stations
+  (`WifiMaster<n>/WifiStation<m>`) can connect to a provider's Wi-Fi network and carry the internet
+  connection. Connect takes the station (one that holds no connection), the network name, the
+  security (WPA2, WPA3, OWE or unsecured), the password typed twice where the security has one and
+  an optional provider name. The connection is built down, read back and only then brought up; when a
+  step fails, what the build set is cleared again, as long as the station still holds it and nobody
+  changed it meanwhile, and the message says what is left. Forget (typed station name) brings the
+  station down and clears its network name, password, security and description. A station that may
+  carry kcc's own connection to the router makes the change a management change: it asks for
+  confirmation and arms the fail-safe timer. WPS starts a push-button exchange, in which the
+  station receives the access point's credentials, and WPS status shows what the router reports.
+  The password is stored encoded by the router: the page shows only set or not set. kcc offers no
+  scan for networks, because the router's command catalog has no scan command for a station.
+  `kcc wifi uplink list|connect|forget|wps|wps-status` and the MCP tools `kcc_wifi_read` (ops
+  `uplinks`, `uplink_wps`) and `kcc_wifi_write` (ops `uplink_connect`, `uplink_forget`, `uplink_wps`)
+  do the same; the password comes from `--password-file`, `KCC_PASSWORD` or a hidden prompt on
+  the command line and from the `secret` argument over MCP.
 - **Wireless ACL** (`/wifi/acl`): every segment and access point the router lists has a type
   (disabled, whitelist, blacklist) and a list of client MAC addresses, which the router keeps
   whatever the type. Edit sets the type, Add client adds an address (a unicast MAC address in

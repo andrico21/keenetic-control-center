@@ -181,6 +181,12 @@ mod tests {
                 fixture.handle().configure("mws wlan Coverage67"),
                 "the Wi-Fi network operations need a network to act on"
             );
+            assert!(
+                fixture
+                    .handle()
+                    .configure("interface WifiMaster1/WifiStation0 ssid coverage69"),
+                "forgetting a Wi-Fi uplink needs a connection to forget"
+            );
             for domain in registry() {
                 for operation in domain.write_ops {
                     if operation.risk == Risk::Read

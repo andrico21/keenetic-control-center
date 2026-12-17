@@ -14,7 +14,7 @@ use super::{
     context::Ctx,
     dom_acl, dom_charts,
     dom_net::new_secret,
-    dom_wifi_network,
+    dom_wifi_network, dom_wifi_uplink,
     dom_wire::object,
     domains::Session,
     exit::Outcome,
@@ -109,6 +109,9 @@ pub(crate) async fn wifi(ctx: &Ctx, command: WifiCommand) -> Outcome {
         WifiCommand::Network { command: network } => {
             return dom_wifi_network::network(ctx, &session, network).await;
         }
+        WifiCommand::Uplink { command: uplink } => {
+            return dom_wifi_uplink::uplink(ctx, &session, uplink).await;
+        }
     };
     session
         .cli(&operation, wifi::change_request(&name, &operation)?)
@@ -119,6 +122,7 @@ pub(crate) async fn wifi(ctx: &Ctx, command: WifiCommand) -> Outcome {
 const fn permission(command: &WifiCommand) -> Permission {
     match command {
         WifiCommand::Network { command: network } => network.permission(),
+        WifiCommand::Uplink { command: uplink } => uplink.permission(),
         WifiCommand::Acl { command: acl } => acl.permission(),
         WifiCommand::Radios
         | WifiCommand::Ap { ap: _ }

@@ -47,3 +47,4 @@ migrate-reason-ntce-profile-held = Held because another line of this application
 migrate-reason-volume-path = This line names a place on a volume of the source router. The target may not have that volume, so the line is held: include it once the place exists on the target.
 migrate-reason-nvox-line-held = Held because the password line of this SIP line is not sent: a SIP line is never sent without its password, which the provider would refuse over and over.
 migrate-reason-tunnel-held = Held because the server, password or far end of this tunnel connection is not sent: a connection is sent whole or not at all, never to be brought up with nothing to connect to.
+migrate-reason-uplink-held = Held because the password line of this Wi-Fi uplink station is not sent: a station is sent whole or not at all, never to be brought up to join the provider's network without its password.

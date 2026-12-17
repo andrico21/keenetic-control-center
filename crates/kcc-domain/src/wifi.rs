@@ -40,6 +40,9 @@ pub mod plan;
 pub mod radio_options;
 /// Radios with the country code and options of the router's configuration.
 pub mod radios;
+/// The Wi-Fi uplink: a station of the router's own radio connected to a provider's access
+/// point.
+pub mod uplink;
 
 /// Wi-Fi access-point view.
 pub type AccessPoint = models::AccessPoint;

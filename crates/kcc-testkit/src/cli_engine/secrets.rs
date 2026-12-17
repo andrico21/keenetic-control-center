@@ -8,6 +8,17 @@ use secrecy::SecretString;
 
 use super::tokens::starts_with;
 
+/// Whether `command` is `interface <name> authentication wpa-psk|password <plain text>`: the
+/// value that follows is not yet encoded.
+fn is_plain_interface_password(command: &[String]) -> bool {
+    starts_with(command, &["interface"])
+        && command.windows(3).any(|triple| {
+            matches!(triple, [first, second, _]
+                if first == "authentication" && matches!(second.as_str(), "wpa-psk" | "password"))
+        })
+        && !command.iter().any(|word| word == "ns3")
+}
+
 /// Replaces plaintext secret tokens before AST insertion.
 pub(super) fn protect_secrets(tokens: &mut [Token], command: &[String]) -> bool {
     if starts_with(command, &["interface"])
@@ -66,12 +77,7 @@ pub(super) fn protect_secrets(tokens: &mut [Token], command: &[String]) -> bool 
     ) {
         return encode_last(tokens);
     }
-    if starts_with(command, &["interface"])
-        && command.windows(2).any(|pair| {
-            pair == ["authentication", "wpa-psk"] || pair == ["authentication", "password"]
-        })
-        && !command.iter().any(|word| word == "ns3")
-    {
+    if is_plain_interface_password(command) {
         return encode_last(tokens);
     }
     if is_wlan_password(command) {

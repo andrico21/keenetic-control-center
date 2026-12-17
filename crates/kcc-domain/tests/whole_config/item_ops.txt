@@ -97,3 +97,4 @@ Packet capture rule | op:Monitor/rule | op:Monitor/reset | r/system/capture/rule
 File manager directory | op:Storage/mkdir | op:Storage/rmdir | r/system/storage/files/mkdir | r/system/storage/files/rmdir | storage mkdir | storage rmdir | kcc_storage_write:mkdir | kcc_storage_write:rmdir
 File manager copy | op:Storage/copy | op:Storage/erase | r/system/storage/files/copy | r/system/storage/files/erase | storage copy | storage erase | kcc_storage_write:copy | kcc_storage_write:erase
 File permission | op:Storage/access_set | op:Storage/access_remove | r/system/storage/access/set | r/system/storage/access/remove | storage access-set | storage access-remove | kcc_storage_write:access_set | kcc_storage_write:access_remove
+Wireless ISP station | op:Wifi/uplink_connect | op:Wifi/uplink_forget | r/wifi/uplink-connect | r/wifi/uplink-forget | wifi uplink connect | wifi uplink forget | kcc_wifi_write:uplink_connect | kcc_wifi_write:uplink_forget

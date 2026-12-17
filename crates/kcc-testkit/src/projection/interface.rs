@@ -12,6 +12,7 @@ pub(super) mod keyed;
 mod link;
 mod radio;
 pub(super) mod status;
+mod station;
 mod tunnel;
 mod wan;
 
@@ -35,6 +36,7 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
         link::extend(fields, command);
         radio::extend(fields, command);
         tunnel::extend(fields, name, command);
+        station::extend(fields, name, command);
         access_list::extend(fields, command);
         super::segment_options::interface_line(fields, command);
         match command {

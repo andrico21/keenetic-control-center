@@ -47,6 +47,7 @@ pub(crate) fn apply(ast: &mut Ast, line: &str) -> bool {
         return true;
     }
     if super::monitor_rules::cable_test(positive_words, negated)
+        || super::monitor_rules::wps_button(positive_words, negated)
         || super::monitor_rules::reset(ast, positive_words, negated)
     {
         return true;

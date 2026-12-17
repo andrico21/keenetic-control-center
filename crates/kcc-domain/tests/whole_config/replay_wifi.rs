@@ -10,6 +10,10 @@ use kcc_domain::{
             plan_network_remove, plan_network_switch,
         },
         network_spec::{NetworkEncryption, NetworkSpec},
+        uplink::{
+            self, WpsDirection,
+            spec::{UplinkSecurity, UplinkSpec},
+        },
     },
 };
 use kcc_rci::ObjectName;
@@ -82,5 +86,38 @@ pub(crate) async fn replay(fixture: &Fixture, rc: &Value, out: &mut Outcomes) ->
         let removal_request = removal.and_then(|op| wifi::change_request(&id, &op));
         go(fixture, out, (domain, "network_remove"), removal_request).await?;
     }
-    Ok(())
+    uplinks(fixture, out).await
+}
+
+/// The Wi-Fi uplink operations replayed on the first station the router lists: a connection, a
+/// WPS exchange and the removal of the connection.
+async fn uplinks(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
+    let router = fixture.context();
+    let domain = DomainId::Wifi;
+    let Some(station) = uplink::read(router)
+        .await?
+        .into_iter()
+        .next()
+        .map(|row| row.id)
+    else {
+        return Ok(());
+    };
+    let mut spec = UplinkSpec::new(station.parse()?, "ssid-31".to_owned(), UplinkSecurity::Wpa2);
+    spec.password = Some(SecretString::from("coverage-pw-31".to_owned()));
+    let request = |planned: kcc_domain::Result<kcc_domain::ChangeOp>| {
+        let op = planned?;
+        uplink::change_request(&op, &station)
+    };
+    let connection = uplink::plan_connect(router, &spec).await;
+    go(
+        fixture,
+        out,
+        (domain, "uplink_connect"),
+        request(connection),
+    )
+    .await?;
+    let exchange = uplink::plan_wps(router, &station, WpsDirection::Receive).await;
+    go(fixture, out, (domain, "uplink_wps"), request(exchange)).await?;
+    let removal = uplink::plan_forget(router, &station).await;
+    go(fixture, out, (domain, "uplink_forget"), request(removal)).await
 }

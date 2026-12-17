@@ -248,6 +248,17 @@ const WRITES: &[&[&str]] = &[
         "02:00:00:00:00:01",
     ],
     &["wifi", "acl", "clear", "WifiMaster1/AccessPoint0"],
+    &[
+        "wifi",
+        "uplink",
+        "connect",
+        "WifiMaster0/WifiStation0",
+        "ssid-5",
+        "--security",
+        "open",
+    ],
+    &["wifi", "uplink", "forget", "WifiMaster0/WifiStation0"],
+    &["wifi", "uplink", "wps", "WifiMaster0/WifiStation0"],
 ];
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -5,7 +5,7 @@ use alloc::format;
 
 use kcc_app::{
     permissions::Permission,
-    workflow::{CliChangeRequest, CliCommand as ValidatedCli, PresencePredicate, VerificationSpec},
+    workflow::{CliChangeRequest, CliCommand as ValidatedCli, VerificationSpec},
 };
 use kcc_catalog::{Risk, ValidationIssue};
 use kcc_rci::ObjectName;
@@ -70,7 +70,7 @@ impl NetworkAddPlan {
     ///
     /// Returns [`DomainError::InvalidResponse`] when a line cannot be read back.
     pub(super) fn enabling(&self) -> Result<CliChangeRequest> {
-        let held = self.build.verify.iter().map(still_held);
+        let held = self.build.verify.iter().map(verification::still_held);
         let verify = self.enable.verify.iter().cloned().chain(held).collect();
         verification::complete(CliChangeRequest::new(
             self.enable.commands.clone(),
@@ -79,21 +79,6 @@ impl NetworkAddPlan {
             json!({"operation": "mws wlan add", "step": "enable", "name": self.id.as_str()}),
         ))
     }
-}
-
-/// The build's read-back `check` as the enabling repeats it: the password the build replaced
-/// is only required to be stored, since the enabling does not write it.
-fn still_held(check: &VerificationSpec) -> VerificationSpec {
-    if check.predicate != Some(PresencePredicate::ConfigSecretReplaced) {
-        return check.clone();
-    }
-    let mut stored = VerificationSpec::presence(
-        check.path.clone(),
-        check.field.clone(),
-        PresencePredicate::ConfigSecret,
-    );
-    stored.expected = check.expected.clone();
-    stored
 }
 
 /// Refuses the fields a rule names, before anything is sent.

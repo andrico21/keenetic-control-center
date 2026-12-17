@@ -3,15 +3,12 @@
 
 use kcc_app::workflow::{ChangeSet, WorkflowError};
 
-use super::{
-    Tunnel,
-    add::TunnelAddError,
-    item,
-    plan::request,
-    read::{self, Stamp},
-    spec::TunnelSpec,
+use super::{Tunnel, add::TunnelAddError, item, plan::request, read, spec::TunnelSpec};
+use crate::{
+    RouterCtx,
+    interfaces::stamp::{self, Stamp},
+    workflow_error::raised_before_the_send,
 };
-use crate::{RouterCtx, workflow_error::raised_before_the_send};
 
 /// Whether the `listed` value is not at odds with what `set` asks for: unset, or the same.
 fn unset_or<T>(listed: Option<&T>, set: Option<&T>) -> bool
@@ -65,7 +62,7 @@ pub(super) async fn run(
         (Ok(()), Some(before)) => read::tunnels(router)
             .await
             .ok()
-            .zip(read::stamp(router, &spec.id).await.ok())
+            .zip(stamp::take(router, &spec.id).await.ok())
             .map(|(rows, now)| (rows, now == before)),
         (Err(_), _) | (Ok(()), None) => None,
     };

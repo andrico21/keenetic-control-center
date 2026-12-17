@@ -10,7 +10,7 @@ use core::net::Ipv4Addr;
 
 use kcc_app::{
     permissions::Permission,
-    workflow::{CliChangeRequest, PresencePredicate, VerificationSpec},
+    workflow::{CliChangeRequest, VerificationSpec},
 };
 use kcc_catalog::{Risk, ValidationIssue};
 use serde_json::json;
@@ -64,21 +64,6 @@ fn folded(name: &str) -> String {
         text.push(character.to_ascii_lowercase());
     }
     text
-}
-
-/// The credential of a build's read-back in place of its replacement, so a later change
-/// reads back that the credential is still there.
-fn still_held(check: &VerificationSpec) -> VerificationSpec {
-    if check.predicate != Some(PresencePredicate::ConfigSecretReplaced) {
-        return check.clone();
-    }
-    let mut stored = VerificationSpec::presence(
-        check.path.clone(),
-        check.field.clone(),
-        PresencePredicate::ConfigSecret,
-    );
-    stored.expected = check.expected.clone();
-    stored
 }
 
 /// The request of `operation`, one step of adding the connection `id`.
@@ -164,7 +149,9 @@ pub(super) async fn build(
             json!({}),
         ))?;
         enabling.verify = up.verify;
-        enabling.verify.extend(verify.iter().map(still_held));
+        enabling
+            .verify
+            .extend(verify.iter().map(verification::still_held));
         Some(enabling)
     } else {
         None

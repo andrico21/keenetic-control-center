@@ -1,0 +1,9 @@
+{#- The Wireless ISP table of the Wi-Fi page: the stations of the router's radios. -#}
+<section class="net-section" aria-labelledby="uplinks-title">
+  <h2 class="net-section__title" id="uplinks-title">{{ t(keys::WEB_WIFI_UPLINKS) }}</h2>
+  {%- if table.rows().is_empty() %}
+  <p class="panel__note">{{ t(keys::WEB_WIFI_UPLINKS_NONE) }}</p>
+  {%- else %}
+  {%- include "partials/kit_table.html" %}
+  {%- endif %}
+</section>

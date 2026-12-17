@@ -13,6 +13,10 @@ use kcc_domain::{
             plan_network_remove, plan_network_switch,
         },
         network_spec::{NetworkEncryption, NetworkSpec},
+        uplink::{
+            self, WpsDirection,
+            spec::{UplinkSecurity, UplinkSpec},
+        },
     },
 };
 use kcc_rci::ObjectName;
@@ -208,10 +212,36 @@ async fn wifi_option_plan(router: &RouterCtx, op: &str) -> TestResult {
                 plan_network_add(router, &spec).await?
             }
             "network_remove" => plan_network_remove(router, &network).await?,
+            "uplink_connect" | "uplink_forget" | "uplink_wps" => {
+                return uplink_plan(router, op).await;
+            }
             _ => return Err("uncovered Wi-Fi operation".into()),
         }
     };
     checked(wifi::change_request(&network, &plan)?)
+}
+
+/// Covers the Wi-Fi uplink planners, on the station the guard's fixture has.
+async fn uplink_plan(router: &RouterCtx, op: &str) -> TestResult {
+    let station = "WifiMaster0/WifiStation0";
+    let plan = match op {
+        "uplink_connect" => {
+            let mut spec = UplinkSpec::new(
+                station.parse()?,
+                "coverage69".to_owned(),
+                UplinkSecurity::Wpa2,
+            );
+            spec.password = Some(secret());
+            uplink::plan_connect(router, &spec).await?
+        }
+        "uplink_forget" => {
+            let held = "WifiMaster1/WifiStation0";
+            let plan = uplink::plan_forget(router, held).await?;
+            return checked(uplink::change_request(&plan, held)?);
+        }
+        _ => uplink::plan_wps(router, station, WpsDirection::Receive).await?,
+    };
+    checked(uplink::change_request(&plan, station)?)
 }
 
 /// Covers each DNS planner family with its typed input.

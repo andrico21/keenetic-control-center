@@ -204,6 +204,9 @@ Dyndns | update_interval | replayed
 Wifi | acl_type | replayed
 Wifi | acl_address | replayed
 Wifi | acl_clear | replayed
+Wifi | uplink_connect | replayed
+Wifi | uplink_forget | replayed
+Wifi | uplink_wps | replayed
 Applications | service | replayed
 Applications | switch | replayed
 Applications | setting | replayed

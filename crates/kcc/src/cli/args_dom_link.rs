@@ -10,6 +10,7 @@ use super::{
     args_dom_charts::RadioMonitorCommand,
     args_dom_mesh::MeshSettingCommand,
     args_dom_options::LinkCommand,
+    args_dom_uplink::WifiUplinkCommand,
     args_dom_wifi::{RadioOptionChoice, WifiNetworkCommand},
     args_domains::Toggle,
 };
@@ -277,6 +278,12 @@ pub enum WifiCommand {
         /// The network command.
         #[command(subcommand)]
         command: WifiNetworkCommand,
+    },
+    /// The Wi-Fi uplink: a station connected to a provider's access point.
+    Uplink {
+        /// The uplink command.
+        #[command(subcommand)]
+        command: WifiUplinkCommand,
     },
 }
 

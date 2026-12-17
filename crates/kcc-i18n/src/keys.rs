@@ -1604,6 +1604,31 @@ pub const DOMAINS_FILE_DIR_NOT_EMPTY: MessageKey = MessageKey::new("domains-file
 /// `domains-file-too-large` in `domains.ftl`.
 pub const DOMAINS_FILE_TOO_LARGE: MessageKey = MessageKey::new("domains-file-too-large");
 
+/// `domains-uplink-not-made` in `domains.ftl`.
+pub const DOMAINS_UPLINK_NOT_MADE: MessageKey = MessageKey::new("domains-uplink-not-made");
+
+/// `domains-uplink-removed` in `domains.ftl`.
+pub const DOMAINS_UPLINK_REMOVED: MessageKey = MessageKey::new("domains-uplink-removed");
+
+/// `domains-uplink-not-removed` in `domains.ftl`.
+pub const DOMAINS_UPLINK_NOT_REMOVED: MessageKey = MessageKey::new("domains-uplink-not-removed");
+
+/// `domains-uplink-not-removed-up` in `domains.ftl`.
+pub const DOMAINS_UPLINK_NOT_REMOVED_UP: MessageKey =
+    MessageKey::new("domains-uplink-not-removed-up");
+
+/// `domains-uplink-not-ours` in `domains.ftl`.
+pub const DOMAINS_UPLINK_NOT_OURS: MessageKey = MessageKey::new("domains-uplink-not-ours");
+
+/// `domains-uplink-not-ours-up` in `domains.ftl`.
+pub const DOMAINS_UPLINK_NOT_OURS_UP: MessageKey = MessageKey::new("domains-uplink-not-ours-up");
+
+/// `domains-uplink-unread` in `domains.ftl`.
+pub const DOMAINS_UPLINK_UNREAD: MessageKey = MessageKey::new("domains-uplink-unread");
+
+/// `domains-uplink-unread-up` in `domains.ftl`.
+pub const DOMAINS_UPLINK_UNREAD_UP: MessageKey = MessageKey::new("domains-uplink-unread-up");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -1806,6 +1831,9 @@ pub const MIGRATE_REASON_NVOX_LINE_HELD: MessageKey =
 
 /// `migrate-reason-tunnel-held` in `migrate.ftl`.
 pub const MIGRATE_REASON_TUNNEL_HELD: MessageKey = MessageKey::new("migrate-reason-tunnel-held");
+
+/// `migrate-reason-uplink-held` in `migrate.ftl`.
+pub const MIGRATE_REASON_UPLINK_HELD: MessageKey = MessageKey::new("migrate-reason-uplink-held");
 
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
@@ -12653,8 +12681,74 @@ pub const WEB_ACCESS_REMOVE_TITLE: MessageKey = MessageKey::new("web-access-remo
 /// `web-access-remove-text` in `web.ftl`.
 pub const WEB_ACCESS_REMOVE_TEXT: MessageKey = MessageKey::new("web-access-remove-text");
 
+/// `web-wifi-uplinks` in `web.ftl`.
+pub const WEB_WIFI_UPLINKS: MessageKey = MessageKey::new("web-wifi-uplinks");
+
+/// `web-wifi-uplinks-none` in `web.ftl`.
+pub const WEB_WIFI_UPLINKS_NONE: MessageKey = MessageKey::new("web-wifi-uplinks-none");
+
+/// `web-wifi-uplink-station` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_STATION: MessageKey = MessageKey::new("web-wifi-uplink-station");
+
+/// `web-wifi-uplink-network` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_NETWORK: MessageKey = MessageKey::new("web-wifi-uplink-network");
+
+/// `web-wifi-uplink-connected` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_CONNECTED: MessageKey = MessageKey::new("web-wifi-uplink-connected");
+
+/// `web-wifi-uplink-connect` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_CONNECT: MessageKey = MessageKey::new("web-wifi-uplink-connect");
+
+/// `web-wifi-uplink-connect-title` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_CONNECT_TITLE: MessageKey =
+    MessageKey::new("web-wifi-uplink-connect-title");
+
+/// `web-wifi-uplink-station-error` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_STATION_ERROR: MessageKey =
+    MessageKey::new("web-wifi-uplink-station-error");
+
+/// `web-wifi-uplink-provider` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_PROVIDER: MessageKey = MessageKey::new("web-wifi-uplink-provider");
+
+/// `web-wifi-uplink-provider-error` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_PROVIDER_ERROR: MessageKey =
+    MessageKey::new("web-wifi-uplink-provider-error");
+
+/// `web-wifi-uplink-security-open` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_SECURITY_OPEN: MessageKey =
+    MessageKey::new("web-wifi-uplink-security-open");
+
+/// `web-wifi-uplink-security-owe` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_SECURITY_OWE: MessageKey =
+    MessageKey::new("web-wifi-uplink-security-owe");
+
+/// `web-wifi-uplink-psk-unused` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_PSK_UNUSED: MessageKey = MessageKey::new("web-wifi-uplink-psk-unused");
+
+/// `web-wifi-uplink-forget` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_FORGET: MessageKey = MessageKey::new("web-wifi-uplink-forget");
+
+/// `web-wifi-uplink-forget-title` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_FORGET_TITLE: MessageKey =
+    MessageKey::new("web-wifi-uplink-forget-title");
+
+/// `web-wifi-uplink-forget-text` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_FORGET_TEXT: MessageKey = MessageKey::new("web-wifi-uplink-forget-text");
+
+/// `web-wifi-uplink-wps-status` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_WPS_STATUS: MessageKey = MessageKey::new("web-wifi-uplink-wps-status");
+
+/// `web-wifi-uplink-wps-title` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_WPS_TITLE: MessageKey = MessageKey::new("web-wifi-uplink-wps-title");
+
+/// `web-wifi-uplink-wps-state` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_WPS_STATE: MessageKey = MessageKey::new("web-wifi-uplink-wps-state");
+
+/// `web-wifi-uplink-wps-start` in `web.ftl`.
+pub const WEB_WIFI_UPLINK_WPS_START: MessageKey = MessageKey::new("web-wifi-uplink-wps-start");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3894] = [
+pub static ALL: [MessageKey; 3923] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13153,6 +13247,14 @@ pub static ALL: [MessageKey; 3894] = [
     DOMAINS_FILE_KIND_MISMATCH,
     DOMAINS_FILE_DIR_NOT_EMPTY,
     DOMAINS_FILE_TOO_LARGE,
+    DOMAINS_UPLINK_NOT_MADE,
+    DOMAINS_UPLINK_REMOVED,
+    DOMAINS_UPLINK_NOT_REMOVED,
+    DOMAINS_UPLINK_NOT_REMOVED_UP,
+    DOMAINS_UPLINK_NOT_OURS,
+    DOMAINS_UPLINK_NOT_OURS_UP,
+    DOMAINS_UPLINK_UNREAD,
+    DOMAINS_UPLINK_UNREAD_UP,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -13215,6 +13317,7 @@ pub static ALL: [MessageKey; 3894] = [
     MIGRATE_REASON_VOLUME_PATH,
     MIGRATE_REASON_NVOX_LINE_HELD,
     MIGRATE_REASON_TUNNEL_HELD,
+    MIGRATE_REASON_UPLINK_HELD,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,
@@ -16549,4 +16652,24 @@ pub static ALL: [MessageKey; 3894] = [
     WEB_ACCESS_ERROR_MODE,
     WEB_ACCESS_REMOVE_TITLE,
     WEB_ACCESS_REMOVE_TEXT,
+    WEB_WIFI_UPLINKS,
+    WEB_WIFI_UPLINKS_NONE,
+    WEB_WIFI_UPLINK_STATION,
+    WEB_WIFI_UPLINK_NETWORK,
+    WEB_WIFI_UPLINK_CONNECTED,
+    WEB_WIFI_UPLINK_CONNECT,
+    WEB_WIFI_UPLINK_CONNECT_TITLE,
+    WEB_WIFI_UPLINK_STATION_ERROR,
+    WEB_WIFI_UPLINK_PROVIDER,
+    WEB_WIFI_UPLINK_PROVIDER_ERROR,
+    WEB_WIFI_UPLINK_SECURITY_OPEN,
+    WEB_WIFI_UPLINK_SECURITY_OWE,
+    WEB_WIFI_UPLINK_PSK_UNUSED,
+    WEB_WIFI_UPLINK_FORGET,
+    WEB_WIFI_UPLINK_FORGET_TITLE,
+    WEB_WIFI_UPLINK_FORGET_TEXT,
+    WEB_WIFI_UPLINK_WPS_STATUS,
+    WEB_WIFI_UPLINK_WPS_TITLE,
+    WEB_WIFI_UPLINK_WPS_STATE,
+    WEB_WIFI_UPLINK_WPS_START,
 ];

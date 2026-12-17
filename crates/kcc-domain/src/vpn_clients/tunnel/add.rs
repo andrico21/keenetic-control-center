@@ -29,7 +29,7 @@ use super::{
     spec::TunnelSpec,
     undo,
 };
-use crate::{DomainError, RouterCtx, workflow_error::raised_before_the_send};
+use crate::{DomainError, RouterCtx, interfaces::stamp, workflow_error::raised_before_the_send};
 
 /// How an addition that did not complete ended, and why.
 #[derive(Debug, thiserror::Error)]
@@ -168,14 +168,14 @@ pub(super) async fn run(
                     source: Box::new(source),
                 });
             }
-            let built = read::stamp(router, &spec.id).await.ok();
+            let built = stamp::take(router, &spec.id).await.ok();
             return Err(undo::run(changes, router, (spec, false, source), built).await);
         }
     };
     let Some(enabling) = enable else {
         return Ok(built);
     };
-    let stamp = read::stamp(router, &spec.id).await.ok();
+    let stamp = stamp::take(router, &spec.id).await.ok();
     match changes.apply_cli(enabling).await {
         Ok(result) => Ok(result),
         // The build was sent: whatever stopped the enabling, the connection is there to undo.

@@ -61,6 +61,7 @@ pub(super) fn enrich(show: &mut Value, model: Model) {
         ("upnp/redirect", json!({})),
         ("dyndns/updaters", dyndns::updaters()),
         ("interface/channels", monitor::channels()),
+        ("interface/wps/status", monitor::wps_status()),
         (
             "interface/channel-utilization/rrd",
             monitor::radio_series(4),
@@ -99,6 +100,14 @@ fn enrich_interfaces(root: &mut Map<String, Value>, model: Model) {
                 "ssid-guest",
             ),
         ),
+        (
+            "WifiMaster0/WifiStation0",
+            station("WifiMaster0/WifiStation0", next.saturating_add(4)),
+        ),
+        (
+            "WifiMaster1/WifiStation0",
+            station("WifiMaster1/WifiStation0", next.saturating_add(5)),
+        ),
     ];
     for (name, value) in entries {
         drop(interfaces.insert(name.to_owned(), value));
@@ -122,6 +131,12 @@ fn radio(id: &str, index: usize, band: &str, channel: u8) -> Value {
 /// Builds one access-point interface.
 fn access_point(id: &str, index: usize, ssid: &str) -> Value {
     json!({"id":id,"index":index,"interface-name":id,"type":"AccessPoint","description":"Fixture Wi-Fi","traits":["Wireless"],"link":"up","state":"up","mtu":1500_u16,"admin-only":false,"ssid":ssid})
+}
+
+/// Builds one station interface as the capture lists an unconfigured one: down and not
+/// connected.
+fn station(id: &str, index: usize) -> Value {
+    json!({"id":id,"index":index,"interface-name":id,"type":"WifiStation","description":"Fixture station","traits":["Wireless"],"link":"down","state":"down","connected":"no","mtu":1500_u16,"admin-only":false})
 }
 
 /// One fixture client.

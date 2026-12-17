@@ -22,6 +22,8 @@ pub(crate) enum Expected {
     Radios,
     /// The tunnel connections of the tree: interfaces named by a kind's prefix and a number.
     Tunnels,
+    /// The Wi-Fi uplink stations of `show interface`: the rows of type `WifiStation`.
+    Stations,
 }
 
 /// One table read: its registry key (`DomainId/op`, a `#` suffix tells the counts of one
@@ -109,6 +111,7 @@ pub(crate) const READS: &[(&str, &str, Expected)] = &[
     ("Interfaces/list", "", Expected::Item("show-interface", "")),
     ("Wan/connections", "", Expected::Connections),
     ("Wifi/radios", "", Expected::Radios),
+    ("Wifi/uplinks", "", Expected::Stations),
     (
         "Wifi/stations",
         "",
@@ -213,6 +216,16 @@ pub(crate) fn expected(replay: &Replay, rc: &Value, expected: Expected) -> usize
                     .filter(|name| name.starts_with("WifiMaster") && !name.contains('/'))
                     .count()
             }),
+        Expected::Stations => replay.json("show-interface").map_or(0, |interfaces| {
+            rows_of(interfaces)
+                .into_iter()
+                .filter(|row| {
+                    row.get("type")
+                        .and_then(Value::as_str)
+                        .is_some_and(|kind| kind.eq_ignore_ascii_case("WifiStation"))
+                })
+                .count()
+        }),
         Expected::Tunnels => rc
             .get("interface")
             .and_then(Value::as_object)

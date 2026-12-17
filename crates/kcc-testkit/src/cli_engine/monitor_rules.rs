@@ -69,3 +69,14 @@ pub(super) fn reset(ast: &mut Ast, command: &[String], negated: bool) -> bool {
 pub(super) fn cable_test(command: &[String], negated: bool) -> bool {
     matches!(command, [interface, _name, test] if !negated && interface == "interface" && test == "cable-diagnostics")
 }
+
+/// `interface <name> wps button <direction>`: the WPS push button is an action the simulator
+/// accepts and keeps nothing of. Returns whether the line was one.
+pub(super) fn wps_button(command: &[String], negated: bool) -> bool {
+    matches!(command, [interface, _name, wps, button, direction]
+        if !negated
+            && interface == "interface"
+            && wps == "wps"
+            && button == "button"
+            && matches!(direction.as_str(), "receive" | "send"))
+}

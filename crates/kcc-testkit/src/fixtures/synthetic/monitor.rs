@@ -40,6 +40,14 @@ pub(super) fn channels() -> Value {
     json!({ "WifiMaster0": band_2_4, "WifiMaster1": band_5 })
 }
 
+/// `show interface wps status`, keyed by station: assumed, no capture of the answer exists.
+pub(super) fn wps_status() -> Value {
+    json!({
+        "WifiMaster0/WifiStation0": {"status": "idle"},
+        "WifiMaster1/WifiStation0": {"status": "idle"},
+    })
+}
+
 /// A series keyed by each radio.
 pub(super) fn radio_series(step: u32) -> Value {
     json!({ "WifiMaster0": samples(step), "WifiMaster1": samples(step.saturating_mul(2)) })

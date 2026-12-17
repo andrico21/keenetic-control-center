@@ -8,7 +8,7 @@ use alloc::collections::BTreeMap;
 
 use kcc_domain::{
     DomainError, RouterCtx,
-    wifi::{self, AccessPoint, Radio, RadioOptions, radios::read_configuration},
+    wifi::{self, AccessPoint, Radio, RadioOptions, radios::read_configuration, uplink::Uplink},
 };
 use kcc_i18n::{
     bundle::{MessageKey, tr},
@@ -213,21 +213,24 @@ pub(crate) async fn radios(domain: &RouterCtx) -> Result<Vec<RadioRow>, DomainEr
     Ok(radio_rows(wifi::read_radios(domain).await?))
 }
 
-/// The radios and access points of the router of `domain`, reading its interface
-/// configuration once for the radios' country codes and the access points' segments.
+/// The radios, access points and Wi-Fi uplink stations of the router of `domain`.
+///
+/// The interface configuration is read once, for the radios' country codes, the access points'
+/// segments and the stations' connections.
 ///
 /// # Errors
 ///
 /// Returns the router's error, an unreadable interface configuration included.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
-pub(crate) async fn radios_and_points(
+pub(crate) async fn radios_points_and_uplinks(
     domain: &RouterCtx,
-) -> Result<(Vec<RadioRow>, Vec<ApRow>), DomainError> {
+) -> Result<(Vec<RadioRow>, Vec<ApRow>, Vec<Uplink>), DomainError> {
     let configuration = read_configuration(domain).await?;
     let found = wifi::radios::read_with(domain, configuration.as_ref()).await?;
     let points = points(domain, configuration.as_ref()).await?;
-    Ok((radio_rows(found), points))
+    let uplinks = wifi::uplink::read_with(domain, configuration.as_ref()).await?;
+    Ok((radio_rows(found), points, uplinks))
 }
 
 /// The access points of the router of `domain`, with their segments.

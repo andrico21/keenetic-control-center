@@ -22,9 +22,10 @@ use crate::{
     errors,
     markup::Rendered,
     net_pages::{Call, Tab, Tabs, Viewer},
-    net_wifi_rows::radios_and_points,
+    net_wifi_rows::radios_points_and_uplinks,
     net_wifi_stations::stations,
     net_wifi_tables::{networks_view, points_view, radios_view, stations_view},
+    net_wifi_uplinks::UplinkSection,
     page::{Localize as _, Shell},
     page_kit::{
         context,
@@ -54,6 +55,8 @@ struct Page {
     listing: Option<Listing>,
     /// Whether the role may add a Wi-Fi network.
     can_add_network: bool,
+    /// Whether the role may connect a station to a provider's network.
+    can_connect_uplink: bool,
     /// Why the router could not be read.
     problem: Option<ReadProblem>,
 }
@@ -84,6 +87,7 @@ pub(crate) async fn page(
         router: router.clone(),
         listing: None,
         can_add_network: false,
+        can_connect_uplink: false,
         problem: None,
     };
     match target.context(&state).await {
@@ -91,6 +95,7 @@ pub(crate) async fn page(
             let controls = Controls::new(user.role(), &router)
                 .with_operations(wifi::DESCRIPTOR.write_ops, Some(facts.catalog()));
             page.can_add_network = controls.allows("network_add");
+            page.can_connect_uplink = controls.allows("uplink_connect");
             let viewer = Call::new(&state, &user, &router, &headers).viewer(controls);
             match Listing::read(&domain, viewer, &query).await {
                 Ok(listing) => page.listing = Some(listing),
@@ -131,6 +136,8 @@ struct Listing {
     points: TableView,
     /// The Wi-Fi networks, when the router's catalog has them.
     networks: Option<TableView>,
+    /// The stations that connect to a provider's network.
+    uplinks: UplinkSection,
     /// The page of devices shown.
     table: TableView,
     /// Whether the region replaces the page's out of band.
@@ -153,7 +160,7 @@ impl Listing {
         viewer: Viewer,
         query: &TableQuery,
     ) -> Result<Self, DomainError> {
-        let (found_radios, points) = radios_and_points(domain).await?;
+        let (found_radios, points, found_uplinks) = radios_points_and_uplinks(domain).await?;
         let devices = stations(domain, &points).await?;
         let found_networks = wifi::networks::read(domain).await?;
         let (router, locale, controls) = viewer.into_parts();
@@ -167,6 +174,7 @@ impl Listing {
                 .lookup("mws wlan")
                 .is_some()
                 .then(|| networks_view(&router, &found_networks, (&controls, locale))),
+            uplinks: UplinkSection::new(&router, &found_uplinks, (&controls, locale)),
             table: stations_view(&table, locale),
             oob: false,
         })

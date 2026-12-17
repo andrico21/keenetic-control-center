@@ -135,7 +135,7 @@ async fn require_vpn_client(router: &RouterCtx, name: &str) -> Result<()> {
 /// ([`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, management classification performs read-only topology requests.
-pub(super) async fn classify(router: &RouterCtx, mut operation: ChangeOp) -> Result<ChangeOp> {
+pub(crate) async fn classify(router: &RouterCtx, mut operation: ChangeOp) -> Result<ChangeOp> {
     let request = request(&operation)?;
     let lines = request
         .commands

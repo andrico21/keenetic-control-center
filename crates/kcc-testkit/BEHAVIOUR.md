@@ -826,3 +826,19 @@ the catalog (`ls`, `mkdir`, `more`: `directory` or `filename`; `copy`: `source`,
 - `access <directory> <user> <mode>` is a configuration line (a row is named by directory and user, and
   a later mode replaces the earlier one; `no access <directory> <user>` removes it) and `show rc access`
   is a list of `{"directory", "user", "mode"}`, absent while no row is configured.
+
+## Wi-Fi uplink: a station connected to a provider (**captured: the stations; assumed: the rest**)
+
+**Captured** (the run-10 capture of a KN-1811 on 5.1.10): two stations, `show interface` rows of
+type `WifiStation` and `show rc interface` nodes holding `encryption`, `ip`, `security-level` and
+`standby` while they are unconfigured; the real running configuration prints them down. **Assumed**:
+a configured station carries the members of an access point (`ssid` as text, `authentication`
+with `wpa-psk` stored as `ns3`, `up` as `true`) and its security as one `true` member of
+`encryption` per word (`wpa2`, `wpa3`, `owe`); no capture holds a configured station. The fake
+projects them from the interface leaves, types an interface named `...WifiStation<n>` as
+`WifiStation`, and accepts `interface <station> wps button receive|send` as an action that stores
+nothing. `show interface wps status` is served from the synthetic show fixture
+`interface/wps/status`, keyed by station, as `{"status": "idle"}`: the capture holds only the
+router's refusal of the read without a station, so the answer is **assumed**. The catalog has no
+command to scan for networks from a station (`interface <station> scan`), so the fake has none and
+kcc offers none.

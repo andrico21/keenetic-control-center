@@ -1,13 +1,14 @@
 //! The monitoring reads of `kcc_wifi_read` and `kcc_clients_read`.
 //!
-//! They are a radio's channels, utilisation and spectrum, and the clients' traffic charts. Every
+//! They are a radio's channels, utilisation and spectrum, the Wi-Fi uplink stations and their
+//! WPS status, and the clients' traffic charts. Every
 //! argument goes to the domain, which validates it (the radio is listed in its exact spelling,
 //! the attribute, detail and channel go through the catalog) before a request is sent, like the
 //! Web and the CLI.
 
 use kcc_domain::{
     RouterCtx, clients, clients::traffic, diagnostics, monitor as capture, series::Window,
-    wifi::monitor,
+    wifi::{monitor, uplink},
 };
 use serde_json::Value;
 
@@ -24,7 +25,8 @@ fn window(input: &ReadInput) -> Result<Window<'_>, McpFailure> {
     Ok(Window::new(attribute, input.detail()))
 }
 
-/// The Wi-Fi monitor reads: `channels`, `channel_utilization` and `spectrum`.
+/// The Wi-Fi monitor reads: `channels`, `channel_utilization` and `spectrum`, and the uplink
+/// reads `uplinks` and `uplink_wps`.
 ///
 /// # Errors
 ///
@@ -32,8 +34,12 @@ fn window(input: &ReadInput) -> Result<Window<'_>, McpFailure> {
 // NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
 // dropped mid-way can leave an orphaned router session.
 pub(super) async fn wifi(ctx: &RouterCtx, input: &ReadInput) -> Result<Value, McpFailure> {
+    if input.op() == "uplinks" {
+        return json(uplink::read(ctx).await);
+    }
     let radio = name(input)?;
     match input.op() {
+        "uplink_wps" => json(uplink::wps_status(ctx, radio.as_str()).await),
         "channels" => json(monitor::read_channels(ctx, radio.as_str()).await),
         "channel_utilization" => {
             json(monitor::read_utilization(ctx, radio.as_str(), window(input)?).await)

@@ -88,6 +88,7 @@ async fn read_device(router: &RouterCtx, key: &str) -> Result<Value, String> {
         "Wan/connections" => json(wan::read_connections(router).await),
         "Wifi/radios" => json(wifi::read_radios(router).await),
         "Wifi/stations" => json(wifi::read_stations(router).await),
+        "Wifi/uplinks" => json(wifi::uplink::read(router).await),
         "Mesh/members" => json(mesh::read_members(router).await),
         "Mesh/associations" => json(mesh::read_associations(router).await),
         "Storage/media" => json(storage::read_media(router).await),

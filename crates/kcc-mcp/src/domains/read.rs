@@ -188,6 +188,8 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
             "channels",
             "channel_utilization",
             "spectrum",
+            "uplinks",
+            "uplink_wps",
         ],
         Area::Mesh => &["members", "associations", "settings", "log"],
         Area::Ntce => read_ntce::OPS,

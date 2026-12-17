@@ -78,6 +78,14 @@ const SINGLE_PROFILE: &[(&str, &str)] = &[
         "races the compensation of a failed connection addition against a neighbour taken meanwhile on a slow router: its moment is found in the request log of one firmware line's flow",
     ),
     (
+        "uplink_management",
+        "classifies a station against the topology of one router: the verdict is the interface domain's, which its own suites pin on every profile",
+    ),
+    (
+        "uplink_foreign",
+        "races the compensation of a failed uplink connection against somebody else on a slow router: its moments are found in the request log of one firmware line's flow",
+    ),
+    (
         "wifi_network_adoption",
         "the compensation of a failed `mws wlan` addition exists only where the catalog has the command (5.1); 4.3 refuses the plan before any request, which wifi_network_add pins on every profile",
     ),

@@ -30,7 +30,7 @@ interface EoIP | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunn
 interface IPv6in4 | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
 interface WifiMaster | Wifi | web wifi radios; mcp wifi.radios | channel channel_width power country_code band_steering standard tx_burst beamforming_explicit beamforming_implicit downlink_mumimo uplink_mumimo downlink_ofdma uplink_ofdma target_waketime spatial_reuse
 interface WifiMaster/AccessPoint | Wifi | web wifi, web wifi acl; mcp wifi.access_point, wifi.acl | ssid wpa_psk encryption_enable encryption_wpa2 encryption_wpa3 hide_ssid up schedule acl_type acl_address acl_clear
-interface WifiMaster/WifiStation | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
+interface WifiMaster/WifiStation | Wifi | web wifi uplinks; mcp wifi.uplinks | uplink_connect uplink_forget uplink_wps
 interface Wireguard | VpnClients | web vpn; mcp vpn_clients.interfaces | create delete enabled wireguard_generate_key wireguard_import wireguard_peer_psk wireguard_listen_port wireguard_peer wireguard_endpoint wireguard_allowed_ip wireguard_keepalive wireguard_asc
 ip conntrack | System | web system general; mcp system.conntrack | conntrack_max_entries conntrack_lockout_disable conntrack_lockout_duration conntrack_lockout_threshold conntrack_sweep_threshold
 ip dhcp | Dhcp | web network DHCP; mcp dhcp.pools, dhcp.static_leases | pool static_lease

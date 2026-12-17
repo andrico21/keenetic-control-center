@@ -24,7 +24,9 @@
 //!   `GET|POST .../wifi/edit/{setting}`: their dialogs and changes; `POST .../wifi/toggle`:
 //!   an access point's switches; `GET|POST .../wifi/{radio-option,standard}`: a radio's
 //!   options; `GET .../wifi/network?name=`: a Wi-Fi network's settings;
-//!   `GET|POST .../wifi/{network-option,network-mdid,network-add,network-remove}` and
+//!   `GET|POST .../wifi/{network-option,network-mdid,network-add,network-remove}`,
+//!   `GET|POST .../wifi/{uplink-connect,uplink-forget}`, `POST .../wifi/uplink-wps`,
+//!   `GET .../wifi/uplink-wps-status` and
 //!   `.../wifi/network-ft-key`: its options, mobility domain, addition, removal and 802.11r
 //!   key; `GET .../wifi/monitor[?radio=&view=&channel=&attribute=]`: a radio's channels,
 //!   channel utilisation and spectrum, read only.
@@ -48,7 +50,8 @@ use crate::{
     net_internet_edit, net_internet_order, net_internet_settings, net_mesh, net_mesh_log,
     net_mesh_setting_actions, net_port_link, net_wifi, net_wifi_acl, net_wifi_edit, net_wifi_mdid,
     net_wifi_monitor, net_wifi_network_add, net_wifi_network_remove, net_wifi_networks,
-    net_wifi_option, net_wifi_settings, net_wifi_standard,
+    net_wifi_option, net_wifi_settings, net_wifi_standard, net_wifi_uplink_connect,
+    net_wifi_uplink_item, net_wifi_uplinks,
     page_kit::{gate::Controls, request},
     table::rows::TableQuery,
 };
@@ -125,6 +128,22 @@ fn wifi_routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/wifi/network-remove",
             get(net_wifi_network_remove::remove_confirmation).post(net_wifi_network_remove::remove),
+        )
+        .route(
+            "/ui/r/{router}/wifi/uplink-connect",
+            get(net_wifi_uplink_connect::connect_dialog).post(net_wifi_uplink_connect::connect),
+        )
+        .route(
+            "/ui/r/{router}/wifi/uplink-forget",
+            get(net_wifi_uplink_item::forget_confirmation).post(net_wifi_uplink_item::forget),
+        )
+        .route(
+            "/ui/r/{router}/wifi/uplink-wps",
+            post(net_wifi_uplink_item::wps),
+        )
+        .route(
+            "/ui/r/{router}/wifi/uplink-wps-status",
+            get(net_wifi_uplinks::wps_status),
         )
         .merge(net_wifi_acl::routes())
         .route("/ui/r/{router}/mesh", get(net_mesh::page))

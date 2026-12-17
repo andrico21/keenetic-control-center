@@ -27,6 +27,27 @@ All notable changes to this project are documented in this file. The format is b
   the owner keeps them off a real router and nothing in the capture holds them, so only the fake router
   (which keeps a file system for them) has run them; `printer` stays under Applications. Migration copies a
   permission row by its own rule; files are never migrated.
+- **Wireless ISP (a Wi-Fi station as the internet connection).** A Wireless ISP table on the Wi-Fi page
+  (`/ui/r/<router>/wifi`) lists the stations of the router's own radios (`WifiMaster<n>/WifiStation<m>`)
+  with their network, security, whether a password is set and whether they are connected, and the
+  buttons Connect, Forget, WPS and WPS status; `kcc wifi uplink list|connect|forget|wps|wps-status` and
+  the `uplinks` and `uplink_wps` reads and the `uplink_connect`, `uplink_forget` and `uplink_wps` writes
+  of `kcc_wifi_read` and `kcc_wifi_write` do the same. A connection takes the network name, its security
+  (WPA2, WPA3, OWE or open), the password where the security has one and an optional provider name; every
+  rule on a value is checked once in the domain planner, the station must be listed with the router's exact
+  spelling and hold no connection yet, and nothing is sent for a field that breaks a rule. The lines that
+  build the connection go as one change, down and read back; only a built station is brought up, by a
+  second change. A change that fails after the build is followed by the removal of what the build set, only
+  while the station still holds it and nobody changed it meanwhile, and the error says whether the station
+  was cleared again, could not be cleared, or holds a connection kcc did not make. Forget brings the
+  station down and clears its network, password, security and description, and asks for the station's
+  name on the Web; both are a management change (confirmation and the fail-safe timer) when the station
+  may carry kcc's own connection to the router, and the verdict fails closed. The station's password is
+  stored encoded, shown only as set or not set, and never read back. Migration copies a station's lines
+  to a target that has a station of the same name and holds the whole station when its password line is
+  not sent. The router has no scan command kcc can validate (the catalog knows `interface mobile scan`
+  only), so kcc offers no scan for networks; the WPS answer and the lines of a configured station are
+  unchecked on hardware.
 
 - **Packet capture, cable test and self-test.** A new Capture tab (`/ui/r/<router>/system/capture`) and a Cable tab (`/ui/r/<router>/system/cable`),
   `kcc monitor rules|status|set|start|reset|cable-test|cable-result|self-test`, the reads `rules`,

@@ -474,3 +474,20 @@ async fn live_tunnels() -> TestResult {
     })
     .await
 }
+
+/// The capture's `show interface` and `show rc interface` decode as Wi-Fi uplink stations, and
+/// the router lists at least one.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_wifi_uplinks() -> TestResult {
+    decodes(async |router: &RouterCtx| {
+        let rows = wifi::uplink::read(router)
+            .await
+            .map_err(|error| error.to_string())?;
+        if rows.is_empty() {
+            return Err("the capture lists no station".to_owned());
+        }
+        Ok(rows)
+    })
+    .await
+}

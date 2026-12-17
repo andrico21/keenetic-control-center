@@ -43,6 +43,7 @@ fn is_hardware_entry(kind: &str, id: &str) -> bool {
         "Port" => switch_port(id),
         "Vlan" => vlan_switch(id).is_some(),
         "WifiMaster" => is_radio(id),
+        "WifiStation" => is_station(id),
         family => SWITCHES.contains(&family) && id.strip_prefix(family).is_some_and(digits),
     }
 }
@@ -77,15 +78,17 @@ pub(crate) fn is_physical(name: &str) -> bool {
 /// Recognizes the names of router hardware a configuration line can be bound to.
 ///
 /// Those are the switch ports, switch VLANs and base ports (`GigabitEthernet...`), the
-/// older `FastEthernet...` and `Ethernet...` ports, and the radios (`WifiMaster<n>`). The
-/// Wi-Fi networks that hang on a radio (`WifiMaster<n>/AccessPoint<m>`) are not hardware of
-/// their own: they follow the radio's mapping. A switch VLAN is bound to its switch, not to
+/// older `FastEthernet...` and `Ethernet...` ports, the radios (`WifiMaster<n>`) and the
+/// stations of a radio (`WifiMaster<n>/WifiStation<m>`), which a target either lists or lacks.
+/// The Wi-Fi networks that hang on a radio (`WifiMaster<n>/AccessPoint<m>`) are not hardware
+/// of their own: they follow the radio's mapping. A switch VLAN is bound to its switch, not to
 /// itself: see [`vlan_switch`].
 pub(crate) fn is_hardware(name: &str) -> bool {
     bound_gigabit_ethernet(name)
         || name.starts_with("FastEthernet")
         || name.starts_with("Ethernet")
         || is_radio(name)
+        || is_station(name)
 }
 
 /// The switch a VLAN interface hangs on: `GigabitEthernet0` for `GigabitEthernet0/Vlan10`.
@@ -115,6 +118,13 @@ fn bound_gigabit_ethernet(name: &str) -> bool {
         }
         (Some(_) | None, Some(_) | None, Some(_) | None) => false,
     }
+}
+
+/// Recognizes the name of a station of a radio, `WifiMaster<n>/WifiStation<m>`.
+pub(crate) fn is_station(name: &str) -> bool {
+    name.split_once('/').is_some_and(|(radio, station)| {
+        is_radio(radio) && station.strip_prefix("WifiStation").is_some_and(digits)
+    })
 }
 
 /// Recognizes a Wi-Fi radio name, `WifiMaster<n>`.
@@ -148,9 +158,9 @@ fn physical_wifi(name: &str) -> bool {
         (Some(radio), None, None) => radio.chars().all(|character| character.is_ascii_digit()),
         (Some(radio), Some(point), None) => {
             radio.chars().all(|character| character.is_ascii_digit())
-                && point.strip_prefix("AccessPoint").is_some_and(|number| {
+                && (point.strip_prefix("AccessPoint").is_some_and(|number| {
                     number.chars().all(|character| character.is_ascii_digit())
-                })
+                }) || point.strip_prefix("WifiStation").is_some_and(digits))
         }
         (Some(_) | None, Some(_) | None, Some(_) | None) => false,
     }
@@ -176,6 +186,7 @@ mod tests {
             ("GigabitEthernet0/4", true),
             ("WifiMaster1", true),
             ("WifiMaster0/AccessPoint1", true),
+            ("WifiMaster1/WifiStation0", true),
             ("ISP0", false),
             ("Bridge0", false),
             ("GigabitEthernet1", false),
@@ -186,6 +197,8 @@ mod tests {
             ("WifiMasterA", false),
             ("WifiMaster0/AccessPointA", false),
             ("WifiMaster0/AccessPoint0/1", false),
+            ("WifiMaster0/WifiStationA", false),
+            ("WifiMaster0/WifiStation0/1", false),
         ] {
             assert_eq!(is_physical(name), physical, "{name}");
         }
@@ -202,6 +215,10 @@ mod tests {
             ("FastEthernet0/1", true),
             ("Ethernet0", true),
             ("WifiMaster0", true),
+            ("WifiMaster1/WifiStation0", true),
+            ("WifiMaster1/WifiStation", false),
+            ("WifiMaster1/WifiStationA", false),
+            ("WifiMaster1/WifiStation0/1", false),
             ("GigabitEthernet", false),
             ("GigabitEthernet0/", false),
             ("GigabitEthernet0/VlanA", false),

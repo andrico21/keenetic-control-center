@@ -137,6 +137,10 @@ pub enum Reason {
     /// connection is sent whole or not at all.
     #[serde(rename = "migration-reason-tunnel-held")]
     TunnelHeld,
+    /// A line of a Wi-Fi uplink station held because its password line is not sent: a station
+    /// is sent whole or not at all.
+    #[serde(rename = "migration-reason-uplink-held")]
+    UplinkHeld,
 }
 
 impl Reason {
@@ -182,6 +186,7 @@ impl Reason {
             Self::VolumePath => "migration-reason-volume-path",
             Self::NvoxLineHeld => "migration-reason-nvox-line-held",
             Self::TunnelHeld => "migration-reason-tunnel-held",
+            Self::UplinkHeld => "migration-reason-uplink-held",
         }
     }
 }

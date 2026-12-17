@@ -85,3 +85,4 @@ registry | Nvox/option | VALUE: sets, switches or returns one telephony option o
 registry | Nvox/history_clear | ACTION: deletes the router's call history, which no user later wants back
 registry | Monitor/start | REMOVED-BY Monitor/reset: starting a capture is the second change after its rule; the reset of the interface stops it and drops the rule and the data
 registry | Monitor/cable_test | ACTION: tests an Ethernet port's cable and leaves nothing on the router that a user later wants gone
+registry | Wifi/uplink_wps | ACTION: starts a WPS exchange on a station and creates nothing a user later wants gone

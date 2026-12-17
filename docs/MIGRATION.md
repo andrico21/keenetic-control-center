@@ -561,6 +561,16 @@ contains the changes. A subsequent reboot or scheduled rollback loads that saved
 configuration; it does not necessarily undo the migration. Keep the pre-run backup
 if you need to restore the earlier configuration.
 
+### Wi-Fi uplink stations
+
+The settings of a station (`interface <radio>/WifiStation<n>`: network name, security, description,
+`up`) are copied to a target that lists a station of the same name in its own `show interface`; a
+target without it holds the lines with the hardware reason, and you can include them by number. A
+station is sent whole or not at all: its password line is copied as the router stores it, and when
+that line is not sent (the target holds another password the operator has not decided about, or
+its catalog cannot build the line) every other line of the station is held with its reason, so a
+station never arrives up without its password.
+
 ### Tunnel connections
 
 A tunnel connection (`interface PPTP<n>`, `L2TP<n>`, `SSTP<n>`, `OpenVPN<n>`, `IPIP<n>`, `Gre<n>`,

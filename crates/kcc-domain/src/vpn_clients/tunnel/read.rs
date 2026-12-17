@@ -5,19 +5,12 @@
 //! read model.
 
 use alloc::collections::{BTreeMap, BTreeSet};
-use core::{
-    hash::{Hash as _, Hasher as _},
-    str::from_utf8,
-};
-use std::hash::DefaultHasher;
 
-use kcc_rci::ConfigKind;
-use secrecy::ExposeSecret as _;
 use serde::{Deserialize, de::IgnoredAny};
 use serde_json::{Value, json};
 
 use super::{Tunnel, TunnelKind};
-use crate::{DomainError, Result, RouterCtx, decode, lenient, rc_nodes, read_show};
+use crate::{Result, RouterCtx, decode, lenient, rc_nodes, read_show};
 
 /// The credentials of an interface: the login is shown, the password only counted.
 #[derive(Default, Deserialize)]
@@ -146,38 +139,4 @@ pub(super) async fn tunnels(router: &RouterCtx) -> Result<Vec<Tunnel>> {
         });
     }
     Ok(rows)
-}
-
-/// What the running configuration holds of one connection, apart from whether it is up: the
-/// server or far end, the login, the password as stored, the addresses and every other setting.
-///
-/// Two stamps of the same connection are equal when nobody changed any of it between them. A
-/// stamp is a digest of the connection's lines: no value is kept, and the text is hashed in
-/// place, in the wiped buffer the router's answer arrived in.
-#[derive(Eq, PartialEq)]
-pub(super) struct Stamp(Option<u64>);
-
-/// Takes the stamp of the connection `id`: none when the configuration has no such interface.
-///
-/// # Errors
-///
-/// Returns an error when the router request fails or the configuration is not text
-/// ([`crate::DomainError::Rci`], [`crate::DomainError::InvalidResponse`]).
-// NOT cancel-safe: see [`tunnels`].
-pub(super) async fn stamp(router: &RouterCtx, id: &str) -> Result<Stamp> {
-    let bytes = router.client.download_config(ConfigKind::Running).await?;
-    let text = from_utf8(bytes.expose_secret()).map_err(|_error| DomainError::InvalidResponse)?;
-    let header = format!("interface {id}");
-    let mut lines = text.lines().skip_while(|line| line.trim_end() != header);
-    if lines.next().is_none() {
-        return Ok(Stamp(None));
-    }
-    let mut digest = DefaultHasher::new();
-    for line in lines.take_while(|line| line.starts_with(' ')) {
-        let setting = line.trim();
-        if setting != "up" {
-            setting.hash(&mut digest);
-        }
-    }
-    Ok(Stamp(Some(digest.finish())))
 }

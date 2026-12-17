@@ -67,6 +67,10 @@ pub const ACTIONS_WITHOUT_STATE: &[(&str, &str)] = &[
         "ACME revocation is an external asynchronous action.",
     ),
     (
+        "interface wps button",
+        "A WPS exchange is a transient pairing the router keeps no configuration line of; its progress is read apart with show interface wps status.",
+    ),
+    (
         "interface cable-diagnostics",
         "The cable test runs on the port and its result is read apart; the router keeps no configuration line of it.",
     ),
@@ -103,6 +107,22 @@ pub(crate) fn config_spec(words: Vec<Value>, shown: usize, present: bool) -> Ver
     );
     spec.expected = Value::Array(words);
     spec
+}
+
+/// The credential of a read-back in place of its replacement, so a later change reads back that
+/// the credential is still there, as stored and not as it was before the first change.
+#[must_use]
+pub(crate) fn still_held(check: &VerificationSpec) -> VerificationSpec {
+    if check.predicate != Some(PresencePredicate::ConfigSecretReplaced) {
+        return check.clone();
+    }
+    let mut stored = VerificationSpec::presence(
+        check.path.clone(),
+        check.field.clone(),
+        PresencePredicate::ConfigSecret,
+    );
+    stored.expected = check.expected.clone();
+    stored
 }
 
 /// Refuses a typed CLI request without verification before any router request.

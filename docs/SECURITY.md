@@ -402,6 +402,15 @@ interface the topology cannot place fails closed), so changing a list applied to
 uses, or applying a list to it, asks first and runs inside the fail-safe timer. A pinhole
 (`ipv6 static`) lets traffic reach one host of the network and is a plain write.
 
+Wireless ISP changes (`kcc wifi uplink connect|forget|wps`, the Wireless ISP table of the Wi-Fi
+page, the `uplink_*` operations of `kcc_wifi_write`) configure a station of the router's own radio.
+The station is named exactly as the router lists it, and a connection is refused for a station that
+already holds one. The change is a write when the topology shows that the station carries none of
+kcc's connection to the router, and a management change (confirmation and the recovery timer)
+when the station owns the address kcc is connected to or is a member of the bridge that does; a
+router whose topology cannot be read fails closed to management. A station's password is a secret
+at the catalog, in the configuration redaction and in the request log; it is never read back.
+
 Whole-interface creation and removal are Management changes: creation fails closed because
 raw classification has no runtime topology with which to prove that the new interface cannot
 replace a management path. A removal stays Management when its body also carries sibling

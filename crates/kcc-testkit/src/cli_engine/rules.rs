@@ -23,7 +23,7 @@ pub(super) struct LeafRule {
 
 /// Interface context shapes.
 const INTERFACE_RULES: &[LeafRule] = &[
-    leaf(&["description"], 2, Some(2), 1),
+    leaf(&["description"], 1, Some(2), 1),
     leaf(&["ip", "address"], 3, Some(4), 2),
     leaf(&["ip", "global"], 2, Some(3), 2),
     leaf(&["ip", "mtu"], 3, Some(3), 2),
@@ -35,9 +35,9 @@ const INTERFACE_RULES: &[LeafRule] = &[
     leaf(&["security-level"], 2, Some(2), 1),
     leaf(&["up"], 1, Some(1), 1),
     leaf(&["down"], 1, Some(1), 1),
-    leaf(&["ssid"], 2, Some(2), 1),
+    leaf(&["ssid"], 1, Some(2), 1),
     leaf(&["authentication", "password"], 3, Some(4), 2),
-    leaf(&["authentication", "wpa-psk"], 3, Some(4), 2),
+    leaf(&["authentication", "wpa-psk"], 2, Some(4), 2),
     leaf(&["ipsec", "preshared-key"], 3, Some(4), 2),
     leaf(&["encryption"], 2, Some(3), 1),
     leaf(&["hide-ssid"], 1, Some(2), 1),

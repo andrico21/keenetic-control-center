@@ -1,6 +1,6 @@
 //! VPN client status, non-secret configuration, and WireGuard import.
 
-mod change;
+pub(crate) mod change;
 mod import;
 mod import_fields;
 mod peer_readback;

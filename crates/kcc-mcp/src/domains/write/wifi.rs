@@ -20,6 +20,7 @@ use super::common::{
 };
 
 mod options;
+mod uplink;
 use crate::{
     KccMcp, McpFailure,
     domains::table::Area,
@@ -64,6 +65,9 @@ pub(super) const WIFI_OPS: &[&str] = &[
     "acl_type",
     "acl_address",
     "acl_clear",
+    "uplink_connect",
+    "uplink_forget",
+    "uplink_wps",
 ];
 
 /// Mesh write operations.
@@ -91,9 +95,10 @@ pub(super) struct WifiInput {
     /// Confirms a management change.
     #[serde(default)]
     confirm: bool,
-    /// Access point, radio interface or Wi-Fi network (`mws wlan` group) name.
+    /// Access point, radio interface, station of an `uplink_*` operation or Wi-Fi network
+    /// (`mws wlan` group) name.
     name: String,
-    /// SSID, schedule name, channel, channel width, country code, Wi-Fi standard (the
+    /// SSID (the network an `uplink_connect` joins), schedule name, channel, channel width, country code, Wi-Fi standard (the
     /// compatibility annex), 802.11r mobility domain, access-list type (`none`, `permit` or
     /// `deny`) or client MAC address.
     #[serde(default)]
@@ -108,17 +113,22 @@ pub(super) struct WifiInput {
     /// operations; for `network_ft_mdid` and `network_ft_key`, `false` clears the value.
     #[serde(default)]
     enabled: Option<bool>,
-    /// WPA pre-shared key for `wpa_psk`, the Wi-Fi password of `network_add` or the 802.11r
-    /// key of `network_ft_key`; never returned or logged.
+    /// WPA pre-shared key for `wpa_psk`, the Wi-Fi password of `network_add` or `uplink_connect`
+    /// or the 802.11r key of `network_ft_key`; never returned or logged.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     secret: Option<SecretString>,
     /// The segment a `network_add` binds the new network to, e.g. `Bridge0`.
     #[serde(default)]
     segment: Option<String>,
-    /// The security of a `network_add`: `wpa2` (default) or `wpa3`.
+    /// The security of a `network_add`: `wpa2` (default) or `wpa3`; of an `uplink_connect`:
+    /// `wpa2` (default), `wpa3`, `owe` or `open`; the direction of an `uplink_wps`: `receive`
+    /// (default) or `send`.
     #[serde(default)]
     mode: Option<String>,
+    /// The provider's name an `uplink_connect` keeps as the station's description.
+    #[serde(default)]
+    provider: Option<String>,
 }
 
 /// Arguments of `kcc_mesh_write`.
@@ -223,6 +233,9 @@ pub(super) async fn wifi(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
     let name = object(Some(&input.name))?;
     if input.op == "network_add" {
         return options::add(server, &opened, &name, input).await;
+    }
+    if uplink::handles(&input.op) {
+        return uplink::run(server, &opened, &name, input).await;
     }
     let confirm = input.confirm;
     if input.op.starts_with("acl_") {

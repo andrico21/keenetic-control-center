@@ -9,6 +9,9 @@
     {%- if can_add_network %}
     <button class="button button--primary" type="button" hx-get="/ui/r/{{ router }}/wifi/network-add" hx-target="#dialog-content">{{ t(keys::WEB_WIFI_NETWORK_ADD) }}</button>
     {%- endif %}
+    {%- if can_connect_uplink %}
+    <button class="button" type="button" hx-get="/ui/r/{{ router }}/wifi/uplink-connect" hx-target="#dialog-content">{{ t(keys::WEB_WIFI_UPLINK_CONNECT) }}</button>
+    {%- endif %}
   </div>
   <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
   <p class="page__text"><a href="/ui/r/{{ router }}/wifi/monitor">{{ t(keys::WEB_WIFI_MONITOR_TITLE) }}</a></p>
