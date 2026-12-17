@@ -160,6 +160,20 @@ mod tests {
         Ok(())
     }
 
+    /// Plants the Wi-Fi network and the uplink connection the Wi-Fi write operations act on.
+    fn seed_wifi(fixture: &Fixture) {
+        assert!(
+            fixture.handle().configure("mws wlan Coverage67"),
+            "the Wi-Fi network operations need a network to act on"
+        );
+        assert!(
+            fixture
+                .handle()
+                .configure("interface WifiMaster1/WifiStation0 ssid coverage69"),
+            "forgetting a Wi-Fi uplink needs a connection to forget"
+        );
+    }
+
     /// Every available state-changing registry operation reaches its real planner or executor.
     ///
     /// C-25: a registry write that no profile's catalog has fails instead of being skipped.
@@ -177,16 +191,7 @@ mod tests {
             .collect();
         for firmware in PROFILES {
             let fixture = Fixture::spawn(firmware).await?;
-            assert!(
-                fixture.handle().configure("mws wlan Coverage67"),
-                "the Wi-Fi network operations need a network to act on"
-            );
-            assert!(
-                fixture
-                    .handle()
-                    .configure("interface WifiMaster1/WifiStation0 ssid coverage69"),
-                "forgetting a Wi-Fi uplink needs a connection to forget"
-            );
+            seed_wifi(&fixture);
             for domain in registry() {
                 for operation in domain.write_ops {
                     if operation.risk == Risk::Read

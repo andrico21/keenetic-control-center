@@ -11,8 +11,8 @@ mod access_list;
 pub(super) mod keyed;
 mod link;
 mod radio;
-pub(super) mod status;
 mod station;
+pub(super) mod status;
 mod tunnel;
 mod wan;
 

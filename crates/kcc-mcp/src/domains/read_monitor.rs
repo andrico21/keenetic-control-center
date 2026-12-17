@@ -7,7 +7,10 @@
 //! Web and the CLI.
 
 use kcc_domain::{
-    RouterCtx, clients, clients::traffic, diagnostics, monitor as capture, series::Window,
+    RouterCtx, clients,
+    clients::traffic,
+    diagnostics, monitor as capture,
+    series::Window,
     wifi::{monitor, uplink},
 };
 use serde_json::Value;
