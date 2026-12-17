@@ -801,3 +801,28 @@ the answer. The catalog, not the fake, decides which model has a read: `channel-
   bridge); a bridge the fixture already lists members for keeps the fixture's. The WireGuard `wireguard{public-key, listen-port, status, peer[]}` status node of the
   capture is not projected (the fake carries no tunnel traffic, and the VPN reads join its peers with
   the configured ones): a test that needs it hands the real-shape fixture to `show_fixture`.
+
+
+## File manager and file permissions (**assumed: every model and line**)
+
+The owner kept `ls`, `more`, `mkdir`, `erase`, `copy` and `access` off a real router: none is a `show`
+read, the run-10 capture holds none of them and no live test exists, so every shape is **assumed** from
+the catalog (`ls`, `mkdir`, `more`: `directory` or `filename`; `copy`: `source`, `destination`;
+`erase`: `filename`; `access`: `directory`, `user`, `mode` among `forbidden`, `inherited`, `read`,
+`read/write`, `write`).
+
+- The fake keeps one file system. A path is `<volume>:/<name>/<name>`; it starts with the volume
+  `Media0:` holding the directory `docs` (with `readme.txt`) and the file `notes.txt`. A test plants a
+  file with `Handle::plant_file(path, text)` (its directories come with it) and reads one back with
+  `Handle::file_text` and `Handle::file_listed`.
+- `ls` is `POST /rci/ls` with `{"directory": <path>}`; the answer is `{"entry": [{"name", "type",
+  "size"}]}` (`type` `file` or `directory`, `size` for a file, no `entry` for an empty directory) or an
+  error status for a directory it does not hold. `more` is `POST /rci/more` with `{"filename": <path>}`
+  and answers `{"text": ...}`. Both are logged in the request log under their own path.
+- `mkdir`, `erase` and `copy` are parser lines. `mkdir` needs the parent directory and refuses a name that
+  exists; `erase` removes a file or an empty directory and refuses a full one; `copy` needs a file source
+  and a directory that holds the destination, refuses a directory as destination and replaces a file there.
+  A router set to acknowledge parser lines without applying them (`silent_noop_path("parse")`) skips them too.
+- `access <directory> <user> <mode>` is a configuration line (a row is named by directory and user, and
+  a later mode replaces the earlier one; `no access <directory> <user>` removes it) and `show rc access`
+  is a list of `{"directory", "user", "mode"}`, absent while no row is configured.

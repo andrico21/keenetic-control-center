@@ -46,6 +46,8 @@
 //! - Streams (merged outside the request timeout, capped per session): the job stream
 //!   above and `GET /ui/sse/r/{router}/system/logs[?q=]`, the live log.
 
+mod access;
+mod access_actions;
 mod cable;
 mod capture;
 mod capture_actions;
@@ -77,6 +79,10 @@ mod entware_ssh_errors;
 mod entware_ssh_ops;
 mod entware_ssh_services;
 mod entware_ssh_views;
+mod files;
+mod files_actions;
+mod files_table;
+mod files_view;
 pub(crate) mod job_feed;
 mod jobs;
 mod keendns;
@@ -120,6 +126,7 @@ use crate::WebState;
 /// The page and action routes of the system pages.
 pub(crate) fn routes() -> Router<WebState> {
     Router::new()
+        .merge(file_routes())
         .route(
             "/ui/r/{router}/system/users",
             get(users::page).post(user_forms::create),
@@ -294,4 +301,39 @@ pub(crate) fn streams() -> Router<WebState> {
     Router::new()
         .route("/ui/sse/r/{router}/system/jobs/{job}", get(jobs::stream))
         .route("/ui/sse/r/{router}/system/logs", get(logs::stream))
+}
+
+/// The routes of the file manager and the file permissions, below the storage page.
+fn file_routes() -> Router<WebState> {
+    Router::new()
+        .route("/ui/r/{router}/system/storage/files", get(files::page))
+        .route(
+            "/ui/r/{router}/system/storage/files/view",
+            get(files_view::view),
+        )
+        .route(
+            "/ui/r/{router}/system/storage/files/mkdir",
+            get(files_actions::mkdir_dialog_page).post(files_actions::mkdir),
+        )
+        .route(
+            "/ui/r/{router}/system/storage/files/rmdir",
+            get(files_actions::rmdir_dialog).post(files_actions::rmdir),
+        )
+        .route(
+            "/ui/r/{router}/system/storage/files/erase",
+            post(files_actions::erase),
+        )
+        .route(
+            "/ui/r/{router}/system/storage/files/copy",
+            get(files_actions::copy_dialog_page).post(files_actions::copy),
+        )
+        .route("/ui/r/{router}/system/storage/access", get(access::page))
+        .route(
+            "/ui/r/{router}/system/storage/access/set",
+            get(access_actions::set_dialog_page).post(access_actions::set),
+        )
+        .route(
+            "/ui/r/{router}/system/storage/access/remove",
+            get(access_actions::remove_dialog).post(access_actions::remove),
+        )
 }

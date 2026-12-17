@@ -57,6 +57,7 @@ mod dom_entware_ssh;
 mod dom_entware_ssh_gate;
 mod dom_entware_ssh_packages;
 mod dom_entware_ssh_services;
+mod dom_files;
 mod dom_ipv6;
 mod dom_jobs;
 mod dom_jobs_report;

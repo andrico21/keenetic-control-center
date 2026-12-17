@@ -9,6 +9,7 @@ use super::{
     args_domains_net::{RouterUsersCommand, StorageCommand},
     change::{Gate, applied},
     context::Ctx,
+    dom_files,
     domains::Session,
     exit::Outcome,
     secret::read_new_secret,
@@ -100,6 +101,24 @@ pub(crate) async fn storage(ctx: &Ctx, command: StorageCommand) -> Outcome {
         }
         StorageCommand::Initialize { media, entware_ok } => {
             initialize(ctx, &media, entware_ok).await
+        }
+        StorageCommand::Files { path } => dom_files::list(ctx, &path).await,
+        StorageCommand::View { path } => dom_files::view(ctx, &path).await,
+        StorageCommand::Access => dom_files::rows(ctx).await,
+        StorageCommand::Mkdir { path } => dom_files::mkdir(ctx, &path).await,
+        StorageCommand::Rmdir { path } => dom_files::rmdir(ctx, &path).await,
+        StorageCommand::Erase { path } => dom_files::erase(ctx, &path).await,
+        StorageCommand::Copy {
+            source,
+            destination,
+        } => dom_files::copy(ctx, (&source, &destination)).await,
+        StorageCommand::AccessSet {
+            directory,
+            user,
+            mode,
+        } => dom_files::access_set(ctx, (&directory, &user), mode).await,
+        StorageCommand::AccessRemove { directory, user } => {
+            dom_files::access_remove(ctx, (&directory, &user)).await
         }
     }
 }

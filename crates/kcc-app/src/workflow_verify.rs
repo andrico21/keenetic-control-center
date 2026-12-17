@@ -11,7 +11,7 @@ use zeroize::Zeroize as _;
 use super::{
     PresencePredicate, VerificationSpec, WorkflowError,
     credential::{self, Baseline},
-    fail_safe,
+    fail_safe, listing,
     rows::{contains, contains_any, holds, holds_secret, keyed_apart},
 };
 
@@ -126,6 +126,13 @@ impl<'spec> Readback<'spec> {
         client: &RciClient,
         spec: &'spec VerificationSpec,
     ) -> Result<Self, WorkflowError> {
+        if let Some(actual) = listing::read(client, spec).await? {
+            return Ok(Self {
+                spec,
+                configuration: false,
+                actual,
+            });
+        }
         let path = RciPath::from_segments(&spec.path).map_err(|_error| RciError::Validation)?;
         let configuration = spec.path.starts_with(&["show".to_owned(), "rc".to_owned()]);
         let actual = if configuration {

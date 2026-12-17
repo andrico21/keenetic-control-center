@@ -21,6 +21,7 @@ mod routing;
 mod segments;
 mod services;
 mod speed;
+mod storage;
 mod system;
 mod vpn;
 mod vpn_servers;

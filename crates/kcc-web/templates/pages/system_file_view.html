@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{%- import "partials/kit_macros.html" as kit -%}
+{%- block title %}{{ t(keys::WEB_FILES_VIEW_TITLE) }}{% endblock %}
+{%- block content %}
+<div class="page system-page">
+  <div class="page-head">
+    <h1 class="page__title">{{ t(keys::WEB_FILES_VIEW_TITLE) }}</h1>
+  </div>
+  <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
+  {%- include "partials/system_tabs.html" %}
+  <p class="identity"><span class="mono">{{ path }}</span> <a href="{{ back }}">{{ t(keys::WEB_FILES_UP) }}</a></p>
+  <p class="panel__note">{{ t(keys::WEB_FILES_VIEW_NOTE) }}</p>
+  {%- if truncated %}
+  <p class="panel__note">{{ t(keys::WEB_FILES_TEXT_TRUNCATED) }}</p>
+  {%- endif %}
+  <pre class="mono">{{ text }}</pre>
+</div>
+{%- endblock %}

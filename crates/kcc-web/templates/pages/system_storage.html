@@ -8,6 +8,7 @@
   </div>
   <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
   {%- include "partials/system_tabs.html" %}
+  <p class="identity"><a href="/ui/r/{{ router }}/system/storage/files">{{ t(keys::WEB_SYSTEM_STORAGE_FILES) }}</a> <a href="/ui/r/{{ router }}/system/storage/access">{{ t(keys::WEB_SYSTEM_STORAGE_PERMISSIONS) }}</a></p>
   {{ kit::outcome_region() }}
   {%- if let Some(message) = problem %}
   {{ kit::read_problem(message) }}

@@ -2,8 +2,8 @@
 
 use kcc_app::permissions::Permission;
 use kcc_domain::{
-    DomainError, RouterCtx, applications, components, diagnostics, monitor, policies, router_users,
-    services, traffic_shape, vpn_clients, vpn_servers,
+    DomainError, RouterCtx, applications, components, policies, router_users, services,
+    traffic_shape, vpn_clients, vpn_servers,
 };
 use kcc_rci::ObjectName;
 use schemars::JsonSchema;
@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use super::{
     read_areas::{name_read, network_read, system_read},
-    read_monitor, read_ntce, read_nvox,
+    read_files, read_monitor, read_ntce, read_nvox,
     read_page::paged,
     table::Area,
 };
@@ -81,6 +81,16 @@ impl ReadInput {
         &self.op
     }
 
+    /// The router profile id the call names.
+    pub(super) fn host(&self) -> &str {
+        &self.host
+    }
+
+    /// The name the call gives (the path of a file manager read).
+    pub(super) fn name_text(&self) -> Option<&str> {
+        self.name.as_deref()
+    }
+
     /// The series attribute the call names, when it names one.
     pub(super) fn attribute(&self) -> Option<&str> {
         self.attribute.as_deref()
@@ -131,6 +141,9 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
             "conntrack",
             "indicators",
             "usb_options",
+            "storage_files",
+            "storage_file",
+            "storage_access",
         ],
         Area::Diagnostics => &["system_log", "rules", "status", "self_test", "cable_result"],
         Area::Clients => &[
@@ -246,6 +259,10 @@ pub(crate) async fn read(
             usize::try_from(offset.unwrap_or(0)).map_err(|_error| McpFailure::InvalidArguments)?
         }
     };
+    if area == Area::System && read_files::OPS.contains(&input.op.as_str()) {
+        let value = read_files::read(server, &input).await?;
+        return paged(&input.op, value, input.cursor.as_deref(), input.limit);
+    }
     let (identity, host) = server.authorize_host(Permission::Read, input.host.clone())?;
     let keys = if may_reveal(&identity, &host) {
         Keys::Shown
@@ -295,7 +312,7 @@ async fn dispatch(
 ) -> Result<Value, McpFailure> {
     match area {
         Area::System => system_read(ctx, &input.op).await,
-        Area::Diagnostics => diagnostics_read(ctx, input).await,
+        Area::Diagnostics => read_monitor::diagnostics(ctx, input).await,
         Area::Clients if input.op == "speed_limits" => json(traffic_shape::read_shapes(ctx).await),
         Area::Clients => read_monitor::clients(ctx, input).await,
         Area::RouterUsers => json(router_users::read_users(ctx).await),
@@ -325,36 +342,5 @@ async fn dispatch(
         Area::Storage | Area::Schedules | Area::Logging | Area::Monitor => {
             Err(McpFailure::InvalidArguments)
         }
-    }
-}
-
-/// The reads of the diagnostics tool: the log, then the packet capture, the cable result and
-/// the self-test.
-///
-/// # Errors
-///
-/// Returns an `McpFailure` naming the refusal or failure to report to the client.
-// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
-// dropped mid-way can leave an orphaned router session.
-async fn diagnostics_read(ctx: &RouterCtx, input: &ReadInput) -> Result<Value, McpFailure> {
-    if input.op == "system_log" {
-        return json(diagnostics::read_log(&ctx.client, input.max_lines.unwrap_or(100)).await);
-    }
-    monitor_read(ctx, input).await
-}
-
-/// The packet capture, cable result and self-test reads.
-///
-/// # Errors
-///
-/// Returns an `McpFailure` naming the refusal or failure to report to the client.
-// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
-// dropped mid-way can leave an orphaned router session.
-async fn monitor_read(ctx: &RouterCtx, input: &ReadInput) -> Result<Value, McpFailure> {
-    match input.op.as_str() {
-        "rules" => json(monitor::read::rules(ctx).await),
-        "status" => json(monitor::read::status(ctx).await),
-        "cable_result" => json(monitor::read::cable_result(ctx, name(input)?.as_str()).await),
-        _ => json(monitor::read::self_test(ctx).await),
     }
 }

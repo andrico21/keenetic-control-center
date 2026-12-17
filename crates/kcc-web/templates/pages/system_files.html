@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{%- import "partials/kit_macros.html" as kit -%}
+{%- block title %}{{ t(keys::WEB_FILES_TITLE) }}{% endblock %}
+{%- block content %}
+<div class="page system-page">
+  <div class="page-head">
+    <h1 class="page__title">{{ t(keys::WEB_FILES_TITLE) }}</h1>
+    {%- if let Some(href) = new_folder %}
+    <div class="page-head__actions"><button class="button button--primary" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_FILES_NEW_FOLDER) }}</button></div>
+    {%- endif %}
+  </div>
+  <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
+  {%- include "partials/system_tabs.html" %}
+  {{ kit::outcome_region() }}
+  {%- if let Some(message) = problem %}
+  {{ kit::read_problem(message) }}
+  {%- endif %}
+  {%- if let Some(path) = directory %}
+  <p class="identity"><span class="mono">{{ path }}</span>{% if let Some(href) = up %} <a href="{{ href }}">{{ t(keys::WEB_FILES_UP) }}</a>{% endif %}</p>
+  {%- endif %}
+  {%- if let Some(text) = note %}
+  <p class="panel__note">{{ text }}</p>
+  {%- endif %}
+  {%- if let Some(table) = table %}
+  <section class="system-region" aria-labelledby="files-title">
+    <h2 class="panel__title" id="files-title">{{ t(keys::WEB_FILES_TITLE) }}</h2>
+    {%- include "partials/kit_table.html" %}
+  </section>
+  {%- endif %}
+</div>
+{%- endblock %}

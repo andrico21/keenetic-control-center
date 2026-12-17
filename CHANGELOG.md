@@ -8,6 +8,26 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **File manager and file permissions (fake router only).** A Files page
+  (`/ui/r/<router>/system/storage/files`) lists the router's volumes and directories, makes a
+  folder, removes an empty one, copies a file, erases a file and shows a file's text, and a
+  Permissions page (`/ui/r/<router>/system/storage/access`) sets and removes the rows of
+  `access <directory> <user> <mode>`. The same are `kcc storage files|view|mkdir|rmdir|erase|copy|access|access-set|access-remove`,
+  the reads `storage_files`, `storage_file` and `storage_access` of `kcc_system_read` and the
+  operations `mkdir`, `rmdir`, `erase`, `copy`, `access_set` and `access_remove` of `kcc_storage_write`.
+  A path is `<volume>:/<name>/<name>` and is parsed once, in the domain: a traversal, an empty name, a
+  space or a quote is refused before any request. The router's own listing must show what a
+  change names with its exact spelling (a case variant is refused), a listing is cut at 500 rows and a
+  file's text at 64 KiB, a file over 1 MiB is not asked for, and the text is shown only to a role with the write
+  permission, with the secrets of configuration text replaced. `mkdir` and `rmdir` need the write permission, `erase` and
+  `copy` the destructive one and the router name typed; each is read back from the listing of the
+  directory that holds the item (a copy over a file is read back as a file of the source's size, which
+  cannot tell a replaced file from one of the same size that was not replaced). A permission row is read back from the
+  configuration with every other row kept. Every shape here is assumed: the commands are not `show` reads,
+  the owner keeps them off a real router and nothing in the capture holds them, so only the fake router
+  (which keeps a file system for them) has run them; `printer` stays under Applications. Migration copies a
+  permission row by its own rule; files are never migrated.
+
 - **Packet capture, cable test and self-test.** A new Capture tab (`/ui/r/<router>/system/capture`) and a Cable tab (`/ui/r/<router>/system/cable`),
   `kcc monitor rules|status|set|start|reset|cable-test|cable-result|self-test`, the reads `rules`,
   `status`, `self_test` and `cable_result` of `kcc_diagnostics_read` and the new tool

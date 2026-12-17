@@ -87,7 +87,7 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_job_cancel` | write | no | no | - | Cancel a running background job; Entware jobs need the destructive permission on the router |
 | `kcc_config_state` | read | yes | no | - | Read whether changes are applied on the router but not saved to the startup configuration (unsaved), the fail-safe state, and the last change |
 | `kcc_config_save` | save | no | no | - | Explicitly save the running configuration to the startup configuration, so applied changes survive a reboot |
-| `kcc_system_read` | read | yes | no | `version`, `system`, `clock_date`, `ntp_status`, `system_mode`, `internet_status`, `ping_check`, `storage_media`, `storage_usb`, `schedules`, `caption`, `performance`, `conntrack`, `indicators`, `usb_options` | Read system identity, clock, NTP, mode, internet status, storage and schedules |
+| `kcc_system_read` | read | yes | no | `version`, `system`, `clock_date`, `ntp_status`, `system_mode`, `internet_status`, `ping_check`, `storage_media`, `storage_usb`, `schedules`, `caption`, `performance`, `conntrack`, `indicators`, `usb_options`, `storage_files`, `storage_file`, `storage_access` | Read system identity, clock, NTP, mode, internet status, storage (media, USB, a directory listing, a file's text and permission rows) and schedules |
 | `kcc_interfaces_read` | read | yes | no | `list`, `get`, `statistics`, `traffic_history` | Read interfaces, one interface, statistics or traffic history |
 | `kcc_wifi_read` | read | yes | no | `access_point`, `radios`, `stations`, `networks`, `acl`, `channels`, `channel_utilization`, `spectrum` | Read Wi-Fi access points, radios, stations and networks, and a radio's channels, channel utilization and spectrum |
 | `kcc_clients_read` | read | yes | no | `list`, `speed_limits`, `traffic_summary`, `traffic_chart`, `traffic_series` | Read connected and known clients, their speed limits and their traffic charts |
@@ -167,7 +167,7 @@ System changes, diagnostics, router users, services, components, storage, schedu
 | `kcc_services_write` | write | no | no | `set_service`, `management_port`, `management_security_level`, `http_ssl` | Change router services and management listeners |
 | `kcc_apps_write` | write | no | no | `service`, `switch`, `setting`, `share`, `directory` | Change file sharing and media: start or stop an application, switch an option, set a value, add or remove an SMB share or a DLNA directory |
 | `kcc_components_write` | write | no | yes | `check_update`, `install`, `remove`, `commit`, `auto_update_channel`, `auto_update_schedule`, `auto_update` | Queue component changes, set auto-update, commit |
-| `kcc_storage_write` | destructive | no | yes | `eject`, `initialize` | Eject storage media, or initialize one (swap and ext4) for Entware |
+| `kcc_storage_write` | write | no | yes | `eject`, `initialize`, `mkdir`, `rmdir`, `erase`, `copy`, `access_set`, `access_remove` | Eject storage media, or initialize one (swap and ext4) for Entware; make or remove a directory, erase or copy a file and set or remove a permission row of the file manager |
 | `kcc_schedules_write` | write | no | no | `create`, `description`, `action` | Create or remove schedules and their actions |
 | `kcc_logging_write` | write | no | yes | `server`, `reduction`, `suppress`, `clear` | Change log servers, reduction and suppression; clear the log |
 

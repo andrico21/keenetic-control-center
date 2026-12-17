@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::{
     apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, monitor, nat, ntce,
-    nvox, routing, segments, services, system, vpn, vpn_servers, wifi,
+    nvox, routing, segments, services, storage, system, vpn, vpn_servers, wifi,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -31,7 +31,7 @@ pub(crate) const fn write_ops(area: Area) -> &'static [&'static str] {
         Area::Policies => routing::POLICY_OPS,
         Area::Nat => nat::NAT_OPS,
         Area::Firewall => filtering::FIREWALL_OPS,
-        Area::Storage => housekeeping::STORAGE_OPS,
+        Area::Storage => storage::STORAGE_OPS,
         Area::Schedules => housekeeping::SCHEDULE_OPS,
         Area::Logging => housekeeping::LOGGING_OPS,
         Area::Dns => dns::DNS_OPS,
@@ -65,7 +65,7 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         Area::Policies => schema_with_ops::<routing::PolicyInput>(ops),
         Area::Nat => schema_with_ops::<nat::NatInput>(ops),
         Area::Firewall => schema_with_ops::<filtering::FirewallInput>(ops),
-        Area::Storage => schema_with_ops::<housekeeping::StorageInput>(ops),
+        Area::Storage => schema_with_ops::<storage::StorageInput>(ops),
         Area::Schedules => schema_with_ops::<housekeeping::ScheduleInput>(ops),
         Area::Logging => schema_with_ops::<housekeeping::LoggingInput>(ops),
         Area::Dns => schema_with_ops::<dns::DnsInput>(ops),
@@ -105,7 +105,7 @@ pub(crate) async fn write(
             services::services_or_keendns(server, area, arguments).await
         }
         Area::Apps => apps::apps(server, arguments).await,
-        Area::Storage => housekeeping::write_storage(server, arguments).await,
+        Area::Storage => storage::write_storage(server, arguments).await,
         Area::Schedules => housekeeping::write_schedules(server, arguments).await,
         Area::Logging => housekeeping::write_logging(server, arguments).await,
         Area::Dns => dns::dns(server, arguments).await,

@@ -5,6 +5,7 @@ pub(crate) mod entware_ssh;
 pub(crate) mod inventory;
 pub(crate) mod read;
 mod read_areas;
+mod read_files;
 mod read_monitor;
 mod read_ntce;
 mod read_nvox;

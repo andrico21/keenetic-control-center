@@ -418,6 +418,20 @@ pub enum DomainError {
     /// initializing it was not acknowledged.
     #[error("the medium is the drive Entware runs from")]
     EntwareDriveInUse,
+    /// A file manager path is not `<volume>:/<name>`, or holds a traversal, an empty name, a
+    /// hostile character or more than the bounds allow; nothing was sent.
+    #[error("the path is not a safe router file path")]
+    InvalidFilePath,
+    /// A file manager operation names a file where the router lists a directory, or a
+    /// directory where it lists a file; nothing was sent.
+    #[error("the router lists another kind of item under this name")]
+    FileKindMismatch,
+    /// A directory a removal names still lists a row; nothing was sent.
+    #[error("the directory is not empty")]
+    DirectoryNotEmpty,
+    /// A file is larger than kcc asks the router to show; nothing was sent.
+    #[error("the file is too large to view")]
+    FileTooLarge,
 }
 
 impl From<SecretCommandError> for DomainError {

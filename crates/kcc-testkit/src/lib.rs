@@ -1239,6 +1239,32 @@ impl Handle {
             .is_some_and(|shared| shared.configure(line))
     }
 
+    /// Plants the file `path` (`Media0:/dir/name`) holding `text` in the simulated file
+    /// system, with its directories, as test setup.
+    #[inline]
+    pub fn plant_file(&self, path: &str, text: &str) {
+        if let Some(shared) = &self.router {
+            shared.plant_file(path, text);
+        }
+    }
+
+    /// The text of the simulated file `path`; none when it is not a file.
+    #[inline]
+    #[must_use]
+    pub fn file_text(&self, path: &str) -> Option<String> {
+        let shared = self.router.as_ref()?;
+        shared.file_text(path)
+    }
+
+    /// Whether the simulated file system holds a file or a directory `path`.
+    #[inline]
+    #[must_use]
+    pub fn file_listed(&self, path: &str) -> bool {
+        self.router
+            .as_ref()
+            .is_some_and(|shared| shared.file_listed(path))
+    }
+
     /// Returns canonical running configuration text.
     #[inline]
     #[must_use]

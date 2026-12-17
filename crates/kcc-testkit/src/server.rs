@@ -44,6 +44,9 @@ use crate::{
 /// Session continuation of background commands.
 #[path = "server/continuation.rs"]
 mod continuation;
+/// The simulated file system of the file manager commands.
+#[path = "server/files.rs"]
+mod files;
 /// The one-shot `show log` read.
 #[path = "server/log_once.rs"]
 mod log_once;
@@ -295,6 +298,8 @@ pub(crate) struct Shared {
     firmware_update: Mutex<Option<FirmwareUpdate>>,
     /// Media an `initialize` line named.
     media_init: Mutex<media_init::MediaInit>,
+    /// The simulated file system of `ls`, `more`, `mkdir`, `erase` and `copy`.
+    files: Mutex<files::Files>,
     /// The simulated Entware installer.
     entware_install: Mutex<Installer>,
     /// Holds requests while a test stalls the router.
@@ -416,6 +421,7 @@ impl Shared {
             log_streams: AtomicU64::new(0),
             firmware_update: Mutex::new(None),
             media_init: Mutex::default(),
+            files: Mutex::default(),
             entware_install: Mutex::new(Installer::new(install_fault)),
             gate: Arc::default(),
             help_catalog: None,
@@ -644,6 +650,32 @@ impl Shared {
         lock(&self.scheduled_reboot).disarm();
         lock(&self.sessions).clear();
         *lock(&self.rebooted_at) = Some(self.clock.now());
+    }
+
+    /// Plants the file `path` holding `text`, with its directories, as test setup.
+    pub(crate) fn plant_file(&self, path: &str, text: &str) {
+        lock(&self.files).plant(path, text);
+    }
+
+    /// The text of the file `path`, none when it is not a file.
+    pub(crate) fn file_text(&self, path: &str) -> Option<String> {
+        lock(&self.files).text(path)
+    }
+
+    /// Whether the simulated file system holds a file or a directory `path`.
+    pub(crate) fn file_listed(&self, path: &str) -> bool {
+        lock(&self.files).holds(path)
+    }
+
+    /// Answers the file manager reads `ls` and `more`; none for another path.
+    fn file_read(&self, path: &str, body: &Value) -> Option<Value> {
+        let argument = |name: &str| body.get(name).and_then(Value::as_str).unwrap_or_default();
+        let files = lock(&self.files);
+        match path.trim_end_matches('/') {
+            "ls" => Some(files.list(argument("directory"))),
+            "more" => Some(files.view(argument("filename"))),
+            _ => None,
+        }
     }
 
     /// Applies a full-path CLI parser command.
@@ -1114,7 +1146,11 @@ impl Shared {
 
     /// Applies the configuration line `line` without a request; whether it was accepted.
     pub(crate) fn configure(&self, line: &str) -> bool {
-        kcc_rci::RciResponse::from_value(lock(&self.config).apply(line)).is_ok()
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let applied = lock(&self.files)
+            .apply(&words)
+            .unwrap_or_else(|| lock(&self.config).apply(line));
+        kcc_rci::RciResponse::from_value(applied).is_ok()
     }
 
     /// Checks one name against the profile's interface list.
@@ -1766,6 +1802,9 @@ async fn rci_post(
             }
         }
         return read(&shared, &login, &path, &params);
+    }
+    if let Some(answer) = shared.file_read(&path, &parsed) {
+        return Json(answer).into_response();
     }
     if let Some(kind) = ProcessKind::from_path(&path) {
         request_log::record_tool(&shared, record, &path, &parsed);

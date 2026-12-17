@@ -66,7 +66,7 @@ async fn until(client: &Client, port: u16, token: &str, wanted: StatusCode) -> T
 }
 
 /// Todo 33: a token whose group is mapped to `operator` lists exactly the tools of an
-/// `operator` API key, not those of a role with `Destructive`.
+/// `operator` API key, and a destructive operation of a listed tool is refused to it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_mapped_group_gets_the_role_s_tools() -> TestResult {
     let fixture = Fixture::new().await?;
@@ -80,10 +80,15 @@ async fn a_mapped_group_gets_the_role_s_tools() -> TestResult {
     let tools = session.tool_names().await?;
     assert_eq!(tools, keyed.tool_names().await?);
     assert_ne!(tools, Vec::<String>::new());
-    assert!(
-        !tools.iter().any(|tool| tool == "kcc_storage_write"),
-        "{tools:?}"
-    );
+    // The storage tool is listed (its `mkdir` needs only `Write`), but its destructive
+    // operations are not the role's: an `erase` is refused as forbidden.
+    let refused = session
+        .call_tool(
+            "kcc_storage_write",
+            json!({"host": "office", "op": "erase", "name": "usb1:/a.txt", "confirm": true}),
+        )
+        .await?;
+    assert!(refused.to_string().contains("forbidden"), "{refused}");
     let lines = server.finish()?;
     assert!(
         !lines.iter().any(|line| line.contains(&token)),

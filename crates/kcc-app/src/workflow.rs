@@ -30,6 +30,8 @@ mod cli;
 mod credential;
 #[path = "workflow_fail_safe.rs"]
 pub mod fail_safe;
+#[path = "workflow_listing.rs"]
+mod listing;
 #[path = "workflow_output.rs"]
 mod output;
 #[path = "workflow_receipts.rs"]

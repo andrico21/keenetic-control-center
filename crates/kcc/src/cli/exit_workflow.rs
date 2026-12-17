@@ -108,6 +108,18 @@ impl From<DomainError> for Failure {
             DomainError::ItemHidden => {
                 return Self::message(Exit::Validation, keys::DOMAINS_ITEM_HIDDEN, &[]);
             }
+            DomainError::InvalidFilePath => {
+                return Self::message(Exit::Validation, keys::DOMAINS_FILE_INVALID_PATH, &[]);
+            }
+            DomainError::FileKindMismatch => {
+                return Self::message(Exit::Validation, keys::DOMAINS_FILE_KIND_MISMATCH, &[]);
+            }
+            DomainError::DirectoryNotEmpty => {
+                return Self::message(Exit::Validation, keys::DOMAINS_FILE_DIR_NOT_EMPTY, &[]);
+            }
+            DomainError::FileTooLarge => {
+                return Self::message(Exit::Validation, keys::DOMAINS_FILE_TOO_LARGE, &[]);
+            }
             DomainError::PermissionDenied | DomainError::ConfirmationRequired => Exit::Policy,
             DomainError::InvalidResponse
             | DomainError::UnreadableAnswer(_)

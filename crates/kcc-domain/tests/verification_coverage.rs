@@ -95,6 +95,13 @@ mod options;
     reason = "test helpers assert the real execution contract"
 )]
 mod speed;
+#[path = "verification_coverage/tests/storage_plans.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    reason = "test helpers propagate planner failures"
+)]
+mod storage_plans;
 #[path = "verification_coverage/tests/vpn.rs"]
 #[cfg(test)]
 #[expect(
@@ -120,7 +127,7 @@ mod tests {
     use kcc_domain::{DomainError, DomainId, registry, services, verification};
 
     use crate::{
-        administration, entware, execution, network, options,
+        administration, entware, execution, network, options, storage_plans,
         support::{Fixture, PROFILES, TestResult, toggle_service},
         vpn,
     };
@@ -233,7 +240,8 @@ mod tests {
                         | DomainId::Mesh => {
                             execution::check(firmware, domain.id, operation.name).await
                         }
-                        DomainId::Internet | DomainId::Diagnostics | DomainId::Storage | _ => {
+                        DomainId::Storage => storage_plans::check(&fixture, operation.name).await,
+                        DomainId::Internet | DomainId::Diagnostics | _ => {
                             Err("uncovered registry write".into())
                         }
                     };

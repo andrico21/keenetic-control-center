@@ -99,6 +99,12 @@ Services | management_security_level | replayed
 Services | http_ssl | replayed
 Storage | eject | not driven: a confirmed destructive action on a drive named by the caller, with no read of its own and no configuration item
 Storage | initialize | not driven: a confirmed destructive action on a drive named by the caller, with no read of its own and no configuration item
+Storage | mkdir | not driven: a file manager action the capture never held (the commands are not `show` reads and the owner keeps them off a real router); the storage_files suite replays it against the fake router's file system
+Storage | rmdir | not driven: a file manager action the capture never held (the commands are not `show` reads and the owner keeps them off a real router); the storage_files suite replays it against the fake router's file system
+Storage | erase | not driven: a file manager action the capture never held (the commands are not `show` reads and the owner keeps them off a real router); the storage_files suite replays it against the fake router's file system
+Storage | copy | not driven: a file manager action the capture never held (the commands are not `show` reads and the owner keeps them off a real router); the storage_files suite replays it against the fake router's file system
+Storage | access_set | not driven: a file manager action the capture never held (the commands are not `show` reads and the owner keeps them off a real router); the storage_files suite replays it against the fake router's file system
+Storage | access_remove | not driven: a file manager action the capture never held (the commands are not `show` reads and the owner keeps them off a real router); the storage_files suite replays it against the fake router's file system
 System | hostname | replayed
 System | domainname | replayed
 System | description | replayed

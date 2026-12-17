@@ -12,19 +12,19 @@
 # word of the fixture, on an unknown status, on a feature id that is not F01-F47 or `-`, and
 # on a catalog-only or unmodelled row without a reason.
 
-access | F35 | catalog-only | file permissions: the file manager is not modelled
+access | F35 | modelled | Storage
 access-list | F19 | modelled | Firewall
 authentication | - | catalog-only | access tag to login method mapping: router-only, classified destructive until decided
 cifs | F36 | modelled | Applications
 cloud | F24 | modelled | KeenDns
 components | F27 | modelled | Components
-copy | F29 | catalog-only | file copy: the file manager is not modelled
+copy | F29 | modelled | Storage
 discovery | - | catalog-only | network scan settings: router-only, classified destructive until decided
 dns-proxy | F16 F18 F23 | modelled | Dns
 dpn | F34 | catalog-only | the legal agreement acknowledgement has no kcc domain
 dyndns | F25 | catalog-only | third-party dynamic DNS profiles have no kcc domain
 easyconfig | - | catalog-only | the initial-setup wizard state has no kcc domain
-erase | F29 | catalog-only | file erase: the file manager is not modelled
+erase | F29 | modelled | Storage
 eula | F47 | catalog-only | the licence acknowledgement has no kcc domain
 igmp-proxy | F13 | modelled | Segments
 interface | F05 F08 F09 F12 F13 F26 F30 F31 | modelled | Segments Interfaces Wan Wifi VpnClients
@@ -33,12 +33,12 @@ iperf3 | F39 | modelled | Diagnostics
 ipv6 | F18 F20 F22 F23 | modelled | Routing Dns Segments Firewall Nat
 isolate-private | - | catalog-only | private-network isolation has no kcc domain
 known | F11 F26 | modelled | Clients
-ls | F29 F35 | catalog-only | file listing: the file manager is not modelled
+ls | F29 F35 | modelled | Storage
 mdns | F13 | modelled | Segments
 media | F35 | modelled | Storage
-mkdir | F29 | catalog-only | make directory: the file manager is not modelled
+mkdir | F29 | modelled | Storage
 monitor | F40 | modelled | Monitor
-more | F29 | catalog-only | file view: the file manager is not modelled
+more | F29 | modelled | Storage
 mws | F12 F14 | modelled | Mesh Wifi
 ndns | F24 | modelled | KeenDns
 no | - | unmodelled | the negation prefix belongs to each command (prefix_no), it is not a family

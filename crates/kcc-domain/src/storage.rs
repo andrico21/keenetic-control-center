@@ -14,11 +14,15 @@ use serde_json::{Value, json};
 use tokio::time::{sleep, timeout};
 
 use crate::{
-    ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token::validate as validate_token, decode, descriptor, lenient, planning::validate,
-    read_show,
+    ChangeOp, DomainDescriptor, DomainError, DomainId, Result, RouterCtx,
+    cli_token::validate as validate_token, decode, lenient, planning::validate, read_show,
 };
 
+pub mod access;
+pub mod file_plan;
+pub mod files;
+mod ops;
+pub mod path;
 mod shape;
 
 /// One volume of a medium: a partition, or a medium without partitions.
@@ -66,39 +70,17 @@ pub struct UsbDevice {
     pub extra: BTreeMap<String, Value>,
 }
 
-/// Storage read inventory.
-const READS: &[OperationDescriptor] = &[
-    descriptor::read("media", "show media"),
-    descriptor::read("usb", "show usb"),
-];
-
 /// The longest [`wait_initialized`] waits for a medium to report ext4.
 pub const INITIALIZE_LIMIT: Duration = Duration::from_mins(10);
 
 /// The delay between two `show media` reads of [`wait_initialized`].
 pub const INITIALIZE_POLL: Duration = Duration::from_secs(5);
 
-/// Storage write inventory.
-const WRITES: &[OperationDescriptor] = &[
-    descriptor::operation(
-        "eject",
-        "system eject",
-        Risk::Destructive,
-        Permission::Destructive,
-    ),
-    descriptor::operation(
-        "initialize",
-        "media initialize",
-        Risk::Destructive,
-        Permission::Destructive,
-    ),
-];
-
 /// Storage domain metadata.
 pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
     id: DomainId::Storage,
-    read_ops: READS,
-    write_ops: WRITES,
+    read_ops: ops::READS,
+    write_ops: ops::WRITES,
     required_components: &["usb", "storage"],
 };
 
@@ -249,6 +231,11 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
         .requests
         .first()
         .ok_or(DomainError::InvalidResponse)?;
+    match request.path.as_str() {
+        "mkdir" | "erase" | "copy" => return file_plan::change_request(operation),
+        "access" => return access::change_request(operation),
+        _ => {}
+    }
     let name = request
         .value()
         .get("name")

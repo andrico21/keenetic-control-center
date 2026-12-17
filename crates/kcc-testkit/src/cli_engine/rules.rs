@@ -232,6 +232,7 @@ fn classify_top_level(command: &[String]) -> Option<Shape> {
         .or_else(|| super::option_rules::shape(command))
         .or_else(|| super::ntce_rules::shape(command))
         .or_else(|| super::nvox_rules::shape(command))
+        .or_else(|| super::files_rules::shape(command))
 }
 
 /// Classifies the ordinary top-level configuration command families.

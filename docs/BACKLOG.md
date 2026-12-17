@@ -790,3 +790,20 @@ and the plan stays inside the process.
 - `kcc-capture` has no item for a read that needs a radio or a client; the live step reads them by
   hand (see the claim of unit C7). `kcc-telemetry` still charts only the per-interface gauges.
 - The Interfaces page's Bridge members and WireGuard columns read the `bridge.interface[]` and `wireguard` members of `show interface` as the run-10 capture shapes them. Unverified on hardware: that `last-handshake` 2147483647 means "never" on every firmware (the VPN page makes the same assumption), that the status word is shown as the router words it, and that a router with hundreds of peers answers `show interface` quickly; the fake's values (link up, peers offline, no traffic) are assumed.
+
+## File manager and file permissions (unit C8): unverified on hardware
+
+The owner kept these commands off a real router, so everything below was run only against the fake router
+(`kcc-testkit`, `crates/kcc-testkit/BEHAVIOUR.md`) and no capture item or live test exists for it.
+
+- The shape of the `ls` answer (`{"entry":[{"name","type","size"}]}`, `type` `file` or `directory`), the
+  request (`POST /rci/ls` with `{"directory": ...}`), the `more` answer (`{"text": ...}`), the path words a
+  router accepts (`<volume>:/<name>`, which volume names `show media` gives), whether `erase` removes an empty
+  directory and refuses a full one, whether `copy` replaces a file at its destination, and the `show rc access`
+  rows (`{"directory","user","mode"}`) are all assumed from the catalog.
+- A copy over a file is read back as a file of the source's size: a listing cannot tell a replaced file from a same-size
+  file that was not replaced.
+- The listing is read whole and cut after the read; a router with a very large directory still sends it all.
+- The read-back of a permission row checks up to 64 other rows beside the changed one.
+- The file manager pages do not read the listing back after a change: the outcome says what happened and the page is
+  reloaded by hand.

@@ -42,6 +42,7 @@ pub(crate) mod context;
 pub(crate) mod facts;
 pub(crate) mod failure;
 pub(crate) mod family;
+mod file_failure;
 pub(crate) mod form;
 pub(crate) mod gate;
 pub(crate) mod outcome;

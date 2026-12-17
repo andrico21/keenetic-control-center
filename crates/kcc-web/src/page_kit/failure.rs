@@ -154,6 +154,10 @@ pub(crate) fn plan_failure(family: Family, locale: Locale, error: &DomainError) 
         DomainError::ItemHidden => {
             Failure::new(tr(locale, keys::DOMAINS_ITEM_HIDDEN, None), "item_hidden")
         }
+        DomainError::InvalidFilePath
+        | DomainError::FileKindMismatch
+        | DomainError::DirectoryNotEmpty
+        | DomainError::FileTooLarge => super::file_failure::of(locale, error),
         DomainError::FilterProfileInUse => Failure::new(
             tr(locale, keys::WEB_NTCE_ERROR_IN_USE, None),
             "filter_profile_in_use",

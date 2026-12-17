@@ -1,5 +1,6 @@
 //! Secret-safe JSON projections of mutable CLI configuration.
 
+mod access;
 mod access_list;
 mod apps;
 mod dns;
@@ -108,6 +109,9 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     apps::extend(&mut root, &command_lines);
     if let Some(found) = nvox::node(&command_lines) {
         insert_path(&mut root, &["nvox"], found);
+    }
+    if let Some(found) = access::project(&command_lines) {
+        insert_path(&mut root, &["access"], found);
     }
     options::extend(&mut root, &command_lines);
     insert_path(

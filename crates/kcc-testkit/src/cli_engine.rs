@@ -4,6 +4,7 @@ mod acl_rules;
 mod apps_rules;
 mod dns_routes;
 pub(crate) mod engine;
+mod files_rules;
 mod filter_rules;
 mod mesh_rules;
 mod monitor_rules;

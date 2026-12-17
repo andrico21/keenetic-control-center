@@ -68,3 +68,7 @@ domains-tunnel-not-ours = The router has a tunnel connection { $name } that this
 domains-tunnel-not-ours-up = The router has a tunnel connection { $name } that this change did not create, or that was changed after it was built, so it was left alone. kcc sent the command that brings it up, so it may be up. Look at it on the router.
 domains-tunnel-unread = The router could not be read after the failure, so it is not known whether the tunnel connection { $name } exists. If it does, kcc did not bring it up, but somebody else may have. Check the router and remove it by hand.
 domains-tunnel-unread-up = The router could not be read after the failure, so it is not known whether the tunnel connection { $name } exists. If it does, it is complete and may be up. Check the router and remove it by hand.
+domains-file-invalid-path = The path is not a safe router file path: use <volume>:/<name> with letters, digits, dots, hyphens, underscores and plus signs.
+domains-file-kind-mismatch = The router lists another kind of item under this name: a folder where a file is meant, or a file where a folder is meant.
+domains-file-dir-not-empty = The folder is not empty; nothing was removed.
+domains-file-too-large = The file is too large to view here.

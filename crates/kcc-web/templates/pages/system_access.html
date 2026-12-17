@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{%- import "partials/kit_macros.html" as kit -%}
+{%- block title %}{{ t(keys::WEB_ACCESS_TITLE) }}{% endblock %}
+{%- block content %}
+<div class="page system-page">
+  <div class="page-head">
+    <h1 class="page__title">{{ t(keys::WEB_ACCESS_TITLE) }}</h1>
+    {%- if let Some(href) = set %}
+    <div class="page-head__actions"><button class="button button--primary" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_ACCESS_SET) }}</button></div>
+    {%- endif %}
+  </div>
+  <p class="identity"><a href="/ui/r/{{ router }}">{{ router_name(router) }}</a></p>
+  {%- include "partials/system_tabs.html" %}
+  {{ kit::outcome_region() }}
+  {%- if let Some(message) = problem %}
+  {{ kit::read_problem(message) }}
+  {%- endif %}
+  {%- if let Some(table) = table %}
+  <section class="system-region" aria-labelledby="access-title">
+    <h2 class="panel__title" id="access-title">{{ t(keys::WEB_ACCESS_TITLE) }}</h2>
+    {%- include "partials/kit_table.html" %}
+  </section>
+  {%- endif %}
+</div>
+{%- endblock %}

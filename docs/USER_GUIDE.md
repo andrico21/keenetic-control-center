@@ -734,6 +734,16 @@ connection, and so is adding a tunnel with an address of its own interface.
 - **Storage**: attached media, one row per medium (a medium with several partitions lists
   each partition's label, file system and sizes in its row); eject; Prepare for Entware (see below). Ejecting or
   initializing the drive Entware runs from asks a second time.
+  **Files** (`/system/storage/files`) lists a volume or a folder (500 rows at most), makes a
+  folder, removes an empty one, copies a file and erases a file; erasing or copying needs the
+  destructive permission and the router name typed, and a copy replaces a file at its
+  destination. A file's text is shown to a role with the write permission, with the secrets of
+  configuration text replaced and cut at 64 KiB. **Permissions** (`/system/storage/access`) sets the
+  access of a router user to a folder (forbidden, inherited, read, read/write or write) and removes
+  a row. Names are letters, digits, dots, hyphens, underscores and plus signs; the router must list
+  the folder and the user with the spelling you give. `kcc storage files|view|mkdir|rmdir|erase|copy|access|access-set|access-remove`
+  and `kcc_storage_write` / `kcc_system_read` do the same. These commands have only been run
+  against kcc's fake router: their shapes are assumed (see the backlog).
 - **Entware**: whether the router can run Entware, its settings, and its drives; the
   guided setup, the SSH access and the packages and services are described under
   [System > Entware](#system--entware) below.

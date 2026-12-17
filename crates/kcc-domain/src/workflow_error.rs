@@ -81,7 +81,11 @@ impl From<DomainError> for WorkflowError {
             | DomainError::ItemExists
             | DomainError::FilterProfileInUse
             | DomainError::DhcpPoolInUse
-            | DomainError::ScheduleInUse => Self::Refused(Refusal::InvalidInput),
+            | DomainError::ScheduleInUse
+            | DomainError::InvalidFilePath
+            | DomainError::FileKindMismatch
+            | DomainError::DirectoryNotEmpty
+            | DomainError::FileTooLarge => Self::Refused(Refusal::InvalidInput),
             DomainError::ConfirmationMismatch => Self::Refused(Refusal::ConfirmationMismatch),
             DomainError::ConfirmationRequired => Self::Refused(Refusal::ConfirmationRequired),
             DomainError::ProtectedAccount => Self::Refused(Refusal::ProtectedAccount),

@@ -9,7 +9,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::System,
         "kcc_system_read",
         "core",
-        "Read system identity, clock, NTP, mode, internet status, storage and schedules",
+        "Read system identity, clock, NTP, mode, internet status, storage (media, USB, a directory listing, a file's text and permission rows) and schedules",
     ),
     (
         Area::Interfaces,
@@ -307,7 +307,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Storage,
         "kcc_storage_write",
         "system-admin",
-        "Eject storage media, or initialize one (swap and ext4) for Entware",
+        "Eject storage media, or initialize one (swap and ext4) for Entware; make or remove a directory, erase or copy a file and set or remove a permission row of the file manager",
     ),
     (
         Area::Schedules,

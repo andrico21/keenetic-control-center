@@ -68,3 +68,7 @@ domains-tunnel-not-ours = Der Router hat eine Tunnelverbindung { $name }, die di
 domains-tunnel-not-ours-up = Der Router hat eine Tunnelverbindung { $name }, die diese Änderung nicht erstellt hat oder die nach dem Anlegen geändert wurde; sie wurde nicht angetastet. kcc hat den Befehl zum Aufbauen gesendet, daher kann sie aufgebaut sein. Prüfen Sie sie am Router.
 domains-tunnel-unread = Der Router konnte nach dem Fehler nicht gelesen werden, daher ist nicht bekannt, ob die Tunnelverbindung { $name } existiert. Falls ja, hat kcc sie nicht aufgebaut, aber jemand anderes kann es getan haben. Prüfen Sie den Router und entfernen Sie die Verbindung von Hand.
 domains-tunnel-unread-up = Der Router konnte nach dem Fehler nicht gelesen werden, daher ist nicht bekannt, ob die Tunnelverbindung { $name } existiert. Falls ja, ist sie vollständig eingerichtet und kann aufgebaut sein. Prüfen Sie den Router und entfernen Sie die Verbindung von Hand.
+domains-file-invalid-path = Der Pfad ist kein sicherer Router-Dateipfad: Verwenden Sie <Datenträger>:/<Name> mit Buchstaben, Ziffern, Punkten, Bindestrichen, Unterstrichen und Pluszeichen.
+domains-file-kind-mismatch = Der Router listet unter diesem Namen eine andere Art von Eintrag: einen Ordner, wo eine Datei gemeint ist, oder eine Datei, wo ein Ordner gemeint ist.
+domains-file-dir-not-empty = Der Ordner ist nicht leer; es wurde nichts entfernt.
+domains-file-too-large = Die Datei ist zu groß, um sie hier anzuzeigen.

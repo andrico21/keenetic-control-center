@@ -1592,6 +1592,18 @@ pub const DOMAINS_TUNNEL_UNREAD: MessageKey = MessageKey::new("domains-tunnel-un
 /// `domains-tunnel-unread-up` in `domains.ftl`.
 pub const DOMAINS_TUNNEL_UNREAD_UP: MessageKey = MessageKey::new("domains-tunnel-unread-up");
 
+/// `domains-file-invalid-path` in `domains.ftl`.
+pub const DOMAINS_FILE_INVALID_PATH: MessageKey = MessageKey::new("domains-file-invalid-path");
+
+/// `domains-file-kind-mismatch` in `domains.ftl`.
+pub const DOMAINS_FILE_KIND_MISMATCH: MessageKey = MessageKey::new("domains-file-kind-mismatch");
+
+/// `domains-file-dir-not-empty` in `domains.ftl`.
+pub const DOMAINS_FILE_DIR_NOT_EMPTY: MessageKey = MessageKey::new("domains-file-dir-not-empty");
+
+/// `domains-file-too-large` in `domains.ftl`.
+pub const DOMAINS_FILE_TOO_LARGE: MessageKey = MessageKey::new("domains-file-too-large");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -12502,8 +12514,147 @@ pub const WEB_NETWORK_WIREGUARD: MessageKey = MessageKey::new("web-network-wireg
 /// `web-network-wireguard-peers` in `web.ftl`.
 pub const WEB_NETWORK_WIREGUARD_PEERS: MessageKey = MessageKey::new("web-network-wireguard-peers");
 
+/// `web-system-storage-files` in `web.ftl`.
+pub const WEB_SYSTEM_STORAGE_FILES: MessageKey = MessageKey::new("web-system-storage-files");
+
+/// `web-system-storage-permissions` in `web.ftl`.
+pub const WEB_SYSTEM_STORAGE_PERMISSIONS: MessageKey =
+    MessageKey::new("web-system-storage-permissions");
+
+/// `web-files-title` in `web.ftl`.
+pub const WEB_FILES_TITLE: MessageKey = MessageKey::new("web-files-title");
+
+/// `web-files-volumes` in `web.ftl`.
+pub const WEB_FILES_VOLUMES: MessageKey = MessageKey::new("web-files-volumes");
+
+/// `web-files-up` in `web.ftl`.
+pub const WEB_FILES_UP: MessageKey = MessageKey::new("web-files-up");
+
+/// `web-files-name` in `web.ftl`.
+pub const WEB_FILES_NAME: MessageKey = MessageKey::new("web-files-name");
+
+/// `web-files-kind` in `web.ftl`.
+pub const WEB_FILES_KIND: MessageKey = MessageKey::new("web-files-kind");
+
+/// `web-files-size` in `web.ftl`.
+pub const WEB_FILES_SIZE: MessageKey = MessageKey::new("web-files-size");
+
+/// `web-files-directory` in `web.ftl`.
+pub const WEB_FILES_DIRECTORY: MessageKey = MessageKey::new("web-files-directory");
+
+/// `web-files-file` in `web.ftl`.
+pub const WEB_FILES_FILE: MessageKey = MessageKey::new("web-files-file");
+
+/// `web-files-empty` in `web.ftl`.
+pub const WEB_FILES_EMPTY: MessageKey = MessageKey::new("web-files-empty");
+
+/// `web-files-truncated` in `web.ftl`.
+pub const WEB_FILES_TRUNCATED: MessageKey = MessageKey::new("web-files-truncated");
+
+/// `web-files-new-folder` in `web.ftl`.
+pub const WEB_FILES_NEW_FOLDER: MessageKey = MessageKey::new("web-files-new-folder");
+
+/// `web-files-folder-name` in `web.ftl`.
+pub const WEB_FILES_FOLDER_NAME: MessageKey = MessageKey::new("web-files-folder-name");
+
+/// `web-files-name-help` in `web.ftl`.
+pub const WEB_FILES_NAME_HELP: MessageKey = MessageKey::new("web-files-name-help");
+
+/// `web-files-error-name` in `web.ftl`.
+pub const WEB_FILES_ERROR_NAME: MessageKey = MessageKey::new("web-files-error-name");
+
+/// `web-files-remove` in `web.ftl`.
+pub const WEB_FILES_REMOVE: MessageKey = MessageKey::new("web-files-remove");
+
+/// `web-files-remove-title` in `web.ftl`.
+pub const WEB_FILES_REMOVE_TITLE: MessageKey = MessageKey::new("web-files-remove-title");
+
+/// `web-files-remove-text` in `web.ftl`.
+pub const WEB_FILES_REMOVE_TEXT: MessageKey = MessageKey::new("web-files-remove-text");
+
+/// `web-files-erase` in `web.ftl`.
+pub const WEB_FILES_ERASE: MessageKey = MessageKey::new("web-files-erase");
+
+/// `web-files-copy` in `web.ftl`.
+pub const WEB_FILES_COPY: MessageKey = MessageKey::new("web-files-copy");
+
+/// `web-files-copy-title` in `web.ftl`.
+pub const WEB_FILES_COPY_TITLE: MessageKey = MessageKey::new("web-files-copy-title");
+
+/// `web-files-destination` in `web.ftl`.
+pub const WEB_FILES_DESTINATION: MessageKey = MessageKey::new("web-files-destination");
+
+/// `web-files-destination-help` in `web.ftl`.
+pub const WEB_FILES_DESTINATION_HELP: MessageKey = MessageKey::new("web-files-destination-help");
+
+/// `web-files-error-destination` in `web.ftl`.
+pub const WEB_FILES_ERROR_DESTINATION: MessageKey = MessageKey::new("web-files-error-destination");
+
+/// `web-files-view-title` in `web.ftl`.
+pub const WEB_FILES_VIEW_TITLE: MessageKey = MessageKey::new("web-files-view-title");
+
+/// `web-files-view-note` in `web.ftl`.
+pub const WEB_FILES_VIEW_NOTE: MessageKey = MessageKey::new("web-files-view-note");
+
+/// `web-files-text-truncated` in `web.ftl`.
+pub const WEB_FILES_TEXT_TRUNCATED: MessageKey = MessageKey::new("web-files-text-truncated");
+
+/// `web-files-error-path` in `web.ftl`.
+pub const WEB_FILES_ERROR_PATH: MessageKey = MessageKey::new("web-files-error-path");
+
+/// `web-access-title` in `web.ftl`.
+pub const WEB_ACCESS_TITLE: MessageKey = MessageKey::new("web-access-title");
+
+/// `web-access-empty` in `web.ftl`.
+pub const WEB_ACCESS_EMPTY: MessageKey = MessageKey::new("web-access-empty");
+
+/// `web-access-directory` in `web.ftl`.
+pub const WEB_ACCESS_DIRECTORY: MessageKey = MessageKey::new("web-access-directory");
+
+/// `web-access-user` in `web.ftl`.
+pub const WEB_ACCESS_USER: MessageKey = MessageKey::new("web-access-user");
+
+/// `web-access-mode` in `web.ftl`.
+pub const WEB_ACCESS_MODE: MessageKey = MessageKey::new("web-access-mode");
+
+/// `web-access-mode-forbidden` in `web.ftl`.
+pub const WEB_ACCESS_MODE_FORBIDDEN: MessageKey = MessageKey::new("web-access-mode-forbidden");
+
+/// `web-access-mode-inherited` in `web.ftl`.
+pub const WEB_ACCESS_MODE_INHERITED: MessageKey = MessageKey::new("web-access-mode-inherited");
+
+/// `web-access-mode-read` in `web.ftl`.
+pub const WEB_ACCESS_MODE_READ: MessageKey = MessageKey::new("web-access-mode-read");
+
+/// `web-access-mode-read-write` in `web.ftl`.
+pub const WEB_ACCESS_MODE_READ_WRITE: MessageKey = MessageKey::new("web-access-mode-read-write");
+
+/// `web-access-mode-write` in `web.ftl`.
+pub const WEB_ACCESS_MODE_WRITE: MessageKey = MessageKey::new("web-access-mode-write");
+
+/// `web-access-set` in `web.ftl`.
+pub const WEB_ACCESS_SET: MessageKey = MessageKey::new("web-access-set");
+
+/// `web-access-set-title` in `web.ftl`.
+pub const WEB_ACCESS_SET_TITLE: MessageKey = MessageKey::new("web-access-set-title");
+
+/// `web-access-error-directory` in `web.ftl`.
+pub const WEB_ACCESS_ERROR_DIRECTORY: MessageKey = MessageKey::new("web-access-error-directory");
+
+/// `web-access-error-user` in `web.ftl`.
+pub const WEB_ACCESS_ERROR_USER: MessageKey = MessageKey::new("web-access-error-user");
+
+/// `web-access-error-mode` in `web.ftl`.
+pub const WEB_ACCESS_ERROR_MODE: MessageKey = MessageKey::new("web-access-error-mode");
+
+/// `web-access-remove-title` in `web.ftl`.
+pub const WEB_ACCESS_REMOVE_TITLE: MessageKey = MessageKey::new("web-access-remove-title");
+
+/// `web-access-remove-text` in `web.ftl`.
+pub const WEB_ACCESS_REMOVE_TEXT: MessageKey = MessageKey::new("web-access-remove-text");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3844] = [
+pub static ALL: [MessageKey; 3894] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -12998,6 +13149,10 @@ pub static ALL: [MessageKey; 3844] = [
     DOMAINS_TUNNEL_NOT_OURS_UP,
     DOMAINS_TUNNEL_UNREAD,
     DOMAINS_TUNNEL_UNREAD_UP,
+    DOMAINS_FILE_INVALID_PATH,
+    DOMAINS_FILE_KIND_MISMATCH,
+    DOMAINS_FILE_DIR_NOT_EMPTY,
+    DOMAINS_FILE_TOO_LARGE,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -16348,4 +16503,50 @@ pub static ALL: [MessageKey; 3844] = [
     WEB_NETWORK_MEMBERS_MORE,
     WEB_NETWORK_WIREGUARD,
     WEB_NETWORK_WIREGUARD_PEERS,
+    WEB_SYSTEM_STORAGE_FILES,
+    WEB_SYSTEM_STORAGE_PERMISSIONS,
+    WEB_FILES_TITLE,
+    WEB_FILES_VOLUMES,
+    WEB_FILES_UP,
+    WEB_FILES_NAME,
+    WEB_FILES_KIND,
+    WEB_FILES_SIZE,
+    WEB_FILES_DIRECTORY,
+    WEB_FILES_FILE,
+    WEB_FILES_EMPTY,
+    WEB_FILES_TRUNCATED,
+    WEB_FILES_NEW_FOLDER,
+    WEB_FILES_FOLDER_NAME,
+    WEB_FILES_NAME_HELP,
+    WEB_FILES_ERROR_NAME,
+    WEB_FILES_REMOVE,
+    WEB_FILES_REMOVE_TITLE,
+    WEB_FILES_REMOVE_TEXT,
+    WEB_FILES_ERASE,
+    WEB_FILES_COPY,
+    WEB_FILES_COPY_TITLE,
+    WEB_FILES_DESTINATION,
+    WEB_FILES_DESTINATION_HELP,
+    WEB_FILES_ERROR_DESTINATION,
+    WEB_FILES_VIEW_TITLE,
+    WEB_FILES_VIEW_NOTE,
+    WEB_FILES_TEXT_TRUNCATED,
+    WEB_FILES_ERROR_PATH,
+    WEB_ACCESS_TITLE,
+    WEB_ACCESS_EMPTY,
+    WEB_ACCESS_DIRECTORY,
+    WEB_ACCESS_USER,
+    WEB_ACCESS_MODE,
+    WEB_ACCESS_MODE_FORBIDDEN,
+    WEB_ACCESS_MODE_INHERITED,
+    WEB_ACCESS_MODE_READ,
+    WEB_ACCESS_MODE_READ_WRITE,
+    WEB_ACCESS_MODE_WRITE,
+    WEB_ACCESS_SET,
+    WEB_ACCESS_SET_TITLE,
+    WEB_ACCESS_ERROR_DIRECTORY,
+    WEB_ACCESS_ERROR_USER,
+    WEB_ACCESS_ERROR_MODE,
+    WEB_ACCESS_REMOVE_TITLE,
+    WEB_ACCESS_REMOVE_TEXT,
 ];

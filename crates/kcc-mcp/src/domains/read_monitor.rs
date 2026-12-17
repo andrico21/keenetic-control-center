@@ -5,7 +5,10 @@
 //! the attribute, detail and channel go through the catalog) before a request is sent, like the
 //! Web and the CLI.
 
-use kcc_domain::{RouterCtx, clients, clients::traffic, series::Window, wifi::monitor};
+use kcc_domain::{
+    RouterCtx, clients, clients::traffic, diagnostics, monitor as capture, series::Window,
+    wifi::monitor,
+};
 use serde_json::Value;
 
 use super::read::{ReadInput, json, name};
@@ -59,5 +62,25 @@ pub(super) async fn clients(ctx: &RouterCtx, input: &ReadInput) -> Result<Value,
             json(traffic::read_series(ctx, mac, window(input)?).await)
         }
         _ => json(clients::read_clients(ctx).await),
+    }
+}
+
+/// The reads of the diagnostics tool: the log, then the packet capture, the cable result and
+/// the self-test.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+pub(super) async fn diagnostics(ctx: &RouterCtx, input: &ReadInput) -> Result<Value, McpFailure> {
+    match input.op() {
+        "system_log" => {
+            json(diagnostics::read_log(&ctx.client, input.max_lines().unwrap_or(100)).await)
+        }
+        "rules" => json(capture::read::rules(ctx).await),
+        "status" => json(capture::read::status(ctx).await),
+        "cable_result" => json(capture::read::cable_result(ctx, name(input)?.as_str()).await),
+        _ => json(capture::read::self_test(ctx).await),
     }
 }

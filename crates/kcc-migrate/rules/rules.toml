@@ -32,6 +32,12 @@ disposition = "copy"
 reason_key = "migration-reason-default-copy"
 
 [[rule]]
+id = "copy-file-access"
+match = "access * * *"
+disposition = "copy"
+reason_key = "migration-reason-default-copy"
+
+[[rule]]
 id = "identity-cloud"
 match = "cloud **"
 disposition = "skip-identity"

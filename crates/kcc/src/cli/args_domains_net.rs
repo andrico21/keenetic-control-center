@@ -254,4 +254,73 @@ pub enum StorageCommand {
         #[arg(long)]
         entware_ok: bool,
     },
+    /// List a directory of the router's file system.
+    Files {
+        /// Directory as `<volume>:/<name>`, e.g. `Media0:/docs`.
+        path: String,
+    },
+    /// Show the text of a file (needs the write permission; secrets are replaced and long
+    /// text is cut).
+    View {
+        /// File as `<volume>:/<name>/<file>`.
+        path: String,
+    },
+    /// Make a directory in a directory the router lists.
+    Mkdir {
+        /// Directory to make.
+        path: String,
+    },
+    /// Remove an empty directory (the undo of `mkdir`).
+    Rmdir {
+        /// Directory to remove.
+        path: String,
+    },
+    /// Erase a file (destructive).
+    Erase {
+        /// File to erase.
+        path: String,
+    },
+    /// Copy a file; a file at the destination is replaced (destructive).
+    Copy {
+        /// File to copy.
+        source: String,
+        /// Where the copy goes.
+        destination: String,
+    },
+    /// The file permission rows.
+    Access,
+    /// Set the permission of a user for a directory.
+    AccessSet {
+        /// Directory the router lists.
+        directory: String,
+        /// Router user.
+        user: String,
+        /// What the user may do.
+        #[arg(value_enum, ignore_case = true)]
+        mode: AccessModeArg,
+    },
+    /// Remove the permission row of a user for a directory.
+    AccessRemove {
+        /// Directory of the row.
+        directory: String,
+        /// User of the row.
+        user: String,
+    },
+}
+
+/// What a user may do in a directory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[non_exhaustive]
+pub enum AccessModeArg {
+    /// No access.
+    Forbidden,
+    /// The access of the directory above.
+    Inherited,
+    /// Read only.
+    Read,
+    /// Read and write.
+    #[value(name = "read/write")]
+    ReadWrite,
+    /// Write only.
+    Write,
 }

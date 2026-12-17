@@ -87,6 +87,8 @@ mod speed_guards;
 mod speed_options;
 #[path = "cli_domain_writes/speed_topology.rs"]
 mod speed_topology;
+#[path = "cli_domain_writes/storage_files.rs"]
+mod storage_files;
 #[path = "cli/support.rs"]
 mod support;
 #[path = "cli_domain_writes/surface_adds.rs"]
