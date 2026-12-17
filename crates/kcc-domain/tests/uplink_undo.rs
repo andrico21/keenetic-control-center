@@ -124,6 +124,37 @@ async fn a_connection_none_of_whose_lines_was_taken_says_it_was_not_made() -> Te
     Ok(())
 }
 
+/// A build that lands only the description is undone like any other: the description the
+/// station held is put back, or the one the connection set is cleared, and the outcome never
+/// says nothing was made.
+#[tokio::test]
+async fn a_build_that_lands_only_the_description_is_undone() -> TestResult {
+    for held in [false, true] {
+        let faults = FaultInjection::default()
+            .fail_parse_matching(" ssid", 1)
+            .fail_parse_matching(" encryption wpa2", 1)
+            .fail_parse_matching(" authentication wpa-psk", 1);
+        let fixture = Fixture::spawn_with_faults(Firmware::V5_1, faults).await?;
+        if held {
+            assert!(fixture.handle().configure(OWN));
+        }
+
+        let outcome = connect(&fixture, &complete(STATION)?).await?;
+        let made = row(&fixture, STATION).await?;
+        let kept = holds(&fixture, OWN)?;
+        fixture.shutdown().await?;
+
+        assert_eq!(
+            said(&outcome),
+            Some(keys::DOMAINS_UPLINK_REMOVED),
+            "{held}: {outcome:?}"
+        );
+        assert_eq!(kept, held, "{held}: {made:?}");
+        assert_eq!(made.description.is_some(), held, "{held}: {made:?}");
+    }
+    Ok(())
+}
+
 /// A removal the router refuses leaves the connection and the outcome says so, with whether the
 /// station may be up.
 #[tokio::test]

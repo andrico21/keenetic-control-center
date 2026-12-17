@@ -4,6 +4,7 @@
 use kcc_app::workflow::{ChangeSet, WorkflowError};
 
 use super::{
+    Uplink,
     add::UplinkAddError,
     item::{self, Description},
     plan::request,
@@ -71,10 +72,12 @@ pub(super) async fn run(
     let Some((rows, unchanged)) = observed else {
         return UplinkAddError::Unread { source, may_be_up };
     };
-    let Some(row) = rows
-        .iter()
-        .find(|row| row.id == spec.station.as_str() && row.is_configured())
-    else {
+    // The description the build set is part of what it made, though `is_configured` ignores it.
+    let set_description =
+        |row: &Uplink| spec.description.is_some() && row.description != built.description;
+    let Some(row) = rows.iter().find(|row| {
+        row.id == spec.station.as_str() && (row.is_configured() || set_description(row))
+    }) else {
         return UplinkAddError::NotCreated { source };
     };
     // The station is up only when the enabling was sent: otherwise somebody else brought it up.

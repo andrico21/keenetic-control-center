@@ -152,7 +152,12 @@ mod tests {
                 false,
             ),
             (
-                refuse(&[" ssid", " encryption wpa2", " authentication wpa-psk"]),
+                refuse(&[
+                    " ssid",
+                    " encryption wpa2",
+                    " authentication wpa-psk",
+                    " description",
+                ]),
                 keys::DOMAINS_UPLINK_NOT_MADE,
                 false,
             ),
