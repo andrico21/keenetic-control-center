@@ -5,7 +5,8 @@
 //! row's own id. A rule is set without switching the capture on; starting is a second plan
 //! that reads the rule first and refuses a capture nothing bounds. The catalog classes every
 //! `monitor` command Destructive (a capture writes to the router's storage), and these plans
-//! keep that class and its permission for the rule, the start and the reset alike.
+//! keep that class for the rule, the start and the reset alike. Every plan needs the
+//! `Diagnostics` permission, and a Destructive one needs `Destructive` besides.
 
 use kcc_app::{
     permissions::Permission,
@@ -98,12 +99,12 @@ pub async fn plan_set(router: &RouterCtx, name: &ObjectName, spec: &RuleSpec) ->
     let mut operation = ChangeOp::new(
         Vec::new(),
         Vec::new(),
-        Risk::Write,
-        Permission::Destructive,
+        Risk::Destructive,
+        Permission::Diagnostics,
         false,
     );
     for line in &sent {
-        let planned = setting::plan(router, line, Permission::Destructive)?;
+        let planned = setting::plan(router, line, Permission::Diagnostics)?;
         operation.risk = operation.risk.max(planned.risk);
         for command in planned.commands {
             operation.push(command);
@@ -195,7 +196,7 @@ pub async fn plan_start(router: &RouterCtx, name: &ObjectName) -> Result<ChangeO
         return Err(DomainError::ItemExists);
     }
     let line = format!("monitor capture interface {port} enable");
-    let mut operation = setting::plan(router, &line, Permission::Destructive)?;
+    let mut operation = setting::plan(router, &line, Permission::Diagnostics)?;
     let own = words(&["monitor", "capture", "interface", port.as_str(), "enable"]);
     operation.verify = vec![started(&port, true)];
     operation.verify.extend(
@@ -245,7 +246,7 @@ pub async fn plan_reset(router: &RouterCtx, name: &ObjectName) -> Result<ChangeO
     let mut operation = setting::plan(
         router,
         &format!("monitor capture interface {port} reset"),
-        Permission::Destructive,
+        Permission::Diagnostics,
     )?;
     operation.verify = vec![present(&own, false)];
     operation.verify.extend(
@@ -278,7 +279,7 @@ pub async fn plan_cable_test(router: &RouterCtx, name: &ObjectName) -> Result<Ch
     let mut operation = setting::plan(
         router,
         &format!("interface {port} cable-diagnostics"),
-        Permission::Write,
+        Permission::Diagnostics,
     )?;
     operation.risk = operation.risk.max(Risk::Management);
     Ok(operation)

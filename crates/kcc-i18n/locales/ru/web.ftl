@@ -3392,3 +3392,5 @@ web-clients-traffic-rxbytes = Принято байт
 web-clients-traffic-txbytes = Отправлено байт
 web-clients-traffic-rxspeed = Скорость приёма
 web-clients-traffic-txspeed = Скорость отправки
+web-admin-permission-diagnostics = Запуск диагностики
+web-system-diag-no-permission = Ваша роль не может запускать диагностику, захват пакетов и проверку кабеля; результаты вы по-прежнему можете читать.

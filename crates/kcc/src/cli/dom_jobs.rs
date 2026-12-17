@@ -81,7 +81,12 @@ pub(crate) async fn diagnostics(ctx: &Ctx, command: DiagnosticsCommand) -> Outco
         DiagnosticsCommand::Iperf3(args) => (DiagnosticKind::Iperf3, args),
     };
     let services = ctx.services().await?;
-    let target = ctx.target(&services, &[Permission::Read]).await?;
+    let target = ctx
+        .target(
+            &services,
+            &[Permission::Read, diagnostics::START_PERMISSION],
+        )
+        .await?;
     let validated = target
         .router()
         .catalog

@@ -225,6 +225,7 @@ mod tests {
                 Permission::Write,
                 Permission::Save,
                 Permission::Migrate,
+                Permission::Diagnostics,
                 Permission::ManageMcp,
             ],
             vec!["*".to_owned()],

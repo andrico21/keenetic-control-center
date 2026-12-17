@@ -12482,8 +12482,16 @@ pub const WEB_CLIENTS_TRAFFIC_RXSPEED: MessageKey = MessageKey::new("web-clients
 /// `web-clients-traffic-txspeed` in `web.ftl`.
 pub const WEB_CLIENTS_TRAFFIC_TXSPEED: MessageKey = MessageKey::new("web-clients-traffic-txspeed");
 
+/// `web-admin-permission-diagnostics` in `web.ftl`.
+pub const WEB_ADMIN_PERMISSION_DIAGNOSTICS: MessageKey =
+    MessageKey::new("web-admin-permission-diagnostics");
+
+/// `web-system-diag-no-permission` in `web.ftl`.
+pub const WEB_SYSTEM_DIAG_NO_PERMISSION: MessageKey =
+    MessageKey::new("web-system-diag-no-permission");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3838] = [
+pub static ALL: [MessageKey; 3840] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -16322,4 +16330,6 @@ pub static ALL: [MessageKey; 3838] = [
     WEB_CLIENTS_TRAFFIC_TXBYTES,
     WEB_CLIENTS_TRAFFIC_RXSPEED,
     WEB_CLIENTS_TRAFFIC_TXSPEED,
+    WEB_ADMIN_PERMISSION_DIAGNOSTICS,
+    WEB_SYSTEM_DIAG_NO_PERMISSION,
 ];

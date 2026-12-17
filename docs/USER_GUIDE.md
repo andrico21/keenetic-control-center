@@ -786,13 +786,13 @@ connection, and so is adding a tunnel with an address of its own interface.
   neither a duration (at most an hour) nor a largest size, and a capture that already runs, and
   is read back from the router's status of that interface. Stop and reset stops the capture and
   drops the rule and the data of that interface. The router's catalog classes all of it
-  destructive (a capture writes to the router's storage): it needs the destructive permission and
-  the router name typed. Captured frames and counters are private and nothing is logged.
+  destructive (a capture writes to the router's storage): it needs the destructive and the
+  diagnostics permission and the router name typed. Captured frames and counters are private and nothing is logged.
 - **Cable test and self-test** (`/system/cable`): the router's Ethernet ports with the result
   of their last cable test, as the rows the router answered, and the router's self-test the same
   way. Test cable takes the port's link down for a moment: kcc cannot tell which port carries its
   own connection, so every test is a management change that asks first and runs inside the
-  fail-safe timer.
+  fail-safe timer; it needs the diagnostics permission.
 
   On the command line: `kcc monitor rules|status|set|start|reset|cable-test|cable-result|
   self-test`; MCP: the reads of `kcc_diagnostics_read` and `kcc_monitor_write`.
@@ -819,7 +819,11 @@ connection, and so is adding a tunnel with an address of its own interface.
   continues such a command in the same session instead of handing out a process id; kcc
   follows that form and shows each output line as it arrives, and Stop signs that
   session out. Only the user who
-  started a job, or an admin, can follow or stop it.
+  started a job, or an admin, can follow or stop it. Starting a diagnostic (here, with
+  `kcc diagnostics ping|ping6|traceroute|arping|iperf3` or with `kcc_diagnostics_write`) needs
+  the `Diagnostics` permission, which the built-in `operator` and `admin` hold and `viewer` does
+  not; a custom role must be given it on the Roles page, and a role without it gets no form.
+  Reading the log and a capture's results needs only `Read`.
 
 ### System > Entware
 

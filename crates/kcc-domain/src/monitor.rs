@@ -30,25 +30,25 @@ const WRITES: &[OperationDescriptor] = &[
         "rule",
         "monitor capture interface",
         Risk::Destructive,
-        Permission::Destructive,
+        Permission::Diagnostics,
     ),
     descriptor::operation(
         "start",
         "monitor capture interface enable",
         Risk::Destructive,
-        Permission::Destructive,
+        Permission::Diagnostics,
     ),
     descriptor::operation(
         "reset",
         "monitor capture interface reset",
         Risk::Destructive,
-        Permission::Destructive,
+        Permission::Diagnostics,
     ),
     descriptor::operation(
         "cable_test",
         "interface cable-diagnostics",
         Risk::Management,
-        Permission::Write,
+        Permission::Diagnostics,
     ),
 ];
 

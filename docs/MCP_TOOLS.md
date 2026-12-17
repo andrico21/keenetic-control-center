@@ -161,8 +161,8 @@ System changes, diagnostics, router users, services, components, storage, schedu
 | `kcc_apps_read` | read | yes | no | `state` | Read file sharing and media: the SMB server and its shares, WebDAV, DLNA, the torrent client, udpxy, printers and the users that may use file sharing |
 | `kcc_components_read` | read | yes | no | `list`, `pending` | Read installed and pending components |
 | `kcc_system_write` | write | no | yes | `hostname`, `domainname`, `description`, `timezone`, `ntp_server`, `ntp_master`, `ntp_sync_period`, `reboot`, `factory_reset`, `caption`, `cdn`, `zram`, `accelerator`, `conntrack_max_entries`, `conntrack_lockout_disable`, `conntrack_lockout_duration`, `conntrack_lockout_threshold`, `conntrack_sweep_threshold`, `led`, `led_power`, `button`, `usb_mode` | Change system identity, clock and NTP; reboot or factory reset |
-| `kcc_monitor_write` | write | no | yes | `rule`, `start`, `reset`, `cable_test` | Set the packet capture rule of an interface, start a bounded capture, reset it, or test an Ethernet port's cable |
-| `kcc_diagnostics_write` | read | yes | no | `ping`, `ping6`, `traceroute`, `arping`, `iperf3` | Start a diagnostic job (ping, traceroute, arping, iperf3) |
+| `kcc_monitor_write` | diagnostics | no | yes | `rule`, `start`, `reset`, `cable_test` | Set the packet capture rule of an interface, start a bounded capture, reset it, or test an Ethernet port's cable |
+| `kcc_diagnostics_write` | diagnostics | no | no | `ping`, `ping6`, `traceroute`, `arping`, `iperf3` | Start a diagnostic job (ping, traceroute, arping, iperf3) |
 | `kcc_router_users_write` | manage_users | no | no | `create`, `set_tag`, `set_password`, `delete` | Create, tag, set the password of or delete router accounts |
 | `kcc_services_write` | write | no | no | `set_service`, `management_port`, `management_security_level`, `http_ssl` | Change router services and management listeners |
 | `kcc_apps_write` | write | no | no | `service`, `switch`, `setting`, `share`, `directory` | Change file sharing and media: start or stop an application, switch an option, set a value, add or remove an SMB share or a DLNA directory |

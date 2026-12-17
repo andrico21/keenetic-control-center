@@ -1,6 +1,9 @@
 //! Permission, account and API-key security-boundary tests.
 
 #[cfg(test)]
+#[path = "permissions/diagnostics.rs"]
+mod diagnostics;
+#[cfg(test)]
 #[path = "permissions/mcp_roles.rs"]
 mod mcp_roles;
 
@@ -125,7 +128,7 @@ mod tests {
     /// hold one and `roles.json` keeps schema 1.
     #[test]
     fn manage_permissions_belong_to_admin_and_custom_roles_only() -> TestResult {
-        assert_eq!(Permission::ALL.len(), 13, "permission count");
+        assert_eq!(Permission::ALL.len(), 14, "permission count");
         for role in built_in_roles() {
             let holds = |permission| role.permissions.contains(&permission);
             let admin = role.name == "admin";

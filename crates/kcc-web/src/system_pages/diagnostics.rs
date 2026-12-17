@@ -3,8 +3,8 @@
 //! Ping, traceroute, ARP ping and an iperf3 throughput test run by the router, each
 //! started as a job whose lines arrive live through the job stream, with Stop.
 //!
-//! The domain describes the diagnostics as reads: whoever may read the router may run
-//! them. The form is checked, then validated against the router's catalog, before the
+//! Starting one needs the `Diagnostics` permission ([`diagnostics::START_PERMISSION`]);
+//! whoever may read the router sees the page. The form is checked, then validated against the router's catalog, before the
 //! router is asked anything; each start is audited with its field names.
 
 use alloc::sync::Arc;
@@ -38,6 +38,7 @@ use crate::{
         confirm::Resubmit,
         failure::issue_sentence,
         family::Family,
+        gate::allowed,
         outcome::{Failure, Outcome},
         read_failure::ReadProblem,
         request::Params,
@@ -75,6 +76,8 @@ struct Page {
     problem: Option<ReadProblem>,
     /// Whether the job runner is attached.
     jobs: bool,
+    /// Whether the role may start a diagnostic on this router.
+    may_start: bool,
     /// The tools.
     tools: [Tool; 4],
 }
@@ -98,12 +101,14 @@ pub(crate) async fn page(
         Ok(opened) => opened,
         Err(refusal) => return refusal.into_response(),
     };
+    let may_start = allowed(&user, &router, &[diagnostics::START_PERMISSION]);
     errors::render(&Page {
         shell,
         tabs: TabBar::new(router.clone(), Tab::Diagnostics),
         router,
         problem: reading.err(),
         jobs: state.advanced().jobs().is_some(),
+        may_start,
         tools: Tool::ALL,
     })
 }

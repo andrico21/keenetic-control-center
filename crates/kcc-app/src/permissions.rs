@@ -50,11 +50,14 @@ pub enum Permission {
     ManageSchedules,
     /// Change the MCP settings and manage MCP connections.
     ManageMcp,
+    /// Start diagnostics: ping, traceroute, ARP ping, iperf3, packet capture and the cable
+    /// test. Reading their results needs only `Read`.
+    Diagnostics,
 }
 
 impl Permission {
     /// Every permission, used by the built-in administrator role.
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Read,
         Self::Write,
         Self::Save,
@@ -68,6 +71,7 @@ impl Permission {
         Self::ManageNotifications,
         Self::ManageSchedules,
         Self::ManageMcp,
+        Self::Diagnostics,
     ];
 }
 
@@ -233,6 +237,7 @@ pub fn built_in_roles() -> [Role; 3] {
                 Permission::Write,
                 Permission::Save,
                 Permission::Migrate,
+                Permission::Diagnostics,
             ],
             vec!["*".to_owned()],
         ),

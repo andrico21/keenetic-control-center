@@ -23,6 +23,7 @@ const PERMISSIONS: [(Permission, &str); Permission::ALL.len()] = [
     (Permission::ManageNotifications, "manage_notifications"),
     (Permission::ManageSchedules, "manage_schedules"),
     (Permission::ManageMcp, "manage_mcp"),
+    (Permission::Diagnostics, "diagnostics"),
 ];
 
 /// Each permission with its form field and label, in display order.
@@ -129,6 +130,6 @@ mod tests {
             Permission::ALL,
             "the permission column"
         );
-        assert_eq!(super::checkboxes().count(), 13, "thirteen checkboxes");
+        assert_eq!(super::checkboxes().count(), 14, "fourteen checkboxes");
     }
 }

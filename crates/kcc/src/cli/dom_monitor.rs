@@ -51,7 +51,7 @@ fn rule(arguments: &RuleArguments) -> Outcome<RuleSpec> {
 /// Returns the command's failure with its exit code.
 // NOT cancel-safe: changes may apply before cancellation.
 pub(crate) async fn monitor(ctx: &Ctx, command: MonitorCommand) -> Outcome {
-    let session = Session::open(ctx, command.permission()).await?;
+    let session = Session::open_permissions(ctx, command.permissions()).await?;
     let router = session.router();
     match command {
         MonitorCommand::Rules => session.show(&read::rules(router).await?),

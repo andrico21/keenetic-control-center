@@ -22,7 +22,7 @@ async fn a_cable_test_is_a_management_change() -> TestResult {
     let fixture = Fixture::spawn(Firmware::V5_1).await?;
     let operation = plan::plan_cable_test(fixture.context(), &name("GigabitEthernet0/1")?).await?;
     assert_eq!(operation.risk, Risk::Management);
-    assert_eq!(operation.permission, Permission::Write);
+    assert_eq!(operation.permission, Permission::Diagnostics);
     let lines: Vec<String> = operation
         .commands
         .iter()

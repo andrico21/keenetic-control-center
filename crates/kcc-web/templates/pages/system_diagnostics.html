@@ -15,6 +15,9 @@
   {%- if !jobs %}
   <p class="notice" data-tone="info">{{ t(keys::WEB_EXPLORER_JOBS_UNAVAILABLE) }}</p>
   {%- endif %}
+  {%- if !may_start %}
+  <p class="notice" data-tone="info">{{ t(keys::WEB_SYSTEM_DIAG_NO_PERMISSION) }}</p>
+  {%- else %}
   <section class="panel" aria-labelledby="diagnostics-title">
     <h2 class="panel__title" id="diagnostics-title">{{ t(keys::WEB_SYSTEM_DIAG_RUN) }}</h2>
   <form class="form diagnostics-form" id="diagnostics-form" method="post" action="/ui/r/{{ router }}/system/diagnostics" hx-post="/ui/r/{{ router }}/system/diagnostics" hx-target="#page-outcome">
@@ -54,6 +57,7 @@
       </div>
     </form>
   </section>
+  {%- endif %}
   {{ kit::outcome_region() }}
 </div>
 {%- endblock %}

@@ -3364,3 +3364,5 @@ web-clients-traffic-rxbytes = Қабылданған байт
 web-clients-traffic-txbytes = Жіберілген байт
 web-clients-traffic-rxspeed = Қабылдау жылдамдығы
 web-clients-traffic-txspeed = Жіберу жылдамдығы
+web-admin-permission-diagnostics = Диагностиканы іске қосу
+web-system-diag-no-permission = Сіздің рөліңіз диагностиканы, пакеттерді тұтқындауды және кабельді тексеруді іске қоса алмайды; нәтижелерін оқи аласыз.

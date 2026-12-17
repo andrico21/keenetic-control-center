@@ -5,6 +5,7 @@ use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::{
     DomainError,
+    configuration::SafetyNet,
     monitor::{
         change_request, plan,
         spec::{RawRule, RuleSpec},
@@ -65,7 +66,12 @@ async fn a_rule_is_a_destructive_plan_of_one_line_per_field_that_never_starts_th
     })?;
     let operation = plan::plan_set(fixture.context(), &name("Bridge0")?, &spec).await?;
     assert_eq!(operation.risk, Risk::Destructive);
-    assert_eq!(operation.permission, Permission::Destructive);
+    assert_eq!(operation.permission, Permission::Diagnostics);
+    assert_eq!(
+        SafetyNet::required(operation.permission, operation.risk),
+        [Permission::Diagnostics, Permission::Destructive],
+        "a capture needs both permissions"
+    );
     let lines: Vec<String> = operation
         .commands
         .iter()
@@ -169,7 +175,7 @@ async fn a_rule_without_a_filter_is_as_destructive_as_one_with_it() -> TestResul
     )
     .await?;
     assert_eq!(operation.risk, Risk::Destructive);
-    assert_eq!(operation.permission, Permission::Destructive);
+    assert_eq!(operation.permission, Permission::Diagnostics);
     fixture.shutdown().await?;
     Ok(())
 }

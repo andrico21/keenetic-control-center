@@ -70,17 +70,18 @@ pub enum MonitorCommand {
 }
 
 impl MonitorCommand {
-    /// The permission the command needs: a read for the reads, the destructive permission for
-    /// everything that writes a capture, a write for the cable test.
-    pub(crate) const fn permission(&self) -> Permission {
+    /// The permissions the command needs, all checked before the router is contacted: a read
+    /// for the reads, the diagnostics permission for the cable test, and the diagnostics and
+    /// the destructive permission for everything that writes a capture.
+    pub(crate) const fn permissions(&self) -> &'static [Permission] {
         match self {
             Self::Rules | Self::Status | Self::SelfTest | Self::CableResult { port: _ } => {
-                Permission::Read
+                &[Permission::Read]
             }
             Self::Set(_) | Self::Start { interface: _ } | Self::Reset { interface: _ } => {
-                Permission::Destructive
+                &[Permission::Diagnostics, Permission::Destructive]
             }
-            Self::CableTest { port: _ } => Permission::Write,
+            Self::CableTest { port: _ } => &[Permission::Diagnostics],
         }
     }
 }

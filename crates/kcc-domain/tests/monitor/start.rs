@@ -36,7 +36,7 @@ async fn a_capture_nothing_bounds_is_not_started() -> TestResult {
         );
         let operation = plan::plan_start(fixture.context(), &name("Bridge0")?).await?;
         assert_eq!(operation.risk, Risk::Destructive, "{bound}");
-        assert_eq!(operation.permission, Permission::Destructive, "{bound}");
+        assert_eq!(operation.permission, Permission::Diagnostics, "{bound}");
         assert!(
             fixture
                 .handle()

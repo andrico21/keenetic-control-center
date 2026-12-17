@@ -135,13 +135,23 @@ const READS: &[OperationDescriptor] = &[OperationDescriptor {
     persists_immediately: false,
 }];
 
+/// The permission that starts a diagnostic job on every surface: results and status need
+/// only `Read`.
+pub const START_PERMISSION: Permission = Permission::Diagnostics;
+
+/// A diagnostic job start: the catalog reads it as a request that changes no configuration,
+/// but only [`START_PERMISSION`] may start it.
+const fn start(name: &'static str, catalog_path: &'static str) -> OperationDescriptor {
+    descriptor::operation(name, catalog_path, Risk::Read, START_PERMISSION)
+}
+
 /// Diagnostics job inventory.
 const WRITES: &[OperationDescriptor] = &[
-    descriptor::read("ping", "tools ping"),
-    descriptor::read("ping6", "tools ping6"),
-    descriptor::read("traceroute", "tools traceroute"),
-    descriptor::read("arping", "tools arping"),
-    descriptor::read("iperf3", "tools iperf3"),
+    start("ping", "tools ping"),
+    start("ping6", "tools ping6"),
+    start("traceroute", "tools traceroute"),
+    start("arping", "tools arping"),
+    start("iperf3", "tools iperf3"),
 ];
 
 /// Diagnostics domain metadata.

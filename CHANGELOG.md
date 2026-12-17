@@ -11,8 +11,8 @@ All notable changes to this project are documented in this file. The format is b
 - **Packet capture, cable test and self-test.** A new Capture tab (`/ui/r/<router>/system/capture`) and a Cable tab (`/ui/r/<router>/system/cable`),
   `kcc monitor rules|status|set|start|reset|cable-test|cable-result|self-test`, the reads `rules`,
   `status`, `self_test` and `cable_result` of `kcc_diagnostics_read` and the new tool
-  `kcc_monitor_write` (`rule`, `start`, `reset`, `cable_test`); the diagnostic jobs keep their
-  read permission, and the tool count cap of the MCP tests rises from 81 to 82. A rule (`monitor capture interface <name> ...`: direction,
+  `kcc_monitor_write` (`rule`, `start`, `reset`, `cable_test`); starting a diagnostic job, a capture
+  change or a cable test needs the `Diagnostics` permission (see Changed), and the tool count cap of the MCP tests rises from 81 to 82. A rule (`monitor capture interface <name> ...`: direction,
   buffer, size and duration bounds, frame size, filter, promiscuous and monitor mode) is validated once in the domain planner, names an interface the router lists in its exact
   spelling, is read back line by line with the lines beside it and never starts the capture; Start is
   a plan of its own that refuses a rule with neither a duration nor a size, and a capture that
@@ -678,6 +678,19 @@ All notable changes to this project are documented in this file. The format is b
   assignment is not built (it belongs to the unmodelled `ntce` family).
 
 ### Changed
+
+- **Diagnostics have their own permission.** A new `Diagnostics` permission (the fourteenth) is
+  needed to start a ping, ping6, traceroute, ARP ping or iperf3 job, to set, start or reset a
+  packet capture and to test a cable, on the Web, the CLI and over MCP alike (a capture change also
+  keeps needing `Destructive`); reading their results and status needs only `Read`. Until now a
+  read-only role could start a diagnostic job. The built-in `operator` and `admin` hold it and
+  `viewer` does not. **Existing custom roles are not granted it**, even one that holds `Write`:
+  such a role is refused a diagnostic start (Web 403, CLI exit 10, MCP tool not listed) until an
+  administrator ticks "Start diagnostics" on its Roles page; `roles.json` keeps schema 1 and is
+  not rewritten. The Roles page lists the permission in all six languages, and the diagnostics page
+  tells a role without it why it has no form. `kcc_diagnostics_write` and `kcc_monitor_write` are
+  no longer announced as read-only MCP tools. A role that manages MCP settings can only target a
+  role it covers, so an `mcp-admin`-style role needs `Diagnostics` to target `operator`.
 
 - **A command-line role without `Read` is refused before the router is contacted.** Every
   domain command opens a change set, which needs `Read`; a role holding `Write` alone was

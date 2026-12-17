@@ -72,8 +72,8 @@ pub(crate) struct Setup {
 
 impl Default for Setup {
     /// One account per built-in role, `outsider` (every permission on `lab-*` routers
-    /// only), `raw-writer`, `rawdes`, `writer` and `ukrainian` (an administrator), and no
-    /// routers yet.
+    /// only), `raw-writer`, `rawdes`, `writer`, `diagnostician` (`Read` and `Diagnostics`)
+    /// and `ukrainian` (an administrator), and no routers yet.
     fn default() -> Self {
         let mut outbound = OutboundConfig::default();
         outbound.allow_loopback = true;
@@ -86,6 +86,7 @@ impl Default for Setup {
                 "raw-writer",
                 "rawdes",
                 "writer",
+                "diagnostician",
             ]
             .map(|name| (name, name, None))
             .into_iter()
@@ -280,6 +281,11 @@ fn pages_roles() -> Vec<Role> {
                 "outsider".to_owned(),
                 Permission::ALL,
                 vec!["lab-*".to_owned()],
+            ),
+            Role::new(
+                "diagnostician".to_owned(),
+                [Permission::Read, Permission::Diagnostics],
+                every(),
             ),
             Role::new(
                 "raw-writer".to_owned(),

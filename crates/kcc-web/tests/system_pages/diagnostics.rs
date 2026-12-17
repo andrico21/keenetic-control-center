@@ -105,9 +105,9 @@ async fn a_continued_ping_streams_every_router_line() -> TestResult {
             .build()?,
     )
     .await?;
-    let viewer = fixture.login("viewer").await?;
-    let (stream, _stop) = ping(&fixture, &viewer).await?;
-    let response = fixture.get(&stream, &viewer).await?;
+    let diagnostician = fixture.login("diagnostician").await?;
+    let (stream, _stop) = ping(&fixture, &diagnostician).await?;
+    let response = fixture.get(&stream, &diagnostician).await?;
     assert_eq!(response.status(), StatusCode::OK, "stream");
     let received = until_done(events(response.into_body())).await?;
 
@@ -133,19 +133,19 @@ async fn a_continued_ping_streams_every_router_line() -> TestResult {
 #[tokio::test(start_paused = true)]
 async fn a_ping_streams_its_replies_until_it_ends() -> TestResult {
     let fixture = process_ids().await?;
-    let viewer = fixture.login("viewer").await?;
-    let page = text(fixture.get(PAGE, &viewer).await?).await?;
+    let diagnostician = fixture.login("diagnostician").await?;
+    let page = text(fixture.get(PAGE, &diagnostician).await?).await?;
     assert!(
         page.contains("hx-post=\"/ui/r/home/system/diagnostics\""),
         "a read: every role may run it"
     );
-    let (stream, stop) = ping(&fixture, &viewer).await?;
+    let (stream, stop) = ping(&fixture, &diagnostician).await?;
     assert!(
         stream.starts_with("/ui/sse/r/home/system/jobs/job-"),
         "{stream}"
     );
     assert!(stop.is_some(), "Stop");
-    let response = fixture.get(&stream, &viewer).await?;
+    let response = fixture.get(&stream, &diagnostician).await?;
     assert_eq!(response.status(), StatusCode::OK, "stream");
     let received = until_done(events(response.into_body())).await?;
     let lines = received.matches("event: line").count();
@@ -249,10 +249,10 @@ fn unknown_job(path: &str) -> TestResult<String> {
 #[tokio::test(start_paused = true)]
 async fn only_the_owner_or_an_admin_follows_or_stops_a_diagnostic() -> TestResult {
     let fixture = Fixture::new().await?;
-    let viewer = fixture.login("viewer").await?;
+    let diagnostician = fixture.login("diagnostician").await?;
     let operator = fixture.login("operator").await?;
     let admin = fixture.login("admin").await?;
-    let (stream, offered) = ping(&fixture, &viewer).await?;
+    let (stream, offered) = ping(&fixture, &diagnostician).await?;
     let stop = offered.ok_or("no Stop")?;
     let other_stream = fixture.get(&stream, &operator).await?.status();
     let absent_stream = fixture
@@ -286,15 +286,15 @@ async fn only_the_owner_or_an_admin_follows_or_stops_a_diagnostic() -> TestResul
     let watched = fixture.get(&stream, &admin).await?;
     assert_eq!(watched.status(), StatusCode::OK, "an administrator follows");
     drop(watched);
-    let listening = fixture.get(&stream, &viewer).await?;
+    let listening = fixture.get(&stream, &diagnostician).await?;
     assert_eq!(listening.status(), StatusCode::OK, "the owner follows");
-    let by_owner = text(fixture.post(&stop, &viewer, "").await?).await?;
+    let by_owner = text(fixture.post(&stop, &diagnostician, "").await?).await?;
     assert!(
         by_owner.contains(&en(keys::WEB_EXPLORER_JOB_STOPPED)),
         "the owner stops: {by_owner}"
     );
     drop(until_done(events(listening.into_body())).await?);
-    let (_, second) = ping(&fixture, &viewer).await?;
+    let (_, second) = ping(&fixture, &diagnostician).await?;
     let by_admin = text(fixture.post(&second.ok_or("no Stop")?, &admin, "").await?).await?;
     assert!(
         by_admin.contains(&en(keys::WEB_EXPLORER_JOB_STOPPED)),

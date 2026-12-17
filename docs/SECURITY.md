@@ -246,9 +246,13 @@ filter is set (see [Logging](#logging)).
 ## Permissions (RBAC)
 
 Permissions are Read, Write, Save, Destructive, Migrate, RawRci, RevealSecrets,
-ManageRouters, ManageUsers, ViewAudit, ManageNotifications, ManageSchedules and
-ManageMcp. Built-in roles: `viewer` (Read), `operator` (Read, Write, Save, Migrate) and
-`admin` (everything); custom roles add router-name globs. ManageNotifications,
+ManageRouters, ManageUsers, ViewAudit, ManageNotifications, ManageSchedules, ManageMcp and
+Diagnostics. Built-in roles: `viewer` (Read), `operator` (Read, Write, Save, Migrate,
+Diagnostics) and `admin` (everything); custom roles add router-name globs. Diagnostics
+starts the ping, traceroute, ARP ping and iperf3 jobs, a packet capture change (which also
+needs Destructive) and the cable test, on the Web, the CLI and over MCP; results and status
+need Read. A custom role stored before the permission existed does not hold it, even with
+Write: it is never granted silently. ManageNotifications,
 ManageSchedules and ManageMcp, which open the notification, scheduled-action and MCP
 settings pages (`/ui/admin/notifications`, `/ui/admin/scheduled`, `/ui/admin/mcp`),
 belong to `admin` only by default. The role name `kcc-account` is reserved: no custom

@@ -29,7 +29,7 @@ async fn a_reset_removes_its_interface_and_keeps_the_others() -> TestResult {
     );
     let operation = plan::plan_reset(fixture.context(), &name("Bridge0")?).await?;
     assert_eq!(operation.risk, Risk::Destructive);
-    assert_eq!(operation.permission, Permission::Destructive);
+    assert_eq!(operation.permission, Permission::Diagnostics);
     let mut changes = fixture.changes().await?;
     drop(
         changes

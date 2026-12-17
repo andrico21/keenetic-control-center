@@ -51,10 +51,10 @@ fn lab_ops_exists(state: &StateStore) -> Result<bool, Box<dyn Error>> {
     Ok(load_roles(state)?.iter().any(|role| role.name == "lab-ops"))
 }
 
-/// Todo 23: thirteen permissions; only the built-in admin holds `ManageMcp`.
+/// Todo 23: only the built-in admin holds `ManageMcp` (fourteen permissions since diagnostics).
 #[test]
-fn manage_mcp_is_the_thirteenth_permission_and_admin_only() -> TestResult {
-    assert_eq!(Permission::ALL.len(), 13, "permission count");
+fn manage_mcp_is_admin_only_among_fourteen_permissions() -> TestResult {
+    assert_eq!(Permission::ALL.len(), 14, "permission count");
     for role in built_in_roles() {
         assert_eq!(
             role.grants(Permission::ManageMcp),

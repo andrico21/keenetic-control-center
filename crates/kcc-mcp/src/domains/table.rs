@@ -168,7 +168,9 @@ pub(crate) fn descriptions() -> Vec<ToolDescription> {
                 .map(|&(permission, _risk)| permission)
                 .min()
                 .unwrap_or(Permission::Write);
-            let read_only = metas.iter().all(|&(_permission, risk)| risk == Risk::Read);
+            let read_only = metas
+                .iter()
+                .all(|&(held, risk)| risk == Risk::Read && held == Permission::Read);
             let destructive = metas
                 .iter()
                 .any(|&(_permission, risk)| risk == Risk::Destructive);

@@ -3364,3 +3364,5 @@ web-clients-traffic-rxbytes = Empfangene Bytes
 web-clients-traffic-txbytes = Gesendete Bytes
 web-clients-traffic-rxspeed = Empfangsgeschwindigkeit
 web-clients-traffic-txspeed = Sendegeschwindigkeit
+web-admin-permission-diagnostics = Diagnosen starten
+web-system-diag-no-permission = Ihre Rolle darf keine Diagnosen, Paketmitschnitte oder Kabeltests starten; die Ergebnisse können Sie weiterhin lesen.
