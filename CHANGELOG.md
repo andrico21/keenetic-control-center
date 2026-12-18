@@ -942,6 +942,18 @@ All notable changes to this project are documented in this file. The format is b
   source ([docs/MIGRATION.md](docs/MIGRATION.md)); its message names each held line by its
   source line number and the rule that holds it, never by the line's text. The report
   words a skipped update or PPPoE action as a one-off action, no longer as source identity.
+- **TLS uses aws-lc-rs and offers the post-quantum hybrid key exchange first.** Every TLS
+  connection kcc makes or accepts (to routers, to log sinks and the Telegram API, the Web and MCP
+  listeners, the container healthcheck) is built on rustls with the aws-lc-rs crypto provider
+  instead of ring. The provider lists `X25519MLKEM768` first and keeps `X25519`, `secp256r1` and
+  `secp384r1` behind it, so a router that stopped using the classical curves for ML-KEM (KeeneticOS
+  5.2.2 added it) can still be reached and older routers keep their classical group; no certificate
+  or pin check changed. Whether a 5.2 router's HTTPS requires the hybrid group has not been checked
+  against a router. The SSH client to Entware (russh) uses the same backend. Building kcc still needs
+  only a C compiler (as it did for ring; no CMake, Go or bindgen), and Windows x86-64 builds fall back
+  to the crate's prebuilt NASM objects when NASM is not installed. ring stays in the build because
+  rmcp-server-kit compiles it, and kcc still uses it directly for the Ed25519 signature of its own
+  MCP access tokens and through rcgen for generated certificates.
 
 ### Fixed
 

@@ -24,6 +24,7 @@ pub mod budget;
 pub mod capabilities;
 pub mod catalog_path;
 pub mod configuration_answer;
+pub mod crypto;
 pub mod diag;
 pub mod engine;
 pub mod help;

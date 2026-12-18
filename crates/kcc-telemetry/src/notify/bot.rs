@@ -5,9 +5,8 @@ use core::{fmt, net::IpAddr, time::Duration};
 use std::path::Path;
 
 use kcc_app::notify_store::recipients::{Chat, ChatId};
-use kcc_rci::outbound::never_admitted;
+use kcc_rci::{crypto, outbound::never_admitted};
 use reqwest::{Client, Url, header::CONTENT_TYPE, redirect::Policy};
-use rustls::crypto::ring::default_provider;
 use secrecy::{ExposeSecret as _, SecretString, zeroize::Zeroizing};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -168,7 +167,7 @@ impl TelegramClient {
                 reqwest::Certificate::from_pem(&pem).map_err(|_error| SendError::Certificate)?;
             builder = builder.add_root_certificate(certificate);
         }
-        drop(default_provider().install_default());
+        crypto::install_default().map_err(|_error| SendError::Client)?;
         let http = builder.build().map_err(|_error| SendError::Client)?;
         Ok(Self {
             http,

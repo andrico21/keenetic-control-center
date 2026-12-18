@@ -9,11 +9,12 @@ use clap::CommandFactory as _;
 use clap_complete::Shell;
 use kcc_app::settings::default_config_dir;
 use kcc_i18n::keys;
+use kcc_rci::crypto;
 use reqwest::{Client, StatusCode, redirect::Policy};
 use rustls::{
     DigitallySignedStruct, SignatureScheme,
     client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
-    crypto::{CryptoProvider, ring, verify_tls12_signature, verify_tls13_signature},
+    crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signature},
     pki_types::{CertificateDer, ServerName, UnixTime, pem::PemObject as _},
 };
 use serde_json::json;
@@ -92,7 +93,6 @@ pub(crate) async fn healthcheck(globals: &Globals) -> Outcome {
     let config = load_config(globals.config())?;
     let port = config.server.listen_port;
     let loopback = SocketAddr::from(([127, 0, 0, 1], port));
-    drop(ring::default_provider().install_default());
     let builder = Client::builder()
         .timeout(HEALTH_TIMEOUT)
         .redirect(Policy::none())
@@ -112,7 +112,7 @@ pub(crate) async fn healthcheck(globals: &Globals) -> Outcome {
                 .next()
                 .ok_or_else(|| Failure::message(Exit::Generic, keys::CLI_HEALTH_CERT_EMPTY, &[]))?
                 .map_err(|error| Failure::text(Exit::Generic, &error))?;
-            let provider = ring::default_provider();
+            let provider = crypto::provider();
             let tls = rustls::ClientConfig::builder_with_provider(Arc::new(provider.clone()))
                 .with_safe_default_protocol_versions()
                 .map_err(|error| Failure::text(Exit::Generic, &error))?
@@ -178,7 +178,7 @@ fn hex(bytes: &[u8]) -> String {
 pub(crate) struct PinnedLeaf {
     /// DER of the configured server certificate.
     leaf: Vec<u8>,
-    /// Ring algorithms verifying handshake signatures.
+    /// The provider whose algorithms verify handshake signatures.
     provider: CryptoProvider,
 }
 
@@ -187,7 +187,7 @@ impl PinnedLeaf {
     pub(crate) fn new(leaf: Vec<u8>) -> Self {
         Self {
             leaf,
-            provider: ring::default_provider(),
+            provider: crypto::provider(),
         }
     }
 }

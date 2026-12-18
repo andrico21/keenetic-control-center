@@ -28,9 +28,9 @@ use kcc_app::{
     persist::StateStore,
     secrets::{MASTER_KEY_FILE_ENV, MasterKey},
 };
+use kcc_rci::crypto;
 use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, Handle};
 use reqwest::{Client, Response, header, redirect::Policy};
-use rustls::crypto::ring::default_provider;
 use secrecy::SecretString;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -238,7 +238,7 @@ impl Fixture {
 
 /// An HTTP client that does not follow redirects.
 pub(crate) fn client() -> TestResult<Client> {
-    let _installed = default_provider().install_default();
+    let _installed = crypto::install_default();
     Ok(Client::builder()
         .redirect(Policy::none())
         .timeout(Duration::from_secs(10))

@@ -3,8 +3,8 @@
 use core::time::Duration;
 use std::path::Path;
 
+use kcc_rci::crypto;
 use reqwest::{Client, Response, redirect::Policy};
-use rustls::crypto::ring::default_provider;
 use tokio::fs;
 
 use super::sink::DeliveryError;
@@ -36,7 +36,7 @@ pub(super) async fn client(ca_file: Option<&Path>) -> Result<Client, DeliveryErr
             reqwest::Certificate::from_pem(&pem).map_err(|_error| DeliveryError::Certificate)?;
         builder = builder.add_root_certificate(certificate);
     }
-    drop(default_provider().install_default());
+    crypto::install_default().map_err(|_error| DeliveryError::Client)?;
     builder.build().map_err(|_error| DeliveryError::Client)
 }
 

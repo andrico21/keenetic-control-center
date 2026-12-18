@@ -149,6 +149,10 @@ never its value.
   the certificate's public key instead (`tls = { pin_sha256 = "..." }`, or
   `--pin-sha256` in `kcc router add`). A pin stops a LAN attacker from impersonating
   the router.
+- **Key exchange.** kcc's TLS (rustls with aws-lc-rs) offers the post-quantum hybrid group
+  `X25519MLKEM768` first and falls back to `X25519`, `secp256r1` and `secp384r1`, so it reaches
+  routers that only speak the hybrid (KeeneticOS 5.2) as well as older ones. The process refuses
+  to start if another crypto provider without the hybrid first already holds the process default.
 
 ## kcc's own logs
 

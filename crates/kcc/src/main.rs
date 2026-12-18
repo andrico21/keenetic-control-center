@@ -25,6 +25,12 @@ fn main() -> ExitCode {
         drop(writeln!(io::stderr(), "{error}"));
         return ExitCode::from(77);
     }
+    // First TLS step of the process: rmcp-server-kit installs a ring provider when none is
+    // installed yet, which would drop the post-quantum key exchange.
+    if let Err(error) = kcc_rci::crypto::install_default() {
+        drop(writeln!(io::stderr(), "cannot set up TLS: {error}"));
+        return ExitCode::from(1);
+    }
     let cli = match Cli::try_parse_process() {
         Ok(cli) => cli,
         Err(error) => {

@@ -33,7 +33,7 @@ rcgen = { workspace = true, features = ["crypto", "pem", "ring"] }
 reqwest = { workspace = true, features = ["rustls-no-provider"] }
 rmcp-server-kit = { workspace = true, features = ["metrics", "oauth"] }
 rpassword = "7.5.5"
-rustls = { workspace = true, features = ["ring", "std", "tls12"] }
+rustls = { workspace = true, features = ["std", "tls12"] }
 secrecy = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -53,7 +53,7 @@ kcc-rci = { version = "1.0.0", path = "../kcc-rci" }
 kcc-testkit = { version = "1.0.0", path = "../kcc-testkit" }
 kcc-web = { version = "1.0.0", path = "../kcc-web" }
 reqwest = { workspace = true, features = ["json", "rustls-no-provider"] }
-rustls = { workspace = true, features = ["ring", "std", "tls12"] }
+rustls = { workspace = true, features = ["std", "tls12"] }
 secrecy = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }

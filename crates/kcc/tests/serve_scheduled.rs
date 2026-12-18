@@ -139,12 +139,12 @@ async fn removing_the_router_pauses_its_schedule() -> TestResult {
 async fn the_scheduler_stops_before_the_jobs_drain() -> TestResult {
     use core::time::Duration;
 
-    use rustls::crypto::ring::default_provider;
+    use kcc_rci::crypto;
     use serde_json::Value;
 
     let fixture = Fixture::new().await?;
     let server = fixture.serve()?;
-    let _installed = default_provider().install_default();
+    let _installed = crypto::install_default();
     let health = reqwest::get(format!("http://127.0.0.1:{}/healthz", server.port())).await?;
     assert!(
         health.status().is_success(),

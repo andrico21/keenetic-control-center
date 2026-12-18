@@ -4,12 +4,14 @@ extern crate alloc;
 
 use alloc::sync::Arc;
 use core::{error::Error, net::SocketAddr};
+use std::sync::{Mutex, PoisonError};
 
 use axum::body::Body;
 use hyper::{Request, body::Incoming, server::conn::http1::Builder, service::service_fn};
 use hyper_util::rt::TokioIo;
+use kcc_rci::crypto;
 use kcc_testkit::{FakeRouter, model::Profile};
-use rustls::{crypto::ring::default_provider, pki_types::PrivatePkcs8KeyDer};
+use rustls::{NamedGroup, pki_types::PrivatePkcs8KeyDer};
 use sha2::{Digest as _, Sha256};
 use tokio::{net::TcpListener, task::JoinSet};
 use tokio_rustls::TlsAcceptor;
@@ -24,6 +26,8 @@ pub(crate) struct TlsFixture {
     fingerprint: [u8; 32],
     /// Listener and its child connections, aborted on drop.
     tasks: JoinSet<()>,
+    /// The key-exchange group of every completed handshake.
+    groups: Arc<Mutex<Vec<NamedGroup>>>,
 }
 
 impl TlsFixture {
@@ -36,7 +40,7 @@ impl TlsFixture {
         let certificate = cert.der().clone();
         let (_remaining, parsed) = X509Certificate::from_der(certificate.as_ref())?;
         let fingerprint = Sha256::digest(parsed.public_key().raw).into();
-        let config = rustls::ServerConfig::builder_with_provider(Arc::new(default_provider()))
+        let config = rustls::ServerConfig::builder_with_provider(Arc::new(crypto::provider()))
             .with_safe_default_protocol_versions()?
             .with_no_client_auth()
             .with_single_cert(
@@ -46,16 +50,25 @@ impl TlsFixture {
         let acceptor = TlsAcceptor::from(Arc::new(config));
         let listener = TcpListener::bind("127.0.0.1:0").await?;
         let address = listener.local_addr()?;
+        let groups = Arc::new(Mutex::new(Vec::new()));
+        let accepted_groups = Arc::clone(&groups);
         let mut tasks = JoinSet::new();
         drop(tasks.spawn(async move {
             let mut connections = JoinSet::new();
             while let Ok((stream, _peer)) = listener.accept().await {
                 let connection_acceptor = acceptor.clone();
                 let connection_router = app.clone();
+                let connection_groups = Arc::clone(&accepted_groups);
                 drop(connections.spawn(async move {
                     let Ok(tls) = connection_acceptor.accept(stream).await else {
                         return;
                     };
+                    if let Some(group) = tls.get_ref().1.negotiated_key_exchange_group() {
+                        connection_groups
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .push(group.name());
+                    }
                     let service = service_fn(move |request: Request<Incoming>| {
                         let request_router = connection_router.clone();
                         async move { request_router.oneshot(request.map(Body::new)).await }
@@ -73,6 +86,7 @@ impl TlsFixture {
             address,
             fingerprint,
             tasks,
+            groups,
         })
     }
 
@@ -84,6 +98,15 @@ impl TlsFixture {
     /// Returns the expected SPKI digest.
     pub(crate) const fn fingerprint(&self) -> [u8; 32] {
         self.fingerprint
+    }
+
+    /// Whether at least one handshake completed and every one used the post-quantum hybrid group.
+    pub(crate) fn negotiated_hybrid(&self) -> bool {
+        let groups = self.groups.lock().unwrap_or_else(PoisonError::into_inner);
+        !groups.is_empty()
+            && groups
+                .iter()
+                .all(|group| *group == NamedGroup::X25519MLKEM768)
     }
 
     /// Stops the listener and every accepted connection.

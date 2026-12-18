@@ -16,8 +16,9 @@ use kcc_app::{
     persist::StateStore,
     secrets::MASTER_KEY_FILE_ENV,
 };
+use kcc_rci::crypto;
 use kcc_testkit::toml_text::path as toml_path;
-use rustls::{crypto::ring::default_provider, pki_types::CertificateDer};
+use rustls::pki_types::CertificateDer;
 use tempfile::TempDir;
 
 use crate::{
@@ -97,7 +98,7 @@ pub(crate) struct Fixture {
 
 impl Fixture {
     pub(crate) fn new() -> TestResult<Self> {
-        let _installed = default_provider().install_default();
+        let _installed = crypto::install_default();
         let directory = TempDir::new()?;
         let state = StateStore::open(&directory.path().join("state"))?;
         state.update(|roles: &mut RolesDocument| {

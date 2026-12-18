@@ -13,7 +13,7 @@ use reqwest::{Client, redirect::Policy};
 use rustls::{
     DigitallySignedStruct, SignatureScheme,
     client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
-    crypto::{CryptoProvider, ring, verify_tls12_signature, verify_tls13_signature},
+    crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signature},
     pki_types::{CertificateDer, ServerName, UnixTime},
 };
 use sha2::{Digest as _, Sha256};
@@ -22,7 +22,7 @@ use tokio::task::spawn_blocking;
 use url::Host;
 use x509_parser::prelude::{FromDer as _, X509Certificate};
 
-use crate::{RciError, RouterUrl, session::HttpTimeouts};
+use crate::{RciError, RouterUrl, crypto, session::HttpTimeouts};
 
 /// TLS verification policy for a router connection.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -311,7 +311,7 @@ impl OutboundPolicy {
             .read_timeout(timeouts.read)
             .resolve_to_addrs(host, resolved);
         if let TlsMode::PinSha256(fingerprint) = tls_mode {
-            let provider = ring::default_provider();
+            let provider = crypto::provider();
             let config = rustls::ClientConfig::builder_with_provider(Arc::new(provider.clone()))
                 .with_safe_default_protocol_versions()
                 .map_err(|_error| RciError::Policy)?
@@ -373,7 +373,7 @@ fn normalize_suffix(suffix: impl AsRef<str>) -> Option<String> {
 struct SpkiVerifier {
     /// Required SHA-256 SPKI digest.
     fingerprint: [u8; 32],
-    /// Ring algorithms used to verify handshake signatures.
+    /// The provider whose algorithms verify handshake signatures.
     provider: CryptoProvider,
 }
 

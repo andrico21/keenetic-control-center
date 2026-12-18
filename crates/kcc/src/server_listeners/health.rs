@@ -27,9 +27,10 @@ use std::{
 };
 
 use kcc_app::settings::mcp_schema::MtlsMode;
+use kcc_rci::crypto;
 use rustls::{
     AlertDescription, ClientConfig, ClientConnection, SignatureScheme, StreamOwned,
-    client::ResolvesClientCert, crypto::ring, pki_types::ServerName, sign::CertifiedKey,
+    client::ResolvesClientCert, pki_types::ServerName, sign::CertifiedKey,
 };
 
 use crate::cli::tls::PinnedLeaf;
@@ -226,7 +227,7 @@ where
 /// whether the server asked for one.
 fn pinned(leaf: &[u8], asked: Arc<Asked>) -> io::Result<Arc<ClientConfig>> {
     Ok(Arc::new(
-        ClientConfig::builder_with_provider(Arc::new(ring::default_provider()))
+        ClientConfig::builder_with_provider(Arc::new(crypto::provider()))
             .with_safe_default_protocol_versions()
             .map_err(io::Error::other)?
             .dangerous()

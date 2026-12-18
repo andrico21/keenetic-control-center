@@ -10,11 +10,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use kcc_rci::crypto;
 use rcgen::{BasicConstraints, CertificateParams, DnType, IsCa, Issuer, KeyPair};
 use reqwest::Client;
 use rustls::{
     ClientConfig, RootCertStore,
-    crypto::ring::default_provider,
     pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer},
 };
 
@@ -90,7 +90,7 @@ pub(crate) fn https(
 ) -> TestResult<Client> {
     let mut roots = RootCertStore::empty();
     roots.add(server.clone())?;
-    let builder = ClientConfig::builder_with_provider(Arc::new(default_provider()))
+    let builder = ClientConfig::builder_with_provider(Arc::new(crypto::provider()))
         .with_safe_default_protocol_versions()?
         .with_root_certificates(roots);
     let config = match identity {

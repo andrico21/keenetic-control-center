@@ -2,8 +2,8 @@
 
 use core::{net::SocketAddr, time::Duration};
 
+use kcc_rci::crypto;
 use reqwest::{Client, Response, StatusCode, header, redirect::Policy};
-use rustls::crypto::ring::default_provider;
 use serde_json::{Value, json};
 
 use super::{TestResult, fixture::PASSWORD};
@@ -14,7 +14,7 @@ use super::{TestResult, fixture::PASSWORD};
 /// connection of a listener generation a restart has since closed (which resets it). The
 /// cookies and keys go in headers, so sessions do not depend on the connection.
 pub(super) fn http() -> TestResult<Client> {
-    let _installed = default_provider().install_default();
+    let _installed = crypto::install_default();
     Ok(Client::builder()
         .redirect(Policy::none())
         .pool_max_idle_per_host(0)

@@ -51,8 +51,13 @@ async fn detection_accepts_the_right_spki() -> TestResult {
     )?;
     session.ensure_session().await?;
     let result = RouterInfo::detect(&session, &router).await;
+    let hybrid = fixture.negotiated_hybrid();
     fixture.shutdown().await;
     assert_eq!(result?.hw_id(), Some("KN-1811"));
+    assert!(
+        hybrid,
+        "the pinned client negotiates the post-quantum hybrid group"
+    );
     Ok(())
 }
 

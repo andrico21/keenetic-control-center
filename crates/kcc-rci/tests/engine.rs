@@ -246,6 +246,10 @@ async fn pinned_tls_accepts_the_right_spki_and_rejects_the_wrong_one() -> TestRe
     let right =
         Manager::with_client_builder(router.clone(), credentials(), timeouts, right_builder)?;
     assert!(right.get("/auth").await?.status().is_success());
+    assert!(
+        fixture.negotiated_hybrid(),
+        "the pinned client negotiates the post-quantum hybrid group"
+    );
 
     let wrong_builder = policy.client_builder_for_resolved(
         &router,

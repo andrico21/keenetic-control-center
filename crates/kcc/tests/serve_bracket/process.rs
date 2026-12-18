@@ -24,9 +24,9 @@ use kcc_app::{
     persist::StateStore,
     secrets::{MASTER_KEY_FILE_ENV, MasterKey},
 };
+use kcc_rci::crypto;
 use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, Handle};
 use reqwest::{Client, Response, redirect::Policy};
-use rustls::crypto::ring::default_provider;
 use secrecy::SecretString;
 use tempfile::TempDir;
 use wait_timeout::ChildExt as _;
@@ -121,7 +121,7 @@ impl Served {
                 }
             })
         })?;
-        let _installed = default_provider().install_default();
+        let _installed = crypto::install_default();
         let http = Client::builder()
             .redirect(Policy::none())
             .timeout(PROCESS_TIMEOUT)

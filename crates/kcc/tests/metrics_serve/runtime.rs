@@ -14,6 +14,7 @@ use kcc_app::{
     persist::StateStore,
     secrets::MasterKey,
 };
+use kcc_rci::crypto;
 use kcc_testkit::{
     DEFAULT_PASSWORD, FakeRouter, Handle, firmware_update::FirmwareUpdate, model::Profile,
 };
@@ -98,7 +99,7 @@ async fn start(update: Option<FirmwareUpdate>) -> Result<Running, Box<dyn Error>
 
 /// An HTTP client that does not follow redirects.
 fn client() -> Result<Client, Box<dyn Error>> {
-    let _installed = rustls::crypto::ring::default_provider().install_default();
+    let _installed = crypto::install_default();
     Ok(Client::builder()
         .redirect(Policy::none())
         .timeout(Duration::from_secs(5))

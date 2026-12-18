@@ -14,6 +14,7 @@ mod tests {
     use core::{error::Error, time::Duration};
 
     use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+    use kcc_rci::crypto;
     use kcc_testkit::fake_idp::{
         FakeIdp, Mode,
         tokens::{Algorithm, Claims, Forgery},
@@ -21,7 +22,6 @@ mod tests {
     use ring::signature::{ECDSA_P256_SHA256_FIXED, ED25519, UnparsedPublicKey};
     use rustls::{
         ClientConfig, RootCertStore,
-        crypto::ring::default_provider,
         pki_types::{CertificateDer, ServerName, pem::PemObject as _},
     };
     use serde_json::Value;
@@ -40,7 +40,7 @@ mod tests {
         for der in CertificateDer::pem_slice_iter(idp.ca_pem().as_bytes()) {
             roots.add(der?)?;
         }
-        let config = ClientConfig::builder_with_provider(Arc::new(default_provider()))
+        let config = ClientConfig::builder_with_provider(Arc::new(crypto::provider()))
             .with_safe_default_protocol_versions()?
             .with_root_certificates(roots)
             .with_no_client_auth();

@@ -6,10 +6,8 @@ extern crate alloc;
 use alloc::sync::Arc;
 use std::{io::BufReader, path::Path};
 
-use rustls::{
-    crypto::ring,
-    pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject as _},
-};
+use kcc_rci::crypto;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject as _};
 
 use super::build::BuildError;
 use crate::{server_error::ServerError, server_tls_key::open_key};
@@ -36,7 +34,7 @@ pub(super) fn leaf(cert: &Path, key: &Path) -> Result<Vec<u8>, BuildError> {
     let private =
         PrivateKeyDer::from_pem_reader(BufReader::new(file)).map_err(|error| tls(&error))?;
     drop(
-        rustls::ServerConfig::builder_with_provider(Arc::new(ring::default_provider()))
+        rustls::ServerConfig::builder_with_provider(Arc::new(crypto::provider()))
             .with_safe_default_protocol_versions()
             .map_err(|error| tls(&error))?
             .with_no_client_auth()

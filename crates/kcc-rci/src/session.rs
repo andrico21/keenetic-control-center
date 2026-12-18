@@ -28,14 +28,14 @@ use serde::Serialize;
 use tokio::sync::Mutex;
 use zeroize::Zeroizing;
 
-use self::{journal::Journal, transport::install_ring_provider};
+use self::journal::Journal;
 use crate::{
     AuthError, LocalCause, RciError, RouterUrl, TransportCause,
     auth::{Credentials, Scheme, WwwAuthenticate, ndw2_response},
     auth_digest,
     auth_ndw4::{Cache, Exchange},
     auth_options::{ARGON2_ITERATIONS, ARGON2_MEMORY_KIB, Mode, Options},
-    auth_token, diag,
+    auth_token, crypto, diag,
     ndw4_reply::Caps,
     observe::{LoginScheme, RciObserver},
 };
@@ -224,7 +224,7 @@ impl Manager {
         timeouts: HttpTimeouts,
         builder: reqwest::ClientBuilder,
     ) -> Result<Self, RciError> {
-        install_ring_provider()?;
+        crypto::install_default()?;
         let client = builder
             .no_proxy()
             .redirect(Policy::none())

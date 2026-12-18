@@ -27,11 +27,11 @@ use kcc_app::{
     },
     settings::mcp_schema::MtlsMode,
 };
+use kcc_rci::crypto;
 use kcc_testkit::toml_text::path;
 use rcgen::{BasicConstraints, CertificateParams, IsCa, KeyPair};
 use rustls::{
     RootCertStore, ServerConfig, ServerConnection, StreamOwned,
-    crypto::ring::default_provider,
     pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer},
     server::WebPkiClientVerifier,
 };
@@ -128,7 +128,7 @@ async fn restarts_into_client_certificate_sign_in_pass_the_health_check() -> Tes
 fn serving(cert: &[u8], key: &[u8], mtls: MtlsMode) -> TestResult<SocketAddr> {
     let mut roots = RootCertStore::empty();
     roots.add(CertificateDer::from(client_ca()?.1))?;
-    let provider = Arc::new(default_provider());
+    let provider = Arc::new(crypto::provider());
     let versions = ServerConfig::builder_with_provider(Arc::clone(&provider))
         .with_safe_default_protocol_versions()?;
     let verifier = WebPkiClientVerifier::builder_with_provider(Arc::new(roots), provider);

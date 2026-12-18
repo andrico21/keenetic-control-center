@@ -24,12 +24,12 @@ use kcc_app::{
     },
     settings::mcp_schema::MtlsMode,
 };
+use kcc_rci::crypto;
 use kcc_testkit::toml_text::path;
 use rcgen::{BasicConstraints, CertificateParams, DnType, IsCa, Issuer, KeyPair};
 use reqwest::Client;
 use rustls::{
     ClientConfig, RootCertStore,
-    crypto::ring::default_provider,
     pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer},
 };
 
@@ -71,7 +71,7 @@ impl Ca {
         let cert = params.signed_by(&key, &self.issuer)?;
         let mut roots = RootCertStore::empty();
         roots.add(server.clone())?;
-        let config = ClientConfig::builder_with_provider(Arc::new(default_provider()))
+        let config = ClientConfig::builder_with_provider(Arc::new(crypto::provider()))
             .with_safe_default_protocol_versions()?
             .with_root_certificates(roots)
             .with_client_auth_cert(

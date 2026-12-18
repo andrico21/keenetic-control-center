@@ -17,12 +17,12 @@ use kcc_app::{
     persist::StateStore,
     secrets::MASTER_KEY_FILE_ENV,
 };
+use kcc_rci::crypto;
 use kcc_testkit::{
     fake_idp::{FakeIdp, tokens::Claims},
     toml_text::path as toml_path,
 };
 use reqwest::{Client, StatusCode};
-use rustls::crypto::ring::default_provider;
 use serde_json::json;
 use tempfile::TempDir;
 use wait_timeout::ChildExt as _;
@@ -239,7 +239,7 @@ pub(crate) fn now() -> TestResult<u64> {
 
 /// A plain HTTP client keeping no idle connection.
 pub(crate) fn client() -> TestResult<Client> {
-    let _installed = default_provider().install_default();
+    let _installed = crypto::install_default();
     Ok(Client::builder()
         .pool_max_idle_per_host(0)
         .timeout(Duration::from_secs(15))
