@@ -117,6 +117,9 @@ impl From<DomainError> for Failure {
             DomainError::DirectoryNotEmpty => {
                 return Self::message(Exit::Validation, keys::DOMAINS_FILE_DIR_NOT_EMPTY, &[]);
             }
+            DomainError::SystemFile => {
+                return Self::message(Exit::Policy, keys::DOMAINS_FILE_SYSTEM, &[]);
+            }
             DomainError::FileTooLarge => {
                 return Self::message(Exit::Validation, keys::DOMAINS_FILE_TOO_LARGE, &[]);
             }

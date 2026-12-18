@@ -72,6 +72,7 @@ domains-file-invalid-path = The path is not a safe router file path: use <volume
 domains-file-kind-mismatch = The router lists another kind of item under this name: a folder where a file is meant, or a file where a folder is meant.
 domains-file-dir-not-empty = The folder is not empty; nothing was removed.
 domains-file-too-large = The file is too large to view here.
+domains-file-system = The path is system storage, not user storage: erase and copy reach only files on a volume the router lists as media, never startup-config, running-config, default-config or firmware files; nothing was sent.
 domains-uplink-not-made = The Wi-Fi uplink { $name } was not set up, or somebody else has cleared it again.
 domains-uplink-removed = The Wi-Fi uplink { $name } was set up and cleared again, so no connection is left on the station.
 domains-uplink-not-removed = The Wi-Fi uplink { $name } was set up and could not be cleared again. kcc did not bring it up, but somebody else may have. Clear it on the router by hand.

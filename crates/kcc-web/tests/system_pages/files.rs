@@ -207,6 +207,45 @@ async fn erasing_an_unlisted_name_sends_nothing() -> TestResult {
     Ok(())
 }
 
+/// Erasing or copying system storage (a volume `show media` does not list, a startup
+/// configuration name) is refused with the system-storage sentence and nothing is sent.
+#[tokio::test]
+async fn erasing_or_copying_system_storage_sends_nothing() -> TestResult {
+    let fixture = Fixture::new().await?;
+    fixture
+        .handle()
+        .plant_file("Media0:/startup-config", "config\n");
+    let admin = fixture.login("admin").await?;
+    let confirmed = "confirm=yes&confirm_name=home";
+    for path in [
+        "flash%3A%2Fstartup-config",
+        "Media0%3A%2Fstartup-config",
+        "Media0%3A%2FSTARTUP-CONFIG.",
+    ] {
+        let url = format!("{FILES}/erase?path={path}&dir=Media0%3A");
+        let answer = text(fixture.post(&url, &admin, confirmed).await?).await?;
+        assert!(
+            answer.contains(&en(keys::DOMAINS_FILE_SYSTEM)),
+            "{path}: {answer}"
+        );
+    }
+    let url = format!("{FILES}/copy?path=Media0%3A%2Fnotes.txt&dir=Media0%3A");
+    for destination in ["Media0:/startup-config", "flash:/notes.txt"] {
+        let body = form(&[
+            ("destination", destination),
+            ("confirm", "yes"),
+            ("confirm_name", "home"),
+        ]);
+        let answer = text(fixture.post(&url, &admin, &body).await?).await?;
+        assert!(
+            answer.contains(&en(keys::DOMAINS_FILE_SYSTEM)),
+            "{destination}: {answer}"
+        );
+    }
+    assert_eq!(heard(&fixture), Vec::<String>::new());
+    Ok(())
+}
+
 /// A copy takes a destination and the router name, refuses an unsafe destination in the
 /// dialog, and copies once both are given.
 #[tokio::test]

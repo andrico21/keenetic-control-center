@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use super::{
     files::{EntryKind, FileEntry, read_all},
     path::FilePath,
+    system_files::require_user_storage,
 };
 use crate::{ChangeOp, DomainError, Result, RouterCtx, planning::validate};
 
@@ -142,7 +143,8 @@ pub async fn plan_mkdir(
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::PermissionDenied`], [`DomainError::InvalidFilePath`] for a
+/// Returns [`DomainError::PermissionDenied`], [`DomainError::SystemFile`] (see
+/// [`super::system_files`]), [`DomainError::InvalidFilePath`] for a
 /// volume root, [`DomainError::ItemAbsent`] when the parent does not list the exact name,
 /// [`DomainError::FileKindMismatch`] for a file, [`DomainError::DirectoryNotEmpty`] when it
 /// lists a row, [`DomainError::Validation`], and the read errors of a listing.
@@ -156,6 +158,7 @@ pub async fn plan_remove_directory(
     directory: &FilePath,
 ) -> Result<ChangeOp> {
     admit(router_name, role, Permission::Write)?;
+    require_user_storage(router, directory).await?;
     let (parent, entries) = beside(router, directory).await?;
     match held(&entries, directory.name()) {
         Held::Exactly(entry) if entry.kind == EntryKind::Directory => {}
@@ -181,6 +184,7 @@ pub async fn plan_remove_directory(
 /// # Errors
 ///
 /// Returns [`DomainError::PermissionDenied`], [`DomainError::ConfirmationRequired`],
+/// [`DomainError::SystemFile`] (see [`super::system_files`]),
 /// [`DomainError::InvalidFilePath`] for a volume root, [`DomainError::ItemAbsent`] when the
 /// parent does not list the exact name, [`DomainError::FileKindMismatch`] for a directory,
 /// [`DomainError::Validation`], and the read errors of a listing.
@@ -195,6 +199,7 @@ pub async fn plan_erase(
     confirmed: bool,
 ) -> Result<ChangeOp> {
     admit_destructive(router_name, role, confirmed)?;
+    require_user_storage(router, file).await?;
     let (parent, entries) = beside(router, file).await?;
     match held(&entries, file.name()) {
         Held::Exactly(entry) if entry.kind == EntryKind::File => {}
@@ -223,6 +228,7 @@ pub async fn plan_erase(
 /// # Errors
 ///
 /// Returns [`DomainError::PermissionDenied`], [`DomainError::ConfirmationRequired`],
+/// [`DomainError::SystemFile`] for either side (see [`super::system_files`]),
 /// [`DomainError::InvalidFilePath`] for a volume root, [`DomainError::ItemAbsent`] when the
 /// source is not listed, [`DomainError::FileKindMismatch`] for a directory on either side,
 /// [`DomainError::ItemExists`] for the source itself or a destination the directory lists
@@ -238,6 +244,8 @@ pub async fn plan_copy(
     confirmed: bool,
 ) -> Result<ChangeOp> {
     admit_destructive(router_name, role, confirmed)?;
+    require_user_storage(router, source).await?;
+    require_user_storage(router, destination).await?;
     let (source_parent, source_entries) = beside(router, source).await?;
     let size = match held(&source_entries, source.name()) {
         Held::Exactly(entry) if entry.kind == EntryKind::File => entry.size,

@@ -24,6 +24,7 @@ pub mod files;
 mod ops;
 pub mod path;
 mod shape;
+pub mod system_files;
 
 /// One volume of a medium: a partition, or a medium without partitions.
 ///

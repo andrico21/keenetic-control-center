@@ -429,6 +429,10 @@ pub enum DomainError {
     /// A directory a removal names still lists a row; nothing was sent.
     #[error("the directory is not empty")]
     DirectoryNotEmpty,
+    /// A destructive file manager operation names system storage: a volume `show media` does
+    /// not list, or a firmware or startup configuration file name; nothing was sent.
+    #[error("the path is system storage, not user storage")]
+    SystemFile,
     /// A file is larger than kcc asks the router to show; nothing was sent.
     #[error("the file is too large to view")]
     FileTooLarge,

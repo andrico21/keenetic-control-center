@@ -21,5 +21,7 @@ mod reads;
 #[path = "storage_files/refusals.rs"]
 mod refusals;
 mod support;
+#[path = "storage_files/system.rs"]
+mod system;
 #[path = "storage_files/writes.rs"]
 mod writes;

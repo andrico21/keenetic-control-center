@@ -26,6 +26,7 @@ All notable changes to this project are documented in this file. The format is b
   entry's `upstream` line for review (the device belongs to the source network) and copies its other lines.
   The commands are from the manual and the capture of the entries' shape; their effect on a real router
   is not verified.
+- **File manager refuses system storage (fake router only).** `erase`, folder removal and `copy` (both sides) refuse, before any request and on the Web, the CLI and MCP alike, a volume that `show media` does not list and any name starting with `startup-config`, `running-config`, `default-config` or `firmware` (case ignored; a prefix match, so a trailing dot does not escape it); reading is unchanged.
 - **File manager and file permissions (fake router only).** A Files page
   (`/ui/r/<router>/system/storage/files`) lists the router's volumes and directories, makes a
   folder, removes an empty one, copies a file, erases a file and shows a file's text, and a

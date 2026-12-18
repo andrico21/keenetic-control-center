@@ -96,7 +96,8 @@ impl From<DomainError> for WorkflowError {
             DomainError::ProtectedAccount => Self::Refused(Refusal::ProtectedAccount),
             DomainError::SafetyAbort
             | DomainError::RouteCountMismatch
-            | DomainError::EntwareDriveInUse => Self::Refused(Refusal::Unsafe),
+            | DomainError::EntwareDriveInUse
+            | DomainError::SystemFile => Self::Refused(Refusal::Unsafe),
         }
     }
 }

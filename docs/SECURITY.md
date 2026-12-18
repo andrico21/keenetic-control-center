@@ -528,6 +528,8 @@ elsewhere. The permission is one constant (`VIEW_PERMISSION` in `kcc-domain`'s `
 shared by the three surfaces, so the owner can relax it in one place. A copy never replaces a file: it
 is refused when the destination is listed, since the listing could not prove the replacement.
 
+The user-storage rule (`storage/system_files.rs` in `kcc-domain`) protects the router's own storage from the file manager's destructive operations. `erase`, folder removal and `copy` (both sides) are refused, in the one domain planner shared by the Web, the CLI and MCP and before any request, for a volume that `show media` does not list (`flash:`, a case variant, any alias), and for a path with a name that, case folded, starts with `startup-config`, `running-config`, `default-config` or `firmware`. The rule is derived from the router's own media listing and a name pattern, not from a model table. The path parser already refuses `..`, doubled slashes, `:` aliases, `%` encodings and spaces. Reading (`ls`, `more`) is not bound by it. Which names the firmware really uses for its own files is unverified on hardware.
+
 ## Entware and SSH to the router
 
 Entware runs software as root on the router, so what kcc may do there is held tighter

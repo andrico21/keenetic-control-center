@@ -807,6 +807,7 @@ The owner kept these commands off a real router, so everything below was run onl
   may relax it to write. A file can hold a password hash or a key and only configuration-syntax secrets are redacted.
 - The listing is read whole and cut after the read; a router with a very large directory still sends it all.
 - The read-back of a permission row checks up to 64 other rows beside the changed one.
+- The user-storage rule (erase and copy refuse a volume `show media` does not list and names starting with `startup-config`, `running-config`, `default-config` or `firmware`) is a conservative guess from the owner's decision: whether a real router lists its internal storage as media, and the exact names of its system files, are unverified; an ordinary file whose name starts with one of those words on a USB drive is refused too.
 - The file manager pages do not read the listing back after a change: the outcome says what happened and the page is
   reloaded by hand.
 

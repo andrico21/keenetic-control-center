@@ -157,6 +157,7 @@ pub(crate) fn plan_failure(family: Family, locale: Locale, error: &DomainError) 
         DomainError::InvalidFilePath
         | DomainError::FileKindMismatch
         | DomainError::DirectoryNotEmpty
+        | DomainError::SystemFile
         | DomainError::FileTooLarge => super::file_failure::of(locale, error),
         DomainError::FilterProfileInUse => Failure::new(
             tr(locale, keys::WEB_NTCE_ERROR_IN_USE, None),

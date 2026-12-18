@@ -11,6 +11,7 @@ pub(super) fn of(locale: Locale, error: &DomainError) -> Failure {
         DomainError::InvalidFilePath => (keys::DOMAINS_FILE_INVALID_PATH, "invalid_path"),
         DomainError::FileKindMismatch => (keys::DOMAINS_FILE_KIND_MISMATCH, "file_kind_mismatch"),
         DomainError::DirectoryNotEmpty => (keys::DOMAINS_FILE_DIR_NOT_EMPTY, "directory_not_empty"),
+        DomainError::SystemFile => (keys::DOMAINS_FILE_SYSTEM, "system_file"),
         DomainError::FileTooLarge | _ => (keys::DOMAINS_FILE_TOO_LARGE, "file_too_large"),
     };
     Failure::new(tr(locale, key, None), audit)

@@ -1604,6 +1604,9 @@ pub const DOMAINS_FILE_DIR_NOT_EMPTY: MessageKey = MessageKey::new("domains-file
 /// `domains-file-too-large` in `domains.ftl`.
 pub const DOMAINS_FILE_TOO_LARGE: MessageKey = MessageKey::new("domains-file-too-large");
 
+/// `domains-file-system` in `domains.ftl`.
+pub const DOMAINS_FILE_SYSTEM: MessageKey = MessageKey::new("domains-file-system");
+
 /// `domains-uplink-not-made` in `domains.ftl`.
 pub const DOMAINS_UPLINK_NOT_MADE: MessageKey = MessageKey::new("domains-uplink-not-made");
 
@@ -12812,7 +12815,7 @@ pub const WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS_HELP: MessageKey =
     MessageKey::new("web-system-keendns-entry-options-help");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3939] = [
+pub static ALL: [MessageKey; 3940] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13311,6 +13314,7 @@ pub static ALL: [MessageKey; 3939] = [
     DOMAINS_FILE_KIND_MISMATCH,
     DOMAINS_FILE_DIR_NOT_EMPTY,
     DOMAINS_FILE_TOO_LARGE,
+    DOMAINS_FILE_SYSTEM,
     DOMAINS_UPLINK_NOT_MADE,
     DOMAINS_UPLINK_REMOVED,
     DOMAINS_UPLINK_NOT_REMOVED,

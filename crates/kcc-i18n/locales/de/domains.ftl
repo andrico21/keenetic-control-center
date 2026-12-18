@@ -72,6 +72,7 @@ domains-file-invalid-path = Der Pfad ist kein sicherer Router-Dateipfad: Verwend
 domains-file-kind-mismatch = Der Router listet unter diesem Namen eine andere Art von Eintrag: einen Ordner, wo eine Datei gemeint ist, oder eine Datei, wo ein Ordner gemeint ist.
 domains-file-dir-not-empty = Der Ordner ist nicht leer; es wurde nichts entfernt.
 domains-file-too-large = Die Datei ist zu groß, um sie hier anzuzeigen.
+domains-file-system = Der Pfad gehört zum Systemspeicher, nicht zum Nutzerspeicher: Löschen und Kopieren erreichen nur Dateien auf einem Datenträger, den der Router als Medium listet, nie startup-config, running-config, default-config oder Firmware-Dateien; es wurde nichts gesendet.
 domains-uplink-not-made = Der WLAN-Uplink { $name } wurde nicht eingerichtet oder von jemand anderem wieder gelöscht.
 domains-uplink-removed = Der WLAN-Uplink { $name } wurde eingerichtet und wieder gelöscht, auf der Station bleibt keine Verbindung zurück.
 domains-uplink-not-removed = Der WLAN-Uplink { $name } wurde eingerichtet und konnte nicht wieder gelöscht werden. kcc hat ihn nicht aufgebaut, aber jemand anderes kann es getan haben. Löschen Sie ihn von Hand am Router.

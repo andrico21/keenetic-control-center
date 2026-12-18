@@ -57,6 +57,30 @@ async fn a_hostile_path_is_refused_before_the_router_is_contacted() -> Result<()
     Ok(())
 }
 
+/// System storage is refused by `erase` and `copy` with exit 10 (policy) and no file line.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn system_storage_is_refused_by_erase_and_copy() -> Result<(), Box<dyn Error>> {
+    let lab = Lab::spawn("").await?;
+    for path in [
+        "flash:/startup-config",
+        "Media0:/Startup-Config.",
+        "MEDIA0:/notes.txt",
+    ] {
+        for words in [
+            vec!["storage", "erase", path],
+            vec!["storage", "copy", "Media0:/notes.txt", path],
+        ] {
+            let mut args = vec!["--confirm-destructive", "lab-1"];
+            args.extend(&words);
+            let run = lab.run(&args)?;
+            assert_eq!(run.code, 10_i32, "{words:?}: {run:?}");
+        }
+    }
+    assert_eq!(heard(&lab), Vec::<String>::new());
+    lab.shutdown().await?;
+    Ok(())
+}
+
 /// `erase` and `copy` need the destructive confirmation; with it they run and are read back.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn erase_and_copy_need_the_destructive_confirmation() -> Result<(), Box<dyn Error>> {

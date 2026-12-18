@@ -137,6 +137,30 @@ mod tests {
         lab.stop().await
     }
 
+    /// System storage (an unlisted volume, a startup configuration name in any spelling) is
+    /// refused by `erase` and `copy` and the router hears no file line.
+    #[tokio::test]
+    async fn system_storage_is_refused_by_erase_and_copy() -> TestResult {
+        let lab = lab_on(every(true), admin()).await?;
+        for name in [
+            "flash:/startup-config",
+            "Media0:/Startup-Config.",
+            "MEDIA0:/notes.txt",
+        ] {
+            let erase = call("erase", &json!({"name": name, "confirm": true}));
+            let copy = call(
+                "copy",
+                &json!({"name": "Media0:/notes.txt", "destination": name, "confirm": true}),
+            );
+            for request in [erase, copy] {
+                let reply = lab.call(WRITE, request, false).await?;
+                assert_eq!(reply.error(), Some("conflict"), "{name}: {reply:?}");
+            }
+        }
+        assert_eq!(heard(&lab)?.len(), 0);
+        lab.stop().await
+    }
+
     /// A role without `Destructive` (one that reads, or reads and writes) can list a directory
     /// but not read a file's text, and the router is not asked for it.
     #[tokio::test]

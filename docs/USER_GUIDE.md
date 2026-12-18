@@ -755,7 +755,7 @@ connection, and so is adding a tunnel with an address of its own interface.
   **Files** (`/system/storage/files`) lists a volume or a folder (500 rows at most), makes a
   folder, removes an empty one, copies a file and erases a file; erasing or copying needs the
   destructive permission and the router name typed, and a copy to a name the folder already
-  lists is refused (erase the old file first, which is read back). A file's text is shown only to a
+  lists is refused (erase the old file first, which is read back). Erase and copy (and removing a folder) reach user storage only: a path whose volume is not a medium `show media` lists (`flash:`, a case variant of a listed volume), or in which any name, with its case folded, starts with `startup-config`, `running-config`, `default-config` or `firmware`, is refused before anything is sent, on the Web, the CLI (exit 10) and MCP (`conflict`); this holds for the source of a copy too. Listing and viewing are not bound by this. A file's text is shown only to a
   role with the destructive permission, deliberately: a file can hold anything (a password hash, a
   private key, a token), and only the secrets of configuration text are replaced, so a role that may
   only write cannot read it. The text is cut at 64 KiB. **Permissions** (`/system/storage/access`) sets the
