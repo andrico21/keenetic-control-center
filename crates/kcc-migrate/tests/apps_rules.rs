@@ -157,6 +157,37 @@ mod tests {
         Ok(())
     }
 
+    /// The upstream line of a published entry is held for review.
+    ///
+    /// The device it forwards to is one of the source network. The line is held in any letter case
+    /// and nested, and the entry's name and options copy, so the target gets the entry private and
+    /// without a destination.
+    #[test]
+    fn the_device_a_published_entry_forwards_to_is_held_for_review() -> Result<(), Box<dyn Error>> {
+        for text in [
+            "ip http proxy host-1 upstream http 192.0.2.40 8080\n",
+            "ip http proxy host-1 upstream HTTPS host-2 443\n",
+            "ip http proxy host-1\n upstream connect 02:00:00:00:00:01 8080\n",
+        ] {
+            assert_eq!(
+                kinds(text)?,
+                [(Disposition::NeedsInput, "review-proxy-upstream".to_owned())],
+                "{text}"
+            );
+        }
+        assert_eq!(
+            kinds(
+                "ip http proxy host-1\nip http proxy host-1 ssl redirect\nip http proxy host-1 domain ndns\n"
+            )?,
+            [
+                (Disposition::Copy, "default-copy".to_owned()),
+                (Disposition::Copy, "default-copy".to_owned()),
+                (Disposition::Copy, "default-copy".to_owned()),
+            ]
+        );
+        Ok(())
+    }
+
     /// A share, a media directory and the downloads folder name a place on a volume of the
     /// source: each is held with its own reason until an operator includes it, and the line's
     /// neighbours are not.

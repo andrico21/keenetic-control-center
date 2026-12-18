@@ -1,6 +1,6 @@
 //! KeenDNS naming, remote web proxies, and cloud control exposure.
 
-use alloc::{collections::BTreeMap, vec};
+use alloc::collections::BTreeMap;
 
 use crate::descriptor::operation;
 
@@ -19,16 +19,13 @@ use kcc_app::{
     permissions::Permission,
     workflow::{CliChangeRequest, CliCommand as ValidatedCli},
 };
-use kcc_catalog::{RawAuthorization, Risk, ValidationIssue};
+use kcc_catalog::Risk;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
-    cli_token::validate as validate_token,
-    lenient,
-    planning::{plan_one, validate},
-    read_show,
+    cli_token::validate as validate_token, lenient, planning::plan_one, read_show,
 };
 
 /// Tolerant `show ndns` state.
@@ -98,13 +95,19 @@ const WRITES: &[OperationDescriptor] = &[
         Permission::Write,
     ),
     operation(
-        "proxy",
+        "proxy_add",
         "ip http proxy",
         Risk::Management,
         Permission::Write,
     ),
     operation(
-        "proxy_upstream",
+        "proxy_remove",
+        "ip http proxy",
+        Risk::Management,
+        Permission::Write,
+    ),
+    operation(
+        "proxy_options",
         "ip http proxy upstream",
         Risk::Management,
         Permission::Write,
@@ -189,79 +192,22 @@ pub fn plan_drop_name(router: &RouterCtx, name: &str, domain: &str) -> Result<Ch
     )
 }
 
-/// Plans creation or deletion of one named HTTP proxy entry.
+/// Plans the removal of one named HTTP proxy entry, as the line alone: whether the router
+/// lists it is the caller's to settle ([`access::plan_entry_removal`]).
 ///
 /// # Errors
 ///
 /// Returns an error when an argument cannot be one safe router CLI word
 /// ([`DomainError::InvalidCliToken`]), or when the catalog refuses a planned request
 /// ([`DomainError::Validation`]).
-#[inline]
-pub fn plan_proxy(router: &RouterCtx, name: &str, enabled: bool) -> Result<ChangeOp> {
+fn plan_proxy_removal(router: &RouterCtx, name: &str) -> Result<ChangeOp> {
     validate_token(name)?;
-    let body = if enabled {
-        json!({"name":name})
-    } else {
-        json!({"name":name,"no":true})
-    };
-    plan_one(router, "ip http proxy", &body, Risk::Management)
-}
-
-/// Plans a proxy upstream to one LAN host, given by its IP address, MAC address or host
-/// name, on a port from 1 to 65535.
-///
-/// The upstream line itself is what the catalog validates: its protocol keyword, host
-/// and port are checked against the command's documented forms.
-///
-/// # Errors
-///
-/// Returns an error when an argument cannot be one safe router CLI word
-/// ([`DomainError::InvalidCliToken`]), or when the catalog refuses a planned request
-/// ([`DomainError::Validation`]).
-#[inline]
-pub fn plan_proxy_upstream(
-    router: &RouterCtx,
-    proxy: &str,
-    protocol: &str,
-    host: &str,
-    port: u16,
-) -> Result<ChangeOp> {
-    for token in [proxy, protocol, host] {
-        validate_token(token)?;
-    }
-    if port == 0 {
-        return Err(DomainError::Validation {
-            issues: vec![ValidationIssue::InvalidValue {
-                field: "port".to_owned(),
-            }],
-        });
-    }
-    let context = validate(router, "ip http proxy", &json!({"name":proxy}))?;
-    let line = format!("ip http proxy {proxy} upstream {protocol} {host} {port}");
-    let upstream = router
-        .catalog
-        .validate_cli(&line, RawAuthorization::default())
-        .map_err(|issues| DomainError::Validation { issues })?;
-    if upstream.path != "ip http proxy upstream" {
-        return Err(DomainError::InvalidCliToken);
-    }
-    let mut operation = ChangeOp::new(
-        Vec::new(),
-        Vec::new(),
+    plan_one(
+        router,
+        "ip http proxy",
+        &json!({"name":name,"no":true}),
         Risk::Management,
-        Permission::Write,
-        false,
-    );
-    operation.push(ValidatedCli::new(
-        format!("ip http proxy {proxy}"),
-        context,
-    )?);
-    operation.push(ValidatedCli::new(line, upstream)?);
-    operation.verify = vec![verification::upstream(
-        proxy,
-        json!({"proto":protocol,"upstream":host,"port":port.to_string()}),
-    )];
-    Ok(operation)
+    )
 }
 
 /// Plans cloud-control exposure.
@@ -319,14 +265,6 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
         let line = match request.path.as_str() {
             "ndns book-name" | "ndns drop-name" => {
                 format!("{} {} {}", request.path, text("name")?, text("domain")?)
-            }
-            "ip http proxy" => {
-                let prefix = if value.get("no").and_then(Value::as_bool) == Some(true) {
-                    "no "
-                } else {
-                    ""
-                };
-                format!("{prefix}ip http proxy {}", text("name")?)
             }
             "cloud control2 security-level" => {
                 format!("cloud control2 security-level {}", text("level")?)

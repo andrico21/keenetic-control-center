@@ -8,6 +8,24 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **Published web applications: add, change and remove as a whole.** The KeenDNS page's proxy entries
+  (`ip http proxy <name>`) are added with their destination (an address, a MAC address or a host name,
+  a port and `http`, `https` or `connect`), the redirect of HTTP to HTTPS, the KeenDNS domain and who may
+  reach them from the Internet, changed (destination and both options) and removed:
+  `kcc keendns add-proxy|set-proxy|remove-proxy`, the operations `proxy_add`, `proxy_options` and
+  `proxy_remove` of `kcc_keendns_write` (they replace `proxy` and `proxy_upstream`), and the Web dialogs of
+  `/system/keendns`. An addition is two changes: the entry is built (its destination, options and, for a
+  password protected one, `auth`) and read back, and only then published with `security-level public`;
+  a failure after a line went out removes the entry again, but only when the router lists it holding no
+  more than the addition set (or, once built, exactly what it set), and the page, the command line and MCP
+  say what is left ("created and removed again", "could not be removed: remove it by hand", "may be
+  reachable from the Internet"). A name the router lists in any letter case is refused before a request, so
+  is a hostile name or host; a change names the entry as the router lists it, and the lines it sends are
+  read back with the other entries' lines. A change that asks for what the entry already holds is refused.
+  Every change is a management change (confirmation and the fail-safe timer). The migration holds an
+  entry's `upstream` line for review (the device belongs to the source network) and copies its other lines.
+  The commands are from the manual and the capture of the entries' shape; their effect on a real router
+  is not verified.
 - **File manager and file permissions (fake router only).** A Files page
   (`/ui/r/<router>/system/storage/files`) lists the router's volumes and directories, makes a
   folder, removes an empty one, copies a file, erases a file and shows a file's text, and a

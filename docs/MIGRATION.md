@@ -405,7 +405,9 @@ access, start a scan or change a management setting) is never copied unseen: it 
 `needs-input`, and the plan stays blocked until you leave the line out. The same holds by
 rule for `authentication` (login methods), `ip dhcp relay`, `ip nat to-source` and
 `ip http proxy <name> security-level public` (a copied entry would be published to the
-Internet; its other lines are copied, so the target gets it private); the
+Internet) and `ip http proxy <name> upstream ...` (the device it forwards to belongs to the
+source network); the other lines of an entry are copied, so the target gets it private and
+without a destination until you include them; the
 source's packet capture (`monitor`) is not among them, it is skipped (see above).
 
 A password or a component can be supplied, but a held line has nothing to type: it

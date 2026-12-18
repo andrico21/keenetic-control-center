@@ -15,6 +15,8 @@ use serde_json::{Value, json};
 use crate::{ChangeOp, DomainError, Result, RouterCtx, cli_token, lenient, planning::validate};
 
 pub mod apply;
+pub mod entry;
+pub mod options;
 mod plan;
 mod read;
 mod undo;
@@ -49,13 +51,13 @@ impl AccessMode {
         }
     }
 
-    /// The mode a stable word names.
+    /// The mode a stable word names, in any letter case.
     #[inline]
     #[must_use]
     pub fn from_name(word: &str) -> Option<Self> {
         [Self::None, Self::Unrestricted, Self::PasswordProtected]
             .into_iter()
-            .find(|mode| mode.name() == word)
+            .find(|mode| mode.name().eq_ignore_ascii_case(word))
     }
 
     /// The two settings that make an entry have this mode.
@@ -184,8 +186,8 @@ pub async fn plan_access(router: &RouterCtx, name: &str, mode: AccessMode) -> Re
 ///
 /// # Errors
 ///
-/// Returns the refusals of [`super::plan_proxy`], [`DomainError::ItemAbsent`] when the
-/// router lists no such entry, and the read's error.
+/// Returns [`DomainError::InvalidCliToken`] for a name that is not one plain token,
+/// [`DomainError::ItemAbsent`] when the router lists no such entry, and the read's error.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only; cancellation changes nothing on the router.
 #[inline]
@@ -195,7 +197,17 @@ pub async fn plan_entry_removal(router: &RouterCtx, name: &str) -> Result<Change
     if !entries.iter().any(|listed| listed.entry.name == name) {
         return Err(DomainError::ItemAbsent);
     }
-    let planned = super::plan_proxy(router, name, false)?;
+    removal(router, name, &entries)
+}
+
+/// The removal of the entry `name`: its line, the entry's own path being absent, and the
+/// other `entries` keeping their lines. Listing the entry is the caller's to settle.
+///
+/// # Errors
+///
+/// As [`plan_entry_removal`], without the listing.
+fn removal(router: &RouterCtx, name: &str, entries: &[Listed]) -> Result<ChangeOp> {
+    let planned = super::plan_proxy_removal(router, name)?;
     let mut operation = ChangeOp::new(
         Vec::new(),
         super::verification::specs(&planned)?,
@@ -210,7 +222,7 @@ pub async fn plan_entry_removal(router: &RouterCtx, name: &str) -> Result<Change
     )?);
     operation
         .verify
-        .extend(plan::neighbour_checks(&entries, name));
+        .extend(plan::neighbour_checks(entries, name));
     Ok(operation)
 }
 

@@ -222,29 +222,3 @@ async fn a_schedule_lists_its_configured_description() -> TestResult {
     );
     lab.shutdown().await
 }
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn keendns_proxy_upstream_is_a_management_change() -> TestResult {
-    let lab = Lab::spawn("").await?;
-    let args = [
-        "keendns",
-        "proxy-upstream",
-        "nas",
-        "--protocol",
-        "http",
-        "--host",
-        "192.0.2.40",
-        "--port",
-        "8080",
-    ];
-    assert_eq!(lab.run(&args)?.code, 10_i32);
-    let mut confirmed = vec!["--yes"];
-    confirmed.extend(args);
-    drop(lab.json(&confirmed)?);
-    let running = lab.fake.running_config_text();
-    assert!(
-        running.contains("upstream http 192.0.2.40 8080"),
-        "{running}"
-    );
-    lab.shutdown().await
-}

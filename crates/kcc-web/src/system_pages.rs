@@ -31,7 +31,8 @@
 //! - `GET /ui/r/{router}/system/schedules` and `POST` (create), `GET .../schedules/new`,
 //!   `GET|POST .../schedules/action`: schedules and their timed actions (writes).
 //! - `GET /ui/r/{router}/system/keendns`, `GET|POST .../keendns/book`,
-//!   `POST .../keendns/drop`, `POST .../keendns/access?level=`, `GET|POST .../keendns/proxy`:
+//!   `POST .../keendns/drop`, `POST .../keendns/access?level=`, `GET|POST .../keendns/proxy`,
+//!   `GET|POST .../keendns/entry/options?name=`:
 //!   the KeenDNS name, remote access and web proxy entries (the last two management).
 //! - `GET /ui/r/{router}/system/logs[?q=]`, `GET .../logs/download`: the router log,
 //!   filtered, followed live and downloadable (reads; downloads are audited).
@@ -92,6 +93,8 @@ mod keendns_dialog;
 mod keendns_entries;
 mod keendns_forms;
 mod keendns_mode;
+mod keendns_options;
+mod keendns_proxy;
 mod log_collector;
 pub(crate) mod log_poller;
 mod log_source;
@@ -245,11 +248,15 @@ fn name_routes() -> Router<WebState> {
         )
         .route(
             "/ui/r/{router}/system/keendns/proxy",
-            get(keendns_access::proxy_dialog).post(keendns_access::proxy),
+            get(keendns_proxy::add_form).post(keendns_proxy::add),
         )
         .route(
             "/ui/r/{router}/system/keendns/entry/mode",
             get(keendns_mode::mode_form).post(keendns_mode::mode),
+        )
+        .route(
+            "/ui/r/{router}/system/keendns/entry/options",
+            get(keendns_options::options_form).post(keendns_options::options),
         )
         .route(
             "/ui/r/{router}/system/keendns/entry/remove",

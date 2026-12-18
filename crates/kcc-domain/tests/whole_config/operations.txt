@@ -55,8 +55,9 @@ Interfaces | flowcontrol | replayed
 Interfaces | link_group | replayed
 KeenDns | book_name | replayed
 KeenDns | drop_name | replayed
-KeenDns | proxy | replayed
-KeenDns | proxy_upstream | replayed
+KeenDns | proxy_add | replayed
+KeenDns | proxy_remove | replayed
+KeenDns | proxy_options | replayed
 KeenDns | proxy_access | replayed
 KeenDns | cloud_security_level | replayed
 Logging | server | replayed

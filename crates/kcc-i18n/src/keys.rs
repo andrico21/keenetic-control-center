@@ -1629,6 +1629,38 @@ pub const DOMAINS_UPLINK_UNREAD: MessageKey = MessageKey::new("domains-uplink-un
 /// `domains-uplink-unread-up` in `domains.ftl`.
 pub const DOMAINS_UPLINK_UNREAD_UP: MessageKey = MessageKey::new("domains-uplink-unread-up");
 
+/// `domains-keendns-entry-not-created` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ENTRY_NOT_CREATED: MessageKey =
+    MessageKey::new("domains-keendns-entry-not-created");
+
+/// `domains-keendns-entry-removed` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ENTRY_REMOVED: MessageKey =
+    MessageKey::new("domains-keendns-entry-removed");
+
+/// `domains-keendns-entry-not-removed` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ENTRY_NOT_REMOVED: MessageKey =
+    MessageKey::new("domains-keendns-entry-not-removed");
+
+/// `domains-keendns-entry-not-removed-public` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ENTRY_NOT_REMOVED_PUBLIC: MessageKey =
+    MessageKey::new("domains-keendns-entry-not-removed-public");
+
+/// `domains-keendns-entry-not-ours` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ENTRY_NOT_OURS: MessageKey =
+    MessageKey::new("domains-keendns-entry-not-ours");
+
+/// `domains-keendns-entry-not-ours-public` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ENTRY_NOT_OURS_PUBLIC: MessageKey =
+    MessageKey::new("domains-keendns-entry-not-ours-public");
+
+/// `domains-keendns-entry-unread` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ENTRY_UNREAD: MessageKey =
+    MessageKey::new("domains-keendns-entry-unread");
+
+/// `domains-keendns-entry-unread-public` in `domains.ftl`.
+pub const DOMAINS_KEENDNS_ENTRY_UNREAD_PUBLIC: MessageKey =
+    MessageKey::new("domains-keendns-entry-unread-public");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -5300,10 +5332,6 @@ pub const WEB_SYSTEM_KEENDNS_PROXY_PORT: MessageKey =
 /// `web-system-keendns-proxy-error` in `web.ftl`.
 pub const WEB_SYSTEM_KEENDNS_PROXY_ERROR: MessageKey =
     MessageKey::new("web-system-keendns-proxy-error");
-
-/// `web-system-keendns-fail-safe` in `web.ftl`.
-pub const WEB_SYSTEM_KEENDNS_FAIL_SAFE: MessageKey =
-    MessageKey::new("web-system-keendns-fail-safe");
 
 /// `web-system-diagnostics-title` in `web.ftl`.
 pub const WEB_SYSTEM_DIAGNOSTICS_TITLE: MessageKey =
@@ -12747,8 +12775,44 @@ pub const WEB_WIFI_UPLINK_WPS_STATE: MessageKey = MessageKey::new("web-wifi-upli
 /// `web-wifi-uplink-wps-start` in `web.ftl`.
 pub const WEB_WIFI_UPLINK_WPS_START: MessageKey = MessageKey::new("web-wifi-uplink-wps-start");
 
+/// `web-system-keendns-proxy-ssl-redirect` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_PROXY_SSL_REDIRECT: MessageKey =
+    MessageKey::new("web-system-keendns-proxy-ssl-redirect");
+
+/// `web-system-keendns-proxy-ndns` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_PROXY_NDNS: MessageKey =
+    MessageKey::new("web-system-keendns-proxy-ndns");
+
+/// `web-system-keendns-option-keep` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_OPTION_KEEP: MessageKey =
+    MessageKey::new("web-system-keendns-option-keep");
+
+/// `web-system-keendns-option-on` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_OPTION_ON: MessageKey =
+    MessageKey::new("web-system-keendns-option-on");
+
+/// `web-system-keendns-option-off` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_OPTION_OFF: MessageKey =
+    MessageKey::new("web-system-keendns-option-off");
+
+/// `web-system-keendns-proxy-host-help` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_PROXY_HOST_HELP: MessageKey =
+    MessageKey::new("web-system-keendns-proxy-host-help");
+
+/// `web-system-keendns-entry-options` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS: MessageKey =
+    MessageKey::new("web-system-keendns-entry-options");
+
+/// `web-system-keendns-entry-options-title` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS_TITLE: MessageKey =
+    MessageKey::new("web-system-keendns-entry-options-title");
+
+/// `web-system-keendns-entry-options-help` in `web.ftl`.
+pub const WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS_HELP: MessageKey =
+    MessageKey::new("web-system-keendns-entry-options-help");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3923] = [
+pub static ALL: [MessageKey; 3939] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13255,6 +13319,14 @@ pub static ALL: [MessageKey; 3923] = [
     DOMAINS_UPLINK_NOT_OURS_UP,
     DOMAINS_UPLINK_UNREAD,
     DOMAINS_UPLINK_UNREAD_UP,
+    DOMAINS_KEENDNS_ENTRY_NOT_CREATED,
+    DOMAINS_KEENDNS_ENTRY_REMOVED,
+    DOMAINS_KEENDNS_ENTRY_NOT_REMOVED,
+    DOMAINS_KEENDNS_ENTRY_NOT_REMOVED_PUBLIC,
+    DOMAINS_KEENDNS_ENTRY_NOT_OURS,
+    DOMAINS_KEENDNS_ENTRY_NOT_OURS_PUBLIC,
+    DOMAINS_KEENDNS_ENTRY_UNREAD,
+    DOMAINS_KEENDNS_ENTRY_UNREAD_PUBLIC,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -14434,7 +14506,6 @@ pub static ALL: [MessageKey; 3923] = [
     WEB_SYSTEM_KEENDNS_PROXY_HOST,
     WEB_SYSTEM_KEENDNS_PROXY_PORT,
     WEB_SYSTEM_KEENDNS_PROXY_ERROR,
-    WEB_SYSTEM_KEENDNS_FAIL_SAFE,
     WEB_SYSTEM_DIAGNOSTICS_TITLE,
     WEB_SYSTEM_DIAG_RUN,
     WEB_SYSTEM_DIAG_TOOL,
@@ -16672,4 +16743,13 @@ pub static ALL: [MessageKey; 3923] = [
     WEB_WIFI_UPLINK_WPS_TITLE,
     WEB_WIFI_UPLINK_WPS_STATE,
     WEB_WIFI_UPLINK_WPS_START,
+    WEB_SYSTEM_KEENDNS_PROXY_SSL_REDIRECT,
+    WEB_SYSTEM_KEENDNS_PROXY_NDNS,
+    WEB_SYSTEM_KEENDNS_OPTION_KEEP,
+    WEB_SYSTEM_KEENDNS_OPTION_ON,
+    WEB_SYSTEM_KEENDNS_OPTION_OFF,
+    WEB_SYSTEM_KEENDNS_PROXY_HOST_HELP,
+    WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS,
+    WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS_TITLE,
+    WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS_HELP,
 ];

@@ -12,8 +12,7 @@ use kcc_i18n::keys;
 
 use super::{
     args_dom_admin::{
-        CloudLevelChoice, HttpsChoice, KeenDnsCommand, LevelChoice, ListenerChoice,
-        ServicesCommand, UpstreamChoice,
+        CloudLevelChoice, HttpsChoice, KeenDnsCommand, LevelChoice, ListenerChoice, ServicesCommand,
     },
     context::Ctx,
     dom_keendns,
@@ -117,13 +116,6 @@ pub(crate) async fn keendns(ctx: &Ctx, command: KeenDnsCommand) -> Outcome {
             transfer_code: _,
         }
         | KeenDnsCommand::Drop { name: _, domain: _ }
-        | KeenDnsCommand::Proxy { name: _, state: _ }
-        | KeenDnsCommand::ProxyUpstream {
-            name: _,
-            protocol: _,
-            host: _,
-            port: _,
-        }
         | KeenDnsCommand::CloudLevel { level: _ } => &[Permission::Write],
         KeenDnsCommand::Remote(remote) => dom_keendns::permissions(remote),
     };
@@ -155,25 +147,6 @@ pub(crate) async fn keendns(ctx: &Ctx, command: KeenDnsCommand) -> Outcome {
             }
         }
         KeenDnsCommand::Drop { name, domain } => keendns::plan_drop_name(router, &name, &domain)?,
-        KeenDnsCommand::Proxy { name, state } if state.enabled() => {
-            keendns::plan_proxy(router, &name, true)?
-        }
-        KeenDnsCommand::Proxy { name, state: _ } => {
-            keendns::access::plan_entry_removal(router, &name).await?
-        }
-        KeenDnsCommand::ProxyUpstream {
-            name,
-            protocol,
-            host,
-            port,
-        } => {
-            let scheme = match protocol {
-                UpstreamChoice::Http => "http",
-                UpstreamChoice::Https => "https",
-                UpstreamChoice::Connect => "connect",
-            };
-            keendns::plan_proxy_upstream(router, &name, scheme, &host, port)?
-        }
         KeenDnsCommand::CloudLevel { level } => {
             let exposure = match level {
                 CloudLevelChoice::Public => RemoteSecurityLevel::Public,

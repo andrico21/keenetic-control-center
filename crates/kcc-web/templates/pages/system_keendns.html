@@ -18,7 +18,7 @@
   {%- if let Some(panel) = entries %}
   {{ panel }}
   {%- endif %}
-  {%- if controls.allows("cloud_security_level") || controls.allows("proxy_upstream") %}
+  {%- if controls.allows("cloud_security_level") || controls.allows("proxy_add") %}
   <div class="panels">
     {%- if controls.allows("cloud_security_level") %}
     <section class="panel" aria-labelledby="access-title">
@@ -30,7 +30,7 @@
       </div>
     </section>
     {%- endif %}
-    {%- if controls.allows("proxy_upstream") %}
+    {%- if controls.allows("proxy_add") %}
     <section class="panel" aria-labelledby="proxy-title">
       <h2 class="panel__title" id="proxy-title">{{ t(keys::WEB_SYSTEM_KEENDNS_PROXY_TITLE) }}</h2>
       <p class="page__text">{{ t(keys::WEB_SYSTEM_KEENDNS_PROXY_TEXT) }}</p>

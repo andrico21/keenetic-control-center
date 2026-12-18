@@ -209,7 +209,12 @@ mod tests {
                         DomainId::System if options::covers(operation.name) => {
                             options::check(fixture.context(), operation.name).await
                         }
-                        DomainId::KeenDns if operation.name == "proxy_access" => {
+                        DomainId::KeenDns
+                            if matches!(
+                                operation.name,
+                                "proxy_access" | "proxy_add" | "proxy_remove" | "proxy_options"
+                            ) =>
+                        {
                             execution::check(firmware, domain.id, operation.name).await
                         }
                         DomainId::System

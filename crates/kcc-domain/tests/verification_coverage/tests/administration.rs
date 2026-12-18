@@ -46,10 +46,6 @@ pub(super) fn check(router: &RouterCtx, domain: DomainId, op: &str) -> TestResul
             let plan = match op {
                 "book_name" => keendns::plan_book_name(router, "coverage67", "keenetic.link")?,
                 "drop_name" => keendns::plan_drop_name(router, "coverage67", "keenetic.link")?,
-                "proxy" => keendns::plan_proxy(router, "coverage67", true)?,
-                "proxy_upstream" => {
-                    keendns::plan_proxy_upstream(router, "coverage67", "http", "192.0.2.67", 8_080)?
-                }
                 "cloud_security_level" => keendns::plan_cloud_security_level(
                     router,
                     keendns::RemoteSecurityLevel::Private,

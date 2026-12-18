@@ -772,12 +772,17 @@ connection, and so is adding a tunnel with an address of its own interface.
   remove <name>` and `remove-action`, and `kcc_schedules_write` with `remove: true`, do the
   same; an action is removed by the action, minute, hour and days the router lists, and a
   row whose days the router writes as a list of day numbers is not guessed.
-- **KeenDNS**: book or drop a name, set the access level, add proxy entries. The page
+- **KeenDNS**: book or drop a name, set the access level, publish web applications. The page
   lists the published web applications with who may reach each from the Internet (nobody,
   anybody, or anybody who signs in with a router account: `ip http proxy <name>
   security-level private|public` and `auth`), changes that mode (a management change: it
-  asks first and runs under the fail-safe timer) and removes an entry; an entry the router
-  does not list is refused, nothing sent. A mode is two changes, read back in turn: an
+  asks first and runs under the fail-safe timer), adds an entry (a destination and two options, as
+  the Add button, `kcc keendns add-proxy` and `proxy_add` do), changes its destination and
+  options (`kcc keendns set-proxy`, `proxy_options`) and removes it; an entry the router
+  does not list under exactly that spelling is refused for a change and an entry it lists in any
+  letter case for an addition, nothing sent. An addition builds the entry and reads it back before it
+  publishes it, and removes it again if a line fails and the router lists it holding no more than
+  the addition set. A mode is two changes, read back in turn: an
   entry is protected before it is published and closed before its protection is removed, so a
   refused line never leaves it more exposed than it was, and the page, the command line and
   MCP say what is left. The other entries' lines are read back as they were. Booking can take over a name another router
@@ -792,7 +797,7 @@ connection, and so is adding a tunnel with an address of its own interface.
   holding `Write` and `RevealSecrets`. It asks first, with a confirmation dialog on the page
   and `--yes` on the command line, until the command has been run once on a test router; the
   command line prints the code once on stdout; no MCP tool issues one. On the command line: `kcc
-  keendns access|set-access|remove-proxy`.
+  keendns access|set-access|add-proxy|set-proxy|remove-proxy`.
 - **Dynamic DNS** (`/system/ddns`): the profiles that keep a domain name pointed at the
   router's address, each with its service, domain name, account, whether a password is set
   and how the router's last update went. Add profile creates one: kcc sends its options one

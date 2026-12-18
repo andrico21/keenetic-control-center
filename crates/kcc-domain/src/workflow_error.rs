@@ -4,9 +4,14 @@
 use kcc_app::workflow::{WorkflowError, refusal::Refusal, write_cause::WriteCause};
 
 use crate::{
-    DomainError, keendns::access::apply::AccessError, mesh::RebootError,
-    ntce::profile_add::ProfileAddError, nvox::sip_add::LineAddError, segments::SegmentError,
-    system::FactoryResetError, wifi::network_add::NetworkAddError,
+    DomainError,
+    keendns::access::{apply::AccessError, entry::apply::EntryAddError},
+    mesh::RebootError,
+    ntce::profile_add::ProfileAddError,
+    nvox::sip_add::LineAddError,
+    segments::SegmentError,
+    system::FactoryResetError,
+    wifi::network_add::NetworkAddError,
 };
 
 /// The read-back field a firewall rule verification names.
@@ -167,6 +172,32 @@ impl From<ProfileAddError> for WorkflowError {
             | ProfileAddError::Unread {
                 source,
                 may_be_enabled: _,
+            } => *source,
+        }
+    }
+}
+
+impl From<EntryAddError> for WorkflowError {
+    /// The workflow's words for a failed published web application addition: the error that
+    /// stopped it, or the planning failure through the domain's one mapping.
+    #[inline]
+    fn from(error: EntryAddError) -> Self {
+        match error {
+            EntryAddError::Domain(domain) => domain.into(),
+            EntryAddError::NotCreated { source }
+            | EntryAddError::Removed { source }
+            | EntryAddError::NotRemoved {
+                source,
+                removal: _,
+                may_be_public: _,
+            }
+            | EntryAddError::NotOurs {
+                source,
+                may_be_public: _,
+            }
+            | EntryAddError::Unread {
+                source,
+                may_be_public: _,
             } => *source,
         }
     }

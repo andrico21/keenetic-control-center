@@ -2,6 +2,8 @@
 
 use clap::{Subcommand, ValueEnum};
 
+use super::args_domains::Toggle;
+
 /// How remote access to a published web application is set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 #[non_exhaustive]
@@ -12,6 +14,33 @@ pub enum AccessChoice {
     Unrestricted,
     /// Anybody who signs in with a router account.
     Password,
+}
+
+/// The protocol a published web application speaks to its LAN host.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[non_exhaustive]
+pub enum UpstreamChoice {
+    /// Plain HTTP.
+    Http,
+    /// HTTPS.
+    Https,
+    /// HTTP CONNECT.
+    Connect,
+}
+
+/// The LAN host a published web application forwards to.
+#[derive(Debug, Clone, clap::Args)]
+#[non_exhaustive]
+pub struct UpstreamArgs {
+    /// Protocol.
+    #[arg(long, value_enum, ignore_case = true)]
+    pub protocol: UpstreamChoice,
+    /// LAN host: an address, a MAC address or a host name.
+    #[arg(long)]
+    pub host: String,
+    /// LAN host port.
+    #[arg(long)]
+    pub port: u16,
 }
 
 /// How the router is reached under a booked name.
@@ -53,6 +82,46 @@ pub enum KeenDnsAccessCommand {
         /// The mode.
         #[arg(value_enum)]
         mode: AccessChoice,
+    },
+    /// Publish a web application of the home network under the KeenDNS name, private unless
+    /// `--access` says otherwise (management change: needs `--yes`).
+    AddProxy {
+        /// Entry name.
+        name: String,
+        /// Where it forwards to.
+        #[command(flatten)]
+        upstream: UpstreamArgs,
+        /// Redirect HTTP to HTTPS.
+        #[arg(long)]
+        ssl_redirect: bool,
+        /// Publish it under the booked KeenDNS domain.
+        #[arg(long)]
+        ndns_domain: bool,
+        /// Who may reach it from the Internet.
+        #[arg(long, value_enum, ignore_case = true, default_value = "none")]
+        access: AccessChoice,
+    },
+    /// Change where a published web application forwards to and its options (management
+    /// change: needs `--yes`).
+    SetProxy {
+        /// Entry name.
+        name: String,
+        /// The new protocol; give it with `--host` and `--port`, or none of the three to keep the
+        /// destination.
+        #[arg(long, value_enum, ignore_case = true, requires_all = ["host", "port"])]
+        protocol: Option<UpstreamChoice>,
+        /// The new LAN host: an address, a MAC address or a host name.
+        #[arg(long, requires_all = ["protocol", "port"])]
+        host: Option<String>,
+        /// The new LAN host port.
+        #[arg(long, requires_all = ["protocol", "host"])]
+        port: Option<u16>,
+        /// Redirect HTTP to HTTPS: `on` or `off`.
+        #[arg(long, value_enum, ignore_case = true)]
+        ssl_redirect: Option<Toggle>,
+        /// Publish it under the booked KeenDNS domain: `on` or `off`.
+        #[arg(long, value_enum, ignore_case = true)]
+        ndns_domain: Option<Toggle>,
     },
     /// Remove a published web application (management change: needs `--yes`).
     RemoveProxy {

@@ -122,7 +122,7 @@ mod tests {
     #[tokio::test]
     async fn an_entry_is_removed_after_asking_and_an_unlisted_one_is_refused() -> TestResult {
         let lab = lab().await?;
-        let removal = json!({"host":"lab-1","op":"proxy","name":"app-1","enabled":false});
+        let removal = json!({"host":"lab-1","op":"proxy_remove","name":"app-1"});
         let unconfirmed = lab.call("kcc_keendns_write", removal, false).await?;
         assert_eq!(
             unconfirmed.error(),
@@ -133,7 +133,7 @@ mod tests {
         let removed = lab
             .call(
                 "kcc_keendns_write",
-                json!({"host":"lab-1","op":"proxy","name":"app-1","enabled":false,"confirm":true}),
+                json!({"host":"lab-1","op":"proxy_remove","name":"app-1","confirm":true}),
                 false,
             )
             .await?;
@@ -150,7 +150,7 @@ mod tests {
         let again = lab
             .call(
                 "kcc_keendns_write",
-                json!({"host":"lab-1","op":"proxy","name":"app-1","enabled":false,"confirm":true}),
+                json!({"host":"lab-1","op":"proxy_remove","name":"app-1","confirm":true}),
                 false,
             )
             .await?;

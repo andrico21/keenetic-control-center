@@ -56,7 +56,14 @@ const MODE: Operation = Operation::write(
 );
 
 /// The mode dialog, answering a change that ran with the note of its work beside the outcome.
-struct Noted(FormDialog);
+pub(super) struct Noted(FormDialog);
+
+impl Noted {
+    /// The dialog `dialog`, answering a change that ran with the note of its work.
+    pub(super) const fn new(dialog: FormDialog) -> Self {
+        Self(dialog)
+    }
+}
 
 impl submit::Form for Noted {
     fn answer_invalid(self, invalid: Invalid, locale: Locale) -> Response {

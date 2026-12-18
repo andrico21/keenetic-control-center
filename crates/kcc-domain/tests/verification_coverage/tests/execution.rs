@@ -62,16 +62,7 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
                 &mesh_plans::mesh_plan(router, op).await?,
             )?)?;
         }
-        DomainId::KeenDns => {
-            assert!(fixture.handle().configure("ip http proxy coverage67"));
-            let plan = keendns::access::plan_access(
-                router,
-                "coverage67",
-                keendns::access::AccessMode::Unrestricted,
-            )
-            .await?;
-            checked(keendns::change_request(&plan)?)?;
-        }
+        DomainId::KeenDns => keendns_write(&fixture, router, op).await?,
         DomainId::Segments if matches!(op, "create" | "delete") => {
             drop(changes);
             fixture.shutdown().await?;
@@ -111,6 +102,32 @@ pub(super) async fn check(firmware: Firmware, domain: DomainId, op: &str) -> Tes
     }
     drop(changes);
     fixture.shutdown().await
+}
+
+/// Plans the published entry write `op` on a listed entry; it must carry read-backs.
+async fn keendns_write(fixture: &Fixture, router: &RouterCtx, op: &str) -> TestResult {
+    use keendns::access::{
+        AccessMode,
+        entry::{EntrySpec, UpstreamProtocol, UpstreamTarget, plan_entry_add},
+        options::{EntryOptions, plan_entry_options},
+        plan_access, plan_entry_removal,
+    };
+    assert!(fixture.handle().configure("ip http proxy coverage67"));
+    let plan = match op {
+        "proxy_add" => {
+            let target = UpstreamTarget::new(UpstreamProtocol::Http, "192.0.2.67".to_owned(), 80);
+            plan_entry_add(router, &EntrySpec::new("coverage68".to_owned(), target)).await?
+        }
+        "proxy_remove" => plan_entry_removal(router, "coverage67").await?,
+        "proxy_options" => {
+            let mut wanted = EntryOptions::new();
+            wanted.ssl_redirect = Some(true);
+            plan_entry_options(router, "coverage67", &wanted).await?
+        }
+        _ => plan_access(router, "coverage67", AccessMode::Unrestricted).await?,
+    };
+    assert!(!plan.verify.is_empty(), "keendns planner lost verification");
+    checked(keendns::change_request(&plan)?)
 }
 
 /// Checks that a NAT plan whose line the router acknowledges and keeps nothing of fails its

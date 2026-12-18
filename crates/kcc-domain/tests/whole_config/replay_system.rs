@@ -3,7 +3,12 @@
 
 use kcc_app::permissions::built_in_roles;
 use kcc_domain::{
-    DomainId, components, keendns, logging, schedules,
+    DomainId, components,
+    keendns::{
+        self,
+        access::{entry, options},
+    },
+    logging, schedules,
     services::{self, HttpSslSetting, ManagementListener},
     system,
 };
@@ -136,10 +141,20 @@ async fn keendns_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
             "drop_name",
             keendns::plan_drop_name(router, "name-31", "example.invalid"),
         ),
-        ("proxy", keendns::plan_proxy(router, "proxy-31", true)),
         (
-            "proxy_upstream",
-            keendns::plan_proxy_upstream(router, "proxy-31", "http", "192.0.2.31", 8_080),
+            "proxy_add",
+            entry::plan_entry_add(
+                router,
+                &entry::EntrySpec::new(
+                    "proxy-31".to_owned(),
+                    entry::UpstreamTarget::new(
+                        entry::UpstreamProtocol::Http,
+                        "192.0.2.31".to_owned(),
+                        8_080,
+                    ),
+                ),
+            )
+            .await,
         ),
         (
             "cloud_security_level",
@@ -159,6 +174,16 @@ async fn keendns_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
         .await
         .unwrap_or_default()
     {
+        let mut wanted = options::EntryOptions::new();
+        wanted.ssl_redirect = Some(!entry.ssl_redirect);
+        let changed = options::plan_entry_options(router, &entry.name, &wanted).await;
+        go(
+            fixture,
+            out,
+            (domain, "proxy_options"),
+            changed.and_then(|planned_op| keendns::change_request(&planned_op)),
+        )
+        .await?;
         for mode in [
             keendns::access::AccessMode::None,
             keendns::access::AccessMode::Unrestricted,
@@ -173,6 +198,14 @@ async fn keendns_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
             )
             .await?;
         }
+        let removed = keendns::access::plan_entry_removal(router, &entry.name).await;
+        go(
+            fixture,
+            out,
+            (domain, "proxy_remove"),
+            removed.and_then(|planned_op| keendns::change_request(&planned_op)),
+        )
+        .await?;
     }
     Ok(())
 }

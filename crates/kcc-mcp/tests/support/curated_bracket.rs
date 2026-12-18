@@ -42,6 +42,9 @@ mod tests {
                     );
                 }
             }
+            if input.get("op").and_then(Value::as_str) == Some("proxy_options") {
+                assert!(lab.router("lab-1")?.configure("ip http proxy labproxy"));
+            }
             let before = lab.router("lab-1")?.request_log().len();
             let reply = lab.call(tool, input.clone(), false).await?;
             let commands = lab
@@ -107,20 +110,20 @@ mod tests {
         )
         .await
     }
-    /// Remote HTTP proxies are protected.
+    /// Publishing a web application is protected.
     #[tokio::test]
     async fn curated_bracket_proxy() -> TestResult {
         bracket(
             "kcc_keendns_write",
-            json!({"host":"lab-1","op":"proxy","name":"labproxy","enabled":true,"confirm":true}),
+            json!({"host":"lab-1","op":"proxy_add","name":"labproxy","value":"http","target":"192.0.2.10","port":8080_u16,"confirm":true}),
             None,
         )
         .await
     }
-    /// Proxy upstream changes are protected.
+    /// Changing a published web application's destination is protected.
     #[tokio::test]
-    async fn curated_bracket_proxy_upstream() -> TestResult {
-        bracket("kcc_keendns_write", json!({"host":"lab-1","op":"proxy_upstream","name":"labproxy","value":"http","target":"192.0.2.10","port":8080_u16,"confirm":true}), None).await
+    async fn curated_bracket_proxy_options() -> TestResult {
+        bracket("kcc_keendns_write", json!({"host":"lab-1","op":"proxy_options","name":"labproxy","value":"http","target":"192.0.2.10","port":8080_u16,"confirm":true}), None).await
     }
     /// Cloud exposure changes are protected.
     #[tokio::test]

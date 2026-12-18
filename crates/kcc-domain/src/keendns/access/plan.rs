@@ -174,7 +174,7 @@ impl AccessPlan {
 /// # Errors
 ///
 /// Returns [`DomainError::Validation`] when the catalog refuses it.
-fn command(router: &RouterCtx, text: &str) -> Result<ValidatedCli> {
+pub(super) fn command(router: &RouterCtx, text: &str) -> Result<ValidatedCli> {
     let validated = router
         .catalog
         .validate_cli(text, RawAuthorization::default())
@@ -187,7 +187,7 @@ fn command(router: &RouterCtx, text: &str) -> Result<ValidatedCli> {
 /// # Errors
 ///
 /// As [`command`].
-fn request(
+pub(super) fn request(
     router: &RouterCtx,
     text: &str,
     verify: Vec<VerificationSpec>,
@@ -202,7 +202,7 @@ fn request(
 
 /// The read-back of the line `text`: the running configuration holds it, or, for a `no` line,
 /// lacks the line it removes.
-fn own_check(text: &str) -> VerificationSpec {
+pub(super) fn own_check(text: &str) -> VerificationSpec {
     line_check(
         text.strip_prefix("no ").unwrap_or(text),
         !text.starts_with("no "),

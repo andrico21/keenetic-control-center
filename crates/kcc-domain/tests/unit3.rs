@@ -12,7 +12,10 @@ mod support;
 use kcc_catalog::Risk;
 use kcc_domain::{
     DomainError,
-    keendns::{self, RemoteSecurityLevel},
+    keendns::{
+        self, RemoteSecurityLevel,
+        access::entry::{EntrySpec, UpstreamProtocol, UpstreamTarget},
+    },
     logging,
     schedules::{self, ActionTime, ScheduleAction},
 };
@@ -50,7 +53,11 @@ async fn keendns_status_and_remote_access_risk_are_typed() -> TestResult {
         );
         let cloud =
             keendns::plan_cloud_security_level(fixture.context(), RemoteSecurityLevel::Private)?;
-        let proxy = keendns::plan_proxy(fixture.context(), "lan-host", true)?;
+        let entry = EntrySpec::new(
+            "lan-host".to_owned(),
+            UpstreamTarget::new(UpstreamProtocol::Http, "192.0.2.67".to_owned(), 80),
+        );
+        let proxy = keendns::access::entry::plan_entry_add(fixture.context(), &entry).await?;
         assert_eq!(cloud.risk, Risk::Management);
         assert_eq!(proxy.risk, Risk::Management);
         fixture.shutdown().await?;

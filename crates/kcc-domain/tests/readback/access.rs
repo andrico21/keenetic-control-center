@@ -3,7 +3,10 @@
 use kcc_domain::{
     RouterCtx,
     clients::{self, Access, PolicySelection},
-    keendns::{self, RemoteSecurityLevel},
+    keendns::{
+        self, RemoteSecurityLevel,
+        access::entry::{EntrySpec, UpstreamProtocol, UpstreamTarget, plan_entry_add},
+    },
     router_users,
     services::{self, ManagementListener, SecurityLevel},
 };
@@ -114,15 +117,21 @@ fn cloud_level(ctx: &RouterCtx, _firmware: Firmware) -> Steps<'_> {
     })
 }
 
-/// Security level, name booking, proxy and proxy upstream writes.
+/// Security level, name booking and published entry writes.
 fn remote_settings(ctx: &RouterCtx, _firmware: Firmware) -> Steps<'_> {
     Box::pin(async move {
         let operations = [
             keendns::plan_cloud_security_level(ctx, RemoteSecurityLevel::Private)?,
             keendns::plan_book_name(ctx, "readback67", "keenetic.link")?,
             keendns::plan_drop_name(ctx, "readback67", "keenetic.link")?,
-            keendns::plan_proxy(ctx, "proxy67", true)?,
-            keendns::plan_proxy_upstream(ctx, "proxy67", "http", "192.0.2.67", 8_080)?,
+            plan_entry_add(
+                ctx,
+                &EntrySpec::new(
+                    "proxy67".to_owned(),
+                    UpstreamTarget::new(UpstreamProtocol::Http, "192.0.2.67".to_owned(), 8_080),
+                ),
+            )
+            .await?,
         ];
         let mut steps = Vec::new();
         for operation in &operations {

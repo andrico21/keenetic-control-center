@@ -311,6 +311,12 @@ disposition = "needs-input"
 reason_key = "migration-reason-review-required"
 
 [[rule]]
+id = "review-proxy-upstream"
+match = "ip http proxy * upstream **"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+
+[[rule]]
 id = "review-webdav-published"
 match = "ip http webdav security-level *public* **"
 disposition = "needs-input"

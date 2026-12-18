@@ -58,7 +58,7 @@ pub(crate) async fn book_dialog(
     user: CurrentUser,
 ) -> Result<Response, Answer> {
     let action = BOOK.open(&state, &user, &router).await?;
-    Ok(NameDialog::new(&router, action.locale(), false).show())
+    Ok(NameDialog::new(&router, action.locale()).show())
 }
 
 /// `POST /ui/r/{router}/system/keendns/book`: books a KeenDNS name.
@@ -87,12 +87,7 @@ pub(crate) async fn book(
             .find(|(field, _)| field == "code")
             .map_or_default(|(_, typed)| typed.trim().to_owned()),
     );
-    let dialog = NameDialog::new(&router, locale, false).filled([
-        name.clone(),
-        zone.clone(),
-        String::new(),
-        String::new(),
-    ]);
+    let dialog = NameDialog::new(&router, locale).filled([name.clone(), zone.clone()]);
     let viewer = Viewer::new(&user, &router);
     let resubmit = Resubmit::new(
         format!("/ui/r/{router}/system/keendns/book"),

@@ -45,6 +45,8 @@ mod item_removals;
 mod jobs;
 #[path = "cli_domain_writes/keendns_access.rs"]
 mod keendns_access;
+#[path = "cli_domain_writes/keendns_proxy.rs"]
+mod keendns_proxy;
 #[path = "cli_domain_writes/lab.rs"]
 mod lab;
 #[path = "cli_domain_writes/lan.rs"]

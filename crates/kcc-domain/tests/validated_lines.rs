@@ -18,7 +18,13 @@ mod tests {
     use kcc_domain::{
         ChangeOp, RouterCtx,
         dns::{self, DnsChange},
-        keendns::{self, RemoteSecurityLevel},
+        keendns::{
+            self, RemoteSecurityLevel,
+            access::{
+                entry::{EntrySpec, UpstreamProtocol, UpstreamTarget, plan_entry_add},
+                options::{EntryOptions, plan_entry_options},
+            },
+        },
         services::{self, ManagementListener, SecurityLevel},
         vpn_clients::{
             self, VpnClientChange,
@@ -99,16 +105,29 @@ mod tests {
             .collect()
     }
 
-    /// C-07: the proxy upstream is validated as the body that is sent, not `{}`.
+    /// C-07: the lines of a published entry and of a change of its upstream are validated as
+    /// the bodies that are sent, not `{}`.
     #[tokio::test]
     async fn proxy_upstream_is_validated_as_sent() -> TestResult {
         for firmware in PROFILES {
             let fixture = Fixture::spawn(firmware).await?;
             let ctx = fixture.context();
-            let proxy = keendns::plan_proxy(ctx, "proxy67", true)?;
-            assert_sent_as_validated(&fixture, keendns::change_request(&proxy)?).await?;
-            let operation =
-                keendns::plan_proxy_upstream(ctx, "proxy67", "http", "192.0.2.67", 8_080)?;
+            let mut spec = EntrySpec::new(
+                "proxy67".to_owned(),
+                UpstreamTarget::new(UpstreamProtocol::Http, "192.0.2.67".to_owned(), 8_080),
+            );
+            spec.ssl_redirect = true;
+            spec.ndns_domain = true;
+            let added = plan_entry_add(ctx, &spec).await?;
+            assert_revalidates(ctx, &added)?;
+            assert_sent_as_validated(&fixture, keendns::change_request(&added)?).await?;
+            let mut wanted = EntryOptions::new();
+            wanted.upstream = Some(UpstreamTarget::new(
+                UpstreamProtocol::Https,
+                "192.0.2.68".to_owned(),
+                8_443,
+            ));
+            let operation = plan_entry_options(ctx, "proxy67", &wanted).await?;
             assert_revalidates(ctx, &operation)?;
             assert_sent_as_validated(&fixture, keendns::change_request(&operation)?).await?;
             fixture.shutdown().await?;

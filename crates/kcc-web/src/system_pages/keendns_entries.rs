@@ -46,8 +46,11 @@ use crate::{
 };
 
 /// Removing an entry, audited as `web.keendns_proxy_remove`.
-const REMOVE: Operation =
-    Operation::write(&keendns::DESCRIPTOR, "proxy", "web.keendns_proxy_remove");
+const REMOVE: Operation = Operation::write(
+    &keendns::DESCRIPTOR,
+    "proxy_remove",
+    "web.keendns_proxy_remove",
+);
 
 /// The table class of the system tables.
 const CLASS: &str = "table";
@@ -99,7 +102,16 @@ impl EntriesPanel {
                         ),
                     ));
                 }
-                if controls.allows("proxy") {
+                if controls.allows("proxy_options") {
+                    acts.push(Act::opens(
+                        said(keys::WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS),
+                        with_query(
+                            &format!("/ui/r/{router}/system/keendns/entry/options"),
+                            &[("name", &entry.name)],
+                        ),
+                    ));
+                }
+                if controls.allows("proxy_remove") {
                     acts.push(
                         Act::sends(
                             said(keys::COMMON_DELETE),

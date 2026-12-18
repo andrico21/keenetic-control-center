@@ -281,18 +281,6 @@ pub enum SchedulesCommand {
     },
 }
 
-/// Proxy upstream protocols.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-#[non_exhaustive]
-pub enum UpstreamChoice {
-    /// Plain HTTP.
-    Http,
-    /// HTTPS.
-    Https,
-    /// HTTP CONNECT.
-    Connect,
-}
-
 /// Remote-access exposure levels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 #[non_exhaustive]
@@ -329,27 +317,6 @@ pub enum KeenDnsCommand {
         name: String,
         /// KeenDNS domain.
         domain: String,
-    },
-    /// Enable or disable a web proxy entry.
-    Proxy {
-        /// Proxy name.
-        name: String,
-        /// On or off.
-        state: Toggle,
-    },
-    /// Point a web proxy entry at one LAN host.
-    ProxyUpstream {
-        /// Proxy name.
-        name: String,
-        /// Protocol.
-        #[arg(long, value_enum)]
-        protocol: UpstreamChoice,
-        /// LAN host address.
-        #[arg(long)]
-        host: String,
-        /// LAN host port.
-        #[arg(long)]
-        port: u16,
     },
     /// Set the cloud remote-access exposure.
     CloudLevel {

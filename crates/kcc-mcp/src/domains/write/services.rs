@@ -16,7 +16,7 @@ use super::{
     common::{
         apply_cli, check_op, needed, open, own_logins, preauthorize_management, secret, text,
     },
-    keendns_access,
+    keendns_access::{self, EntryArgs},
 };
 use crate::{KccMcp, McpFailure, domains::table::Area, support::route::parse};
 
@@ -32,14 +32,29 @@ pub(super) const SERVICE_OPS: &[&str] = &[
 pub(super) const KEENDNS_OPS: &[&str] = &[
     "book_name",
     "drop_name",
-    "proxy",
-    "proxy_upstream",
+    "proxy_add",
+    "proxy_remove",
+    "proxy_options",
     "cloud_security_level",
     "proxy_access",
 ];
 
 /// Router account write operations.
 pub(super) const USER_OPS: &[&str] = &["create", "set_tag", "set_password", "delete"];
+
+impl AdminInput {
+    /// The arguments a published-entry operation takes.
+    fn entry(&self) -> EntryArgs<'_> {
+        EntryArgs {
+            name: self.name.as_deref(),
+            value: self.value.as_deref(),
+            upstream: (self.target.as_deref(), self.port),
+            flags: (self.ssl_redirect, self.ndns_domain),
+            access: self.access.as_deref(),
+            confirm: self.confirm,
+        }
+    }
+}
 
 /// Arguments of the service, KeenDNS, and router-account write tools.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -59,8 +74,8 @@ pub(super) struct AdminInput {
     /// `redirect`, `acme_get`, `acme_revoke`), domain, protocol, or tag.
     #[serde(default)]
     value: Option<String>,
-    /// Upstream host for `proxy_upstream`; the access mode (`auto`, `cloud` or `direct`) of
-    /// `book_name`.
+    /// Upstream host of `proxy_add` and `proxy_options`; the access mode (`auto`, `cloud` or
+    /// `direct`) of `book_name`.
     #[serde(default)]
     target: Option<String>,
     /// Port number.
@@ -69,6 +84,17 @@ pub(super) struct AdminInput {
     /// Flag for enable operations.
     #[serde(default)]
     enabled: Option<bool>,
+    /// Whether a published entry redirects HTTP to HTTPS (`proxy_add`, `proxy_options`).
+    #[serde(default)]
+    ssl_redirect: Option<bool>,
+    /// Whether a published entry is published under the booked KeenDNS domain (`proxy_add`,
+    /// `proxy_options`).
+    #[serde(default)]
+    ndns_domain: Option<bool>,
+    /// Who may reach a new published entry from the Internet: `none` (the default),
+    /// `unrestricted` or `password` (`proxy_add`).
+    #[serde(default)]
+    access: Option<String>,
     /// Tags for a new account.
     #[serde(default)]
     tags: Vec<String>,
@@ -163,14 +189,6 @@ fn plan_keendns(
             (Some(_), Some(_)) => return Err(McpFailure::InvalidArguments),
         },
         "drop_name" => keendns::plan_drop_name(ctx, name()?, value()?),
-        "proxy" => keendns::plan_proxy(ctx, name()?, needed(input.enabled)?),
-        "proxy_upstream" => keendns::plan_proxy_upstream(
-            ctx,
-            name()?,
-            value()?,
-            text(input.target.as_deref())?,
-            needed(input.port)?,
-        ),
         _ => keendns::plan_cloud_security_level(
             ctx,
             match value()? {
@@ -212,18 +230,10 @@ pub(super) async fn services_or_keendns(
         )
         .await
     } else {
-        let planned = match (input.op.as_str(), input.enabled) {
-            ("proxy_access", _) => {
-                let mode = keendns::access::AccessMode::from_name(text(input.value.as_deref())?)
-                    .ok_or(McpFailure::InvalidArguments)?;
-                let name = text(input.name.as_deref())?;
-                return keendns_access::set(server, &opened, (name, mode, input.confirm)).await;
-            }
-            ("proxy", Some(false)) => {
-                keendns::access::plan_entry_removal(&opened.2, text(input.name.as_deref())?).await
-            }
-            _ => plan_keendns(&opened.2, &input)?,
-        };
+        if keendns_access::OPS.contains(&input.op.as_str()) {
+            return keendns_access::run(server, &opened, &input.op, input.entry()).await;
+        }
+        let planned = plan_keendns(&opened.2, &input)?;
         apply_cli(
             server,
             &opened,

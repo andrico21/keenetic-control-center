@@ -143,7 +143,7 @@ DNS proxy and KeenDNS.
 | `kcc_keendns_read` | read | yes | no | `status`, `access` | Read KeenDNS state and the published web applications |
 | `kcc_dyndns_read` | read | yes | no | `profiles`, `state`, `updaters` | Read dynamic DNS profiles, how their updates went and the services the router can update |
 | `kcc_dns_write` | write | no | no | `tls_upstream`, `https_upstream`, `filter_engine`, `filter_profile`, `intercept`, `rebind_protect`, `max_ttl`, `route`, `name_server`, `static_host`, `fqdn_group`, `nextdns_assign` | Change DNS proxy settings |
-| `kcc_keendns_write` | write | no | no | `book_name`, `drop_name`, `proxy`, `proxy_upstream`, `cloud_security_level`, `proxy_access` | Change KeenDNS names, published web applications and remote access |
+| `kcc_keendns_write` | write | no | no | `book_name`, `drop_name`, `proxy_add`, `proxy_remove`, `proxy_options`, `cloud_security_level`, `proxy_access` | Change KeenDNS names, published web applications and remote access |
 | `kcc_dyndns_write` | write | no | no | `create`, `remove`, `service`, `domain`, `username`, `password`, `url`, `send_address`, `update_interval` | Create, change or remove dynamic DNS profiles; the profile password is never returned |
 
 ## Toolset `system-admin` (18 tools)

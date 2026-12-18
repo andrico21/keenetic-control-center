@@ -58,6 +58,11 @@ async fn each_role_sees_the_entries_and_only_its_controls() -> TestResult {
             "{account} mode"
         );
         assert_eq!(
+            page.contains("keendns/entry/options?name=nas"),
+            changes,
+            "{account} options"
+        );
+        assert_eq!(
             page.contains("keendns/entry/remove?name=nas"),
             changes,
             "{account} remove"
