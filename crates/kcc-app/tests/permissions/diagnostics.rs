@@ -20,8 +20,8 @@ type TestResult = Result<(), Box<dyn Error>>;
 /// Diagnostics are their own permission.
 ///
 /// The built-in `viewer` cannot start a diagnostic, `operator` keeps what it could do and
-/// `admin` holds it; a custom role keeps only what its stored permission list names
-/// (`roles.json` stays schema 1 and grants nothing new).
+/// `admin` holds it; a custom role saved by this binary keeps only what its stored permission list names
+/// (the schema 1 -> 2 upgrade of stored roles is in `roles_migration`).
 #[test]
 fn diagnostics_is_its_own_permission_held_by_operator_and_admin() -> TestResult {
     for role in built_in_roles() {
@@ -54,7 +54,7 @@ fn diagnostics_is_its_own_permission_held_by_operator_and_admin() -> TestResult 
         .ok_or("custom role missing")?;
     assert!(
         !writer.grants(Permission::Diagnostics),
-        "a custom role that had Write is not granted diagnostics"
+        "a role saved at the current schema is not granted diagnostics implicitly"
     );
     Ok(())
 }

@@ -753,17 +753,18 @@ All notable changes to this project are documented in this file. The format is b
   packet capture and to test a cable, on the Web, the CLI and over MCP alike (a capture change also
   keeps needing `Destructive`); reading their results and status needs only `Read`. Until now a
   read-only role could start a diagnostic job. The built-in `operator` and `admin` hold it and
-  `viewer` does not. **Existing custom roles are not granted it**, even one that holds `Write`:
-  such a role is refused a diagnostic start (Web 403, CLI exit 10, MCP tool not listed) until an
-  administrator ticks "Start diagnostics" on its Roles page; `roles.json` keeps schema 1 and is
-  not rewritten. The Roles page lists the permission in all six languages, and the diagnostics page
+  `viewer` does not. **Existing custom roles that hold `Write` are granted it once**, so the
+  upgrade does not break them: the first start rewrites `roles.json` from schema 1 to 2 (after a
+  `pre-migration-1-<time>/` copy of the state directory), adding `Diagnostics` to every stored
+  role with `Write`; a custom role without `Write` is not granted it and is refused a diagnostic
+  start (Web 403, CLI exit 10, MCP tool not listed) until an administrator ticks "Start
+  diagnostics" on its Roles page, and the built-in roles are unchanged. The Roles page lists the permission in all six languages, and the diagnostics page
   tells a role without it why it has no form. `kcc_diagnostics_write` and `kcc_monitor_write` are
   no longer announced as read-only MCP tools. A role that manages MCP settings can only target a
   role it covers, so an `mcp-admin`-style role needs `Diagnostics` to target `operator`. A start
-  needs `Read` as well as `Diagnostics` on every surface, MCP included. The upgrade gives no
-  startup warning for a custom role that lost the ability to start diagnostics. `roles.json` that
-  names `diagnostics` is refused as an unknown permission by an older binary, so a downgrade needs
-  the role edited first. `RawRci` (raw console, `kcc rci`, the MCP raw tool) still starts
+  needs `Read` as well as `Diagnostics` on every surface, MCP included. A binary older than
+  this one refuses the schema 2 `roles.json` as newer than it supports, so a downgrade needs the
+  file restored from the `pre-migration-1-<time>/` copy. `RawRci` (raw console, `kcc rci`, the MCP raw tool) still starts
   diagnostics without `Diagnostics`.
 
 - **A command-line role without `Read` is refused before the router is contacted.** Every

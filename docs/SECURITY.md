@@ -252,8 +252,11 @@ Diagnostics) and `admin` (everything); custom roles add router-name globs. Diagn
 starts the ping, traceroute, ARP ping and iperf3 jobs, a packet capture change (which also
 needs Destructive) and the cable test, on the Web, the CLI and over MCP; results and status
 need Read, and a start needs Read as well as Diagnostics on every surface. A custom role
-stored before the permission existed does not hold it, even with Write: it is never granted
-silently, and kcc logs no startup warning for it. RawRci bypasses this gate: a role holding it
+stored before the permission existed is granted it once if it holds Write: the first start
+of a newer kcc upgrades `roles.json` from schema 1 to 2 (after copying the state directory to
+`pre-migration-1-<time>/`), adds Diagnostics to each stored role with Write and leaves every
+other role and the built-in roles alone; a role without Write gains nothing, and a later
+change of a role is never undone. An older kcc refuses the schema 2 file. RawRci bypasses this gate: a role holding it
 can start `tools ping` or a `monitor capture` change through the raw console, `kcc rci` or
 the MCP raw tool without Diagnostics, as RawRci is its own, higher power. ManageNotifications,
 ManageSchedules and ManageMcp, which open the notification, scheduled-action and MCP

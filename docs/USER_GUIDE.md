@@ -860,10 +860,12 @@ connection, and so is adding a tunnel with an address of its own interface.
   started a job, or an admin, can follow or stop it. Starting a diagnostic (here, with
   `kcc diagnostics ping|ping6|traceroute|arping|iperf3` or with `kcc_diagnostics_write`) needs
   the `Diagnostics` permission, which the built-in `operator` and `admin` hold and `viewer` does
-  not; a custom role must be given it on the Roles page (kcc does not warn at startup about a
-  custom role that had `Write` and now lacks it), and a role without it gets no form. A start
+  not; a custom role that held `Write` when kcc was upgraded was granted it once by the
+  `roles.json` upgrade (schema 1 to 2), any other custom role must be given it on the Roles
+  page, and a role without it gets no form. A start
   needs `Read` as well. A role holding `RawRci` can still start diagnostics through the raw
-  console. An older kcc binary refuses a `roles.json` that names `diagnostics`.
+  console. An older kcc binary refuses the upgraded `roles.json` (schema 2); restore it from the
+  `pre-migration-1-<time>/` copy to downgrade.
   Reading the log and a capture's results needs only `Read`.
 
 ### System > Entware

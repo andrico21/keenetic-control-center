@@ -6,6 +6,9 @@ mod diagnostics;
 #[cfg(test)]
 #[path = "permissions/mcp_roles.rs"]
 mod mcp_roles;
+#[cfg(test)]
+#[path = "permissions/roles_migration.rs"]
+mod roles_migration;
 
 #[cfg(test)]
 #[expect(
@@ -125,7 +128,7 @@ mod tests {
     }
 
     /// Todo 3: the notification and schedule permissions are admin-only, a custom role may
-    /// hold one and `roles.json` keeps schema 1.
+    /// hold one.
     #[test]
     fn manage_permissions_belong_to_admin_and_custom_roles_only() -> TestResult {
         assert_eq!(Permission::ALL.len(), 14, "permission count");

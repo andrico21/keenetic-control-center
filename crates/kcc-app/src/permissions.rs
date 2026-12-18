@@ -12,6 +12,7 @@ use serde_json::Value;
 use crate::persist::{Migration, StateDoc, StateError, StateStore};
 
 pub mod assignment;
+pub mod migration;
 
 /// The reserved role of MCP clients signed in with a kcc account.
 ///
@@ -156,8 +157,9 @@ pub struct RolesDocument {
 
 impl StateDoc for RolesDocument {
     const FILE_NAME: &'static str = "roles.json";
-    const SCHEMA: u32 = 1;
-    const MIGRATIONS: &'static [Migration] = &[];
+    const SCHEMA: u32 = 2;
+    const MIGRATIONS: &'static [Migration] =
+        &[Migration::new(1, migration::grant_diagnostics_to_writers)];
 }
 
 /// A tool and the permission needed to invoke it.
