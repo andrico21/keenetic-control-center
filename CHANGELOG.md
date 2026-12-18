@@ -716,7 +716,7 @@ All notable changes to this project are documented in this file. The format is b
   lacks the command is not asked, and one that refuses it is offered the catalog's words. The
   dashboard gains a "Clients by segment" card whose label does not depend on the order of the
   hosts. The application filter
-  assignment is not built (it belongs to the unmodelled `ntce` family).
+  assignment is the `ntce` family's (see the IntelliQoS and application filter entry).
 - **Bridge members and WireGuard status on the Interfaces page.** The table gains a Bridge
   members column (each member of a bridge, one per line, a member whose link is down marked, at
   most 24 listed and the rest counted) and a WireGuard column (the connection's status word, how
