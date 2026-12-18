@@ -2,6 +2,12 @@
 //! the entry is listed under exactly that spelling, only what differs is sent, and the router's
 //! answer is read back.
 
+#[expect(
+    dead_code,
+    reason = "the shared race helpers; this suite needs part of them"
+)]
+#[path = "neighbour_race/race.rs"]
+mod race;
 mod support;
 
 #[cfg(test)]
@@ -27,7 +33,10 @@ mod tests {
     };
     use kcc_testkit::FaultInjection;
 
-    use crate::support::{Fixture, PROFILES, TestResult};
+    use crate::{
+        race::{FIRST_READ_BACK, slow_router, while_meddling},
+        support::{Fixture, PROFILES, TestResult},
+    };
 
     /// Makes the entries `app-1` and `app-2` beside each other.
     fn plant(fixture: &Fixture) {
@@ -257,6 +266,36 @@ mod tests {
             );
             assert_eq!(read_access(fixture.context()).await?, Vec::new());
             fixture.shutdown().await?;
+        }
+        Ok(())
+    }
+
+    /// Lesson 6: a router that drops or changes the entry beside the one changed or removed while
+    /// the change is read back fails the change.
+    #[tokio::test]
+    async fn a_neighbour_the_change_drops_or_changes_fails_it() -> TestResult {
+        for removing in [false, true] {
+            for meddling in [
+                "no ip http proxy app-2 auth",
+                "no ip http proxy app-2 security-level public",
+                "no ip http proxy app-2",
+            ] {
+                let fixture = slow_router(FaultInjection::default()).await?;
+                plant(&fixture);
+                assert!(fixture.handle().configure("ip http proxy app-2 auth"));
+                let plan = if removing {
+                    plan_entry_removal(fixture.context(), "app-1").await?
+                } else {
+                    plan_entry_options(fixture.context(), "app-1", &flags(true, false)).await?
+                };
+                let mut changes = fixture.changes().await?;
+                let work = changes.apply_cli(keendns::change_request(&plan)?);
+                let outcome =
+                    Box::pin(while_meddling(&fixture, FIRST_READ_BACK, &[meddling], work)).await?;
+                drop(changes);
+                assert!(outcome.is_err(), "{removing} {meddling}: {outcome:?}");
+                fixture.shutdown().await?;
+            }
         }
         Ok(())
     }

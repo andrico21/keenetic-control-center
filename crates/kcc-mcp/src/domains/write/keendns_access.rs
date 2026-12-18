@@ -152,8 +152,39 @@ pub(super) struct EntryArgs<'args> {
     pub(super) flags: (Option<bool>, Option<bool>),
     /// Who may reach the entry from the Internet: a mode's word.
     pub(super) access: Option<&'args str>,
+    /// The flag of the enable operations: no published-entry operation takes it.
+    pub(super) enabled: Option<bool>,
     /// Whether the caller confirmed a management change.
     pub(super) confirm: bool,
+}
+
+impl EntryArgs<'_> {
+    /// Refuses an argument the operation `op` does not take: a call that names one would be
+    /// answered as done while the argument changed nothing.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidArguments` naming no member, as every refused argument does.
+    fn refuse_foreign(&self, op: &str) -> Result<(), McpFailure> {
+        let (value, target, flags) = (
+            self.value.is_some(),
+            self.upstream.0.is_some() || self.upstream.1.is_some(),
+            self.flags.0.is_some() || self.flags.1.is_some(),
+        );
+        let access = self.access.is_some();
+        let foreign = self.enabled.is_some()
+            || match op {
+                "proxy_access" => target || flags || access,
+                "proxy_add" => false,
+                "proxy_remove" => value || target || flags || access,
+                _ => access,
+            };
+        if foreign {
+            Err(McpFailure::InvalidArguments)
+        } else {
+            Ok(())
+        }
+    }
 }
 
 /// Runs the published-entry operation `op`.
@@ -169,12 +200,14 @@ pub(super) async fn run(
     op: &str,
     args: EntryArgs<'_>,
 ) -> Result<Value, McpFailure> {
+    args.refuse_foreign(op)?;
     let EntryArgs {
         name: typed,
         value,
         upstream: (host, port),
         flags: (ssl_redirect, ndns_domain),
         access: word,
+        enabled: _,
         confirm,
     } = args;
     let target = (value, host, port);

@@ -51,6 +51,7 @@ impl AdminInput {
             upstream: (self.target.as_deref(), self.port),
             flags: (self.ssl_redirect, self.ndns_domain),
             access: self.access.as_deref(),
+            enabled: self.enabled,
             confirm: self.confirm,
         }
     }

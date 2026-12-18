@@ -28,7 +28,7 @@ mod tests {
 
     use crate::{
         helpers::{listed, sent, spec},
-        race::{BEFORE_THE_SEND, last_change, slow_router, while_meddling},
+        race::{BEFORE_THE_SEND, FIRST_READ_BACK, last_change, slow_router, while_meddling},
         support::{Fixture, PROFILES, TestResult},
     };
 
@@ -64,6 +64,7 @@ mod tests {
                 "ent-1 ssl redirect",
                 "ent-1 domain ndns",
                 "ent-1 auth",
+                "ent-1 security-level private",
                 "ent-1 security-level public",
             ] {
                 let faults = FaultInjection::default().fail_parse_matching(refused, 1);
@@ -199,9 +200,9 @@ mod tests {
         assert_eq!(kind(&outcome), Some("not ours"), "{outcome:?}");
         let sent = sent(&fixture);
         assert!(
-            !sent
-                .iter()
-                .any(|line| line.starts_with("no ip http proxy") || line.contains("security-level")),
+            !sent.iter().any(|line| {
+                line.starts_with("no ip http proxy") || line.contains("security-level public")
+            }),
             "{sent:?}"
         );
         let entries = listed(&fixture).await?;
@@ -260,6 +261,170 @@ mod tests {
             Some("192.0.2.99")
         );
         fixture.shutdown().await?;
+        Ok(())
+    }
+
+    /// Lesson 13: an entry that lost its `auth` after the build is never published.
+    ///
+    /// The edit lands as the third read of `show last-change` arrives, before the publishing is
+    /// sent: the entry is not what the build made, so no `security-level public` follows it
+    /// and nothing is removed.
+    #[tokio::test]
+    async fn an_entry_that_lost_its_auth_is_not_published() -> TestResult {
+        let fixture = slow_router(FaultInjection::default()).await?;
+        let mut changes = fixture.changes().await?;
+        let wanted = spec(AccessMode::PasswordProtected);
+        let work = apply_entry_add(&mut changes, fixture.context(), &wanted);
+        let outcome = Box::pin(while_meddling(
+            &fixture,
+            last_change(3),
+            &["no ip http proxy ent-1 auth"],
+            work,
+        ))
+        .await?;
+        drop(changes);
+        assert_eq!(kind(&outcome), Some("not ours"), "{outcome:?}");
+        let sent = sent(&fixture);
+        assert!(
+            !sent
+                .iter()
+                .any(|line| line.contains("security-level public")
+                    || line.starts_with("no ip http proxy")),
+            "{sent:?}"
+        );
+        fixture.shutdown().await?;
+        Ok(())
+    }
+
+    /// Lesson 13: an entry somebody else published after the build is not published again by
+    /// the addition, even when the addition asks for the same exposure: it is theirs.
+    #[tokio::test]
+    async fn an_entry_somebody_published_after_the_build_is_not_ours() -> TestResult {
+        let fixture = slow_router(FaultInjection::default()).await?;
+        let mut changes = fixture.changes().await?;
+        let wanted = spec(AccessMode::Unrestricted);
+        let work = apply_entry_add(&mut changes, fixture.context(), &wanted);
+        let outcome = Box::pin(while_meddling(
+            &fixture,
+            last_change(3),
+            &["ip http proxy ent-1 security-level public"],
+            work,
+        ))
+        .await?;
+        drop(changes);
+        assert_eq!(kind(&outcome), Some("not ours"), "{outcome:?}");
+        let sent = sent(&fixture);
+        assert!(
+            !sent
+                .iter()
+                .any(|line| line.contains("security-level public")
+                    || line.starts_with("no ip http proxy")),
+            "{sent:?}"
+        );
+        fixture.shutdown().await?;
+        Ok(())
+    }
+
+    /// Lesson 13: a half built entry somebody else published is left alone and not removed.
+    #[tokio::test]
+    async fn a_partly_built_entry_somebody_published_is_left_alone() -> TestResult {
+        let faults = FaultInjection::default().fail_parse_matching("ent-1 ssl redirect", 1);
+        let fixture = slow_router(faults).await?;
+        let mut changes = fixture.changes().await?;
+        let wanted = spec(AccessMode::None);
+        let work = apply_entry_add(&mut changes, fixture.context(), &wanted);
+        let outcome = Box::pin(while_meddling(
+            &fixture,
+            last_change(3),
+            &["ip http proxy ent-1 security-level public"],
+            work,
+        ))
+        .await?;
+        drop(changes);
+        assert!(
+            matches!(
+                outcome,
+                Err(EntryAddError::NotOurs {
+                    may_be_public: _,
+                    source: _
+                })
+            ),
+            "{outcome:?}"
+        );
+        assert!(
+            !sent(&fixture)
+                .iter()
+                .any(|line| line.starts_with("no ip http proxy")),
+            "{:?}",
+            sent(&fixture)
+        );
+        assert!(
+            listed(&fixture)
+                .await?
+                .iter()
+                .any(|entry| entry.mode != AccessMode::None),
+            "the entry stays published"
+        );
+        fixture.shutdown().await?;
+        Ok(())
+    }
+
+    /// Lesson 13: a half built entry that somebody pointed at another host of the same
+    /// protocol and port is left alone: only the host tells it from the addition's.
+    #[tokio::test]
+    async fn a_partly_built_entry_on_another_host_is_left_alone() -> TestResult {
+        let faults = FaultInjection::default().fail_parse_matching("ent-1 ssl redirect", 1);
+        let fixture = slow_router(faults).await?;
+        let mut changes = fixture.changes().await?;
+        let wanted = spec(AccessMode::None);
+        let work = apply_entry_add(&mut changes, fixture.context(), &wanted);
+        let outcome = Box::pin(while_meddling(
+            &fixture,
+            last_change(3),
+            &["ip http proxy ent-1 upstream http 192.0.2.99 8080"],
+            work,
+        ))
+        .await?;
+        drop(changes);
+        assert_eq!(kind(&outcome), Some("not ours"), "{outcome:?}");
+        assert!(
+            !sent(&fixture)
+                .iter()
+                .any(|line| line.starts_with("no ip http proxy")),
+            "{:?}",
+            sent(&fixture)
+        );
+        fixture.shutdown().await?;
+        Ok(())
+    }
+
+    /// Lesson 6: a router that drops or changes an entry beside the new one while the build is
+    /// read back fails the addition: the other entries must keep their lines.
+    #[tokio::test]
+    async fn a_neighbour_the_build_drops_or_changes_fails_the_addition() -> TestResult {
+        for lines in [
+            &["no ip http proxy app-2 auth"][..],
+            &["no ip http proxy app-2 security-level public"][..],
+            &["no ip http proxy app-2"][..],
+            &["ip http proxy app-3 security-level public"][..],
+        ] {
+            let fixture = slow_router(FaultInjection::default()).await?;
+            for line in [
+                "ip http proxy app-2",
+                "ip http proxy app-2 security-level public",
+                "ip http proxy app-2 auth",
+                "ip http proxy app-3",
+            ] {
+                assert!(fixture.handle().configure(line), "{line}");
+            }
+            let mut changes = fixture.changes().await?;
+            let wanted = spec(AccessMode::None);
+            let work = apply_entry_add(&mut changes, fixture.context(), &wanted);
+            let outcome = Box::pin(while_meddling(&fixture, FIRST_READ_BACK, lines, work)).await?;
+            drop(changes);
+            assert!(outcome.is_err(), "{lines:?}: {outcome:?}");
+            fixture.shutdown().await?;
+        }
         Ok(())
     }
 }

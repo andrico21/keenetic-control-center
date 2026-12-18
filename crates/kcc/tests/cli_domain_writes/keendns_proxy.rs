@@ -53,6 +53,7 @@ async fn an_entry_is_added_after_asking_in_two_changes() -> TestResult {
             "ip http proxy blog upstream https 192.0.2.40 8443",
             "ip http proxy blog ssl redirect",
             "ip http proxy blog domain ndns",
+            "ip http proxy blog security-level private",
             "ip http proxy blog auth",
             "ip http proxy blog security-level public",
         ]

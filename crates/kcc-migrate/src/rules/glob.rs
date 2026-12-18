@@ -24,19 +24,19 @@ fn glob_parts(pattern: &[&str], words: &[&str]) -> bool {
     }
 }
 
-/// Matches one exact, wildcard, prefix-wildcard or containing-wildcard segment: a word
-/// between two `*` matches any word that has it inside, whatever the letter case.
-fn segment_matches(pattern: &str, actual: &str) -> bool {
+/// Matches one exact, wildcard, prefix-wildcard or containing-wildcard segment.
+///
+/// The letter case is ignored: the catalog reads a command's keywords in any case, so a rule for
+/// a word holds the same line written `UPSTREAM`.
+fn segment_matches(expected: &str, seen: &str) -> bool {
+    let pattern = expected.to_ascii_lowercase();
+    let actual = seen.to_ascii_lowercase();
     pattern == "*"
         || pattern == actual
         || pattern.strip_suffix('*').is_some_and(|prefix| {
             prefix.strip_prefix('*').map_or_else(
                 || actual.starts_with(prefix),
-                |inside| {
-                    actual
-                        .to_ascii_lowercase()
-                        .contains(&inside.to_ascii_lowercase())
-                },
+                |inside| actual.contains(inside),
             )
         })
 }

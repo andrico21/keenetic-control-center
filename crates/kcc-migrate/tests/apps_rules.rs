@@ -188,6 +188,37 @@ mod tests {
         Ok(())
     }
 
+    /// The catalog reads the keywords of a command in any letter case, so a hand-written
+    /// `UPSTREAM` or `Security-Level Public` line is held like its lowercase form.
+    #[test]
+    fn the_keywords_of_a_proxy_line_are_matched_in_any_letter_case() -> Result<(), Box<dyn Error>> {
+        for (text, rule) in [
+            (
+                "ip http proxy host-1 UPSTREAM http host-2 80\n",
+                "review-proxy-upstream",
+            ),
+            (
+                "IP HTTP PROXY host-1 Upstream http host-2 80\n",
+                "review-proxy-upstream",
+            ),
+            (
+                "ip http proxy HOST-1 Security-Level Public\n",
+                "review-proxy-published",
+            ),
+            (
+                "Ip Http Proxy host-1 SECURITY-LEVEL public\n",
+                "review-proxy-published",
+            ),
+        ] {
+            assert_eq!(
+                kinds(text)?,
+                [(Disposition::NeedsInput, rule.to_owned())],
+                "{text}"
+            );
+        }
+        Ok(())
+    }
+
     /// A share, a media directory and the downloads folder name a place on a volume of the
     /// source: each is held with its own reason until an operator includes it, and the line's
     /// neighbours are not.

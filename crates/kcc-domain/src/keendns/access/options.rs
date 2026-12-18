@@ -6,13 +6,14 @@
 //! that sets what the entry already holds would be read back as true before the change.
 
 use kcc_app::permissions::Permission;
-use kcc_catalog::{RawAuthorization, Risk, ValidationIssue};
+use kcc_catalog::{RawAuthorization, Risk};
 use serde_json::json;
 
 use super::{
     entry::UpstreamTarget,
     plan::{command, neighbour_checks, own_check},
     read,
+    valid::{self, refused},
 };
 use crate::{ChangeOp, DomainError, Result, RouterCtx, cli_token, keendns::verification};
 
@@ -71,6 +72,7 @@ pub async fn plan_entry_options(
     cli_token::validate(typed)?;
     if let Some(upstream) = &wanted.upstream {
         cli_token::validate(&upstream.host)?;
+        valid::host(&upstream.host)?;
         if upstream.port == 0 {
             return Err(refused("port"));
         }
@@ -134,13 +136,4 @@ pub async fn plan_entry_options(
         operation.push(command(router, line)?);
     }
     Ok(operation)
-}
-
-/// The refusal of the member `field` before anything is sent.
-fn refused(field: &str) -> DomainError {
-    DomainError::Validation {
-        issues: vec![ValidationIssue::InvalidValue {
-            field: field.to_owned(),
-        }],
-    }
 }

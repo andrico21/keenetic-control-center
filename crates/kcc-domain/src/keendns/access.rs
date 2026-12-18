@@ -20,6 +20,7 @@ pub mod options;
 mod plan;
 mod read;
 mod undo;
+mod valid;
 
 /// Who may reach a published web application from the Internet.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]

@@ -62,6 +62,7 @@ mod tests {
                     "ip http proxy ent-1 upstream http 192.0.2.40 8080",
                     "ip http proxy ent-1 ssl redirect",
                     "ip http proxy ent-1 domain ndns",
+                    "ip http proxy ent-1 security-level private",
                 ];
                 if mode == AccessMode::PasswordProtected {
                     build.push("ip http proxy ent-1 auth");
@@ -101,7 +102,7 @@ mod tests {
         Ok(())
     }
 
-    /// A private entry is one change: nothing publishes it.
+    /// A private entry is one change that says its level outright: nothing publishes it.
     #[tokio::test]
     async fn a_private_entry_is_one_change() -> TestResult {
         let fixture = Fixture::spawn(PROFILES[1]).await?;
@@ -111,7 +112,12 @@ mod tests {
         assert!(
             !sent(&fixture)
                 .iter()
-                .any(|line| line.contains("security-level") || line.ends_with(" auth")),
+                .any(|line| line.contains("security-level public") || line.ends_with(" auth")),
+            "{:?}",
+            sent(&fixture)
+        );
+        assert!(
+            sent(&fixture).contains(&"ip http proxy ent-1 security-level private".to_owned()),
             "{:?}",
             sent(&fixture)
         );
@@ -123,8 +129,8 @@ mod tests {
     #[tokio::test]
     async fn a_listed_name_is_refused_in_any_letter_case() -> TestResult {
         let fixture = Fixture::spawn(PROFILES[1]).await?;
-        assert!(fixture.handle().configure("ip http proxy ent-1"));
-        for name in ["ent-1", "ENT-1"] {
+        assert!(fixture.handle().configure("ip http proxy Ent-1"));
+        for name in ["ent-1"] {
             let mut wanted = spec(AccessMode::None);
             name.clone_into(&mut wanted.name);
             let planned = plan_entry_add(fixture.context(), &wanted).await;

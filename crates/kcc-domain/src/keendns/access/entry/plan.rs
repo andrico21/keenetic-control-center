@@ -5,7 +5,7 @@ use kcc_app::{
     permissions::Permission,
     workflow::{CliChangeRequest, VerificationSpec},
 };
-use kcc_catalog::{RawAuthorization, Risk, ValidationIssue};
+use kcc_catalog::{RawAuthorization, Risk};
 
 use super::EntrySpec;
 use crate::{
@@ -14,7 +14,7 @@ use crate::{
         access::{
             AccessMode, plan,
             plan::{command, own_check, request},
-            read, removal,
+            read, removal, valid,
         },
         change_request, verification,
     },
@@ -45,15 +45,6 @@ impl AddPlan {
     }
 }
 
-/// The refusal of the member `field` before anything is sent.
-fn invalid(field: &str) -> DomainError {
-    DomainError::Validation {
-        issues: vec![ValidationIssue::InvalidValue {
-            field: field.to_owned(),
-        }],
-    }
-}
-
 /// Plans the addition of the entry `spec` describes.
 ///
 /// # Errors
@@ -64,8 +55,10 @@ fn invalid(field: &str) -> DomainError {
 pub(super) async fn build(router: &RouterCtx, spec: &EntrySpec) -> Result<AddPlan> {
     let name = cli_token::token(&spec.name)?;
     cli_token::validate(&spec.upstream.host)?;
+    valid::name(name)?;
+    valid::host(&spec.upstream.host)?;
     if spec.upstream.port == 0 {
-        return Err(invalid("port"));
+        return Err(valid::refused("port"));
     }
     let entries = read::entries(router).await?;
     if entries
@@ -90,6 +83,9 @@ pub(super) async fn build(router: &RouterCtx, spec: &EntrySpec) -> Result<AddPla
     if spec.ndns_domain {
         lines.push(format!("{prefix} domain ndns"));
     }
+    // Said outright, so the entry is private whatever a new entry starts as, before its `auth`.
+    let private = format!("{prefix} security-level private");
+    lines.push(private.clone());
     if spec.mode == AccessMode::PasswordProtected {
         lines.push(format!("{prefix} auth"));
     }
@@ -97,7 +93,7 @@ pub(super) async fn build(router: &RouterCtx, spec: &EntrySpec) -> Result<AddPla
         (spec.mode != AccessMode::None).then(|| format!("{prefix} security-level public"));
     let mut checks: Vec<VerificationSpec> = lines
         .iter()
-        .filter(|line| !line.contains(" upstream "))
+        .filter(|line| !line.contains(" upstream ") && **line != private)
         .map(|line| own_check(line))
         .collect();
     checks.push(verification::upstream(
@@ -123,6 +119,11 @@ pub(super) async fn build(router: &RouterCtx, spec: &EntrySpec) -> Result<AddPla
         Permission::Write,
         false,
     );
+    // The running configuration may leave the default level out: the build's read-back is that
+    // the entry is not public.
+    first
+        .verify
+        .push(own_check(&format!("no {prefix} security-level public")));
     for line in &lines {
         let planned = command(router, line)?;
         whole.push(planned.clone());

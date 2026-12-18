@@ -72,6 +72,7 @@ mod tests {
                 "ip http proxy blog",
                 "ip http proxy blog upstream https 192.0.2.40 8443",
                 "ip http proxy blog ssl redirect",
+                "ip http proxy blog security-level private",
                 "ip http proxy blog auth",
                 "ip http proxy blog security-level public",
             ]
@@ -95,6 +96,24 @@ mod tests {
                 .call("kcc_keendns_write", refused.clone(), false)
                 .await?;
             assert!(reply.error().is_some(), "{refused}: {reply:?}");
+        }
+        for foreign in [
+            json!({"host":"lab-1","op":"proxy_options","name":"blog","ndns_domain":true,"access":"unrestricted","confirm":true}),
+            json!({"host":"lab-1","op":"proxy_options","name":"blog","ndns_domain":true,"enabled":true,"confirm":true}),
+            json!({"host":"lab-1","op":"proxy_remove","name":"blog","access":"none","confirm":true}),
+            json!({"host":"lab-1","op":"proxy_remove","name":"blog","ssl_redirect":true,"confirm":true}),
+            json!({"host":"lab-1","op":"proxy_remove","name":"blog","target":"192.0.2.41","confirm":true}),
+            json!({"host":"lab-1","op":"proxy_add","name":"x","value":"http","target":"192.0.2.40","port":80_u16,"enabled":false,"confirm":true}),
+            json!({"host":"lab-1","op":"proxy_access","name":"blog","value":"none","ndns_domain":true,"confirm":true}),
+        ] {
+            let reply = lab
+                .call("kcc_keendns_write", foreign.clone(), false)
+                .await?;
+            assert_eq!(
+                reply.error(),
+                Some("invalid_arguments"),
+                "{foreign}: {reply:?}"
+            );
         }
         assert_eq!(written(&lab)?, before, "refused calls send nothing");
 
