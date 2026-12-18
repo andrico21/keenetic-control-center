@@ -162,6 +162,7 @@ mod assets;
 mod clients_pages;
 mod config_page;
 mod dashboard;
+mod dashboard_cards;
 mod dns_vpn;
 mod firewall_ipv6_page;
 mod firewall_page;

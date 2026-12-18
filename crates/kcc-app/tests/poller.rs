@@ -24,6 +24,9 @@ use url::Url;
 #[path = "poller/optional.rs"]
 mod optional;
 
+#[path = "poller/cards.rs"]
+mod cards;
+
 #[expect(
     clippy::missing_errors_doc,
     clippy::missing_panics_doc,

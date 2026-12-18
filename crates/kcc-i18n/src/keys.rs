@@ -12814,8 +12814,44 @@ pub const WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS_TITLE: MessageKey =
 pub const WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS_HELP: MessageKey =
     MessageKey::new("web-system-keendns-entry-options-help");
 
+/// `web-dashboard-storage-volume` in `web.ftl`.
+pub const WEB_DASHBOARD_STORAGE_VOLUME: MessageKey =
+    MessageKey::new("web-dashboard-storage-volume");
+
+/// `web-dashboard-storage-used` in `web.ftl`.
+pub const WEB_DASHBOARD_STORAGE_USED: MessageKey = MessageKey::new("web-dashboard-storage-used");
+
+/// `web-dashboard-storage-usage` in `web.ftl`.
+pub const WEB_DASHBOARD_STORAGE_USAGE: MessageKey = MessageKey::new("web-dashboard-storage-usage");
+
+/// `web-dashboard-storage-more` in `web.ftl`.
+pub const WEB_DASHBOARD_STORAGE_MORE: MessageKey = MessageKey::new("web-dashboard-storage-more");
+
+/// `web-dashboard-storage-unavailable` in `web.ftl`.
+pub const WEB_DASHBOARD_STORAGE_UNAVAILABLE: MessageKey =
+    MessageKey::new("web-dashboard-storage-unavailable");
+
+/// `web-dashboard-domain-title` in `web.ftl`.
+pub const WEB_DASHBOARD_DOMAIN_TITLE: MessageKey = MessageKey::new("web-dashboard-domain-title");
+
+/// `web-dashboard-domain-addresses` in `web.ftl`.
+pub const WEB_DASHBOARD_DOMAIN_ADDRESSES: MessageKey =
+    MessageKey::new("web-dashboard-domain-addresses");
+
+/// `web-dashboard-domain-updated` in `web.ftl`.
+pub const WEB_DASHBOARD_DOMAIN_UPDATED: MessageKey =
+    MessageKey::new("web-dashboard-domain-updated");
+
+/// `web-dashboard-domain-pending` in `web.ftl`.
+pub const WEB_DASHBOARD_DOMAIN_PENDING: MessageKey =
+    MessageKey::new("web-dashboard-domain-pending");
+
+/// `web-dashboard-domain-unavailable` in `web.ftl`.
+pub const WEB_DASHBOARD_DOMAIN_UNAVAILABLE: MessageKey =
+    MessageKey::new("web-dashboard-domain-unavailable");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3940] = [
+pub static ALL: [MessageKey; 3950] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -16756,4 +16792,14 @@ pub static ALL: [MessageKey; 3940] = [
     WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS,
     WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS_TITLE,
     WEB_SYSTEM_KEENDNS_ENTRY_OPTIONS_HELP,
+    WEB_DASHBOARD_STORAGE_VOLUME,
+    WEB_DASHBOARD_STORAGE_USED,
+    WEB_DASHBOARD_STORAGE_USAGE,
+    WEB_DASHBOARD_STORAGE_MORE,
+    WEB_DASHBOARD_STORAGE_UNAVAILABLE,
+    WEB_DASHBOARD_DOMAIN_TITLE,
+    WEB_DASHBOARD_DOMAIN_ADDRESSES,
+    WEB_DASHBOARD_DOMAIN_UPDATED,
+    WEB_DASHBOARD_DOMAIN_PENDING,
+    WEB_DASHBOARD_DOMAIN_UNAVAILABLE,
 ];

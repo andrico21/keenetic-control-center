@@ -136,6 +136,11 @@ the background, at most every six hours per router and only while the router ans
 its polls); until then it says "Not checked". A "Clients by segment" card counts the
 clients the router attaches to each segment (from the same client list the Clients figure
 counts; a client with no segment counts for none) and is left out when no client has one.
+A Storage card lists up to six volumes of `show media` (label, used space with its share,
+free space and size; the Storage page lists every one), and a Domain name card shows the
+booked KeenDNS name and whether its addresses are up to date, or that no name is booked.
+Both are read-only and refreshed with the other heavy items while the dashboard is open; a
+read that fails shows "not available" in that card only.
 
 ## Clients
 

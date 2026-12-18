@@ -97,11 +97,7 @@ pub const DESCRIPTOR: DomainDescriptor = DomainDescriptor {
 #[inline]
 pub async fn read_media(router: &RouterCtx) -> Result<Vec<MediaVolume>> {
     let answer: Value = read_show(&router.client, &["show", "media"]).await?;
-    decode::value(
-        router.client.log_id(),
-        "show media",
-        &shape::volumes(&answer),
-    )
+    MediaVolume::from_media_answer(router.client.log_id(), &answer)
 }
 
 /// Reads attached USB devices; every device the router lists is connected.

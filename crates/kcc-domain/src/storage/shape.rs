@@ -6,7 +6,8 @@
 
 use serde_json::{Map, Value};
 
-use crate::lenient;
+use super::MediaVolume;
+use crate::{Result, decode, lenient};
 
 /// The medium fields each of its volumes carries; a partition field of the same name wins.
 const LENT: [&str; 5] = [
@@ -55,6 +56,21 @@ pub(super) fn volumes(answer: &Value) -> Value {
         .iter()
         .flat_map(|(key, medium)| medium_rows(key, medium))
         .collect()
+}
+
+impl MediaVolume {
+    /// The volumes of a `show media` `answer` already read from the router logged as
+    /// `router`, such as the poller's: one per partition of each medium, each with the
+    /// medium's name as `id`, and one for a medium without partitions.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`crate::DomainError::UnreadableAnswer`] naming the first value that does not
+    /// fit a volume.
+    #[inline]
+    pub fn from_media_answer(router: &str, answer: &Value) -> Result<Vec<Self>> {
+        decode::value(router, "show media", &volumes(answer))
+    }
 }
 
 /// The rows of the medium `key`.

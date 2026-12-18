@@ -47,6 +47,13 @@ pub(crate) struct Browser {
     csrf: String,
 }
 
+impl Browser {
+    /// The session cookie pair, `kcc_session=<id>`, for a request that adds its own cookies.
+    pub(crate) fn cookie(&self) -> &str {
+        &self.cookie
+    }
+}
+
 /// The Web UI over fake routers.
 #[expect(
     clippy::field_scoped_visibility_modifiers,

@@ -11,6 +11,7 @@ use kcc_rci::capabilities::{Brand, RouterInfo, SupportTier};
 use serde_json::Value;
 
 use crate::{
+    dashboard_cards::Cards,
     gauge::{Gauge, memory},
     network::{
         AccessPointRow, RadioRow, WanRow, access_points, access_points_table, internet, radios,
@@ -18,7 +19,6 @@ use crate::{
     },
     page::RouterStatus,
     page_kit::gate::Controls,
-    segment_clients::{SegmentRow, segments, table as segments_table},
     table::view::TableView,
     telemetry::FeedState,
     traffic::number,
@@ -68,8 +68,8 @@ pub(crate) struct RouterView {
     radios: Vec<RadioRow>,
     /// Access points.
     access_points: Vec<AccessPointRow>,
-    /// Clients per segment.
-    segments: Vec<SegmentRow>,
+    /// The dashboard cards: clients per segment, storage and domain name.
+    cards: Cards,
     /// Whether running configuration differs from startup.
     unsaved: bool,
     /// Whether any poll has reached the router, so the facts below are known.
@@ -107,7 +107,7 @@ impl RouterView {
             wan: Vec::new(),
             radios: Vec::new(),
             access_points: Vec::new(),
-            segments: Vec::new(),
+            cards: Cards::default(),
             unsaved: false,
             observed: state.snapshot().is_some(),
             traffic: state.point().map(|point| {
@@ -174,7 +174,7 @@ impl RouterView {
         self.wan = wan_rows(&snapshot.interfaces_summary);
         self.radios = radios(info);
         self.access_points = access_points(&snapshot.interfaces_summary);
-        self.segments = segments(&snapshot.hotspot);
+        self.cards = Cards::new(&self.id, snapshot, locale);
         self.unsaved = snapshot.last_change.get("unsaved").and_then(Value::as_bool) == Some(true);
     }
 
@@ -288,14 +288,9 @@ impl RouterView {
         &self.access_points
     }
 
-    /// Clients per segment.
-    pub(crate) fn segments(&self) -> &[SegmentRow] {
-        &self.segments
-    }
-
-    /// The table of the clients per segment in `locale`.
-    pub(crate) fn segments_table(&self, locale: Locale) -> TableView {
-        segments_table(&self.segments, locale)
+    /// The dashboard cards.
+    pub(crate) const fn cards(&self) -> &Cards {
+        &self.cards
     }
 
     /// The table of the WAN connections in `locale`.

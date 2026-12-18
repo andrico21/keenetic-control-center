@@ -336,6 +336,8 @@ mod tests {
             "applications",
             "groups",
             "option",
+            "used",
+            "percent",
         ] {
             args.set(name, "x");
         }
@@ -348,6 +350,7 @@ mod tests {
             "succeeded",
             "failed",
             "done",
+            "shown",
         ] {
             args.set(name, 3_u32);
         }

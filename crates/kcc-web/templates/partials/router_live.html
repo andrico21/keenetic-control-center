@@ -83,14 +83,29 @@
     {%- include "partials/kit_table.html" %}
     {%- endif %}
   </section>
-  {%- if !router.segments().is_empty() %}
-  <section class="panel" aria-labelledby="segments-title">
-    <h2 class="panel__title" id="segments-title">{{ t(keys::WEB_DASHBOARD_SEGMENTS_TITLE) }}</h2>
-    {%- let table = router.segments_table(shell.locale()) %}
+  {%- let cards = router.cards() %}
+  {%- for card in cards.tables() %}
+  <section class="panel" aria-labelledby="{{ card.id() }}">
+    <h2 class="panel__title" id="{{ card.id() }}">{{ card.title() }}</h2>
+    {%- let table = card.table() %}
     {%- include "partials/kit_table.html" %}
-    <p class="panel__note">{{ t(keys::WEB_DASHBOARD_SEGMENTS_NOTE) }}</p>
+    {%- if let Some(note) = card.note() %}
+    <p class="panel__note">{{ note }}</p>
+    {%- endif %}
   </section>
-  {%- endif %}
+  {%- endfor %}
+  <section class="panel" aria-labelledby="domain-title">
+    <h2 class="panel__title" id="domain-title">{{ t(keys::WEB_DASHBOARD_DOMAIN_TITLE) }}</h2>
+    {%- let domain = cards.domain() %}
+    {%- if let Some(name) = domain.name() %}
+    <dl class="facts">
+      <div class="facts__row"><dt>{{ t(keys::WEB_SYSTEM_KEENDNS_NAME) }}</dt><dd class="mono">{{ name }}</dd></div>
+      <div class="facts__row"><dt>{{ t(keys::WEB_DASHBOARD_DOMAIN_ADDRESSES) }}</dt><dd>{{ t(domain.update()) }}</dd></div>
+    </dl>
+    {%- else if let Some(note) = domain.note() %}
+    <p class="panel__note">{{ t(**note) }}</p>
+    {%- endif %}
+  </section>
 </div>
 {%- endif %}
 {%- if oob %}

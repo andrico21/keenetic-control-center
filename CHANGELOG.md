@@ -27,6 +27,13 @@ All notable changes to this project are documented in this file. The format is b
   The commands are from the manual and the capture of the entries' shape; their effect on a real router
   is not verified.
 - **File manager refuses system storage (fake router only).** `erase`, folder removal and `copy` (both sides) refuse, before any request and on the Web, the CLI and MCP alike, a volume that `show media` does not list and any name starting with `startup-config`, `running-config`, `default-config` or `firmware` (case ignored; a prefix match, so a trailing dot does not escape it); reading is unchanged.
+- **Dashboard Storage and Domain name cards.** A router's dashboard shows up to six volumes of
+  `show media` (label, used space with its share, free space and size, and how many there are
+  when the router has more) and the booked KeenDNS name with whether its addresses are up to
+  date. The poller reads `show media` and `show ndns` on every heavy round of the dashboard's
+  default cadence (no longer `show media` only with a metrics subscription); a read that fails
+  shows "not available" in its own card and leaves the rest of the dashboard as it was. Both
+  cards are read-only and follow the live stream like the other dashboard panels.
 - **File manager and file permissions (fake router only).** A Files page
   (`/ui/r/<router>/system/storage/files`) lists the router's volumes and directories, makes a
   folder, removes an empty one, copies a file, erases a file and shows a file's text, and a

@@ -70,6 +70,8 @@ pub(super) struct HeavyItems {
     pub dhcp_bindings: Value,
     /// `show media`.
     pub media: Value,
+    /// `show ndns`.
+    pub ndns: Value,
     /// `show mws member`.
     pub mesh_members: Value,
     /// Whether the metrics-only items were fetched.
@@ -104,8 +106,11 @@ pub(super) fn round(
     }
 }
 
-/// Fetches the heavy-cadence items; `show interface` only without a metrics
-/// subscription (with one it is a light item) and only when capability detection found it.
+/// Fetches the heavy-cadence items.
+///
+/// The dashboard cards' `show media` and `show ndns` are read always, the metrics-only
+/// items with a metrics subscription, and `show interface` only without one (with one it
+/// is a light item) and only when capability detection found it.
 ///
 /// # Errors
 /// [`PollError`] when the router cannot be detected or a required read fails.
@@ -126,10 +131,11 @@ pub(super) async fn fetch_heavy(
     };
     let listed = show_json(client, &["show", "ip", "hotspot"]).await;
     let hotspot = or_logged(listed, json!({}), (client, "show ip hotspot"));
-    let (dhcp_bindings, media, mesh_members) = if extended {
+    let (media, ndns) = card_items(client).await;
+    let (dhcp_bindings, mesh_members) = if extended {
         heavy_items(client).await
     } else {
-        (Value::Null, Value::Null, Value::Null)
+        (Value::Null, Value::Null)
     };
     Ok(HeavyItems {
         info,
@@ -137,6 +143,7 @@ pub(super) async fn fetch_heavy(
         hotspot,
         dhcp_bindings,
         media,
+        ndns,
         mesh_members,
         extended,
         fetched: Instant::now(),
@@ -190,18 +197,26 @@ pub(super) fn wan_subset(counters: &Value, ids: &[String]) -> Value {
     )
 }
 
-/// Reads `show ip dhcp bindings`, `show media` and `show mws member`; unreadable items
-/// are `Null`.
+/// Reads `show ip dhcp bindings` and `show mws member`; unreadable items are `Null`.
 // NOT cancel-safe: it only sends `show` reads, but it may sign in first, and a sign-in dropped
 // mid-way can leave an orphaned router session.
-pub(super) async fn heavy_items(client: &RciClient) -> (Value, Value, Value) {
+pub(super) async fn heavy_items(client: &RciClient) -> (Value, Value) {
     let bindings = show_json(client, &["show", "ip", "dhcp", "bindings"]).await;
     let dhcp = or_logged(bindings, Value::Null, (client, "show ip dhcp bindings"));
-    let volumes = show_json(client, &["show", "media"]).await;
-    let media = or_logged(volumes, Value::Null, (client, "show media"));
     let members = show_json(client, &["show", "mws", "member"]).await;
     let mesh = or_logged(members, Value::Null, (client, "show mws member"));
-    (dhcp, media, mesh)
+    (dhcp, mesh)
+}
+
+/// Reads the dashboard cards' `show media` and `show ndns`; unreadable items are `Null`.
+// NOT cancel-safe: it only sends `show` reads, but it may sign in first, and a sign-in dropped
+// mid-way can leave an orphaned router session.
+pub(super) async fn card_items(client: &RciClient) -> (Value, Value) {
+    let volumes = show_json(client, &["show", "media"]).await;
+    let media = or_logged(volumes, Value::Null, (client, "show media"));
+    let name = show_json(client, &["show", "ndns"]).await;
+    let ndns = or_logged(name, Value::Null, (client, "show ndns"));
+    (media, ndns)
 }
 
 #[cfg(test)]
@@ -211,143 +226,4 @@ pub(super) async fn heavy_items(client: &RciClient) -> (Value, Value, Value) {
     clippy::panic_in_result_fn,
     reason = "test code is not rendered API documentation and fails by panicking"
 )]
-mod tests {
-    extern crate alloc;
-
-    use alloc::sync::Arc;
-    use core::{error::Error, net::SocketAddr};
-
-    use kcc_rci::RciClient;
-    use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, FaultInjection, log_capture, model::Profile};
-    use serde_json::{Value, json};
-    use tempfile::TempDir;
-    use url::Url;
-
-    use super::{heavy_items, or_logged, up_interface_ids, wan_subset};
-    use crate::{
-        permissions::{Permission, Role},
-        persist::StateStore,
-        poller::PollError,
-        registry::{ManagedRouterProfile, RouterRegistry},
-        settings::OutboundConfig,
-    };
-
-    /// A client for the fake router at `address`, registered as `id`.
-    async fn client_of(
-        directory: &TempDir,
-        id: &str,
-        address: SocketAddr,
-    ) -> Result<Arc<RciClient>, Box<dyn Error>> {
-        let password =
-            kcc_testkit::write_secret_file(directory.path(), "password", DEFAULT_PASSWORD)?;
-        let outbound = OutboundConfig {
-            allow_loopback: true,
-            ..OutboundConfig::default()
-        };
-        let registry = Arc::new(RouterRegistry::new(
-            StateStore::open(&directory.path().join("state"))?,
-            &[],
-            &outbound,
-        )?);
-        let profile = ManagedRouterProfile::new(
-            id.to_owned(),
-            Url::parse(&format!("http://{address}"))?,
-            "admin".to_owned(),
-            password,
-        );
-        let admin = Role::new("admin".to_owned(), Permission::ALL, vec!["*".to_owned()]);
-        registry.create(&admin, profile).await?;
-        Ok(registry.client(id).await?)
-    }
-
-    /// Todo 9: the same item failing for two different causes is logged once per cause,
-    /// each line naming its own cause class.
-    #[tokio::test]
-    async fn distinct_causes_of_one_item_are_each_logged() -> Result<(), Box<dyn Error>> {
-        let (captured, _guard) = log_capture::start();
-        let directory = TempDir::new()?;
-        let (address, handle) = FakeRouter::builder(Profile::default())
-            .build()?
-            .serve(([127, 0, 0, 1], 0).into())
-            .await?;
-        let client = client_of(&directory, "cause-router", address).await?;
-
-        for cause in ["http_500", "timeout", "http_500"] {
-            let read = Err(PollError::request(cause));
-            let value = or_logged(read, Value::Null, (&client, "show media"));
-            assert_eq!(value, Value::Null, "the fallback is returned");
-        }
-
-        let lines: Vec<String> = captured
-            .lines_at("DEBUG")
-            .into_iter()
-            .filter(|line| line.contains("telemetry item unavailable"))
-            .collect();
-        assert_eq!(lines.len(), 2, "{lines:?}");
-        let causes: Vec<bool> = [("cause=http_500"), ("cause=timeout")]
-            .iter()
-            .zip(&lines)
-            .map(|(cause, line)| line.contains(cause))
-            .collect();
-        assert_eq!(causes, [true, true], "{lines:?}");
-        handle.shutdown().await?;
-        Ok(())
-    }
-
-    /// Todo 9: an item that falls back to `Null` is logged at DEBUG once per router and
-    /// item however often it is read, and the other items stay unaffected.
-    #[tokio::test]
-    async fn a_missing_item_logs_its_cause_once_per_item() -> Result<(), Box<dyn Error>> {
-        let (captured, _guard) = log_capture::start();
-        let directory = TempDir::new()?;
-        let fake = FakeRouter::builder(Profile::default())
-            .faults(FaultInjection::default().fail_read_matching("show/media", 100))
-            .build()?;
-        let (address, handle) = fake.serve(([127, 0, 0, 1], 0).into()).await?;
-        let client = client_of(&directory, "lab-router", address).await?;
-
-        let first = heavy_items(&client).await;
-        let second = heavy_items(&client).await;
-
-        assert_eq!(
-            (first.1, second.1),
-            (Value::Null, Value::Null),
-            "media falls back"
-        );
-        assert!(
-            first.0.is_array() || first.0.is_object(),
-            "other items are read"
-        );
-        let lines: Vec<String> = captured
-            .lines_at("DEBUG")
-            .into_iter()
-            .filter(|line| line.contains("telemetry item unavailable"))
-            .collect();
-        assert_eq!(lines.len(), 1, "{lines:?}");
-        assert!(
-            lines.iter().all(|line| line.contains("router=lab-router")
-                && line.contains("item=show media")
-                && line.contains("cause=http_500")),
-            "{lines:?}"
-        );
-        handle.shutdown().await?;
-        Ok(())
-    }
-
-    /// Only interfaces in state `up` get counters; the WAN subset keeps the given ids.
-    #[test]
-    fn up_interfaces_and_wan_subset() {
-        let interfaces = json!({
-            "ISP": {"id": "ISP", "state": "up", "global": true},
-            "Port1": {"id": "Port1", "state": "down"},
-            "Bridge0": {"id": "Bridge0", "state": "up"}
-        });
-        assert_eq!(up_interface_ids(&interfaces), ["Bridge0", "ISP"], "up only");
-        let counters = json!({"ISP": {"rxbytes": 1_u8}, "Bridge0": {"rxbytes": 2_u8}});
-        assert_eq!(
-            wan_subset(&counters, &["ISP".to_owned(), "Gone".to_owned()]),
-            json!({"ISP": {"rxbytes": 1_u8}}),
-            "subset"
-        );
-    }
-}
+mod tests;
