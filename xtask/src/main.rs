@@ -144,7 +144,7 @@ enum CatalogTask {
     Extract,
     /// Parse extracted manuals and generate one committed firmware catalog.
     Build {
-        /// Firmware version: `4.3`, `5.0`, or `5.1`.
+        /// Firmware version: `4.3`, `5.0`, `5.1`, or `5.2`.
         #[arg(long)]
         version: String,
     },

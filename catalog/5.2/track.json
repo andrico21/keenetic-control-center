@@ -1,0 +1,198 @@
+{
+  "version": "5.2",
+  "group": "track",
+  "commands": [
+    {
+      "path": "track ip-routing",
+      "models": [
+        "KN-1011",
+        "KN-1012",
+        "KN-1112",
+        "KN-1121",
+        "KN-1613",
+        "KN-1621",
+        "KN-1713",
+        "KN-1721",
+        "KN-1810",
+        "KN-1811",
+        "KN-1812",
+        "KN-2111",
+        "KN-2112",
+        "KN-2211",
+        "KN-2212",
+        "KN-2311",
+        "KN-2410",
+        "KN-2510",
+        "KN-2710",
+        "KN-2910",
+        "KN-3510",
+        "KN-3610",
+        "KN-3710",
+        "KN-3711",
+        "KN-3810",
+        "KN-3811",
+        "KN-3812",
+        "KN-3910",
+        "KN-4010",
+        "KN-4110",
+        "KN-4910"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "release-notes",
+      "kind": "Setting",
+      "prefix_no": true,
+      "multiple_input": false,
+      "change_settings": true,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "track"
+          },
+          {
+            "node": "Keyword",
+            "value": "ip-routing"
+          },
+          {
+            "node": "Argument",
+            "value": "id"
+          },
+          {
+            "node": "Keyword",
+            "value": "interface"
+          },
+          {
+            "node": "Argument",
+            "value": "interface"
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Keyword",
+              "value": "config"
+            }
+          },
+          {
+            "node": "Keyword",
+            "value": "track"
+          },
+          {
+            "node": "Keyword",
+            "value": "ip-routing"
+          },
+          {
+            "node": "Argument",
+            "value": "id"
+          }
+        ]
+      },
+      "arguments": {
+        "id": {
+          "type": "String"
+        },
+        "interface": {
+          "type": "Interface"
+        }
+      }
+    },
+    {
+      "path": "track list-boolean",
+      "models": [
+        "KN-1011",
+        "KN-1012",
+        "KN-1112",
+        "KN-1121",
+        "KN-1613",
+        "KN-1621",
+        "KN-1713",
+        "KN-1721",
+        "KN-1810",
+        "KN-1811",
+        "KN-1812",
+        "KN-2111",
+        "KN-2112",
+        "KN-2211",
+        "KN-2212",
+        "KN-2311",
+        "KN-2410",
+        "KN-2510",
+        "KN-2710",
+        "KN-2910",
+        "KN-3510",
+        "KN-3610",
+        "KN-3710",
+        "KN-3711",
+        "KN-3810",
+        "KN-3811",
+        "KN-3812",
+        "KN-3910",
+        "KN-4010",
+        "KN-4110",
+        "KN-4910"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "release-notes",
+      "kind": "Setting",
+      "prefix_no": true,
+      "multiple_input": false,
+      "change_settings": true,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "track"
+          },
+          {
+            "node": "Keyword",
+            "value": "list-boolean"
+          },
+          {
+            "node": "Argument",
+            "value": "id"
+          },
+          {
+            "node": "Argument",
+            "value": "composition"
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Keyword",
+              "value": "config"
+            }
+          },
+          {
+            "node": "Keyword",
+            "value": "track"
+          },
+          {
+            "node": "Keyword",
+            "value": "list-boolean"
+          },
+          {
+            "node": "Argument",
+            "value": "id"
+          }
+        ]
+      },
+      "arguments": {
+        "composition": {
+          "type": "String"
+        },
+        "id": {
+          "type": "String"
+        }
+      }
+    }
+  ]
+}

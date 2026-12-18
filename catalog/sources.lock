@@ -1,7 +1,7 @@
 [extraction]
 method = "podman"
 poppler = "22.12.0-2+deb12u3"
-date = "2026-11-05"
+date = "2026-12-18"
 
 [[entries]]
 version = "4.3"
@@ -1412,3 +1412,473 @@ url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.1/en/cli_manu
 status = 404
 absent = true
 fetch_date = "2026-11-06"
+
+[[entries]]
+version = "5.2"
+model = "KN-1010"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1010.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1011"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1011.pdf"
+status = 200
+absent = false
+sha256 = "e0c15d78357ef5078174c6d1123af4043d3a096b4b443a40d0a8e598fb87ec42"
+size = 8214590
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1012"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1012.pdf"
+status = 200
+absent = false
+sha256 = "1fec7c0d83e8bca54e812cc50ff7b4241a8b2a4755b0517b8e3ae479c8f1dd5f"
+size = 8207087
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1111"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1111.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1112"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1112.pdf"
+status = 200
+absent = false
+sha256 = "9d75b16454193e352f90d6aee461378f6ebd4edd8053322aa092a3fc5634b934"
+size = 6331941
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1121"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1121.pdf"
+status = 200
+absent = false
+sha256 = "8f685869a4ae716ea77a6c53a1afbb1eeb44c7c705984ef05ef861969b16cbe4"
+size = 6370033
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1212"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1212.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1221"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1221.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1410"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1410.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1510"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1510.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1613"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1613.pdf"
+status = 200
+absent = false
+sha256 = "e9ff6e0cab0f39b73cecb5d6c9b1ad689ad0dc31d2d8bf3261f73b9b76f7c4cd"
+size = 6525548
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1621"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1621.pdf"
+status = 200
+absent = false
+sha256 = "c8bbd19346d3cf4954f268f8ffc9e534a65cbb0bd069f4571681844abdd0d09a"
+size = 6481723
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1710"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1710.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1711"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1711.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1713"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1713.pdf"
+status = 200
+absent = false
+sha256 = "253f561fb8768fc366f3140e8c07fb2b1e20d8bb61712df84c2b4e6560619f3b"
+size = 8079627
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1714"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1714.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1721"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1721.pdf"
+status = 200
+absent = false
+sha256 = "b30f062710da27983d69c3fcf57cabafd2c2328b909919343dc150b34bcdcfe5"
+size = 8060584
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1810"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1810.pdf"
+status = 200
+absent = false
+sha256 = "3ee99dc948ad584b58e982e0e676f42aed05afc757eddd6975dd70477ed4357f"
+size = 8180478
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1811"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1811.pdf"
+status = 200
+absent = false
+sha256 = "57bcee3d0684f64426bdfab0403e8d9886cb924700d1df9de542549083d98714"
+size = 8182326
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-1812"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-1812.pdf"
+status = 200
+absent = false
+sha256 = "b946bebe6cd70a8bc61cafe8ff2b75839cc94acec2497942f9297c9d3d50f734"
+size = 8146214
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2010"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2010.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2110"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2110.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2111"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2111.pdf"
+status = 200
+absent = false
+sha256 = "4b1de761787740c761c7a4597e7723e2fdbd759d5042da4e99ae9cdbdc75eb87"
+size = 8191816
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2112"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2112.pdf"
+status = 200
+absent = false
+sha256 = "ab0d29ece4a51042ed36f8262441c7ba5f29410ce54c227c77f0f0821a6d7ca9"
+size = 8201601
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2211"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2211.pdf"
+status = 200
+absent = false
+sha256 = "6d5a74a7c86273c7c9546fdb867c52929deef0fce7f80ce47f6fa12f690e3196"
+size = 6606708
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2212"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2212.pdf"
+status = 200
+absent = false
+sha256 = "0635e64024bfb834a523d0ea269fe205458293d38374c4389177fe6c3abe773b"
+size = 6606591
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2311"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2311.pdf"
+status = 200
+absent = false
+sha256 = "05e295fb45e4cbb8245e3581cd988e1617331e8e421354a6debfbe4f4db3a8d4"
+size = 8118158
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2410"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2410.pdf"
+status = 200
+absent = false
+sha256 = "9cdf67bf77d8e973c0b7825465ba193ba50a53195a67a054a26c196cef47a803"
+size = 8204490
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2510"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2510.pdf"
+status = 200
+absent = false
+sha256 = "e5480ad07584ac6e900dcff0f9cfb6003915558b82e42be55baae6b665d256ff"
+size = 8230917
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2710"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2710.pdf"
+status = 200
+absent = false
+sha256 = "18ebe5b152a4365530a9ab38516f84362a67c5333305a2512213b91fda037608"
+size = 8202799
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-2910"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-2910.pdf"
+status = 200
+absent = false
+sha256 = "6c8869327154aabc5473a1f86616d1e22d9d6d6ae46ca1ff30df1f9d08aebbaf"
+size = 8157067
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3010"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3010.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3210"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3210.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3311"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3311.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3410"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3410.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3510"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3510.pdf"
+status = 200
+absent = false
+sha256 = "9cde27f53c9aa72081a82b19874787704afb3d49528b003400659cb33cc41026"
+size = 6572667
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3610"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3610.pdf"
+status = 200
+absent = false
+sha256 = "148cc553bec4d388ff9907a43eac1efbc9a3b41c55cfe7820089a7901d0f1e56"
+size = 8206871
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3710"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3710.pdf"
+status = 200
+absent = false
+sha256 = "94b3a5cd68cfb24da8a33675027738acf5a8d29a95bcc340439593fd5369e0a3"
+size = 6548947
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3711"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3711.pdf"
+status = 200
+absent = false
+sha256 = "7372d889114344c8a898b468ca6020ad0a44f18df79e54a027be176c3888c762"
+size = 6525121
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3810"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3810.pdf"
+status = 200
+absent = false
+sha256 = "21d82de09bfbecbdddacccbac667e07d467d5e72c8db47715c82ce3592518d0b"
+size = 8154191
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3811"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3811.pdf"
+status = 200
+absent = false
+sha256 = "171eb1394b202cbbba11e947476325e716ad475553b0eed943e308e51be31a22"
+size = 8157251
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3812"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3812.pdf"
+status = 200
+absent = false
+sha256 = "a14c03325eea6b10da516f8767b80a2a774ac955be3dcbaeecfaab2bbf40382a"
+size = 8155993
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-3910"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-3910.pdf"
+status = 200
+absent = false
+sha256 = "bf1e443228b3c0b6d5d22970d9351863fb24f3ed587ca4db0576bd59bb657fff"
+size = 6536163
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-4010"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-4010.pdf"
+status = 200
+absent = false
+sha256 = "f60e3b654e258969bd575550f7350227bea5f58d46e73f6dd63cb223185bc994"
+size = 6524167
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-4110"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-4110.pdf"
+status = 200
+absent = false
+sha256 = "6b9322b958df9fa5da97e79bc3b146145ede7f92501fd0f051f866ceeaba0048"
+size = 8124793
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "KN-4910"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_kn-4910.pdf"
+status = 200
+absent = false
+sha256 = "679167163d1d0e10b5ba411d2c73c5ee171c3a254b54d6e6f5359a67a83fc7f0"
+size = 6737969
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "NC-1812"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_nc-1812.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "NC-2312"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_nc-2312.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "NC-3013"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_nc-3013.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "NC-3611"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_nc-3611.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"
+
+[[entries]]
+version = "5.2"
+model = "NC-4210"
+url = "https://storage.googleapis.com/docs.help.keenetic.com/cli/5.2/en/cli_manual_nc-4210.pdf"
+status = 404
+absent = true
+fetch_date = "2026-12-18"

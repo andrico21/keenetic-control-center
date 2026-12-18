@@ -1,0 +1,26 @@
+# Catalog read paths for `kcc-capture --paths-file`: the reads KeeneticOS 5.2 adds (backup
+# status, tracked objects, lockout policies, hotspot filter profiles) and the `show rc`
+# roots of the families the 5.2 commands change. Command words only (no value, no
+# instance). Every line validates as a read on the 5.2 catalog of a KN-1811 and is not an
+# item of the earlier capture (`run8-items.txt`).
+#
+# Not listed on purpose: `show rc ip policy` and `show rc vpn-server` are items of the fixed
+# list; `show interface dsl stats` needs a DSL interface name and a line carries no instance
+# (a KN-1811 has no DSL port).
+
+# Backup, tracked objects and lockout policies of 5.2
+show system backup status
+show track object
+show ip ftp lockout-policy
+show ip http lockout-policy
+show ip telnet lockout-policy
+show ip ssh lockout-policy
+show vpn-server lockout-policy
+
+# Hotspot filter profiles of 5.2
+show ip hotspot filter profile
+
+# Configuration roots the 5.2 commands extend
+show rc system
+show rc track
+show rc ip hotspot

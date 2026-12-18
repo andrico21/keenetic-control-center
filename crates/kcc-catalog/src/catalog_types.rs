@@ -16,6 +16,8 @@ pub enum CatalogVersion {
     V5_0,
     /// KeeneticOS 5.1.
     V5_1,
+    /// KeeneticOS 5.2.
+    V5_2,
 }
 
 impl CatalogVersion {
@@ -27,6 +29,7 @@ impl CatalogVersion {
             Self::V4_3 => "4.3",
             Self::V5_0 => "5.0",
             Self::V5_1 => "5.1",
+            Self::V5_2 => "5.2",
         }
     }
 
@@ -36,6 +39,7 @@ impl CatalogVersion {
     /// Returns [`CatalogError::UnsupportedFirmware`] for firmware older than 4.3.
     pub(crate) fn for_firmware(firmware: FirmwareVersion) -> Result<Self, CatalogError> {
         match firmware.line() {
+            line if line >= (5, 2) => Ok(Self::V5_2),
             line if line >= (5, 1) => Ok(Self::V5_1),
             line if line >= (5, 0) => Ok(Self::V5_0),
             line if line >= (4, 3) => Ok(Self::V4_3),
@@ -74,6 +78,10 @@ pub enum CommandSource {
     /// Documented by the official manuals.
     #[default]
     Manual,
+    /// Named in the firmware release notes and not documented by a manual yet; its syntax
+    /// is the release notes' and has not been seen on a router.
+    #[serde(rename = "release-notes")]
+    ReleaseNotes,
     /// Known only from the router's own command tree, seen on the models in
     /// [`Command::models`].
     Router,

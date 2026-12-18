@@ -34,6 +34,15 @@ All notable changes to this project are documented in this file. The format is b
   default cadence (no longer `show media` only with a metrics subscription); a read that fails
   shows "not available" in its own card and leaves the rest of the dashboard as it was. Both
   cards are read-only and follow the live stream like the other dashboard panels.
+- **KeeneticOS 5.2 command catalog.** A router on 5.2 (release `5.02.C.2.0-1` is 5.2.2) now has its own catalog,
+  built from the 5.2 manuals, instead of the 5.1 one: the commands 5.2 adds (hotspot filter profiles,
+  `ip policy dns-proxy route`, ...) validate on 5.2 and are refused before sending on 5.1, 5.0 and 4.3. The
+  commands the 5.2 release notes name and no manual documents yet (configuration backup password and
+  status, tracked objects, the lockout-policy reads, `mws member wlan disable-band`, `pppoe host-uniq`, the
+  OpenVPN and WireGuard profile imports, DSL statistics) are in it as `release-notes` commands, unseen on a
+  router. The 5.2 catalog has no router-only part, so commands only a 5.1.10 router listed are unknown on 5.2;
+  the tier stays `documentation-based`. `crates/kcc-testkit/capture-paths/waves-5-2.txt` lists the 5.2 reads
+  for the next read-only capture.
 - **File manager and file permissions (fake router only).** A Files page
   (`/ui/r/<router>/system/storage/files`) lists the router's volumes and directories, makes a
   folder, removes an empty one, copies a file, erases a file and shows a file's text, and a

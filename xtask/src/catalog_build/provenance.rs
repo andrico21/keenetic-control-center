@@ -14,6 +14,10 @@ pub(super) enum Source {
     Manual,
     /// Known only from the router's own `help` tree, never from a manual.
     Router,
+    /// Named in the firmware release notes and not in a manual yet
+    /// (`catalog/synopsis-errata.json`).
+    #[serde(rename = "release-notes")]
+    ReleaseNotes,
 }
 
 /// Provenance members flattened into a command record. A manual command that the router

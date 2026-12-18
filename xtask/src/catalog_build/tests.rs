@@ -93,6 +93,24 @@ fn value_column_continuation_rows_extend_keywords() {
     );
 }
 
+/// The 5.2 manuals write the mask type as `IP mask` where the older ones write `IP-mask`.
+#[test]
+fn both_spellings_of_the_mask_type_are_ip_masks() {
+    let lines = [
+        "Arguments               Argument       Value          Description",
+        "                        mask           IP mask        x",
+        "                        netmask        IP-mask        x",
+    ];
+    let names = ["mask", "netmask"].map(str::to_owned).into();
+    let parsed = parse_arguments(&lines, &names);
+    for name in ["mask", "netmask"] {
+        assert!(
+            matches!(parsed.get(name), Some(ValueType::IpMask)),
+            "{name}: {parsed:?}"
+        );
+    }
+}
+
 #[test]
 fn bare_optional_words_naming_typed_rows_become_arguments() -> Result<(), Box<dyn Error>> {
     let lines = [

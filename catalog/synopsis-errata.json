@@ -21,8 +21,292 @@
   },
   {
     "path": "mws wlan ft iapp key",
-    "versions": ["5.1"],
+    "versions": [
+      "5.1"
+    ],
     "synopsis": "(config-mws-wlan)> ft iapp key ‹key› (config-mws-wlan)> no ft iapp key",
     "reason": "The manual's synopsis names the command `iapp key` and leaves out the `ft` word the router prints in the configuration of a `mws wlan` group, so no grammar form carried the key and a line `mws wlan <id> ft iapp key <key>` could not be bound to its request; its sibling `ft mdid` is spelled in full."
+  },
+  {
+    "path": "system backup password generate",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(system)> backup password generate",
+    "kind": "Action",
+    "arguments": {},
+    "reason": "Generates the password that protects a configuration backup. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "system backup password set",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(system)> backup password set ‹password› (system)> no backup password set",
+    "arguments": {
+      "password": {
+        "type": "Password"
+      }
+    },
+    "reason": "Sets the password that protects a configuration backup (`no` clears it). The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "system backup password validate",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(system)> backup password validate ‹password›",
+    "kind": "Action",
+    "arguments": {
+      "password": {
+        "type": "Password"
+      }
+    },
+    "reason": "Checks a password against the one that protects the backup. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "system backup commit",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(system)> backup commit",
+    "kind": "Action",
+    "arguments": {},
+    "reason": "Applies the configuration restored from a backup. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "system backup reset",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(system)> backup reset",
+    "kind": "Action",
+    "arguments": {},
+    "reason": "Discards the restored backup state. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "show system backup status",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(show)> system backup status",
+    "kind": "Show",
+    "arguments": {},
+    "reason": "Reads the state of the backup restore. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "track ip-routing",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(config)> track ip-routing ‹id› interface ‹interface› (config)> no track ip-routing ‹id›",
+    "arguments": {
+      "id": {
+        "type": "String"
+      },
+      "interface": {
+        "type": "Interface"
+      }
+    },
+    "reason": "Defines a tracked object that follows the routing of an interface. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "track list-boolean",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(config)> track list-boolean ‹id› ‹composition› (config)> no track list-boolean ‹id›",
+    "arguments": {
+      "id": {
+        "type": "String"
+      },
+      "composition": {
+        "type": "String"
+      }
+    },
+    "reason": "Defines a tracked object that combines other tracked objects. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "show track object",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(show)> track object [ ‹id› ]",
+    "kind": "Show",
+    "arguments": {
+      "id": {
+        "type": "String"
+      }
+    },
+    "reason": "Reads the tracked objects. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "interface vrrp group track",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(config-if)> vrrp group ‹group› track ‹track› decrement ‹decrement› (config-if)> no vrrp group ‹group› track ‹track›",
+    "arguments": {
+      "group": {
+        "type": "Integer"
+      },
+      "track": {
+        "type": "String"
+      },
+      "decrement": {
+        "type": "Integer"
+      }
+    },
+    "reason": "Lowers the priority of a VRRP group while a tracked object is down. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "show ip ftp lockout-policy",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(show)> ip ftp lockout-policy",
+    "kind": "Show",
+    "arguments": {},
+    "reason": "Reads the lockout policy of the ftp service. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "show ip http lockout-policy",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(show)> ip http lockout-policy",
+    "kind": "Show",
+    "arguments": {},
+    "reason": "Reads the lockout policy of the http service. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "show ip telnet lockout-policy",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(show)> ip telnet lockout-policy",
+    "kind": "Show",
+    "arguments": {},
+    "reason": "Reads the lockout policy of the telnet service. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "show ip ssh lockout-policy",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(show)> ip ssh lockout-policy",
+    "kind": "Show",
+    "arguments": {},
+    "reason": "Reads the lockout policy of the ssh service. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "show vpn-server lockout-policy",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(show)> vpn-server lockout-policy",
+    "kind": "Show",
+    "arguments": {},
+    "reason": "Reads the lockout policy of the VPN server. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "mws member wlan disable-band",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(config)> mws member ‹member› wlan ‹id› disable-band ‹band› (config)> no mws member ‹member› wlan ‹id› disable-band",
+    "arguments": {
+      "member": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      },
+      "band": {
+        "type": "Keyword",
+        "values": [
+          "0",
+          "1",
+          "2",
+          "all"
+        ]
+      }
+    },
+    "reason": "Switches off a band of a Wi-Fi system member. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "interface pppoe host-uniq",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(config-if)> pppoe host-uniq ‹host-uniq› (config-if)> no pppoe host-uniq",
+    "arguments": {
+      "host-uniq": {
+        "type": "String"
+      }
+    },
+    "reason": "Sets the host-uniq tag of a PPPoE connection. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "interface openvpn import",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(config-if)> openvpn import ‹url›",
+    "kind": "Action",
+    "arguments": {
+      "url": {
+        "type": "String"
+      }
+    },
+    "reason": "Imports an OpenVPN profile from a URL. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "interface wireguard import",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(config-if)> wireguard import ‹url›",
+    "kind": "Action",
+    "arguments": {
+      "url": {
+        "type": "String"
+      }
+    },
+    "reason": "Imports a WireGuard profile from a URL. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "show interface dsl stats",
+    "versions": [
+      "5.2"
+    ],
+    "source": "release-notes",
+    "synopsis": "(show)> interface ‹name› dsl stats",
+    "kind": "Show",
+    "arguments": {
+      "name": {
+        "type": "Interface"
+      }
+    },
+    "reason": "Reads the DSL statistics of an interface. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
   }
 ]

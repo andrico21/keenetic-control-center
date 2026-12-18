@@ -37,7 +37,7 @@ pub(crate) fn classified() -> usize {
 /// request is a `show rc` read of the tree. A destructive class is never configuration.
 pub(crate) fn keeps_configuration(catalog: &Catalog, command: &Command) -> bool {
     let kept = match command.source {
-        CommandSource::Manual => command.kind == CommandKind::Setting,
+        CommandSource::Manual | CommandSource::ReleaseNotes => command.kind == CommandKind::Setting,
         CommandSource::Router => {
             command.kind != CommandKind::Show
                 && !command.path.starts_with("show ")

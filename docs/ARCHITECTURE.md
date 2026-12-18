@@ -240,7 +240,7 @@ work, disarm and report the same way.
 ## Command catalog
 
 `catalog/<version>/` holds structural command facts (paths, argument types, model
-applicability) for firmware 4.3, 5.0 and 5.1, generated from Keenetic's official
+applicability) for firmware 4.3, 5.0, 5.1 and 5.2, generated from Keenetic's official
 command reference PDFs:
 
 ```text
@@ -251,7 +251,7 @@ cargo xtask catalog build --version 5.1    # parse and write catalog/5.1/*.json
 
 `catalog/sources.lock` records every manual's URL and SHA-256, and `catalog/overlay.toml`
 adds facts the manuals lack (background and destructive commands). The JSON is embedded in the binary. A router uses the newest
-catalog line not newer than its firmware (5.2 uses 5.1) and its exact model, or the
+catalog line not newer than its firmware (5.2 and newer use 5.2) and its exact model, or the
 union of all models when the model is unknown. See [catalog/README.md](../catalog/README.md).
 
 ## Web UI HTML

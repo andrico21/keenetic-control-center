@@ -6,7 +6,7 @@ prints.
 
 | Firmware line | Tier | Catalog | Live evidence |
 |---|---|---|---|
-| 5.2 | `documentation-based` | 5.1 | not applicable |
+| 5.2 | `documentation-based` | 5.2 | not applicable |
 | 5.1 | `hardware-verified` | 5.1 | live verification not yet run |
 | 5.0 | `documentation-based` | 5.0 | not applicable |
 | 4.3 LTS | `documentation-based` | 4.3 | not applicable |
@@ -29,9 +29,15 @@ prints.
 ## What differs between lines
 
 - **Command catalog.** Each line has its own catalog generated from that line's
-  manuals (`catalog/4.3`, `catalog/5.0`, `catalog/5.1`); 5.2 and newer use the 5.1
-  catalog until a 5.2 catalog exists. Commands missing from a router's catalog are
-  refused before anything is sent, so pages and tools hide them. The 5.1 catalog also
+  manuals (`catalog/4.3`, `catalog/5.0`, `catalog/5.1`, `catalog/5.2`); a firmware newer
+  than 5.2 uses the 5.2 catalog. The 5.2 catalog is built from the 5.2 manuals, plus a few
+  commands the 5.2 release notes name and no manual documents yet (`source: release-notes`,
+  syntax as the release notes give it, never seen on a router); a command new in 5.2 is
+  refused before anything is sent on 5.1 and older. Commands missing from a router's catalog
+  are refused before anything is sent, so pages and tools hide them. The 5.2 catalog holds no
+  router-only, hidden or `absent_on` fact until a 5.2 router's own tree has been read: the
+  commands only a 5.1.10 router listed (IPv6 access lists, for one) are unknown on 5.2, and
+  a 5.2 router's tier stays `documentation-based` until hardware evidence is in. The 5.1 catalog also
   holds what a KN-1811 on 5.1.10 showed of its own command tree: commands no manual
   documents (`source: router`, known for that model), commands the router answers but
   does not list (`hidden`), and manual commands that model lacks (`absent_on`). See

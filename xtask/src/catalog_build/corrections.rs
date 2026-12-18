@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use super::{
     Command, CommandKind, Grammar, Provenance, UntypedArgument, ValueType, command_error,
-    parse_arguments, parse_synopsis, read_text,
+    parse_arguments, parse_synopsis, provenance::Source, read_text,
 };
 use crate::failure::GateError;
 
@@ -36,6 +36,19 @@ struct Erratum {
     /// build of another line does not look for the command.
     #[serde(default)]
     versions: Option<Vec<String>>,
+    /// Where the omitted command is known from: the manuals' own examples by default, or
+    /// the firmware release notes for a command no manual documents yet.
+    #[serde(default)]
+    source: Source,
+    /// The kind of an omitted command; a setting when absent. A show or an action has no
+    /// `no` form and changes no setting.
+    #[serde(default = "default_kind")]
+    kind: CommandKind,
+}
+
+/// The kind of an omitted command that names none.
+const fn default_kind() -> CommandKind {
+    CommandKind::Setting
 }
 
 impl Corrections {
@@ -104,11 +117,14 @@ impl Corrections {
                     since: version.to_owned(),
                     page: 0,
                     source_url: String::new(),
-                    provenance: Provenance::default(),
-                    kind: CommandKind::Setting,
-                    prefix_no: true,
+                    provenance: Provenance {
+                        source: erratum.source,
+                        ..Provenance::default()
+                    },
+                    kind: erratum.kind,
+                    prefix_no: erratum.kind == CommandKind::Setting,
                     multiple_input: false,
-                    change_settings: true,
+                    change_settings: erratum.kind == CommandKind::Setting,
                     persists_immediately: false,
                     group_entry: false,
                     interface_type: None,

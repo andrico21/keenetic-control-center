@@ -6,6 +6,10 @@ reason = "Router responses expose continued:true at runtime; the manuals do not 
 paths = ["system reboot", "system configuration factory-reset", "system configuration fail-safe rollback", "system configuration fail-safe timer", "system configuration fail-safe keep-alive", "components commit", "erase", "copy", "media * format", "mws member reboot", "mws reboot", "system eject", "interface esim profile delete", "opkg disk", "opkg initrc", "media initialize", "easyconfig components commit", "easyconfig components install", "system drivers", "system update acknowledge", "mws update start", "mws member update start"]
 reason = "These operations erase data, reboot hardware, replace configuration, or irreversibly mutate components. opkg disk mounts a drive and runs its init scripts as root; opkg initrc chooses the root init script; media initialize wipes the partition table. The router's own command tree added the four after media initialize: committing or installing components from the setup wizard, loading or unloading drivers, and acknowledging a system update. Starting a mesh firmware update upgrades every member, so it is classed with the mesh reboot."
 
+[[destructive]]
+paths = ["system backup commit", "system backup reset"]
+reason = "The 5.2 release notes name these two backup commands and no manual documents them yet. Committing applies a restored configuration backup and resetting discards its state, so both replace configuration and are classed with the other commands that do."
+
 [[action_show]]
 paths = ["show nvox try-dial", "show nvox try-dial-ext"]
 reason = "The router lists these under show, but they place a call from a handset to a number. A show is a read; these are actions, so a GET is refused and a read-only role cannot reach them."

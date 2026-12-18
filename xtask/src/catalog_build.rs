@@ -208,10 +208,10 @@ pub(crate) fn run<W>(root: &Path, version: &str, out: &mut W) -> Result<Verdict,
 where
     W: io::Write,
 {
-    if !matches!(version, "4.3" | "5.0" | "5.1") {
+    if !matches!(version, "4.3" | "5.0" | "5.1" | "5.2") {
         return Err(command_error(
             "catalog build",
-            format!("unsupported version {version}; expected 4.3, 5.0, or 5.1"),
+            format!("unsupported version {version}; expected 4.3, 5.0, 5.1, or 5.2"),
         ));
     }
     let lock = Lock::load(&catalog::lock_path(root))?;
@@ -881,6 +881,7 @@ fn argument_row<'text>(
         "MAC address",
         "IP address",
         "IP-mask",
+        "IP mask",
         "Interface",
         "Filename",
         "Password",
@@ -916,7 +917,7 @@ fn parse_value_type(name: &str, value: &str) -> ValueType {
         (_, "String") | ("fqdn", "FQDN") => ValueType::String,
         (_, "Integer") => ValueType::Integer,
         (_, "IP address") => ValueType::IpAddress,
-        (_, "IP-mask") => ValueType::IpMask,
+        (_, "IP-mask" | "IP mask") => ValueType::IpMask,
         (_, "IP address/mask") => ValueType::IpAddressMask,
         (_, "MAC address") => ValueType::MacAddress,
         (_, "Interface") => ValueType::Interface,
@@ -1202,7 +1203,7 @@ fn enforce_size(path: &Path) -> Result<(), GateError> {
 /// Returns an I/O or path error when catalog files cannot be enumerated or output cannot be written.
 fn write_generated(root: &Path) -> Result<(), GateError> {
     let mut files = Vec::<PathBuf>::new();
-    for version in ["4.3", "5.0", "5.1"] {
+    for version in ["4.3", "5.0", "5.1", "5.2"] {
         let directory = root.join("catalog").join(version);
         let Ok(entries) = fs::read_dir(&directory) else {
             continue;

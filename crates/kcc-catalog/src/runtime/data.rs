@@ -90,6 +90,9 @@ static V5_0: LazyLock<Result<CatalogData, CatalogError>> =
 /// Lazily decoded 5.1 data.
 static V5_1: LazyLock<Result<CatalogData, CatalogError>> =
     LazyLock::new(|| load(CatalogVersion::V5_1));
+/// Lazily decoded 5.2 data.
+static V5_2: LazyLock<Result<CatalogData, CatalogError>> =
+    LazyLock::new(|| load(CatalogVersion::V5_2));
 
 /// Overlay paths whose responses represent cancellable background work.
 pub(super) const BACKGROUND_PATHS: &[&str] = &[
@@ -128,6 +131,8 @@ pub(super) const DESTRUCTIVE_PATHS: &[&str] = &[
     "system update acknowledge",
     "mws update start",
     "mws member update start",
+    "system backup commit",
+    "system backup reset",
 ];
 
 /// Families no manual documents and nobody has classified yet: the command and everything
@@ -216,6 +221,7 @@ pub(super) fn data(version: CatalogVersion) -> Result<&'static CatalogData, Cata
         CatalogVersion::V4_3 => V4_3.as_ref().map_err(Clone::clone),
         CatalogVersion::V5_0 => V5_0.as_ref().map_err(Clone::clone),
         CatalogVersion::V5_1 => V5_1.as_ref().map_err(Clone::clone),
+        CatalogVersion::V5_2 => V5_2.as_ref().map_err(Clone::clone),
     }
 }
 
@@ -308,6 +314,7 @@ const fn version_line(version: CatalogVersion) -> (u16, u16) {
         CatalogVersion::V4_3 => (4, 3),
         CatalogVersion::V5_0 => (5, 0),
         CatalogVersion::V5_1 => (5, 1),
+        CatalogVersion::V5_2 => (5, 2),
     }
 }
 

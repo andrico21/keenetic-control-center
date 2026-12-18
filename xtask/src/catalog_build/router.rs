@@ -216,7 +216,7 @@ pub(super) fn carry_over(
                 fresh.provenance.hidden = command.provenance.hidden;
                 fresh.provenance.absent_on = command.provenance.absent_on;
             }
-            (Source::Router, Some(_)) | (Source::Manual, None) => {}
+            (Source::Router, Some(_)) | (Source::Manual, None) | (Source::ReleaseNotes, _) => {}
         }
     }
     Ok(Some(observed.model))

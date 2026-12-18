@@ -19,6 +19,23 @@ Regenerate a firmware catalog with:
 cargo xtask catalog build --version 5.1
 ```
 
+## 5.2: manuals plus release notes
+
+`catalog/5.2` is built from the 5.2 manuals exactly like 5.1 (`cargo xtask catalog fetch
+--version 5.2`, `extract`, `build --version 5.2`; `sources.lock` has the URLs and hashes). A
+few commands the 5.2 release notes name are not in those manuals yet (the configuration backup
+password and status commands, tracked objects, the lockout-policy `show` reads, `mws member
+wlan disable-band`, `interface pppoe host-uniq`, the OpenVPN and WireGuard profile imports,
+`show interface dsl stats`). They are entries of `synopsis-errata.json` with `"source":
+"release-notes"` and `"versions": ["5.2"]`: the build adds them to the 5.2 catalog only, with
+the syntax the release notes give, and fails when a manual documents one, so the entry is
+removed then. They are marked `source: release-notes` and have not been seen on a router.
+
+`catalog/5.2` has no router part (`source: router`, `hidden`, `absent_on`): no 5.2 router
+tree has been crawled, and the 5.1.10 tree says nothing certain about 5.2. The commands only
+the 5.1 router part holds are therefore unknown on a 5.2 router until a 5.2 tree is merged
+with `catalog from-router`.
+
 ## The router's own part (5.1)
 
 The manuals do not document every command a router has, and a router lacks some that the

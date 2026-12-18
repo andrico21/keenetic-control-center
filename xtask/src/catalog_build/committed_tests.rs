@@ -11,10 +11,10 @@ use serde_json::Value;
 use super::expected::{keyword_problems, spot_problems, typing_problems};
 
 /// Committed catalog versions.
-const VERSIONS: [&str; 3] = ["4.3", "5.0", "5.1"];
+const VERSIONS: [&str; 4] = ["4.3", "5.0", "5.1", "5.2"];
 /// Versions whose manuals document every keyword literal in `KEYWORD_LITERALS`
 /// (`user tag manager` appears in 5.0).
-const KEYWORD_VERSIONS: [&str; 2] = ["5.0", "5.1"];
+const KEYWORD_VERSIONS: [&str; 3] = ["5.0", "5.1", "5.2"];
 /// Copyright boundary: no stored string may carry more than this many words.
 const MAX_WORDS: usize = 12;
 

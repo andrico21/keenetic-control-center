@@ -41,7 +41,7 @@ fn selects_newest_compatible_firmware_and_model_view() {
     let cases = [
         ("4.3.9", CatalogVersion::V4_3),
         ("5.0.12", CatalogVersion::V5_0),
-        ("5.2 Beta 2", CatalogVersion::V5_1),
+        ("5.2 Beta 2", CatalogVersion::V5_2),
     ];
     for (title, expected) in cases {
         assert_eq!(catalog(title).version(), expected, "firmware case {title}");

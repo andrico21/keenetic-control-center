@@ -25,7 +25,7 @@ use crate::{ArgumentKind, CatalogError, CommandSource, Risk};
 /// A misspelled overlay must fail with its pattern, even if risk tests share that rule.
 #[test]
 fn every_safety_pattern_matches_an_embedded_command() -> Result<(), Box<dyn Error>> {
-    let catalogs = ["4.3.0", "5.0.0", "5.1.0"]
+    let catalogs = ["4.3.0", "5.0.0", "5.1.0", "5.2.0"]
         .into_iter()
         .map(|line| {
             Ok(Catalog::for_firmware_and_model(
