@@ -29,8 +29,7 @@ use std::{
 };
 
 use kcc_app::secrets::MASTER_KEY_FILE_ENV;
-use kcc_rci::crypto;
-use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter};
+use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, tls};
 use serve_port::{Start, await_ready, start_on_free_ports, stderr_lines};
 use tempfile::TempDir;
 
@@ -160,7 +159,7 @@ async fn serve_exposes_router_metrics_on_the_kit_listener() -> TestResult {
             )
         },
     )?;
-    let _installed = crypto::install_default();
+    tls::install_default();
     let text = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
         .build()?

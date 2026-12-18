@@ -23,6 +23,7 @@ use kcc_app::{
 };
 use kcc_mcp::KccMcp;
 use kcc_telemetry::metrics::{instrumentation::SelfMetrics, service::MetricsExporter};
+use kcc_testkit::tls;
 use kcc_web::admin::TransportReload;
 use tempfile::TempDir;
 use tokio::{sync::oneshot, task::JoinHandle};
@@ -125,6 +126,7 @@ impl Fixture {
     where
         F: FnMut() -> TestResult<u16>,
     {
+        tls::install_default();
         let mut last = String::new();
         for _attempt in 0..PORT_ATTEMPTS {
             match Box::pin(Self::attempt(setup, pick)).await? {

@@ -27,7 +27,7 @@ use kcc_app::{
     persist::StateStore,
     secrets::{MASTER_KEY_FILE_ENV, MasterKey},
 };
-use kcc_rci::crypto;
+use kcc_testkit::tls;
 use reqwest::{Client, StatusCode, header, redirect::Policy};
 use secrecy::SecretString;
 use serde_json::{Value, json};
@@ -199,7 +199,7 @@ impl Fixture {
         );
         let config = directory.path().join("kcc.toml");
         fs::write(&config, template.replace(PORT_HOLE, "1024"))?;
-        let _installed = crypto::install_default();
+        tls::install_default();
         Ok(Self {
             directory,
             config,

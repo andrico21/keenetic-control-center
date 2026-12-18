@@ -24,7 +24,7 @@ use kcc_app::{
 };
 use kcc_i18n::locale::Locale;
 use kcc_telemetry::notify::delivery::Timings;
-use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, fake_telegram::FakeTelegram, model::Profile};
+use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, fake_telegram::FakeTelegram, model::Profile, tls};
 use kcc_web::fleet_updates::ComponentsUpdateCheck;
 use secrecy::SecretString;
 use serde_json::{Value, json};
@@ -108,6 +108,7 @@ impl Rig {
             kcc_testkit::write_secret_file(directory.path(), "router.password", DEFAULT_PASSWORD)?;
         let mut outbound = OutboundConfig::default();
         outbound.allow_loopback = true;
+        tls::install_default();
         let registry = Arc::new(RouterRegistry::new(state.clone(), &[], &outbound)?);
         let mut profile = ManagedRouterProfile::new(
             ROUTER.to_owned(),

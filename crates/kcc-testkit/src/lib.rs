@@ -62,6 +62,7 @@ pub mod saved_config;
 mod server;
 pub mod stall;
 pub mod time;
+pub mod tls;
 pub mod toml_text;
 mod tree;
 pub mod vlan_ports;

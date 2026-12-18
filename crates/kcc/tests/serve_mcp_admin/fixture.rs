@@ -23,8 +23,7 @@ use kcc_app::{
     persist::StateStore,
     secrets::{MASTER_KEY_FILE_ENV, MasterKey},
 };
-use kcc_rci::crypto;
-use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, Handle, model::Profile, toml_text};
+use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, Handle, model::Profile, tls, toml_text};
 use reqwest::{Client, Response, StatusCode, header, redirect::Policy};
 use secrecy::SecretString;
 use serde_json::{Value, json};
@@ -144,7 +143,7 @@ impl Fixture {
             toml_text::path(state.dir()),
             toml_text::path(&password),
         );
-        let _installed = crypto::install_default();
+        tls::install_default();
         Ok(Self {
             key: expose_created_key(&created).to_owned(),
             directory,

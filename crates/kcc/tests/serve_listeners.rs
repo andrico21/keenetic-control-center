@@ -44,8 +44,7 @@ use kcc_app::{
     persist::StateStore,
     secrets::MASTER_KEY_FILE_ENV,
 };
-use kcc_rci::crypto;
-use kcc_testkit::toml_text::path as toml_path;
+use kcc_testkit::{tls, toml_text::path as toml_path};
 use reqwest::{Client, StatusCode, header};
 use serde_json::{Value, json};
 use serve_port::{Start, await_ready, start_on_free_ports, stderr_lines};
@@ -122,7 +121,7 @@ impl Fixture {
             None,
         )?;
         master_key::write(&directory.path().join("master.key"), [17_u8; 32])?;
-        let _installed = crypto::install_default();
+        tls::install_default();
         Ok(Self {
             directory,
             key: expose_created_key(&created).to_owned(),

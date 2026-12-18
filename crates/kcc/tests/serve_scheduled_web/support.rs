@@ -31,9 +31,9 @@ use kcc_app::{
     },
     secrets::{MASTER_KEY_FILE_ENV, MasterKey},
 };
-use kcc_rci::crypto;
 use kcc_testkit::{
-    DEFAULT_PASSWORD, FakeRouter, Handle, fake_telegram::FakeTelegram, model::Profile, toml_text,
+    DEFAULT_PASSWORD, FakeRouter, Handle, fake_telegram::FakeTelegram, model::Profile, tls,
+    toml_text,
 };
 use reqwest::{Client, redirect::Policy};
 use secrecy::SecretString;
@@ -146,7 +146,7 @@ impl Fixture {
             telegram.url(),
             toml_text::path(&password),
         );
-        let _installed = crypto::install_default();
+        tls::install_default();
         Ok(Self {
             config: directory.path().join("kcc.toml"),
             directory,

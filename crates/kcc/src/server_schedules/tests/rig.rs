@@ -24,6 +24,7 @@ use kcc_app::{
     },
     settings::{CliConfig, OutboundConfig},
 };
+use kcc_testkit::tls;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::time::Instant;
@@ -142,6 +143,7 @@ impl Rig {
         document.schedules = schedules;
         state.write(&document)?;
         let password = kcc_testkit::write_secret_file(directory.path(), "router.password", "x")?;
+        tls::install_default();
         let registry = Arc::new(RouterRegistry::new(
             state.clone(),
             &[],

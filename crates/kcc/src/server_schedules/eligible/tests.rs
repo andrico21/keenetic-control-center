@@ -23,7 +23,7 @@ use kcc_migrate::{
 };
 use kcc_testkit::{
     DEFAULT_PASSWORD, FakeRouter, FakeRouterBuilder, FaultInjection, Handle, log_capture,
-    migration, model::Profile,
+    migration, model::Profile, tls,
 };
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -109,6 +109,7 @@ impl Bench {
             kcc_testkit::write_secret_file(directory.path(), "router.password", DEFAULT_PASSWORD)?;
         let mut outbound = OutboundConfig::default();
         outbound.allow_loopback = true;
+        tls::install_default();
         let registry = Arc::new(RouterRegistry::new(state.clone(), &[], &outbound)?);
         for (id, at) in [(ROUTER, address), (OFFICE, address), (GONE, stopped)] {
             let url = Url::parse(&format!("http://{at}"))?;

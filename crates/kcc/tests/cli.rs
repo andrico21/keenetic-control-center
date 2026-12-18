@@ -52,6 +52,8 @@ mod firewall_binding;
 mod firewall_permissions;
 #[path = "cli/health.rs"]
 mod health;
+#[path = "cli/health_group.rs"]
+mod health_group;
 #[path = "cli/interface_refusals.rs"]
 mod interface_refusals;
 #[path = "cli/localized_failures.rs"]

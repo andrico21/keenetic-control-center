@@ -18,6 +18,7 @@ use kcc_app::{
     workflow::ChangeWorkflow,
 };
 use kcc_mcp::KccMcp;
+use kcc_testkit::tls;
 use kcc_web::admin::TransportReload;
 use rmcp_server_kit::{
     auth::AuthConfig,
@@ -42,6 +43,7 @@ fn effective(state: &StateStore, mcp: &str) -> TestResult<Effective> {
 
 /// A handler on `effective` over an empty router registry.
 async fn handler(state: &StateStore, effective: &Effective) -> TestResult<KccMcp> {
+    tls::install_default();
     let registry = Arc::new(RouterRegistry::new(
         state.clone(),
         &[],

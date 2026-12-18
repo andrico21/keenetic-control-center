@@ -14,9 +14,8 @@ use kcc_app::{
     persist::StateStore,
     secrets::MasterKey,
 };
-use kcc_rci::crypto;
 use kcc_testkit::{
-    DEFAULT_PASSWORD, FakeRouter, Handle, firmware_update::FirmwareUpdate, model::Profile,
+    DEFAULT_PASSWORD, FakeRouter, Handle, firmware_update::FirmwareUpdate, model::Profile, tls,
 };
 use reqwest::{Client, StatusCode, header, redirect::Policy};
 use secrecy::SecretString;
@@ -99,7 +98,7 @@ async fn start(update: Option<FirmwareUpdate>) -> Result<Running, Box<dyn Error>
 
 /// An HTTP client that does not follow redirects.
 fn client() -> Result<Client, Box<dyn Error>> {
-    let _installed = crypto::install_default();
+    tls::install_default();
     Ok(Client::builder()
         .redirect(Policy::none())
         .timeout(Duration::from_secs(5))

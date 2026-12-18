@@ -953,7 +953,9 @@ All notable changes to this project are documented in this file. The format is b
   only a C compiler (as it did for ring; no CMake, Go or bindgen), and Windows x86-64 builds fall back
   to the crate's prebuilt NASM objects when NASM is not installed. ring stays in the build because
   rmcp-server-kit compiles it, and kcc still uses it directly for the Ed25519 signature of its own
-  MCP access tokens and through rcgen for generated certificates.
+  MCP access tokens and through rcgen for generated certificates. The container's seccomp
+  profile now allows `madvise`, which aws-lc-rs uses to mark the memory page its fork
+  detection relies on.
 
 ### Fixed
 

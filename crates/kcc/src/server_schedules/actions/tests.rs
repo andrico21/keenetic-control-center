@@ -27,7 +27,7 @@ use kcc_app::{
 use kcc_catalog::Catalog;
 use kcc_domain::{RouterCtx, clients};
 use kcc_migrate::{apply::SystemClock as ApplyClock, presets::store::PresetStore};
-use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, model::Profile};
+use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, model::Profile, tls};
 use serde_json::json;
 use tempfile::TempDir;
 use tokio::time::timeout;
@@ -116,6 +116,7 @@ impl Bench {
             kcc_testkit::write_secret_file(directory.path(), "router.password", DEFAULT_PASSWORD)?;
         let mut outbound = OutboundConfig::default();
         outbound.allow_loopback = true;
+        tls::install_default();
         let registry = Arc::new(RouterRegistry::new(state.clone(), &[], &outbound)?);
         registry
             .create(

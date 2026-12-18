@@ -15,6 +15,8 @@
 
 #[path = "serve_mtls/fixture.rs"]
 mod fixture;
+#[path = "serve_mtls/group.rs"]
+mod group;
 #[path = "support/master_key.rs"]
 mod master_key;
 #[path = "serve_mtls/mcp.rs"]

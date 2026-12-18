@@ -24,7 +24,7 @@ pub(crate) const GROUPS: &[Group] = &[
         &["capget", "capset", "prctl"],
     ),
     (
-        "memory",
+        "memory: the allocator and thread stacks; madvise is the fork detection of aws-lc-rs (the TLS provider): before its first use of randomness it marks one page MADV_WIPEONFORK, and when the call is refused it falls back to extra entropy on every call",
         &["brk", "madvise", "mmap", "mprotect", "mremap", "munmap"],
     ),
     (

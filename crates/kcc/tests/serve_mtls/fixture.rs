@@ -16,8 +16,7 @@ use kcc_app::{
     persist::StateStore,
     secrets::MASTER_KEY_FILE_ENV,
 };
-use kcc_rci::crypto;
-use kcc_testkit::toml_text::path as toml_path;
+use kcc_testkit::{tls, toml_text::path as toml_path};
 use rustls::pki_types::CertificateDer;
 use tempfile::TempDir;
 
@@ -98,7 +97,7 @@ pub(crate) struct Fixture {
 
 impl Fixture {
     pub(crate) fn new() -> TestResult<Self> {
-        let _installed = crypto::install_default();
+        tls::install_default();
         let directory = TempDir::new()?;
         let state = StateStore::open(&directory.path().join("state"))?;
         state.update(|roles: &mut RolesDocument| {
@@ -211,6 +210,11 @@ impl Fixture {
         let (ports, mut server) = self.serve(SIGN_IN)?;
         let _line = server.until(&format!("listening on 127.0.0.1:{}", ports[1]))?;
         Ok((ports, server))
+    }
+
+    /// The server certificate's DER.
+    pub(crate) const fn server_certificate(&self) -> &CertificateDer<'static> {
+        &self.tls.2
     }
 
     /// An HTTPS client presenting a certificate named [`CN`] from `ca`, or none.

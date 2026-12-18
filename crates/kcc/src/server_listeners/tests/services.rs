@@ -21,6 +21,7 @@ use kcc_app::{
 };
 use kcc_i18n::locale::Locale;
 use kcc_mcp::KccMcp;
+use kcc_testkit::tls;
 use kcc_web::{WebState, WebStateConfig, session::CookieSecurity};
 use secrecy::SecretString;
 
@@ -32,6 +33,7 @@ pub(super) async fn handler(
     (effective, audit): (&Effective, &AuditLog),
     (roles, admin): (&[Role], &Role),
 ) -> TestResult<(KccMcp, Arc<Poller>)> {
+    tls::install_default();
     let registry = Arc::new(RouterRegistry::new(
         state.clone(),
         &[],

@@ -33,9 +33,10 @@
       "action": "SCMP_ACT_ALLOW"
     },
     {
-      "_group": "memory",
+      "_group": "memory: the allocator and thread stacks; madvise is the fork detection of aws-lc-rs (the TLS provider): before its first use of randomness it marks one page MADV_WIPEONFORK, and when the call is refused it falls back to extra entropy on every call",
       "names": [
         "brk",
+        "madvise",
         "mmap",
         "mprotect",
         "mremap",

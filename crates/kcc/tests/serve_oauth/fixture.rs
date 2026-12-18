@@ -25,8 +25,7 @@ use kcc_app::{
     persist::StateStore,
     secrets::{MASTER_KEY_FILE_ENV, MasterKey},
 };
-use kcc_rci::crypto;
-use kcc_testkit::toml_text;
+use kcc_testkit::{tls, toml_text};
 use reqwest::{Client, redirect::Policy};
 use secrecy::SecretString;
 use tempfile::TempDir;
@@ -148,7 +147,7 @@ impl Fixture {
     /// (operators).
     pub(crate) fn new() -> TestResult<Self> {
         let directory = TempDir::new()?;
-        let _installed = crypto::install_default();
+        tls::install_default();
         let fixture = Self {
             http: Client::builder()
                 .redirect(Policy::none())

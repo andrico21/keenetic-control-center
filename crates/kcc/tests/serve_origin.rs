@@ -30,7 +30,7 @@ use kcc_app::{
     persist::StateStore,
     secrets::{MASTER_KEY_FILE_ENV, MasterKey},
 };
-use kcc_rci::crypto;
+use kcc_testkit::tls;
 use reqwest::{Client, StatusCode, header};
 use secrecy::SecretString;
 use serve_port::{Start, await_ready, start_on_free_ports, stderr_lines};
@@ -259,7 +259,7 @@ async fn configured_extra_origin_is_preserved_with_derived_origins() -> TestResu
 }
 
 fn client() -> Result<Client, Box<dyn Error>> {
-    let _installed = crypto::install_default();
+    tls::install_default();
     Ok(Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(5))

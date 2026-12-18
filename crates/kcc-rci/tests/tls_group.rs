@@ -107,3 +107,21 @@ async fn a_server_with_only_secp256r1_gets_secp256r1() -> TestResult {
     assert_eq!(group, NamedGroup::secp256r1);
     Ok(())
 }
+
+#[tokio::test]
+async fn a_server_with_only_secp384r1_gets_secp384r1() -> TestResult {
+    let group = negotiated(vec![aws_lc_rs::kx_group::SECP384R1]).await?;
+    assert_eq!(group, NamedGroup::secp384r1);
+    Ok(())
+}
+
+#[test]
+fn the_process_default_offers_the_hybrid_group_first() -> TestResult {
+    crypto::install_default()?;
+    let installed = CryptoProvider::get_default().ok_or("no process default provider")?;
+    assert_eq!(
+        installed.kx_groups.first().map(|group| group.name()),
+        Some(NamedGroup::X25519MLKEM768)
+    );
+    Ok(())
+}
