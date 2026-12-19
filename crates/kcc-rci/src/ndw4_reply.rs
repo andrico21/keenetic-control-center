@@ -7,8 +7,8 @@ use reqwest::header::HeaderMap;
 use serde::Deserialize;
 
 use crate::{
-    AuthError, RciError,
     auth_options::{ARGON2_ITERATIONS, ARGON2_MEMORY_KIB},
+    ndw4_failure::Fault,
     ndw4_keys::Parameters,
 };
 
@@ -36,19 +36,17 @@ impl Cost {
     ///
     /// # Errors
     /// Rejects empty, nondecimal, overflowing, or out-of-range values.
-    fn parse(self, range: RangeInclusive<u32>) -> Result<(u32, String), RciError> {
+    fn parse(self, range: RangeInclusive<u32>) -> Result<(u32, String), Fault> {
         let raw = match self {
             Self::Number(number) => number.to_string(),
             Self::Text(text) => text,
         };
         if raw.is_empty() || !raw.bytes().all(|byte| byte.is_ascii_digit()) {
-            return Err(RciError::Auth(AuthError::Rejected));
+            return Err(Fault::Cost);
         }
-        let value = raw
-            .parse::<u32>()
-            .map_err(|_error| RciError::Auth(AuthError::Rejected))?;
+        let value = raw.parse::<u32>().map_err(|_error| Fault::Cost)?;
         if !range.contains(&value) {
-            return Err(RciError::Auth(AuthError::Rejected));
+            return Err(Fault::Cost);
         }
         Ok((value, raw))
     }
@@ -79,23 +77,20 @@ impl Reply {
     ///
     /// # Errors
     /// Rejects missing/malformed headers and server-declared errors without exposing them.
-    pub(crate) fn decode(headers: &HeaderMap) -> Result<Self, RciError> {
-        let encoded = headers
-            .get("x-ndm-data")
-            .ok_or(RciError::Auth(AuthError::Rejected))?;
+    pub(crate) fn decode(headers: &HeaderMap) -> Result<Self, Fault> {
+        let encoded = headers.get("x-ndm-data").ok_or(Fault::NoData)?;
         if encoded.len() > 8192 {
-            return Err(RciError::Auth(AuthError::Rejected));
+            return Err(Fault::DataTooLong);
         }
         let bytes = STANDARD
             .decode(encoded.as_bytes())
-            .map_err(|_error| RciError::Auth(AuthError::Rejected))?;
-        let reply: Self =
-            serde_json::from_slice(&bytes).map_err(|_error| RciError::Auth(AuthError::Rejected))?;
+            .map_err(|_error| Fault::NotBase64)?;
+        let reply: Self = serde_json::from_slice(&bytes).map_err(|_error| Fault::NotJson)?;
         if [&reply.error, &reply.short_error]
             .iter()
             .any(|field| field.as_ref().is_some_and(|text| !text.is_empty()))
         {
-            return Err(RciError::Auth(AuthError::Rejected));
+            return Err(Fault::DeviceError);
         }
         Ok(reply)
     }
@@ -109,27 +104,21 @@ impl Reply {
         login: &str,
         client_nonce: &str,
         caps: Caps,
-    ) -> Result<Challenge, RciError> {
-        let nonce = self.nonce.ok_or(RciError::Auth(AuthError::Rejected))?;
+    ) -> Result<Challenge, Fault> {
+        let nonce = self.nonce.ok_or(Fault::Nonce)?;
         if !nonce.starts_with(client_nonce) {
-            return Err(RciError::Auth(AuthError::Rejected));
+            return Err(Fault::Nonce);
         }
-        let salt_text = self.salt.ok_or(RciError::Auth(AuthError::Rejected))?;
+        let salt_text = self.salt.ok_or(Fault::Salt)?;
         let salt: [u8; 16] = STANDARD
             .decode(&salt_text)
-            .map_err(|_error| RciError::Auth(AuthError::Rejected))?
+            .map_err(|_error| Fault::Salt)?
             .try_into()
-            .map_err(|_bytes| RciError::Auth(AuthError::Rejected))?;
-        let (iterations, iter_raw) = self
-            .iter
-            .ok_or(RciError::Auth(AuthError::Rejected))?
-            .parse(ARGON2_ITERATIONS)?;
-        let (memory, mem_raw) = self
-            .memcost
-            .ok_or(RciError::Auth(AuthError::Rejected))?
-            .parse(ARGON2_MEMORY_KIB)?;
+            .map_err(|_bytes| Fault::Salt)?;
+        let (iterations, iter_raw) = self.iter.ok_or(Fault::Cost)?.parse(ARGON2_ITERATIONS)?;
+        let (memory, mem_raw) = self.memcost.ok_or(Fault::Cost)?.parse(ARGON2_MEMORY_KIB)?;
         if memory > caps.memory_kib || iterations > caps.iterations {
-            return Err(RciError::Auth(AuthError::CostTooHigh));
+            return Err(Fault::CostOverCeiling);
         }
         let message = format!(
             "login1={login},nonce1={client_nonce};iter2={iter_raw},memcost2={mem_raw},nonce2={nonce},salt2={salt_text};login3={login},nonce3={nonce}"
@@ -149,10 +138,10 @@ impl Reply {
     ///
     /// # Errors
     /// Rejects a missing or empty server signature.
-    pub(crate) fn signature(self) -> Result<String, RciError> {
+    pub(crate) fn signature(self) -> Result<String, Fault> {
         self.signature
             .filter(|value| !value.is_empty())
-            .ok_or(RciError::Auth(AuthError::ServerSignatureMismatch))
+            .ok_or(Fault::SignatureMissing)
     }
 }
 

@@ -77,6 +77,21 @@ pub enum Ndw4Header {
     Unusable,
 }
 
+/// How the fixture ends the ndw4 exchange after it verified the client's signature proof.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum Ndw4Finish {
+    /// The confirmation is answered 200 and the session cookie is recognised.
+    #[default]
+    Accept,
+    /// The confirmation is answered 401 without data.
+    RefuseConfirmation,
+    /// The confirmation is answered 200 with an `X-NDM-Data` header that is not base64.
+    UnreadableConfirmation,
+    /// The confirmation is answered 200 but `GET /auth` with the session cookie is answered 401.
+    RefuseSessionCheck,
+}
+
 /// How long a hanging answer is held; tests drive it with paused Tokio time.
 pub(crate) const HANG_FOR: Duration = Duration::from_secs(3600);
 
@@ -115,6 +130,8 @@ pub struct Options {
     pub hang: Hang,
     /// The shape of the advertised ndw4 offer.
     pub ndw4_header: Ndw4Header,
+    /// How the ndw4 exchange ends after the signature proof.
+    pub ndw4_finish: Ndw4Finish,
 }
 
 impl Default for Options {
@@ -133,6 +150,7 @@ impl Default for Options {
             hold_digest_challenges: 0,
             hang: Hang::Never,
             ndw4_header: Ndw4Header::Documented,
+            ndw4_finish: Ndw4Finish::Accept,
         }
     }
 }
@@ -264,7 +282,8 @@ pub(crate) fn authorized(shared: &Shared, headers: &HeaderMap) -> bool {
 // cancel-safe: all state access is synchronous.
 async fn auth_get(State(shared): State<Arc<Shared>>, headers: HeaderMap) -> Response {
     let _: usize = shared.counts.auth_get.fetch_add(1, Ordering::SeqCst);
-    if authorized(&shared, &headers) {
+    if authorized(&shared, &headers) && shared.options.ndw4_finish != Ndw4Finish::RefuseSessionCheck
+    {
         return StatusCode::OK.into_response();
     }
     let mut response = (

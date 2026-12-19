@@ -29,6 +29,8 @@ pub mod crypto;
 pub mod diag;
 pub mod engine;
 pub mod help;
+mod ndw4_endpoint;
+mod ndw4_failure;
 pub mod ndw4_keys;
 mod ndw4_reply;
 pub mod observe;

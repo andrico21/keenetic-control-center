@@ -20,7 +20,7 @@ use tokio::time::sleep;
 use zeroize::Zeroizing;
 
 use crate::{
-    auth_fixture::{HANG_FOR, Hang, Ndw4Header, Shared},
+    auth_fixture::{HANG_FOR, Hang, Ndw4Finish, Ndw4Header, Shared},
     server::lock,
 };
 
@@ -132,6 +132,34 @@ fn verify(salted: &Salted, message: &str, proof: &str) -> bool {
     )
 }
 
+/// Answers the final confirmation as `Options::ndw4_finish` says.
+// cancel-safe: synchronous state change.
+fn confirmation(shared: &Shared, nonce: &str, proof: &str) -> Response {
+    let _: usize = shared.counts.phase_three.fetch_add(1, Ordering::SeqCst);
+    if shared.options.ndw4_finish == Ndw4Finish::RefuseConfirmation {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let mut state = lock(&shared.handshake);
+    if let Some(handshake) = state.as_mut()
+        && let Some(signature) = &handshake.signature
+        && handshake.nonce == nonce
+        && verify(
+            &shared.salted,
+            &format!("{};signature4={signature}", handshake.message),
+            proof,
+        )
+    {
+        handshake.authenticated = true;
+        drop(state);
+        if shared.options.ndw4_finish == Ndw4Finish::UnreadableConfirmation {
+            return (StatusCode::OK, [("x-ndm-data", "!")]).into_response();
+        }
+        return StatusCode::OK.into_response();
+    }
+    drop(state);
+    reply(&json!({"error":"proof"}), StatusCode::UNAUTHORIZED)
+}
+
 /// Handles the three phases while counting effects independently from client code.
 // cancel-safe: low-cost hashes and state mutations are synchronous; Argon2 ran at fixture creation;
 // a hanging fixture waits before any state change.
@@ -165,23 +193,7 @@ pub(crate) async fn phase(
         return StatusCode::BAD_REQUEST.into_response();
     };
     if let Some(proof) = value.get("signature-proof").and_then(Value::as_str) {
-        let _: usize = shared.counts.phase_three.fetch_add(1, Ordering::SeqCst);
-        let mut state = lock(&shared.handshake);
-        if let Some(handshake) = state.as_mut()
-            && let Some(signature) = &handshake.signature
-            && handshake.nonce == nonce
-            && verify(
-                &shared.salted,
-                &format!("{};signature4={signature}", handshake.message),
-                proof,
-            )
-        {
-            handshake.authenticated = true;
-            drop(state);
-            return StatusCode::OK.into_response();
-        }
-        drop(state);
-        return reply(&json!({"error":"proof"}), StatusCode::UNAUTHORIZED);
+        return confirmation(&shared, nonce, proof);
     }
     if let Some(proof) = value.get("proof").and_then(Value::as_str) {
         let _: usize = shared.counts.phase_two.fetch_add(1, Ordering::SeqCst);

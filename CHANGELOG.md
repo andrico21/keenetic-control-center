@@ -10,6 +10,14 @@ All notable changes to this project are documented in this file. The format is b
 
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
+- **A failed ndw4 sign-in names the request that ended it.** Next to the `sign-in failed` line kcc
+  logs one WARN `ndw4 exchange failed` (identical lines within a minute collapse) with `phase`
+  (`1`, `2`, `3`, or `check` for the `GET /auth` that proves the session), `status` and
+  `status_class` of the router's answer (absent when none arrived), `kind` (a class such as
+  `device_error`, `signature_mismatch`, `status_not_ok`, `not_base64`, `cost_over_ceiling`, or the
+  class of a transport failure), `set_cookies` (how many `Set-Cookie` headers that answer carried)
+  and `challenge_cookies` (how many the first 401 carried). Names and counts only: never a header,
+  body, cookie, nonce, salt, proof or login. The errors the exchange returns are unchanged.
 - **Published web applications: add, change and remove as a whole.** The KeenDNS page's proxy entries
   (`ip http proxy <name>`) are added with their destination (an address, a MAC address or a host name,
   a port and `http`, `https` or `connect`), the redirect of HTTP to HTTPS, the KeenDNS domain and who may

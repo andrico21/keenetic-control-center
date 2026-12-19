@@ -18,7 +18,10 @@ use tracing::{Level, subscriber::with_default};
 use tracing_subscriber::fmt::MakeWriter;
 
 use super::Journal;
-use crate::{RciError, TransportCause};
+use crate::{
+    JsonPointer, RciError, TransportCause,
+    ndw4_failure::{Failure, Stage},
+};
 
 /// Everything the subscriber writes.
 #[derive(Clone, Default)]
@@ -105,4 +108,40 @@ fn identical_failures_collapse_and_the_next_line_counts_them() {
                 && line.contains("router=router-1")),
         "{lines:?}"
     );
+}
+
+/// A failed ndw4 exchange is one line naming the request, its status and the class of the
+/// failure; no value an error carries (here planted in a router error) reaches it.
+#[test]
+fn an_ndw4_failure_line_names_the_request_and_never_a_value() {
+    let marker = format!("marker-{}", 7_u8);
+    let journal = Journal::new("router-1".to_owned());
+    let failure = Failure::raised(
+        Stage::SessionCheck,
+        RciError::Rci {
+            pointer: JsonPointer(marker.clone()),
+            code: marker.clone(),
+            ident: marker.clone(),
+            message: marker.clone(),
+        },
+    );
+
+    let lines = warnings(|| {
+        journal.ndw4_failed(&failure, 2);
+        journal.ndw4_failed(&failure, 2);
+    });
+
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let line = lines.first().map_or_default(String::as_str);
+    for expected in [
+        "router=router-1",
+        "phase=check",
+        "kind=router_error",
+        "set_cookies=0",
+        "challenge_cookies=2",
+    ] {
+        assert!(line.contains(expected), "{expected}: {line}");
+    }
+    assert!(!line.contains("status"), "{line}");
+    assert!(!line.contains(&marker), "{line}");
 }

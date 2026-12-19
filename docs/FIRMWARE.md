@@ -83,7 +83,10 @@ schemes in two `WWW-Authenticate` headers. `x-ndw2-interactive` carries `realm`,
 `X-NDM-Product` and a `Set-Cookie`. kcc's first ndw4 code assumed a realm and refused this
 shape; it now needs only the endpoint. An ndw4 sign-in against that router is unverified until a
 live check of `auth = "auto"` (or `auth = "ndw4"`) on a test device has run; the 5.2 tier stays
-`documentation-based` because nothing else of 5.2 was exercised.
+`documentation-based` because nothing else of 5.2 was exercised. One attempt on that router ran the
+whole exchange and ended `Rejected` (the error does not say which request the router refused); a
+failed ndw4 sign-in now also logs one WARN `ndw4 exchange failed` naming the request (`phase`
+`1`, `2`, `3` or `check`), the answer's status and a failure class, never a value.
 
 This is not a statement about other models or lines: 5.0, 4.3 and 5.2 and every model other
 than KN-1811 are still known only from the manuals and the simulator, and the

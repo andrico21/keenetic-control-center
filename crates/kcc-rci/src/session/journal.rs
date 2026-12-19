@@ -17,7 +17,7 @@ use super::{
 };
 use crate::{
     Admit, AuthError, DecodeDetail, DedupeKey, Deduper, RciError, auth::NDW4_SCHEME,
-    observe::LoginScheme,
+    ndw4_failure::Failure, observe::LoginScheme,
 };
 
 /// The log identity of one client and its collapsed warnings.
@@ -246,6 +246,37 @@ impl Journal {
                 scheme = %NDW4_SCHEME,
                 reason = "no_endpoint",
                 "ndw4 offer not usable, signing in with ndw2"
+            );
+        }
+    }
+
+    /// Logs a failed ndw4 exchange: the request that ended it, the status class it got, why it
+    /// failed and how many cookies the answer and the challenge set; identical lines within a
+    /// minute collapse. Never a header, a body, a cookie, a nonce, a salt or a proof.
+    pub(crate) fn ndw4_failed(&self, failure: &Failure, challenge_cookies: usize) {
+        let kind = failure.fault.class();
+        let status = failure.status.map(|status| status.as_u16());
+        let key = (
+            self.id.clone(),
+            Method::POST.to_string(),
+            "/auth".to_owned(),
+            format!(
+                "ndw4 {} {kind} {}",
+                failure.stage.label(),
+                status.unwrap_or_default()
+            ),
+        );
+        if let Admit::Log { suppressed } = self.admit(key, Instant::now()) {
+            tracing::warn!(
+                router = %self.id,
+                phase = %failure.stage.label(),
+                status,
+                status_class = failure.status_class().map(field::display),
+                kind = %kind,
+                set_cookies = failure.set_cookies,
+                challenge_cookies,
+                suppressed = (suppressed > 0).then_some(suppressed),
+                "ndw4 exchange failed"
             );
         }
     }

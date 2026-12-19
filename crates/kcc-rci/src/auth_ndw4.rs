@@ -12,6 +12,8 @@ use tokio::sync::Mutex;
 use crate::{
     AuthError, LocalCause, RciError, TransportCause,
     auth::{Credentials, Ndw4Challenge},
+    ndw4_endpoint::stays_on_origin,
+    ndw4_failure::{Failure, Fault, Stage, set_cookie_count},
     ndw4_keys::{Keys, Parameters},
     ndw4_reply::{Caps, Reply},
     session::{Session, journal::Journal, parse_set_cookie, send::send},
@@ -68,30 +70,34 @@ struct Phase<'value> {
     signature_proof: Option<&'value str>,
 }
 
-/// Whether `endpoint` is a path on the router's own origin.
+/// The signature in the router's answer to the proof, once it matches the one the password yields.
 ///
-/// It holds printable ASCII only, one leading slash, no backslash, fragment, query, encoded slash
-/// or backslash, and no dot segment written plainly or percent-encoded. The URL it forms must keep
-/// exactly this path, so no parser normalisation can move the request.
-fn stays_on_origin(origin: &str, endpoint: &str) -> bool {
-    endpoint.bytes().all(|byte| byte.is_ascii_graphic())
-        && endpoint.starts_with('/')
-        && !endpoint.starts_with("//")
-        && !endpoint.contains(['\\', '#', '?'])
-        && !endpoint.split('/').any(|segment| {
-            matches!(
-                segment.to_ascii_lowercase().replace("%2e", ".").as_str(),
-                "." | ".."
-            )
-        })
-        && !endpoint.to_ascii_lowercase().contains("%2f")
-        && !endpoint.to_ascii_lowercase().contains("%5c")
-        && reqwest::Url::parse(&format!("{origin}{endpoint}"))
-            .is_ok_and(|url| url.path() == endpoint)
+/// # Errors
+/// Returns the unreadable, absent or mismatching signature.
+fn verified_signature(keys: &Keys, message: &str, answer: &Response) -> Result<String, Failure> {
+    let signature = Reply::decode(answer.headers())
+        .and_then(Reply::signature)
+        .map_err(|fault| Failure::answered(Stage::Proof, answer, fault))?;
+    let decoded = STANDARD
+        .decode(&signature)
+        .map_err(|_error| Failure::answered(Stage::Proof, answer, Fault::SignatureEncoding))?;
+    let expected = keys
+        .signature(message)
+        .map_err(|error| Failure::raised(Stage::Proof, error))?;
+    if !bool::from(expected.as_slice().ct_eq(&decoded)) {
+        return Err(Failure::answered(
+            Stage::Proof,
+            answer,
+            Fault::SignatureMismatch,
+        ));
+    }
+    Ok(signature)
 }
 
 impl Exchange<'_> {
     /// Authenticates, verifying the server before sending the final confirmation.
+    ///
+    /// A failed exchange is logged once as the request that ended it, its status and its class.
     ///
     /// # Errors
     /// Returns typed rejection, cost, signature, or transport errors.
@@ -101,18 +107,41 @@ impl Exchange<'_> {
         challenge: &Ndw4Challenge,
         initial: &Response,
     ) -> Result<Session, RciError> {
+        self.run(challenge, initial).await.map_err(|failure| {
+            self.journal
+                .ndw4_failed(&failure, set_cookie_count(initial.headers()));
+            failure.into_error()
+        })
+    }
+
+    /// Runs the three phases and the session check.
+    ///
+    /// # Errors
+    /// Returns the request that ended the exchange and why.
+    // NOT cancel-safe: see `authenticate`.
+    async fn run(&self, challenge: &Ndw4Challenge, initial: &Response) -> Result<Session, Failure> {
         if !stays_on_origin(self.origin, &challenge.endpoint) {
-            return Err(RciError::Auth(AuthError::Rejected));
+            return Err(Failure::unanswered(
+                Stage::Challenge,
+                Fault::EndpointRefused,
+            ));
         }
         let url = format!("{}{}", self.origin, challenge.endpoint);
-        let mut pending = parse_set_cookie(initial.headers(), None)?.map(Session::from);
+        let mut pending = parse_set_cookie(initial.headers(), None)
+            .map_err(|error| Failure::unanswered(Stage::Challenge, Fault::Cookie(error)))?
+            .map(Session::from);
         let mut nonce_bytes = [0_u8; 16];
-        getrandom::fill(&mut nonce_bytes)
-            .map_err(|_error| RciError::Transport(TransportCause::Local(LocalCause::Random)))?;
+        getrandom::fill(&mut nonce_bytes).map_err(|_error| {
+            Failure::raised(
+                Stage::Challenge,
+                RciError::Transport(TransportCause::Local(LocalCause::Random)),
+            )
+        })?;
         let client_nonce = STANDARD.encode(nonce_bytes);
         let login = self.credentials.login.as_str();
         let first = self
             .post(
+                Stage::Challenge,
                 &url,
                 &Phase {
                     login,
@@ -123,24 +152,19 @@ impl Exchange<'_> {
                 &mut pending,
             )
             .await?;
-        let parsed = Reply::decode(first.headers())?.challenge(login, &client_nonce, self.caps)?;
-        let keys = {
-            let mut cached = self.cache.0.lock().await;
-            let keys = match cached.as_ref() {
-                Some((parameters, keys)) if *parameters == parsed.parameters => Arc::clone(keys),
-                Some(_) | None => {
-                    let derived =
-                        Arc::new(Keys::derive(self.credentials, parsed.parameters).await?);
-                    *cached = Some((parsed.parameters, Arc::clone(&derived)));
-                    derived
-                }
-            };
-            drop(cached);
-            keys
-        };
-        let proof = keys.proof(&parsed.message)?;
+        let parsed = Reply::decode(first.headers())
+            .and_then(|reply| reply.challenge(login, &client_nonce, self.caps))
+            .map_err(|fault| Failure::answered(Stage::Challenge, &first, fault))?;
+        let keys = self
+            .keys(parsed.parameters)
+            .await
+            .map_err(|error| Failure::raised(Stage::Proof, error))?;
+        let proof = keys
+            .proof(&parsed.message)
+            .map_err(|error| Failure::raised(Stage::Proof, error))?;
         let second = self
             .post(
+                Stage::Proof,
                 &url,
                 &Phase {
                     login,
@@ -151,17 +175,13 @@ impl Exchange<'_> {
                 &mut pending,
             )
             .await?;
-        let signature = Reply::decode(second.headers())?.signature()?;
-        let decoded = STANDARD
-            .decode(&signature)
-            .map_err(|_error| RciError::Auth(AuthError::ServerSignatureMismatch))?;
-        let expected = keys.signature(&parsed.message)?;
-        if !bool::from(expected.as_slice().ct_eq(&decoded)) {
-            return Err(RciError::Auth(AuthError::ServerSignatureMismatch));
-        }
-        let confirmation = keys.proof(&format!("{};signature4={signature}", parsed.message))?;
+        let signature = verified_signature(&keys, &parsed.message, &second)?;
+        let confirmation = keys
+            .proof(&format!("{};signature4={signature}", parsed.message))
+            .map_err(|error| Failure::raised(Stage::Confirmation, error))?;
         let third = self
             .post(
+                Stage::Confirmation,
                 &url,
                 &Phase {
                     login,
@@ -173,76 +193,105 @@ impl Exchange<'_> {
             )
             .await?;
         if third.headers().contains_key("x-ndm-data") {
-            drop(Reply::decode(third.headers())?);
+            drop(
+                Reply::decode(third.headers())
+                    .map_err(|fault| Failure::answered(Stage::Confirmation, &third, fault))?,
+            );
         }
         if third.status() != StatusCode::OK {
-            return Err(RciError::Auth(AuthError::Rejected));
+            return Err(Failure::answered(
+                Stage::Confirmation,
+                &third,
+                Fault::Status,
+            ));
         }
-        let mut session = pending.ok_or(RciError::Auth(AuthError::Rejected))?;
+        self.check(pending).await
+    }
+
+    /// Proves the session the three phases produced with a `GET /auth`.
+    ///
+    /// # Errors
+    /// Returns the check's failure: no cookie, no answer or a status other than 200.
+    // NOT cancel-safe: see `authenticate`.
+    async fn check(&self, pending: Option<Session>) -> Result<Session, Failure> {
+        let cookie_fault = |error| Failure::unanswered(Stage::SessionCheck, Fault::Cookie(error));
+        let mut session =
+            pending.ok_or_else(|| cookie_fault(RciError::Auth(AuthError::Rejected)))?;
         let check = send(
-            self.client
-                .get(format!("{}/auth", self.origin))
-                .header(header::COOKIE, session.header_value()?),
+            self.client.get(format!("{}/auth", self.origin)).header(
+                header::COOKIE,
+                session.header_value().map_err(cookie_fault)?,
+            ),
             &self.journal.label(&Method::GET, "/auth"),
         )
-        .await?;
+        .await
+        .map_err(|error| Failure::raised(Stage::SessionCheck, error))?;
         if check.status() != StatusCode::OK {
-            return Err(RciError::Auth(AuthError::Rejected));
+            return Err(Failure::answered(
+                Stage::SessionCheck,
+                &check,
+                Fault::Status,
+            ));
         }
-        session.refresh_from_headers(check.headers())?;
+        session
+            .refresh_from_headers(check.headers())
+            .map_err(|error| {
+                Failure::answered(Stage::SessionCheck, &check, Fault::Cookie(error))
+            })?;
         Ok(session)
+    }
+
+    /// The keys for `parameters`: the cached ones when they were derived from the same, else new.
+    ///
+    /// # Errors
+    /// Returns the derivation's error.
+    // cancel-safe: the cache is replaced only after a derivation completed.
+    async fn keys(&self, parameters: Parameters) -> Result<Arc<Keys>, RciError> {
+        let mut cached = self.cache.0.lock().await;
+        let keys = match cached.as_ref() {
+            Some((held, keys)) if *held == parameters => Arc::clone(keys),
+            Some(_) | None => {
+                let derived = Arc::new(Keys::derive(self.credentials, parameters).await?);
+                *cached = Some((parameters, Arc::clone(&derived)));
+                derived
+            }
+        };
+        drop(cached);
+        Ok(keys)
     }
 
     /// Sends one phase and carries forward any refreshed session cookie.
     ///
     /// # Errors
-    /// Returns transport or malformed-cookie errors.
+    /// Returns the request that got no answer or a cookie that cannot be used.
     // NOT cancel-safe: a phase may be processed before cancellation.
     async fn post(
         &self,
+        stage: Stage,
         url: &str,
         phase: &Phase<'_>,
         pending: &mut Option<Session>,
-    ) -> Result<Response, RciError> {
+    ) -> Result<Response, Failure> {
         let mut request = self.client.post(url).json(phase);
         if let Some(session) = pending.as_ref() {
-            request = request.header(header::COOKIE, session.header_value()?);
-        }
-        let endpoint = url.strip_prefix(self.origin).unwrap_or_default();
-        let response = send(request, &self.journal.label(&Method::POST, endpoint)).await?;
-        match pending {
-            Some(session) => session.refresh_from_headers(response.headers())?,
-            None => *pending = parse_set_cookie(response.headers(), None)?.map(Session::from),
-        }
-        Ok(response)
-    }
-}
-
-#[cfg(test)]
-#[expect(
-    clippy::missing_panics_doc,
-    reason = "test code is not rendered API documentation"
-)]
-mod tests {
-    use super::stays_on_origin;
-
-    /// Bytes a header can hardly carry (CR, LF, NUL) or a parser silently drops are refused.
-    #[test]
-    fn endpoints_with_control_or_non_ascii_bytes_are_refused() {
-        for endpoint in [
-            "/a/.\r./b",
-            "/a/.\n./b",
-            "/a/.\t./b",
-            "/a\0b",
-            "/a b",
-            "/\u{ff0e}",
-            "/\u{e9}",
-        ] {
-            assert!(
-                !stays_on_origin("http://192.0.2.1", endpoint),
-                "{endpoint:?}"
+            request = request.header(
+                header::COOKIE,
+                session
+                    .header_value()
+                    .map_err(|error| Failure::unanswered(stage, Fault::Cookie(error)))?,
             );
         }
-        assert!(stays_on_origin("http://192.0.2.1:8080", "/auth/x-1_2"));
+        let endpoint = url.strip_prefix(self.origin).unwrap_or_default();
+        let response = send(request, &self.journal.label(&Method::POST, endpoint))
+            .await
+            .map_err(|error| Failure::raised(stage, error))?;
+        match pending {
+            Some(session) => session.refresh_from_headers(response.headers()),
+            None => parse_set_cookie(response.headers(), None).map(|cookie| {
+                *pending = cookie.map(Session::from);
+            }),
+        }
+        .map_err(|error| Failure::answered(stage, &response, Fault::Cookie(error)))?;
+        Ok(response)
     }
 }
