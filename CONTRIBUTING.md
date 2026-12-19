@@ -135,8 +135,9 @@ cargo run -p kcc-testkit --bin kcc-capture -- --url http://192.168.1.1 \
   --out <dir outside the repository> --identifiers-out <file outside --out>
 ```
 
-It refuses a router whose serial isn't listed and only reads (`GET`, read-only `POST`
-commands, and one ping of the router's own address). The capture covers every read
+`--auth-mode <auto|ndw2|ndw4>` pins how it signs in (default `auto`, the scheme the router
+offers; `ndw2` and `ndw4` never fall back to the other). It refuses a router whose serial isn't
+listed and only reads (`GET`, read-only `POST` commands, and one ping of the router's own address). The capture covers every read
 kcc's pages and tools make, not a fixed few: the `show` resources, the `show rc`
 configuration nodes (a node the router refuses is recorded as skipped with its router
 error, never retried differently), the running configuration, one file per interface's

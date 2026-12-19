@@ -15,6 +15,7 @@
 //! error and not a refusal by the router.
 
 pub mod complete;
+pub mod connect_options;
 mod continued;
 mod detector;
 pub mod downloads;
@@ -42,25 +43,22 @@ use std::{
 use kcc_rci::{
     DecodeDetail, DecodeProblem, RciError, RciPath, RciResponse, RouterUrl, TransportCause,
     auth::Credentials,
-    engine::{ConfigKind, RciBody, RciClient, RciClientOptions},
+    engine::{ConfigKind, RciBody, RciClient},
     not_json,
-    outbound::TlsMode,
-    session::{HttpTimeouts, Manager},
+    session::Manager,
 };
 use secrecy::{ExposeSecret as _, SecretString};
 use serde_json::{Map, Value, json};
 use zeroize::Zeroizing;
 
 use self::{
+    connect_options::{ConnectOptions, connect_with},
     downloads::{Downloads, NOT_REQUESTED},
     fixed::read_fixed,
     scrub::anonymize,
     self_check::hits::LeakHit,
 };
-use crate::{
-    anonymize::{Anonymizer, Identifier, IdentifierKind, vocabulary::Vocabulary},
-    outbound::lan_policy,
-};
+use crate::anonymize::{Anonymizer, Identifier, IdentifierKind, vocabulary::Vocabulary};
 
 /// Largest accepted response per captured item, in bytes.
 pub const ITEM_BYTE_CAP: usize = 1024 * 1024;
@@ -522,8 +520,8 @@ pub struct Connection {
 /// The log id of a capture's requests: the capture knows no router profile.
 pub const CAPTURE_LOG_ID: &str = "capture";
 
-/// Connects to `router` under [`lan_policy`] (plus loopback when asked); its log lines carry
-/// [`CAPTURE_LOG_ID`].
+/// Connects to `router` under [`lan_policy`](crate::outbound::lan_policy) (plus loopback when
+/// asked); its log lines carry [`CAPTURE_LOG_ID`].
 ///
 /// # Errors
 ///
@@ -554,29 +552,10 @@ pub async fn connect_as(
     password: SecretString,
     allow_loopback: bool,
 ) -> Result<Connection, RciError> {
-    let policy = lan_policy().with_loopback(allow_loopback);
-    let credentials = Credentials::new(login, password);
-    let options = RciClientOptions::default()
-        .with_outbound(policy.clone())
-        .with_response_bytes(ITEM_BYTE_CAP)
-        .with_log_id(log_id.to_owned());
-    let client = RciClient::connect_with(router.clone(), credentials.clone(), options).await?;
-    let builder = policy
-        .client_builder(&router, &TlsMode::Verify, HttpTimeouts::default())
-        .await?;
-    let session = Manager::with_client_builder(
-        router.clone(),
-        credentials,
-        HttpTimeouts::default(),
-        builder,
-    )?
-    .with_log_id(log_id.to_owned());
-    Ok(Connection {
-        router,
-        client,
-        session,
-        continuation_pause: Duration::from_secs(1),
-    })
+    let mut options = ConnectOptions::default();
+    log_id.clone_into(&mut options.log_id);
+    options.allow_loopback = allow_loopback;
+    connect_with(router, Credentials::new(login, password), options).await
 }
 
 /// Why a capture or a serial check failed.

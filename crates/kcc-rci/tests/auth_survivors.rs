@@ -72,13 +72,30 @@ fn lines(requests: &[Seen]) -> Vec<(Method, String)> {
         .collect()
 }
 
-/// An endpoint that leaves the origin path, escapes or carries a fragment is refused
-/// before any phase is posted; a well-formed endpoint is posted to (the recorder sees it).
+/// An endpoint off the router's origin path is refused before any phase is posted.
+///
+/// That is an absolute URL (any scheme, another host, userinfo), a network-path reference, a
+/// path with a dot segment (plain or percent-encoded), a backslash or a fragment; a well-formed
+/// endpoint is posted to (the recorder sees it).
 // NOT cancel-safe: owns a local router per table row.
 #[tokio::test]
 async fn ndw4_endpoint_guard_refuses_before_sending() -> TestResult {
     let probe = (Method::GET, "/auth".to_owned());
-    for endpoint in ["//evil/x", "/a\\b", "/a#b"] {
+    for endpoint in [
+        "//evil/x",
+        "/a\\b",
+        "/a#b",
+        "http://evil.example/auth",
+        "https://user@evil.example/x",
+        "ftp://evil.example/x",
+        "javascript:alert",
+        "user@evil.example/x",
+        "auth",
+        "/..",
+        "/a/../b",
+        "/a/%2e%2E/b",
+        "/a/./b",
+    ] {
         let router = Recorder::spawn(Script::Ndw4Endpoint(endpoint)).await?;
 
         let result = manager(router.address()).await?.ensure_session().await;

@@ -1,7 +1,11 @@
 //! Log lines of failed requests and sign-ins, with identical warnings collapsed per client.
 
 use alloc::borrow::Cow;
-use core::{fmt, time::Duration};
+use core::{
+    fmt,
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
 use std::{sync::Mutex, time::Instant};
 
 use reqwest::Method;
@@ -11,7 +15,10 @@ use super::{
     lock,
     send::{RequestLabel, millis},
 };
-use crate::{Admit, AuthError, DecodeDetail, DedupeKey, Deduper, RciError, observe::LoginScheme};
+use crate::{
+    Admit, AuthError, DecodeDetail, DedupeKey, Deduper, RciError, auth::NDW4_SCHEME,
+    observe::LoginScheme,
+};
 
 /// The log identity of one client and its collapsed warnings.
 #[derive(Debug, Default)]
@@ -20,6 +27,8 @@ pub(crate) struct Journal {
     id: String,
     /// Warnings already logged, so identical ones within a minute collapse.
     collapse: Mutex<Deduper>,
+    /// Whether the router's unusable ndw4 offer has been logged.
+    ndw4_logged: AtomicBool,
 }
 
 /// Why a request failed, in kcc's own words: never the router's message or a value.
@@ -120,6 +129,7 @@ impl Journal {
         Self {
             id,
             collapse: Mutex::new(Deduper::default()),
+            ndw4_logged: AtomicBool::new(false),
         }
     }
 
@@ -224,6 +234,19 @@ impl Journal {
                 ms,
                 "sign-in failed"
             ),
+        }
+    }
+
+    /// Logs, once per client, that the router advertises ndw4 without an endpoint and that ndw2
+    /// signs in instead: the scheme and the reason class, never a value of the header.
+    pub(crate) fn ndw4_passed_over(&self) {
+        if !self.ndw4_logged.swap(true, Ordering::Relaxed) {
+            tracing::warn!(
+                router = %self.id,
+                scheme = %NDW4_SCHEME,
+                reason = "no_endpoint",
+                "ndw4 offer not usable, signing in with ndw2"
+            );
         }
     }
 

@@ -68,6 +68,20 @@ struct Phase<'value> {
     signature_proof: Option<&'value str>,
 }
 
+/// Whether `endpoint` is a path on the router's own origin: it starts with one slash and holds no
+/// backslash, fragment or dot segment, written plainly or percent-encoded.
+fn stays_on_origin(endpoint: &str) -> bool {
+    endpoint.starts_with('/')
+        && !endpoint.starts_with("//")
+        && !endpoint.contains(['\\', '#'])
+        && !endpoint.split('/').any(|segment| {
+            matches!(
+                segment.to_ascii_lowercase().replace("%2e", ".").as_str(),
+                "." | ".."
+            )
+        })
+}
+
 impl Exchange<'_> {
     /// Authenticates, verifying the server before sending the final confirmation.
     ///
@@ -79,10 +93,7 @@ impl Exchange<'_> {
         challenge: &Ndw4Challenge,
         initial: &Response,
     ) -> Result<Session, RciError> {
-        if !challenge.endpoint.starts_with('/')
-            || challenge.endpoint.starts_with("//")
-            || challenge.endpoint.contains(['\\', '#'])
-        {
+        if !stays_on_origin(&challenge.endpoint) {
             return Err(RciError::Auth(AuthError::Rejected));
         }
         let url = format!("{}{}", self.origin, challenge.endpoint);

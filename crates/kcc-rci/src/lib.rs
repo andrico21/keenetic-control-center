@@ -19,6 +19,7 @@ pub mod auth;
 mod auth_digest;
 mod auth_ndw4;
 pub mod auth_options;
+mod auth_select;
 mod auth_token;
 pub mod budget;
 pub mod capabilities;

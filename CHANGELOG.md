@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
+  as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
 - **Published web applications: add, change and remove as a whole.** The KeenDNS page's proxy entries
   (`ip http proxy <name>`) are added with their destination (an address, a MAC address or a host name,
   a port and `http`, `https` or `connect`), the redirect of HTTP to HTTPS, the KeenDNS domain and who may
@@ -980,6 +982,20 @@ All notable changes to this project are documented in this file. The format is b
   detection relies on.
 
 ### Fixed
+
+- **Signing in to a KeeneticOS 5.2.2 router no longer fails with `auth_unsupported`.** A 5.2.2 router
+  offers `x-ndw2-interactive` and an `x-ndw4-interactive` that carries only `endpoint` and `data`, no
+  `realm`. kcc required a realm, took that header for an unknown scheme and refused automatic sign-in
+  instead of using either scheme. An ndw4 offer now needs only its `endpoint` (the exchange never read
+  the realm), so automatic selection keeps preferring ndw4 and runs the Argon2 exchange on such a router.
+  An ndw4 header without any `endpoint` is passed over for the ndw2 the router offers, with one WARN
+  line per router naming the scheme and the reason (`no_endpoint`), never a header value. An ndw4
+  exchange that has started and fails never continues with ndw2, `auth = "ndw4"` never falls back, and
+  `auth = "ndw2"` (the router profile setting, `kcc router add --auth`, the Web form) pins ndw2. The
+  ndw4 endpoint must also be a path on the router's own origin: an absolute URL, a path with a `..` or
+  `.` segment (plain or percent-encoded), a backslash or a fragment is refused before any phase is
+  posted. The exchange follows three public clients and has not yet been completed against a real
+  router.
 
 - **`kcc-capture` no longer deletes a capture whose own output it refuses.** Against a real
   router the self-check refused two answers the anonymizer had written, so a 25-minute read

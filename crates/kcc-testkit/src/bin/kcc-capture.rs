@@ -38,19 +38,28 @@
 //! `KCC_LIVE_LOGIN`, `KCC_LIVE_PASSWORD_FILE`, `KCC_LIVE_TARGET_CONFIG` (its profile must be
 //! `test_device = true`) and `KCC_LIVE_ALLOW_SERIAL`; a flag of the same meaning wins over
 //! its variable.
+//!
+//! `--auth-mode <auto|ndw2|ndw4>` pins how the tool signs in (default `auto`, the scheme the
+//! router offers): `ndw2` signs in with ndw2 although the router also offers an ndw4 the tool
+//! does not use on its own, as KeeneticOS 5.2.2 does; `ndw4` never falls back to ndw2.
 
 use core::error::Error;
 use std::{env, fs, io, path::PathBuf, process::ExitCode};
 
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 use kcc_catalog::Catalog;
-use kcc_rci::{RouterUrl, capabilities::RouterInfo};
+use kcc_rci::{
+    RouterUrl,
+    auth::Credentials,
+    auth_options::{Mode, Options},
+    capabilities::RouterInfo,
+};
 use kcc_testkit::{
     DEFAULT_LOGIN,
     capture::{
         CaptureError,
         complete::{self, Options as CrawlOptions, gate::Live},
-        connect,
+        connect_options::{ConnectOptions, connect_with},
         downloads::Downloads,
         fidelity,
         fixed::read_fixed,
@@ -65,6 +74,31 @@ use kcc_testkit::{
 use secrecy::SecretString;
 use tokio::runtime::Builder;
 use zeroize::Zeroizing;
+
+/// How the tool signs in.
+#[derive(Clone, Copy, Debug, Default, ValueEnum)]
+enum AuthMode {
+    /// The scheme the router offers.
+    #[default]
+    Auto,
+    /// ndw2 only.
+    Ndw2,
+    /// ndw4 only.
+    Ndw4,
+}
+
+impl AuthMode {
+    /// The sign-in policy of this mode.
+    fn options(self) -> Options {
+        let mut options = Options::default();
+        options.mode = match self {
+            Self::Auto => Mode::Auto,
+            Self::Ndw2 => Mode::Ndw2,
+            Self::Ndw4 => Mode::Ndw4,
+        };
+        options
+    }
+}
 
 /// Command-line arguments.
 #[derive(Debug, Parser)]
@@ -106,6 +140,9 @@ struct Args {
     /// Admit loopback targets (for the fake router).
     #[arg(long)]
     allow_loopback: bool,
+    /// How to sign in: the scheme the router offers (`auto`), or only `ndw2` or `ndw4`.
+    #[arg(long, value_enum, default_value_t)]
+    auth_mode: AuthMode,
     /// A file of catalog read paths to capture after the fixed list, in the same capture:
     /// one path per line, blank lines and `#` comments allowed. Every path is validated
     /// with the router's catalog and must be a read; one that is not refuses the whole run
@@ -123,6 +160,14 @@ struct Args {
     /// (not a symlink, FIFO or hard link) outside the `--out` directory.
     #[arg(long)]
     identifiers_out: Option<PathBuf>,
+}
+
+/// How the tool connects: loopback only when asked, signing in as `--auth-mode` says.
+fn connect_options(args: &Args) -> ConnectOptions {
+    let mut options = ConnectOptions::default();
+    options.allow_loopback = args.allow_loopback;
+    options.auth = args.auth_mode.options();
+    options
 }
 
 /// Connects, checks the serial, captures, anonymizes and writes.
@@ -149,7 +194,12 @@ async fn capture(args: Args) -> Result<(), Box<dyn Error>> {
         .login
         .clone()
         .unwrap_or_else(|| DEFAULT_LOGIN.to_owned());
-    let connection = connect(router.clone(), login, password, args.allow_loopback).await?;
+    let connection = connect_with(
+        router.clone(),
+        Credentials::new(login, password),
+        connect_options(&args),
+    )
+    .await?;
     drop(verify_serial(&connection.client, &args.allow_serial).await?);
     let info = RouterInfo::detect(&connection.session, &router).await?;
     let hw_id = info.hw_id().unwrap_or("unknown").to_owned();
@@ -241,7 +291,12 @@ async fn complete_tree(args: &Args) -> Result<(), Box<dyn Error>> {
     let raw = Zeroizing::new(fs::read_to_string(&live.password_file)?);
     let password = SecretString::from(raw.trim_end_matches(['\r', '\n']).to_owned());
     let router = live.url.parse::<RouterUrl>()?;
-    let connection = connect(router.clone(), live.login, password, args.allow_loopback).await?;
+    let connection = connect_with(
+        router.clone(),
+        Credentials::new(live.login, password),
+        connect_options(args),
+    )
+    .await?;
     drop(verify_serial(&connection.client, &live.allow_serial).await?);
     let info = RouterInfo::detect(&connection.session, &router).await?;
     let model = info.hw_id().unwrap_or("unknown").to_owned();
@@ -298,3 +353,7 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "kcc-capture/tests.rs"]
+mod tests;

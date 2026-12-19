@@ -63,6 +63,20 @@ pub enum Hang {
     Ndw4Phases,
 }
 
+/// The shape of the ndw4 offer in the fixture's `WWW-Authenticate`.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum Ndw4Header {
+    /// `realm` and `endpoint` (`/auth/ndw4`), as the public description of the protocol gives them.
+    #[default]
+    Documented,
+    /// `endpoint` (`/auth`, beside the ndw2 password POST) and `data`, no `realm`: the shape a
+    /// KeeneticOS 5.2.2 router sends.
+    Keenetic52,
+    /// An ndw4 header without any `endpoint`.
+    Unusable,
+}
+
 /// How long a hanging answer is held; tests drive it with paused Tokio time.
 pub(crate) const HANG_FOR: Duration = Duration::from_secs(3600);
 
@@ -99,6 +113,8 @@ pub struct Options {
     pub hold_digest_challenges: usize,
     /// Where the fixture stops answering.
     pub hang: Hang,
+    /// The shape of the advertised ndw4 offer.
+    pub ndw4_header: Ndw4Header,
 }
 
 impl Default for Options {
@@ -116,6 +132,7 @@ impl Default for Options {
             resource_set_cookie: None,
             hold_digest_challenges: 0,
             hang: Hang::Never,
+            ndw4_header: Ndw4Header::Documented,
         }
     }
 }
@@ -250,15 +267,30 @@ async fn auth_get(State(shared): State<Arc<Shared>>, headers: HeaderMap) -> Resp
     if authorized(&shared, &headers) {
         return StatusCode::OK.into_response();
     }
-    (StatusCode::UNAUTHORIZED, [
-        ("set-cookie", "AUTHFIXTURE=session; Path=/; Max-Age=300"),
-        ("www-authenticate", "x-ndw4-interactive realm=\"fixture\" endpoint=\"/auth/ndw4\", x-ndw2-interactive realm=\"fixture\" challenge=\"challenge\" session_id=\"session\" session_cookie=\"AUTHFIXTURE\"")
-    ]).into_response()
+    let mut response = (
+        StatusCode::UNAUTHORIZED,
+        [(
+            header::SET_COOKIE,
+            "AUTHFIXTURE=session; Path=/; Max-Age=300",
+        )],
+    )
+        .into_response();
+    for line in auth_fixture_ndw4::advertisement(shared.options.ndw4_header) {
+        let _: bool = response
+            .headers_mut()
+            .append(header::WWW_AUTHENTICATE, HeaderValue::from_static(line));
+    }
+    response
 }
 
-/// Supports explicit ndw2 selection and records attempted downgrades.
-// cancel-safe: state changes occur without suspension.
-async fn auth_post(State(shared): State<Arc<Shared>>, body: Bytes) -> Response {
+/// Supports explicit ndw2 selection and records attempted downgrades; an ndw4 phase posted to
+/// `/auth` (the `Keenetic52` endpoint) is handed to the ndw4 fixture.
+// cancel-safe: state changes occur without suspension; an ndw4 phase waits only before it changes
+// any state.
+async fn auth_post(State(shared): State<Arc<Shared>>, headers: HeaderMap, body: Bytes) -> Response {
+    if serde_json::from_slice::<Value>(&body).is_ok_and(|value| value.get("nonce").is_some()) {
+        return auth_fixture_ndw4::phase(State(shared), headers, body).await;
+    }
     let _: usize = shared.counts.ndw2_posts.fetch_add(1, Ordering::SeqCst);
     let accepted = serde_json::from_slice::<Value>(&body).is_ok_and(|value| {
         value.get("login").and_then(Value::as_str) == Some("admin")

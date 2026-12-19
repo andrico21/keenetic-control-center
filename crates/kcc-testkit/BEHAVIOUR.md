@@ -75,6 +75,7 @@ Sources:
 | `DELETE /auth`: ends the session, 200 `{}`; 401 without a valid session | **assumed** |
 | Sessions expire after 300 s idle (sliding: every authenticated request refreshes them) | `Max-Age=300` from R-RCI; sliding **assumed** |
 | Every `/rci` request without a valid session: 401, empty body (checked before the body is read) | plan |
+| The auth fixture (`auth_fixture`, not the main fake router) offers ndw4 beside ndw2 in two `WWW-Authenticate` headers whose ndw4 shape `Options::ndw4_header` selects: `Documented` (`realm`, `endpoint`), `Keenetic52` (`endpoint` `/auth` and `data`, no `realm`; the three ndw4 phases are POSTs to `/auth` beside the ndw2 password POST, told apart by a `nonce` in the body) and `Unusable` (no `endpoint`) | `Documented`: the public description (Eralde/rci-tools); `Keenetic52`: a read-only probe of a real KeeneticOS 5.2.2 router (header names and value lengths only: `x-ndw2-interactive` with `realm`, `challenge`, `session_id`, `session_cookie`; `x-ndw4-interactive` with `endpoint` and `data` only; `X-NDM-Realm`, `X-NDM-Challenge`, `X-NDM-Data`, `X-NDM-Product`, `Set-Cookie`). The ndw4 exchange on that router is not captured |
 
 ## RCI (`/rci/`)
 

@@ -144,6 +144,17 @@ never its value.
   the LAN in clear text over HTTP. Anyone on that network path can read them and can
   hijack the session. kcc keeps one session per login and signs the read-only polling
   sessions and background-operation sessions out of the router when they end.
+  Automatic selection prefers ndw4 whenever the router offers it with an endpoint, with or without a
+  realm (KeeneticOS 5.2.2 sends none). An ndw4 header without an endpoint is passed over for ndw2
+  when ndw2 is advertised, with one warning per router. That weakens nothing an attacker lacks: the
+  header is passed over before anything derived from the password is sent, and whoever can alter the
+  unauthenticated `GET /auth` answer (plain HTTP on the LAN) can delete the ndw4 header and so already
+  forces ndw2. The rule that holds is that an ndw4 exchange that has started and fails (a rejected
+  proof, a forged server signature, a cost over the local ceiling) never continues with ndw2, and
+  `auth = "ndw4"` refuses ndw2 altogether; use it, or HTTPS with a pinned certificate, where ndw2's
+  weaker hash on the wire matters. The ndw4 endpoint is only ever a path on the router's own origin:
+  an absolute URL, a network-path reference, a dot segment, a backslash or a fragment is refused
+  before any request carrying a value derived from the password.
 - **Prefer HTTPS.** Use an `https://` router URL. With `tls = "verify"` the certificate
   must chain to a trusted root; routers usually have self-signed certificates, so pin
   the certificate's public key instead (`tls = { pin_sha256 = "..." }`, or

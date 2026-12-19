@@ -31,10 +31,11 @@ use zeroize::Zeroizing;
 use self::journal::Journal;
 use crate::{
     AuthError, LocalCause, RciError, RouterUrl, TransportCause,
-    auth::{Credentials, Scheme, WwwAuthenticate, ndw2_response},
+    auth::{Credentials, WwwAuthenticate, ndw2_response},
     auth_digest,
     auth_ndw4::{Cache, Exchange},
     auth_options::{ARGON2_ITERATIONS, ARGON2_MEMORY_KIB, Mode, Options},
+    auth_select::{Choice, select},
     auth_token, crypto, diag,
     ndw4_reply::Caps,
     observe::{LoginScheme, RciObserver},
@@ -586,15 +587,8 @@ impl Manager {
         let authenticate = WwwAuthenticate::parse(&headers)
             .ok()
             .ok_or(RciError::Auth(AuthError::Unsupported))?;
-        if self.options.mode != Mode::Ndw2 {
-            if let Some(challenge) = authenticate
-                .schemes()
-                .iter()
-                .find_map(|scheme| match scheme {
-                    Scheme::Ndw4(challenge) => Some(challenge),
-                    Scheme::Ndw2(_) | Scheme::Unknown(_) => None,
-                })
-            {
+        let challenge = match select(&authenticate, self.options.mode).map_err(RciError::Auth)? {
+            Choice::Ndw4(challenge) => {
                 let session = self
                     .ndw4_exchange()
                     .authenticate(challenge, &challenge_response)
@@ -602,13 +596,16 @@ impl Manager {
                 *lock(&self.session) = Some(session);
                 return Ok(LoginScheme::Ndw4);
             }
-            if self.options.mode == Mode::Ndw4 || authenticate.schemes().iter().any(|scheme| matches!(scheme, Scheme::Unknown(unknown) if unknown.name.eq_ignore_ascii_case("x-ndw4-interactive"))) {
-                return Err(RciError::Auth(AuthError::Unsupported));
+            Choice::Ndw2 {
+                challenge,
+                ndw4_untyped,
+            } => {
+                if ndw4_untyped {
+                    self.journal.ndw4_passed_over();
+                }
+                challenge
             }
-        }
-        let challenge = authenticate
-            .ndw2()
-            .ok_or(RciError::Auth(AuthError::Unsupported))?;
+        };
         let pending = parse_set_cookie(
             challenge_response.headers(),
             Some(&challenge.session_cookie),

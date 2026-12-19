@@ -10,11 +10,13 @@ pub const ARGON2_MEMORY_KIB: RangeInclusive<u32> = 8..=0x0004_0000;
 /// Argon2 iteration counts the ndw4 protocol allows; a local iteration ceiling lies here too.
 pub const ARGON2_ITERATIONS: RangeInclusive<u32> = 1..=64;
 
-/// Password protocol selection. Automatic selection never downgrades after failure.
+/// Password protocol selection. Neither automatic nor explicit selection continues with another
+/// scheme after an exchange failed.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum Mode {
-    /// Prefer ndw4 whenever advertised; otherwise use ndw2.
+    /// Prefer an ndw4 challenge that names an endpoint (a realm is optional); otherwise use ndw2,
+    /// which also passes over an ndw4 header without an endpoint.
     #[default]
     Auto,
     /// Require ndw2 explicitly.

@@ -46,8 +46,13 @@ prints.
   tier stays `documentation-based` until hardware evidence is in. See
   [catalog/README.md](../catalog/README.md).
 - **Sign-in.** kcc picks the scheme the router advertises: `x-ndw2-interactive` on
-  the lines up to 5.1, `x-ndw4-interactive` (Argon2-based, expected on 5.2) when the
-  router offers it, or HTTP digest. ndw4 is tested only against the simulator.
+  the lines up to 5.1, `x-ndw4-interactive` (Argon2-based) when the router offers it with an
+  endpoint (its realm is optional), or HTTP digest. A 5.2.2 router offers both schemes, its ndw4
+  offer without a realm: automatic selection prefers ndw4 and runs its exchange, and `auth = "ndw2"`
+  pins ndw2 while the router still accepts it. ndw4 is tested only against the simulator and has not
+  been completed on hardware yet; see [Confirmed on hardware](#confirmed-on-hardware). The vendor has
+  said ndw2 is to be removed from the firmware (a Keenetic forum Q&A with the NDMS team), so ndw4
+  against a real router is on the [backlog](BACKLOG.md).
 - **Migration direction.** Configuration moves only onto the same or a newer line.
 - **IPv6 access lists.** The 5.1 catalog knows `ipv6 access-list` and
   `interface ipv6 access-group` from a router's own command tree, not from a manual, and the
@@ -69,6 +74,16 @@ router users, services, components, storage, schedules, KeenDNS, the log, Entwar
 and the Diagnostics tools (ping and traceroute). A read-only capture of the same router
 (see [CONTRIBUTING.md](../CONTRIBUTING.md#fixtures)) is the source of the committed
 real-shape fixtures that the simulator and the decoders are tested against.
+
+One 5.2 fact was read from a real router (a KN-1811 on 5.2.2, an unauthenticated
+`GET /auth` only; header names and value lengths, never values): sign-in offers both
+schemes in two `WWW-Authenticate` headers. `x-ndw2-interactive` carries `realm`, `challenge`,
+`session_id` and `session_cookie` and works. `x-ndw4-interactive` carries only `endpoint` and
+`data`; it has no `realm`. The answer also has `X-NDM-Realm`, `X-NDM-Challenge`, `X-NDM-Data`,
+`X-NDM-Product` and a `Set-Cookie`. kcc's first ndw4 code assumed a realm and refused this
+shape; it now needs only the endpoint. An ndw4 sign-in against that router is unverified until a
+live check of `auth = "auto"` (or `auth = "ndw4"`) on a test device has run; the 5.2 tier stays
+`documentation-based` because nothing else of 5.2 was exercised.
 
 This is not a statement about other models or lines: 5.0, 4.3 and 5.2 and every model other
 than KN-1811 are still known only from the manuals and the simulator, and the

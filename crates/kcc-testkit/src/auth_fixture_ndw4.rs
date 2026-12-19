@@ -20,12 +20,27 @@ use tokio::time::sleep;
 use zeroize::Zeroizing;
 
 use crate::{
-    auth_fixture::{HANG_FOR, Hang, Shared},
+    auth_fixture::{HANG_FOR, Hang, Ndw4Header, Shared},
     server::lock,
 };
 
 /// Fixture salt, independent of each fresh challenge nonce.
 const SALT: [u8; 16] = [7_u8; 16];
+
+/// The `WWW-Authenticate` header lines of an unauthenticated `/auth`, as a router sends them: the
+/// complete ndw2 challenge and the ndw4 offer in `shape`, each in a header of its own.
+pub(crate) const fn advertisement(shape: Ndw4Header) -> [&'static str; 2] {
+    [
+        "x-ndw2-interactive realm=\"fixture\" challenge=\"challenge\" session_id=\"session\" session_cookie=\"AUTHFIXTURE\"",
+        match shape {
+            Ndw4Header::Documented => {
+                "x-ndw4-interactive realm=\"fixture\" endpoint=\"/auth/ndw4\""
+            }
+            Ndw4Header::Keenetic52 => "x-ndw4-interactive endpoint=\"/auth\" data=\"e30=\"",
+            Ndw4Header::Unusable => "x-ndw4-interactive realm=\"fixture\"",
+        },
+    ]
+}
 
 /// Server-side salted password storage.
 pub(crate) struct Salted(Zeroizing<[u8; 64]>);

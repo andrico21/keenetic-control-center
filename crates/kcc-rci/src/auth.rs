@@ -38,6 +38,9 @@ impl fmt::Debug for Credentials {
     }
 }
 
+/// Scheme token of the ndw4 challenge.
+pub(crate) const NDW4_SCHEME: &str = "x-ndw4-interactive";
+
 /// A parsed `WWW-Authenticate` header containing one or more schemes.
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -196,8 +199,8 @@ impl fmt::Display for Ndw2Challenge {
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub struct Ndw4Challenge {
-    /// Authentication realm.
-    pub realm: String,
+    /// Authentication realm; KeeneticOS 5.2.2 sends none, and the exchange never reads it.
+    pub realm: Option<String>,
     /// Relative ndw4 endpoint.
     pub endpoint: String,
 }
@@ -205,11 +208,11 @@ pub struct Ndw4Challenge {
 impl fmt::Display for Ndw4Challenge {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "x-ndw4-interactive realm=\"{}\", endpoint=\"{}\"",
-            self.realm, self.endpoint
-        )
+        f.write_str(NDW4_SCHEME)?;
+        if let Some(realm) = &self.realm {
+            write!(f, " realm=\"{realm}\",")?;
+        }
+        write!(f, " endpoint=\"{}\"", self.endpoint)
     }
 }
 
@@ -297,7 +300,7 @@ impl SchemeBuilder {
                 },
                 Scheme::Ndw2,
             ),
-            "x-ndw4-interactive" => typed_ndw4(&params).map_or_else(
+            NDW4_SCHEME => typed_ndw4(&params).map_or_else(
                 || {
                     Scheme::Unknown(OpaqueAuthScheme {
                         name,
@@ -324,10 +327,10 @@ fn typed_ndw2(params: &[(String, String)]) -> Option<Ndw2Challenge> {
     })
 }
 
-/// Builds an ndw4 challenge only when every required field is present.
+/// Builds an ndw4 challenge only when it names an endpoint; the realm is optional.
 fn typed_ndw4(params: &[(String, String)]) -> Option<Ndw4Challenge> {
     Some(Ndw4Challenge {
-        realm: parameter(params, "realm")?.to_owned(),
+        realm: parameter(params, "realm").map(str::to_owned),
         endpoint: parameter(params, "endpoint")?.to_owned(),
     })
 }

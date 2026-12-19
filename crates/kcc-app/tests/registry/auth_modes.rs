@@ -12,7 +12,7 @@ use kcc_app::{
 use kcc_rci::{AuthError, RciError, RciPath};
 use kcc_testkit::{
     DEFAULT_LOGIN, DEFAULT_PASSWORD,
-    auth_fixture::{self, Counts, Options as Fixture, Protocol},
+    auth_fixture::{self, Counts, Ndw4Header, Options as Fixture, Protocol},
 };
 use serde_json::json;
 use tempfile::TempDir;
@@ -154,6 +154,35 @@ async fn ndw2_profile_skips_advertised_ndw4() -> Result<(), Box<dyn Error>> {
     assert_eq!(count(&counts, |seen| &seen.ndw2_posts), 1, "ndw2 logins");
     assert_eq!(count(&counts, |seen| &seen.phase_two), 0, "ndw4 phases");
     handle.shutdown().await?;
+    Ok(())
+}
+
+/// A KeeneticOS 5.2.2 router offers ndw2 and an ndw4 without a realm: `auth = "auto"` and
+/// `auth = "ndw4"` run the ndw4 exchange, and `auth = "ndw2"` signs in with ndw2.
+// NOT cancel-safe: owns one fixture per mode through a login and one resource request.
+#[tokio::test]
+async fn a_52_router_signs_in_under_every_password_mode() -> Result<(), Box<dyn Error>> {
+    for (auth, ndw2_logins, ndw4_logins) in [("auto", 0, 1), ("ndw2", 1, 0), ("ndw4", 0, 1)] {
+        let directory = TempDir::new()?;
+        let mut fixture = Fixture::default();
+        fixture.ndw4_header = Ndw4Header::Keenetic52;
+        let (address, handle, counts) = auth_fixture::spawn(fixture).await?;
+        let lines = password_lines(directory.path(), auth)?;
+
+        read_once(&registry(directory.path(), address, &lines)?).await?;
+
+        assert_eq!(
+            count(&counts, |seen| &seen.ndw2_posts),
+            ndw2_logins,
+            "{auth}"
+        );
+        assert_eq!(
+            count(&counts, |seen| &seen.phase_three),
+            ndw4_logins,
+            "{auth}"
+        );
+        handle.shutdown().await?;
+    }
     Ok(())
 }
 
