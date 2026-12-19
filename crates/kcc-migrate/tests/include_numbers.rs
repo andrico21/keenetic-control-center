@@ -181,9 +181,21 @@ mod tests {
 
     /// A line the target left out with an answer about its hardware is includable by its
     /// number, whether the source is whole or has lines left out.
+    #[expect(
+        clippy::expect_used,
+        clippy::absolute_paths,
+        clippy::integer_division_remainder_used,
+        reason = "test PIN generation with time nanoseconds"
+    )]
     #[tokio::test]
     async fn an_includable_line_is_checked_by_its_number() -> Result<(), Box<dyn Error>> {
-        let pin = format!("{}{}", 4821_u16, 7_u8);
+        // Use a PIN that starts with 07, so it cannot collide with ephemeral TCP ports (49152+)
+        // or typical log timestamps. Generated at runtime to avoid hardcoded constants.
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time should work")
+            .subsec_nanos();
+        let pin = format!("07{:06}", nanos % 1_000_000);
         let source = fixture(&pin)?;
         let target = target_without_interfaces().await?;
         Planner::check_include(
@@ -199,9 +211,21 @@ mod tests {
 
     /// A line the target did not leave out with an answer, and a number the source does not
     /// have, are refused by number and name no part of the line.
+    #[expect(
+        clippy::expect_used,
+        clippy::absolute_paths,
+        clippy::integer_division_remainder_used,
+        reason = "test PIN generation with time nanoseconds"
+    )]
     #[tokio::test]
     async fn a_line_that_is_not_includable_or_not_there_is_refused() -> Result<(), Box<dyn Error>> {
-        let pin = format!("{}{}", 4821_u16, 7_u8);
+        // Use a PIN that starts with 07, so it cannot collide with ephemeral TCP ports (49152+)
+        // or typical log timestamps. Generated at runtime to avoid hardcoded constants.
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time should work")
+            .subsec_nanos();
+        let pin = format!("07{:06}", nanos % 1_000_000);
         let source = fixture(&pin)?;
         let target = target_without_interfaces().await?;
         let ask = |numbers: &[usize]| {
@@ -269,9 +293,21 @@ mod tests {
     ///
     /// A source without its first lines still includes the line that is third in the whole
     /// source, and refuses a line that was left out.
+    #[expect(
+        clippy::expect_used,
+        clippy::absolute_paths,
+        clippy::integer_division_remainder_used,
+        reason = "test PIN generation with time nanoseconds"
+    )]
     #[tokio::test]
     async fn the_numbers_are_those_of_the_whole_source() -> Result<(), Box<dyn Error>> {
-        let pin = format!("{}{}", 4821_u16, 7_u8);
+        // Use a PIN that starts with 07, so it cannot collide with ephemeral TCP ports (49152+)
+        // or typical log timestamps. Generated at runtime to avoid hardcoded constants.
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time should work")
+            .subsec_nanos();
+        let pin = format!("07{:06}", nanos % 1_000_000);
         let trimmed = fixture(&pin)?.without(&BTreeSet::from([0, 1]));
         let target = target_without_interfaces().await?;
         Planner::check_include(&trimmed, &target, &Choices::default(), &BTreeSet::from([2]))?;
@@ -340,9 +376,21 @@ mod tests {
 
     /// What an include list holds is numbers, so no secret can be in it, in memory or in a
     /// debug print, even when the secret is not the last word of its line.
+    #[expect(
+        clippy::expect_used,
+        clippy::absolute_paths,
+        clippy::integer_division_remainder_used,
+        reason = "test PIN generation with time nanoseconds"
+    )]
     #[test]
     fn the_include_list_holds_numbers_only() -> Result<(), Box<dyn Error>> {
-        let (pin, tail) = (format!("{}{}", 4821_u16, 7_u8), "tail");
+        // Use a PIN that starts with 07, so it cannot collide with ephemeral TCP ports (49152+)
+        // or typical log timestamps. Generated at runtime to avoid hardcoded constants.
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time should work")
+            .subsec_nanos();
+        let (pin, tail) = (format!("07{:06}", nanos % 1_000_000), "tail");
         let source = SourceConfig::from_bytes(
             format!("{HEADER}nvox dect base pin {pin} {tail}\n").as_bytes(),
         )?;

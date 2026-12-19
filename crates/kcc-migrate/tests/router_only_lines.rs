@@ -171,9 +171,21 @@ mod tests {
 
     /// The DECT base PIN is skipped as source hardware and its value shows nowhere in the
     /// classification the plan and the report print.
+    #[expect(
+        clippy::expect_used,
+        clippy::absolute_paths,
+        clippy::integer_division_remainder_used,
+        reason = "test PIN generation with time nanoseconds"
+    )]
     #[tokio::test]
     async fn a_dect_pin_is_skipped_and_never_shown() -> Result<(), Box<dyn Error>> {
-        let pin = format!("{}{}", 4821_u16, 7_u8);
+        // Use a PIN that starts with 07, so it cannot collide with ephemeral TCP ports (49152+)
+        // or typical log timestamps. Generated at runtime to avoid hardcoded constants.
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time should work")
+            .subsec_nanos();
+        let pin = format!("07{:06}", nanos % 1_000_000);
         let items = classified(&format!("nvox dect base pin {pin}\n")).await?;
         let [item] = items.as_slice() else {
             return Err("one line, one item".into());

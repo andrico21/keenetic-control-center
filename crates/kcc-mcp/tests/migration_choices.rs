@@ -287,10 +287,22 @@ mod tests {
     }
 
     /// An included DECT PIN is planned and applied, and no result, log or audit entry shows it.
+    #[expect(
+        clippy::expect_used,
+        clippy::absolute_paths,
+        clippy::integer_division_remainder_used,
+        reason = "test PIN generation with time nanoseconds"
+    )]
     #[tokio::test]
     async fn an_included_dect_pin_is_shown_by_no_result_log_or_audit_entry() -> TestResult {
         let (captured, _guard) = log_capture::start();
-        let pin = format!("{}{}", 4821_u16, 7_u8);
+        // Use a PIN that starts with 07, so it cannot collide with ephemeral TCP ports (49152+)
+        // or typical log timestamps. Generated at runtime to avoid hardcoded constants.
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time should work")
+            .subsec_nanos();
+        let pin = format!("07{:06}", nanos % 1_000_000);
         let lab = Lab::start(routers(&format!("nvox dect base pin {pin}\n"))?, admin()).await?;
         let plan = planned(&lab, json!({"include": [0_u64]})).await?;
         assert_eq!(

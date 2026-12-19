@@ -345,9 +345,21 @@ async fn excluding_a_copy_row_removes_its_line_and_keeps_the_source_numbering() 
 /// A DECT PIN included by the operator is planned and sent, and shown nowhere.
 ///
 /// The fake router does not know `nvox`, so the apply may fail; what it prints still counts.
+#[expect(
+    clippy::expect_used,
+    clippy::absolute_paths,
+    clippy::integer_division_remainder_used,
+    reason = "test PIN generation with time nanoseconds"
+)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_included_dect_pin_is_shown_by_no_output_file_or_audit_entry() -> TestResult {
-    let pin = format!("{}{}", 4821_u16, 7_u8);
+    // Use a PIN that starts with 07, so it cannot collide with ephemeral TCP ports (49152+)
+    // or typical log timestamps. Generated at runtime to avoid hardcoded constants.
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("time should work")
+        .subsec_nanos();
+    let pin = format!("07{:06}", nanos % 1_000_000);
     let lab = Lab::new(&format!("nvox dect base pin {pin}\n")).await?;
     let report = lab.report()?;
     let held = item(&report, "0").ok_or("no report item for the PIN line")?;
