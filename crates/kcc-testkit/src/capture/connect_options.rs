@@ -37,7 +37,7 @@ impl Default for ConnectOptions {
     }
 }
 
-/// Connects to `router` under [`lan_policy`](crate::outbound::lan_policy) (plus loopback when
+/// Connects to `router` under [`lan_policy`] (plus loopback when
 /// `options` ask), signing in as `options.auth` says.
 ///
 /// # Errors
