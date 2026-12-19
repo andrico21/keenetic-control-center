@@ -187,6 +187,8 @@ mod residual_tests;
 #[cfg(test)]
 mod spelling_tests;
 #[cfg(test)]
+mod structural_guards_tests;
+#[cfg(test)]
 mod structural_places_tests;
 #[cfg(test)]
 mod structural_tests;
