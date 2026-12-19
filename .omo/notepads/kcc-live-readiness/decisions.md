@@ -970,3 +970,6 @@ Owner: "yes, you can push to origin" (answer to: may branches be pushed so CI ru
 
 ## 2026-12 HTTP proxy landed (ci/proxy gate)
 Built in the KeenDNS access module (not a second /apps copy). Validation of host/name in the planner; migration rules case-blind (shared matcher). B7 audit: KeenDNS, client DNS/app filter assignment, conntrack, Components channels delivered; dashboard cards pending (wave-dcard).
+
+## 2026-12 Landed via ci/stk9: roles migration, system volumes, dashboard cards, aws-lc-rs TLS
+TLS: every rustls user on aws-lc-rs with X25519MLKEM768 preferred (one installer kcc_rci::crypto::install_default with a guard); russh on aws-lc-rs; seccomp allowlist +madvise. Roles: custom roles that held Write gain Diagnostics once (schema 2), logged. System volumes: erase/copy refuse them (raw console unchanged by owner decision). Dashboard: Storage and Domain name cards. Unverified until hardware/real use: whether a 5.2 router's HTTPS needs the hybrid; Entware SSH over aws-lc; macOS/Windows aws-lc builds passed CI.

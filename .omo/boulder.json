@@ -505,7 +505,11 @@
         "opencode:ses_d752513acffeg8K8pC6SLXyqR0",
         "opencode:ses_d7524f30bffeysRMyKWsK6tuPQ",
         "opencode:ses_d748990b6ffeL5qRqBBQ55lXVI",
-        "opencode:ses_d74895cacffe2r5hH5vK0AcnpX"
+        "opencode:ses_d74895cacffe2r5hH5vK0AcnpX",
+        "opencode:ses_d7415cb11ffejcG1gmRhlW3H6y",
+        "opencode:ses_d74159f42ffeEyu9qEbrcJjyQF",
+        "opencode:ses_d73c79296ffeUaMs0gNP1n0sCu",
+        "opencode:ses_d73c64434ffesFU6y0Bd1MxO0j"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -865,12 +869,16 @@
         "opencode:ses_d752513acffeg8K8pC6SLXyqR0": "appended",
         "opencode:ses_d7524f30bffeysRMyKWsK6tuPQ": "appended",
         "opencode:ses_d748990b6ffeL5qRqBBQ55lXVI": "appended",
-        "opencode:ses_d74895cacffe2r5hH5vK0AcnpX": "appended"
+        "opencode:ses_d74895cacffe2r5hH5vK0AcnpX": "appended",
+        "opencode:ses_d7415cb11ffejcG1gmRhlW3H6y": "appended",
+        "opencode:ses_d74159f42ffeEyu9qEbrcJjyQF": "appended",
+        "opencode:ses_d73c79296ffeUaMs0gNP1n0sCu": "appended",
+        "opencode:ses_d73c64434ffesFU6y0Bd1MxO0j": "appended"
       },
       "status": "active",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-12-18T23:22:22.964Z",
+      "updated_at": "2026-12-19T02:55:34.054Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
@@ -963,12 +971,12 @@
           "task_key": "todo:27",
           "task_label": "27",
           "task_title": "Release 1.0.1 (after F1-F4 approve and the owner says okay)",
-          "session_id": "opencode:ses_d748990b6ffeL5qRqBBQ55lXVI",
+          "session_id": "opencode:ses_d73c64434ffesFU6y0Bd1MxO0j",
           "agent": "Sisyphus-Junior",
           "category": "deep-low",
           "started_at": "2026-12-05T16:59:14.002Z",
           "status": "running",
-          "updated_at": "2026-12-18T23:22:14.696Z"
+          "updated_at": "2026-12-19T02:55:34.054Z"
         }
       }
     }
@@ -976,7 +984,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "active",
-  "updated_at": "2026-12-18T23:22:22.964Z",
+  "updated_at": "2026-12-19T02:55:34.054Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -1335,7 +1343,11 @@
     "opencode:ses_d752513acffeg8K8pC6SLXyqR0",
     "opencode:ses_d7524f30bffeysRMyKWsK6tuPQ",
     "opencode:ses_d748990b6ffeL5qRqBBQ55lXVI",
-    "opencode:ses_d74895cacffe2r5hH5vK0AcnpX"
+    "opencode:ses_d74895cacffe2r5hH5vK0AcnpX",
+    "opencode:ses_d7415cb11ffejcG1gmRhlW3H6y",
+    "opencode:ses_d74159f42ffeEyu9qEbrcJjyQF",
+    "opencode:ses_d73c79296ffeUaMs0gNP1n0sCu",
+    "opencode:ses_d73c64434ffesFU6y0Bd1MxO0j"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -1695,7 +1707,11 @@
     "opencode:ses_d752513acffeg8K8pC6SLXyqR0": "appended",
     "opencode:ses_d7524f30bffeysRMyKWsK6tuPQ": "appended",
     "opencode:ses_d748990b6ffeL5qRqBBQ55lXVI": "appended",
-    "opencode:ses_d74895cacffe2r5hH5vK0AcnpX": "appended"
+    "opencode:ses_d74895cacffe2r5hH5vK0AcnpX": "appended",
+    "opencode:ses_d7415cb11ffejcG1gmRhlW3H6y": "appended",
+    "opencode:ses_d74159f42ffeEyu9qEbrcJjyQF": "appended",
+    "opencode:ses_d73c79296ffeUaMs0gNP1n0sCu": "appended",
+    "opencode:ses_d73c64434ffesFU6y0Bd1MxO0j": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
@@ -1789,12 +1805,12 @@
       "task_key": "todo:27",
       "task_label": "27",
       "task_title": "Release 1.0.1 (after F1-F4 approve and the owner says okay)",
-      "session_id": "opencode:ses_d748990b6ffeL5qRqBBQ55lXVI",
+      "session_id": "opencode:ses_d73c64434ffesFU6y0Bd1MxO0j",
       "agent": "Sisyphus-Junior",
       "category": "deep-low",
       "started_at": "2026-12-05T16:59:14.002Z",
       "status": "running",
-      "updated_at": "2026-12-18T23:22:14.696Z"
+      "updated_at": "2026-12-19T02:55:34.054Z"
     }
   },
   "agent": "atlas",

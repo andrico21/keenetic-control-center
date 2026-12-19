@@ -1251,3 +1251,8 @@ Reference only: no code is copied and no dependency is added. Local copy of its 
 - A run-time mutation switch read from an environment variable never reaches a child process started with `env_clear()`: mutate compiled-in for `kcc` binary tests.
 - A seccomp allowlist gate is reproducible without podman: build the musl binary with the pinned zig tools, `cargo xtask seccomp trace` (twice), then `cargo xtask seccomp gen --check-missing --traces <union>`. Regenerate from the union of the committed profile's names (as a synthetic trace file) and the new traces so a single-architecture local trace cannot drop names.
 - aws-lc-rs calls `madvise(MADV_WIPEONFORK)` at its first use of randomness; a refused call is harmless at run time but fails the project's drift gate.
+
+## DCARD fix R39 (dashboard cards)
+- Router-reported names on dashboard cards are cut at 253 chars (DNS max, same bound as DOMAIN_BYTES/HOST_BYTES) by `dashboard_cards::bounded`; `.facts dd` wraps with `overflow-wrap: anywhere` + `min-inline-size: 0`.
+- kcc-web lib test modules need `#[expect(clippy::missing_panics_doc, reason)]` and ASCII-escaped literals (`-D clippy::non-ascii-literal`).
+- Detached `setsid bash -c` runs must export the kcc-cargo env inside the command, else exit 96.

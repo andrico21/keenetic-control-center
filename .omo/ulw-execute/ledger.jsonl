@@ -1244,3 +1244,4 @@
 {"event":"owner-decision","note":"builds option C: 30 GB cap per target, delete after use; kcc-cargo enforces; rules files updated"}
 {"event":"owner-decision","note":"owner permits pushing branches to origin so CI gates run before master"}
 {"event":"stack-landing","note":"HTTP proxy unit (R34/R34b confirmed) + B7 CHANGELOG fix: CI gate on ci/proxy run 50411105403 all jobs success; landing on master"}
+{"event":"stack-landing","note":"roles migration (R37+fix), system volumes (R38), dashboard cards (R39b+fix), aws-lc-rs TLS (R35/R35b+fix): CI gate on ci/stk9 run 50439142050 all jobs success; landing on master"}
