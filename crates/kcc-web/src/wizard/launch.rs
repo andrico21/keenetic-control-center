@@ -74,6 +74,8 @@ where
             .await;
     }));
     let settling = Settling {
+        jobs: Arc::clone(jobs),
+        job: job.clone(),
         state: state.clone(),
         user: visit.services().user().clone(),
         wizards: Arc::clone(wizards),
@@ -96,6 +98,10 @@ struct Settling<F>
 where
     F: Applying,
 {
+    /// The runner of the apply's job, to wait for the job's end.
+    jobs: Arc<JobRunner>,
+    /// The apply's job id.
+    job: String,
     /// Web services, for the time, the run's files and the audit log.
     state: WebState,
     /// Who started it.
@@ -124,6 +130,9 @@ where
     F: Applying,
 {
     let handed = done.await;
+    // The job hands its result back before it ends; recording the end earlier would let a
+    // stop request still find the finished job running.
+    context.jobs.ended(&context.job).await;
     let turn = context.session.turn().await;
     let (applier, failure) = match handed {
         Ok(Ok(applier)) => (Some(applier), None),
@@ -177,6 +186,8 @@ where
     F: Applying,
 {
     let Settling {
+        jobs: _,
+        job: _,
         state,
         user,
         wizards,
