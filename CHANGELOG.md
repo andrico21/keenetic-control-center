@@ -991,6 +991,21 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **`kcc-capture` no longer refuses a capture because a short interface description equals a key of
+  the firmware.** On a 5.2.2 router the self-check deleted a capture with four hits (`rci-root.json`
+  and two `show rc` answers): an interface description of four or five ASCII letters was learned
+  as a name, and the same letters are also a key of the command tree (`show rc mws`, `show rc
+  nvox`, the whole configuration) that the anonymizer cannot rename without changing the router's
+  schema. The self-check now skips a short generic name (a host, SSID, user or schedule name of
+  fewer than six ASCII letters) in a key of a written JSON file only when that key is, spelled
+  exactly so, a command word or argument name of the offline command catalog. The name is still
+  replaced wherever it is a value and still refused as a value, as a key no command has (a map the
+  owner named), in the manifest, at six or more characters, with a digit, as a secret or a serial.
+  A user, host, proxy or schedule called `ssid`, `type` or `name` is therefore delivered with the
+  firmware key kept, where it used to be refused. Not covered: a key that the 5.1 catalog lacks
+  (a word only 5.2 adds) is still refused, and an owner's data key that is spelled like a catalog
+  word of at most five letters is not found.
+
 - **Signing in to a KeeneticOS 5.2.2 router no longer fails with `auth_unsupported`.** A 5.2.2 router
   offers `x-ndw2-interactive` and an `x-ndw4-interactive` that carries only `endpoint` and `data`, no
   `realm`. kcc required a realm, took that header for an unknown scheme and refused automatic sign-in

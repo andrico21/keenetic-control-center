@@ -261,9 +261,16 @@ An object key is an alias only where the router keys a map by names (users, sche
 hosts, proxies) or when it is exactly such a name that another answer keys a map by (the
 proxies of `show ip http proxy`). A name that is also a key of the firmware (a field of any
 answer of the capture, or a command word or argument name of the command catalog) is not an
-alias: a user, host, proxy or schedule called `state`, `printer` or `ssid` refuses the capture
+alias: a user, host, proxy or schedule called `state`, `printer` or `address` refuses the capture
 (exit 3), because renaming that key would corrupt every fixture built from it; rename the entry
-on the router, or leave that item out. A word of the firmware's vocabulary that the answers show
+on the router, or leave that item out. The one exception is a short generic name (a host, SSID,
+user or schedule name of four or five ASCII letters, such as an interface description) that is,
+spelled exactly so, a command word or argument name of the command catalog (`ssid`, `type`,
+`name`, `home`): the self-check does not look for it in that key of a JSON file, where it is the
+firmware's word and the anonymizer cannot rename it; it still replaces the name wherever it is
+a value, and the check still refuses it as a value, as a key no command has (a profile or list the
+owner named), in the manifest, and for a name of six or more characters or one that holds a
+digit, a secret and a serial. A word of the firmware's vocabulary that the answers show
 (a row field at three or more places, a request word, the first word of a configuration line) is
 the exception: it is never learned as a name, so it is kept and the capture is not refused. A
 name spelled like an alias this tool writes (`host-7`, `user-3`, `0000-0000`) is replaced like

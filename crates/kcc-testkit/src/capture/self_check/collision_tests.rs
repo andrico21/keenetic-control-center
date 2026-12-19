@@ -26,16 +26,10 @@ type TestResult = Result<(), Box<dyn Error>>;
 pub(super) type Checked = (Result<Rendered, CaptureError>, bool);
 
 /// The names a firmware answer has as a key, once, that a router can also register.
-const FIRMWARE_KEYS: [&str; 8] = [
-    "state",
-    "printer",
-    "ssid",
-    "type",
-    "name",
-    "address",
-    "enable",
-    "description",
-];
+///
+/// The self-check refuses each: it is longer than five letters or is no word of the command
+/// language (a short one that is such a word is accepted as that key, see `structural_tests`).
+const FIRMWARE_KEYS: [&str; 5] = ["state", "printer", "address", "enable", "description"];
 
 /// Renders `captured`, writes it and runs the two checks of `kcc-capture`.
 pub(super) fn checked(captured: &[Captured]) -> Result<Checked, Box<dyn Error>> {
@@ -82,9 +76,10 @@ pub(super) fn refused(checked: &Checked) -> bool {
     matches!(checked, (Err(error), false) if error.exit_code() == 3)
 }
 
-/// A user, host, proxy or schedule called like a firmware key that an answer has once is
-/// refused with exit code 3, whichever way the answer holds the key, and its directory is
-/// deleted.
+/// A user, host, proxy or schedule called like a firmware key is refused with exit code 3.
+///
+/// The answer has the key once, whichever way it holds it, the self-check may not skip it, and the
+/// directory is deleted.
 ///
 /// # Panics
 ///
@@ -127,24 +122,23 @@ fn a_name_that_is_no_firmware_key_is_still_aliased() -> TestResult {
     Ok(())
 }
 
-/// A name that is a command word or an argument name of the firmware's catalog is never an
-/// alias either, even where an answer has it only as the one key of an object that holds an
-/// object.
+/// A long name that is a command word or an argument name of the catalog is never an alias.
+///
+/// Not even where an answer has it only as the one key of an object that holds an object.
 ///
 /// # Panics
 ///
 /// Panics when such a capture is delivered.
 #[test]
 fn a_name_that_is_a_firmware_command_word_is_never_an_alias() -> TestResult {
-    for word in ["cloud", "network"] {
-        for kind in 0_usize..4 {
-            let answer = json!({"wrapper": {word: {"x": 1_u8}}});
-            let outcome = checked(&capture(kind, word, answer))?;
-            assert!(
-                refused(&outcome),
-                "kind {kind}: a command word or argument name was aliased"
-            );
-        }
+    let word = "network";
+    for kind in 0_usize..4 {
+        let answer = json!({"wrapper": {word: {"x": 1_u8}}});
+        let outcome = checked(&capture(kind, word, answer))?;
+        assert!(
+            refused(&outcome),
+            "kind {kind}: a command word or argument name was aliased"
+        );
     }
     Ok(())
 }

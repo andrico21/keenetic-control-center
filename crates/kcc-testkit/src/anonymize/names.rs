@@ -66,7 +66,8 @@ const fn names_keys(context: Context) -> bool {
 /// name-keyed map and no key of the firmware is spelled like it, else its settled shape-rule
 /// rewrite. A learned value inside a longer key, a key that is only a name some value taught (a
 /// client named like a firmware field), and a key of the firmware that is also a name are
-/// never rewritten, so the self-check refuses them instead. When that name has the shape of an
+/// never rewritten, so the self-check refuses them instead (it skips only a short generic name
+/// in a key that is exactly a word of the command language). When that name has the shape of an
 /// alias the self-check cannot see it, so the key is an error.
 ///
 /// # Errors

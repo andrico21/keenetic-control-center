@@ -9,7 +9,8 @@
 //! no rule for), and a word of the firmware's command language: the offline catalog's command
 //! words and argument names, which hold the keys of the configuration tree. A name that is
 //! also one of those keys is left as it is, so the self-check refuses the capture (the name
-//! is in the file) instead of the schema being renamed. This reads the raw answers, with the
+//! is in the file) instead of the schema being renamed, unless it is a short generic name and
+//! the key is exactly a word of the command language (the self-check skips that one key). This reads the raw answers, with the
 //! same map places [`Holder`] gives the schema, so the check does not trust the anonymizer's
 //! own record of them.
 
@@ -22,13 +23,13 @@ use serde_json::{Map, Value};
 
 use super::holder::Holder;
 use crate::{
-    anonymize::{Identifier, IdentifierKind},
+    anonymize::Identifier,
     capture::{Captured, Raw, RawBody},
 };
 
 /// The words of the firmware's command language: every word of a command path and every
 /// argument name of the offline 5.1 catalog.
-fn command_words() -> &'static BTreeSet<String> {
+pub(in crate::capture) fn command_words() -> &'static BTreeSet<String> {
     static WORDS: OnceLock<BTreeSet<String>> = OnceLock::new();
     WORDS.get_or_init(|| {
         Catalog::for_firmware_and_model(FirmwareVersion::new(5, 1, Stage::Release, 0, 0), None)
@@ -82,16 +83,7 @@ fn walk<'run>(
 fn named<'run>(captured: &[Captured], identifiers: &'run [Identifier]) -> BTreeSet<&'run str> {
     let learned: BTreeSet<&str> = identifiers
         .iter()
-        .filter(|identifier| match identifier.kind {
-            IdentifierKind::Host
-            | IdentifierKind::Ssid
-            | IdentifierKind::User
-            | IdentifierKind::Schedule => true,
-            IdentifierKind::Serial
-            | IdentifierKind::Secret
-            | IdentifierKind::Mac
-            | IdentifierKind::Address => false,
-        })
+        .filter(|identifier| identifier.kind.is_name())
         .map(|identifier| identifier.value.as_str())
         .collect();
     let mut found = BTreeSet::new();

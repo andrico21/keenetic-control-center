@@ -1,6 +1,7 @@
 //! The self-check of a written capture.
 
 pub mod hits;
+mod structure;
 mod survivors;
 
 use alloc::collections::BTreeSet;
@@ -24,6 +25,12 @@ use super::{
 /// `2001:db8::/32`, and any link-local or multicast address that may carry one, is a leak
 /// too, learned or not. Of the manifest only the words the router decided are scanned, not
 /// the fixed item names.
+///
+/// A short generic name an owner chose (a host, SSID, user or schedule name of fewer than six
+/// ASCII letters) is not looked for in a key of a JSON data file that is, spelled exactly so, a
+/// word of the firmware's command language (see `structure`): the anonymizer cannot rename such a
+/// key without changing the router's schema, and it is not the owner's. As a value, in a key no
+/// command has, in the manifest, and for every other identifier the rule is the one above.
 ///
 /// Then every data file is read as the anonymizer's rules read it (see `survivors`): a
 /// credential or identity member that was not replaced, and any PEM block, URL userinfo or
@@ -73,13 +80,17 @@ fn scan(directory: &Path, rendered: &Rendered) -> Result<(), CaptureError> {
         let scanned = manifest
             .as_ref()
             .map_or_else(|| written.clone(), |parsed| router_words(parsed, &fixed));
-        let Some((kind, _)) = detector.finding(&scanned) else {
+        let data = manifest
+            .is_none()
+            .then(|| structure::data_of(name, &written));
+        let blanked = data.as_deref().unwrap_or(&scanned);
+        let Some((kind, _)) = detector.finding_in(&scanned, blanked) else {
             continue;
         };
         let _: &mut (String, _) = first.get_or_insert_with(|| (name.to_owned(), kind));
         let explain = Explain::new(name, &detector, rendered);
         let mut file_hits = manifest.as_ref().map_or_else(
-            || explain.in_lines(&written),
+            || explain.in_lines(&written, blanked),
             |parsed| explain.in_manifest(parsed, &fixed, &tokens),
         );
         if file_hits.is_empty() {
@@ -175,5 +186,9 @@ mod render_tests;
 mod residual_tests;
 #[cfg(test)]
 mod spelling_tests;
+#[cfg(test)]
+mod structural_places_tests;
+#[cfg(test)]
+mod structural_tests;
 #[cfg(test)]
 mod survivor_tests;

@@ -1,7 +1,9 @@
 //! `kcc-capture` and the names that are also keys.
 //!
 //! A `show` answer keyed by a name that the whole configuration also names is delivered, the
-//! name written as one alias; a name that is also a firmware key refuses the capture.
+//! name written as one alias; a name that is also a firmware key refuses the capture, except a
+//! short generic name that is a word of the command language, which is delivered with the key
+//! kept.
 //! Planted names are built at run time; no message carries one.
 #![expect(
     clippy::missing_errors_doc,
@@ -124,13 +126,42 @@ async fn a_host_named_like_a_firmware_key_refuses_the_capture() -> TestResult {
 /// A proxy called like a key that a `show` answer has is never written as an alias.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_proxy_named_like_a_firmware_key_refuses_the_capture() -> TestResult {
-    refused("/ip/http/proxy", "ssid").await
+    refused("/ip/http/proxy", "enable").await
 }
 
 /// A schedule called like a key that a `show` answer has is never written as an alias.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_schedule_named_like_a_firmware_key_refuses_the_capture() -> TestResult {
-    refused("/schedule", "type").await
+    refused("/schedule", "address").await
+}
+
+/// A proxy called like a short word of the command language is delivered: the key of the
+/// `show` answer stays and the configuration's entry is an alias.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_proxy_named_like_a_short_command_word_is_delivered() -> TestResult {
+    let name = "ssid";
+    let builder = FakeRouter::builder(Profile::default())
+        .show_fixture("ip/http/proxy", json!({name: "up", "size": 1_u8}))
+        .faults(
+            FaultInjection::default().rc_override("/ip/http/proxy", json!({name: {"x": 1_u8}})),
+        );
+    let (address, handle) = serve(builder).await?;
+    let scratch = TempDir::new()?;
+    let extra = paths_args(scratch.path(), "show ip http proxy\n")?;
+    let output = run_capture(address, scratch.path(), &extra).await?;
+    handle.shutdown().await?;
+    assert!(output.status.success(), "{output:?}");
+    let directory = scratch.path().join("out").join(CAPTURE);
+    assert!(
+        keys(&directory, "show-ip-http-proxy.json", "")?.contains(&name.to_owned()),
+        "the key of the answer was renamed"
+    );
+    let entries = keys(&directory, "show-rc-ip-static.json", "/ip/http/proxy")?;
+    assert!(
+        entries.len() == 1 && entries.iter().all(|alias| alias.starts_with("host-")),
+        "the configuration's entry is not an alias"
+    );
+    Ok(())
 }
 
 /// A host spelled like an alias this tool writes, that is also a key a `show` answer has, is

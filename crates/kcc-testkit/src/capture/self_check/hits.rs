@@ -131,12 +131,14 @@ impl<'run> Explain<'run> {
     }
 
     /// The hits of a data file, one per leaking line (1-based); its lines are never shown.
-    pub(super) fn in_lines(&self, text: &str) -> Vec<LeakHit> {
+    /// `data` is `text` with the keys of the firmware blanked, line for line.
+    pub(super) fn in_lines(&self, text: &str, data: &str) -> Vec<LeakHit> {
         text.lines()
+            .zip(data.lines())
             .enumerate()
-            .filter_map(|(index, line)| {
-                let (kind, learned) = self.detector.finding(line)?;
-                let (start, end) = self.span(line);
+            .filter_map(|(index, (line, blanked))| {
+                let (kind, learned) = self.detector.finding_in(line, blanked)?;
+                let (start, end) = self.span((line, blanked));
                 let length = line.get(start..end).map(|matched| matched.chars().count());
                 let location = format!("line {}", index.saturating_add(1));
                 Some(self.hit(location, kind, learned, length, None))
@@ -153,7 +155,7 @@ impl<'run> Explain<'run> {
     /// The hit of one manifest word at `location`, if it leaks.
     fn word(&self, location: &str, word: &str, tokens: &BTreeSet<String>) -> Option<LeakHit> {
         let (kind, learned) = self.detector.finding(word)?;
-        let (start, end) = self.span(word);
+        let (start, end) = self.span((word, word));
         let length = word.get(start..end).map(|matched| matched.chars().count());
         let shown = masked(word, start, end, tokens);
         Some(self.hit(location.to_owned(), kind, learned, length, Some(shown)))
@@ -189,15 +191,20 @@ impl<'run> Explain<'run> {
         }
     }
 
-    /// The byte range of a shortest leaking part of `text` (which leaks), found by dropping
-    /// characters from the start and then from the end while the rest still leaks.
-    fn span(&self, text: &str) -> (usize, usize) {
-        let leaks = |part: &str| self.detector.finding(part).is_some();
+    /// The byte range of a shortest leaking part of `text` (which leaks; `data` is `text` with
+    /// the keys of the firmware blanked, so a byte range of one is the same range of the
+    /// other), found by dropping characters from the start and then from the end while the rest
+    /// still leaks.
+    fn span(&self, (text, data): (&str, &str)) -> (usize, usize) {
+        let leaks = |from: usize, to: usize| match (text.get(from..to), data.get(from..to)) {
+            (Some(part), Some(blanked)) => self.detector.finding_in(part, blanked).is_some(),
+            _ => false,
+        };
         let mut start = 0_usize;
         let mut end = text.len();
         while let Some(next) = text.get(start..end).and_then(|rest| rest.chars().next()) {
             let shorter = start.saturating_add(next.len_utf8());
-            if !text.get(shorter..end).is_some_and(leaks) {
+            if !leaks(shorter, end) {
                 break;
             }
             start = shorter;
@@ -207,7 +214,7 @@ impl<'run> Explain<'run> {
             .and_then(|rest| rest.chars().next_back())
         {
             let shorter = end.saturating_sub(last.len_utf8());
-            if !text.get(start..shorter).is_some_and(leaks) {
+            if !leaks(start, shorter) {
                 break;
             }
             end = shorter;

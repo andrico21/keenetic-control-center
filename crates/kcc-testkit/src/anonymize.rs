@@ -32,7 +32,9 @@
 //!   that is exactly such a name takes its alias, unless it is also a key of the firmware (a
 //!   field somewhere, or a command word); a longer key holding a name, and a key that is a
 //!   firmware key, only go through the shape rules (secrets, MACs, addresses), so they fail
-//!   the self-check instead of rewriting the router's schema.
+//!   the self-check instead of rewriting the router's schema; the self-check skips only a short
+//!   generic name (fewer than six letters) in a key that is exactly a word of the command
+//!   language.
 //! - Every string is a fixed point of the shape and learned-name rules (the `settle` module): they
 //!   run again until nothing changes, so the self-check, which asks the same shape rules,
 //!   never refuses what was written; a text that does not settle is an error.
@@ -289,6 +291,17 @@ impl fmt::Display for IdentifierKind {
             Self::Mac => "mac",
             Self::Address => "address",
         })
+    }
+}
+
+impl IdentifierKind {
+    /// Whether this is a name the owner chose (a host, SSID, user or schedule name), the
+    /// kinds an object key can also be.
+    pub(crate) const fn is_name(self) -> bool {
+        match self {
+            Self::Host | Self::Ssid | Self::User | Self::Schedule => true,
+            Self::Serial | Self::Secret | Self::Mac | Self::Address => false,
+        }
     }
 }
 
