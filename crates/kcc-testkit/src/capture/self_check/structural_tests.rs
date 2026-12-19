@@ -39,7 +39,7 @@ pub(super) fn command_word(lengths: RangeInclusive<usize>) -> Result<String, Box
 }
 
 /// A word of the command language of at most five characters that holds a digit and a letter.
-fn mixed_command_word() -> Result<String, Box<dyn Error>> {
+pub(super) fn mixed_command_word() -> Result<String, Box<dyn Error>> {
     command_words()
         .iter()
         .find(|word| {

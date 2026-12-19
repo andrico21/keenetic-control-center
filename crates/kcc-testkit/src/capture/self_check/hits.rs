@@ -1,14 +1,23 @@
 //! Value-free diagnostics of a refused self-check: where each hit is, what kind of learned
-//! value matched, where that value was learned and how long the match is.
+//! value matched, where that value was learned, how long the match is and where in its file
+//! it sits (see [`Place`]).
 
 use alloc::collections::BTreeSet;
 use core::fmt;
 
 use serde_json::Value;
 
+use super::{
+    place::{Place, Within},
+    structure, trace,
+};
 use crate::{
     anonymize::IdentifierKind,
-    capture::{Rendered, detector::Detector, sources::value_class},
+    capture::{
+        Rendered,
+        detector::{Detector, Finding},
+        sources::value_class,
+    },
 };
 
 /// Most hits reported per file.
@@ -41,6 +50,15 @@ pub struct LeakHit {
     /// For the manifest: the matched string with the match as `<MATCH>` when the rest is
     /// made of fixed words and separators, else `<redacted>`.
     pub shown: Option<String>,
+    /// Where the match sits in its file and why no exemption applied.
+    pub place: Place,
+}
+
+impl LeakHit {
+    /// This hit at `place`.
+    fn placed(self, place: Place) -> Self {
+        Self { place, ..self }
+    }
 }
 
 impl fmt::Display for LeakHit {
@@ -55,9 +73,10 @@ impl fmt::Display for LeakHit {
             Some(length) => write!(f, "{length}")?,
             None => f.write_str("?")?,
         }
-        self.shown
-            .as_ref()
-            .map_or(Ok(()), |shown| write!(f, " text={shown}"))
+        if let Some(shown) = &self.shown {
+            write!(f, " text={shown}")?;
+        }
+        write!(f, " {}", self.place)
     }
 }
 
@@ -107,7 +126,10 @@ impl<'run> Explain<'run> {
                         pending.push((format!("{path}.{shown}"), member));
                     }
                     for key in object.keys().filter(|key| !fixed.contains(*key)) {
-                        hits.extend(self.word(&format!("key of {path}"), key, tokens));
+                        hits.extend(
+                            self.word(&format!("key of {path}"), key, tokens)
+                                .map(|hit| hit.placed(Place::manifest(Within::Key))),
+                        );
                     }
                 }
                 Value::Array(members) => pending.extend(
@@ -118,7 +140,10 @@ impl<'run> Explain<'run> {
                         .map(|(index, member)| (format!("{path}[{index}]"), member)),
                 ),
                 Value::String(word) if !fixed.contains(word) => {
-                    hits.extend(self.word(&path, word, tokens));
+                    hits.extend(
+                        self.word(&path, word, tokens)
+                            .map(|hit| hit.placed(Place::manifest(Within::Value))),
+                    );
                 }
                 Value::String(_) | Value::Null | Value::Bool(_) | Value::Number(_) => {}
             }
@@ -133,17 +158,51 @@ impl<'run> Explain<'run> {
     /// The hits of a data file, one per leaking line (1-based); its lines are never shown.
     /// `data` is `text` with the keys of the firmware blanked, line for line.
     pub(super) fn in_lines(&self, text: &str, data: &str) -> Vec<LeakHit> {
-        text.lines()
-            .zip(data.lines())
+        let pairs: Vec<(&str, &str)> = text.lines().zip(data.lines()).collect();
+        let found: Vec<(usize, Finding)> = pairs
+            .iter()
             .enumerate()
             .filter_map(|(index, (line, blanked))| {
-                let (kind, learned) = self.detector.finding_in(line, blanked)?;
+                Some((index, self.detector.finding_in(line, blanked)?))
+            })
+            .take(MAX_HITS_PER_FILE)
+            .collect();
+        let places = self.places(text, &found);
+        found
+            .into_iter()
+            .zip(places)
+            .filter_map(|((index, (kind, learned)), place)| {
+                let (line, blanked) = *pairs.get(index)?;
                 let (start, end) = self.span((line, blanked));
                 let length = line.get(start..end).map(|matched| matched.chars().count());
                 let location = format!("line {}", index.saturating_add(1));
-                Some(self.hit(location, kind, learned, length, None))
+                Some(
+                    self.hit(location, kind, learned, length, None)
+                        .placed(place),
+                )
             })
-            .take(MAX_HITS_PER_FILE)
+            .collect()
+    }
+
+    /// The place of every leaking line of `text` in `found`: its learned identifier, and for a
+    /// JSON file the strings of the line that hold it.
+    fn places(&self, text: &str, found: &[(usize, Finding)]) -> Vec<Place> {
+        let identifiers = &self.rendered.identifiers;
+        let learned =
+            |(_, (_, learned)): &(usize, Finding)| learned.and_then(|index| identifiers.get(index));
+        if structure::is_json(self.file, text) {
+            let held = trace::holders(text, found, |string, finding| {
+                self.detector.holds(string, finding)
+            });
+            return found
+                .iter()
+                .zip(held)
+                .map(|(line, holders)| Place::json(&holders, learned(line)))
+                .collect();
+        }
+        found
+            .iter()
+            .map(|line| Place::text(learned(line)))
             .collect()
     }
 
@@ -188,6 +247,7 @@ impl<'run> Explain<'run> {
             class,
             length,
             shown,
+            place: Place::none(),
         }
     }
 

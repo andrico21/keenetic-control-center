@@ -1,8 +1,10 @@
 //! The self-check of a written capture.
 
 pub mod hits;
+pub mod place;
 mod structure;
 mod survivors;
+mod trace;
 
 use alloc::collections::BTreeSet;
 use std::{fs, io, path::Path};
@@ -180,6 +182,12 @@ mod leak_tests;
 mod lookalike_tests;
 #[cfg(test)]
 mod pipeline_tests;
+#[cfg(test)]
+mod place_other_tests;
+#[cfg(test)]
+mod place_tests;
+#[cfg(test)]
+mod place_value_tests;
 #[cfg(test)]
 mod render_tests;
 #[cfg(test)]

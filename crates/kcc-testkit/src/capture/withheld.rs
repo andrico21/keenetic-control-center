@@ -11,7 +11,10 @@
 
 use serde_json::Value;
 
-use super::{CaptureError, Rendered, self_check::hits::LeakHit};
+use super::{
+    CaptureError, Rendered,
+    self_check::{hits::LeakHit, place::Place},
+};
 use crate::anonymize::{AnonymizeError, IdentifierKind};
 
 /// Why the manifest lists an item whose text the anonymizer could not settle.
@@ -74,6 +77,7 @@ pub(super) fn refuse(rendered: &Rendered) -> Result<(), CaptureError> {
                 class: "-".to_owned(),
                 length: None,
                 shown: None,
+                place: Place::none(),
             }],
         })
     })

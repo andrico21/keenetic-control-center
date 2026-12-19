@@ -36,23 +36,42 @@ struct Needle {
     scope: Scope,
 }
 
-/// Where `identifier` is looked for.
+/// Why a learned identifier is looked for in every text, JSON keys included.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Strict {
+    /// Its kind is not a name an owner chooses (a secret, a serial, a MAC, an address).
+    NotName,
+    /// It has [`ANYWHERE_MIN_CHARS`] or more characters.
+    TooLong,
+    /// It holds a character that is not an ASCII letter.
+    NotLetters,
+}
+
+/// Why `identifier` is looked for in every text, or `None` for a short generic name.
 ///
 /// A short generic name, one an owner chose of fewer than [`ANYWHERE_MIN_CHARS`] letters (the
 /// length below which the anonymizer and the check read a value as a whole word only), can be
 /// spelled like a key of the firmware without being it, so it is not looked for among those
 /// keys; everything else is looked for everywhere.
-fn scope_of(identifier: &Identifier) -> Scope {
-    let generic = identifier.value.chars().count() < ANYWHERE_MIN_CHARS
-        && identifier
-            .value
-            .chars()
-            .all(|letter| letter.is_ascii_alphabetic());
-    if identifier.kind.is_name() && generic {
-        Scope::Data
+pub(crate) fn strict_because(identifier: &Identifier) -> Option<Strict> {
+    if !identifier.kind.is_name() {
+        Some(Strict::NotName)
+    } else if identifier.value.chars().count() >= ANYWHERE_MIN_CHARS {
+        Some(Strict::TooLong)
+    } else if !identifier
+        .value
+        .chars()
+        .all(|letter| letter.is_ascii_alphabetic())
+    {
+        Some(Strict::NotLetters)
     } else {
-        Scope::Anywhere
+        None
     }
+}
+
+/// Where `identifier` is looked for.
+fn scope_of(identifier: &Identifier) -> Scope {
+    strict_because(identifier).map_or(Scope::Data, |_| Scope::Anywhere)
 }
 
 /// Every learned identifier in each spelling the self-check looks for.
@@ -126,30 +145,64 @@ impl<'identifiers> Detector<'identifiers> {
         }) {
             return Some((needle.kind, Some(needle.index)));
         }
-        let address = |ipv4: &BTreeSet<Ipv4Addr>, prefixes: &BTreeSet<[u16; 3]>| {
-            haystacks.iter().any(|haystack| {
-                ipv4_forms::holds_learned(haystack, ipv4) || runs::holds_prefix(haystack, prefixes)
-            })
-        };
-        if address(&self.ipv4, &self.prefixes) {
-            let index = self.identifiers.iter().position(|identifier| {
-                match identifier.value.parse::<IpAddr>() {
-                    Ok(IpAddr::V4(learned)) => {
-                        address(&BTreeSet::from([learned]), &BTreeSet::new())
-                    }
-                    Ok(IpAddr::V6(learned)) => address(
-                        &BTreeSet::new(),
-                        &learned_prefixes(learned).into_iter().collect(),
-                    ),
-                    Err(_) => false,
-                }
-            });
+        if holds_addresses(&haystacks, &self.ipv4, &self.prefixes) {
+            let index = self
+                .identifiers
+                .iter()
+                .position(|identifier| holds_address(&haystacks, identifier));
             return Some((IdentifierKind::Address, index));
         }
         haystacks
             .iter()
             .any(|haystack| has_foreign_ipv6(haystack))
             .then_some((IdentifierKind::Address, None))
+    }
+
+    /// Whether `text` holds what `finding` names, in a spelling the self-check looks for and
+    /// with no exemption: the learned value behind it, or a foreign IPv6 address.
+    pub(crate) fn holds(&self, text: &str, finding: Finding) -> bool {
+        let haystacks = spellings_of(text);
+        finding.1.map_or_else(
+            || haystacks.iter().any(|haystack| has_foreign_ipv6(haystack)),
+            |index| {
+                self.needles.iter().any(|needle| {
+                    needle.index == index
+                        && haystacks
+                            .iter()
+                            .any(|haystack| contains_folded(haystack, &needle.folded))
+                }) || self
+                    .identifiers
+                    .get(index)
+                    .is_some_and(|identifier| holds_address(&haystacks, identifier))
+            },
+        )
+    }
+}
+
+/// Whether any of `haystacks` holds a learned IPv4 address in another spelling or a learned
+/// IPv6 `/48` inside another address.
+fn holds_addresses(
+    haystacks: &[String],
+    ipv4: &BTreeSet<Ipv4Addr>,
+    prefixes: &BTreeSet<[u16; 3]>,
+) -> bool {
+    haystacks.iter().any(|haystack| {
+        ipv4_forms::holds_learned(haystack, ipv4) || runs::holds_prefix(haystack, prefixes)
+    })
+}
+
+/// Whether any of `haystacks` holds `identifier`, when it is an address, in another spelling.
+fn holds_address(haystacks: &[String], identifier: &Identifier) -> bool {
+    match identifier.value.parse::<IpAddr>() {
+        Ok(IpAddr::V4(learned)) => {
+            holds_addresses(haystacks, &BTreeSet::from([learned]), &BTreeSet::new())
+        }
+        Ok(IpAddr::V6(learned)) => holds_addresses(
+            haystacks,
+            &BTreeSet::new(),
+            &learned_prefixes(learned).into_iter().collect(),
+        ),
+        Err(_) => false,
     }
 }
 

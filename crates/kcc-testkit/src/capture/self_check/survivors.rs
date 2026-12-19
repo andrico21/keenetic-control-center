@@ -12,7 +12,10 @@ use std::{fs, path::Path};
 
 use serde_json::Value;
 
-use super::hits::{LeakHit, MAX_HITS_PER_FILE};
+use super::{
+    hits::{LeakHit, MAX_HITS_PER_FILE},
+    place::Place as HitPlace,
+};
 use crate::{
     anonymize::{
         IdentifierKind, PLACEHOLDER, identity_key, is_synthetic,
@@ -115,6 +118,7 @@ impl Survivors<'_> {
                 class: value_class(text),
                 length: Some(text.chars().count()),
                 shown: None,
+                place: HitPlace::none(),
             });
         }
     }
