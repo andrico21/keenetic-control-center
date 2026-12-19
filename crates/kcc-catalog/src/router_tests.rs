@@ -83,6 +83,19 @@ fn catalog() -> Result<Catalog, Box<dyn Error>> {
     )?)
 }
 
+/// The catalogs of the lines a router's own tree is merged into.
+fn catalogs() -> Result<Vec<Catalog>, Box<dyn Error>> {
+    ["5.1.0", "5.2.0"]
+        .into_iter()
+        .map(|line| {
+            Ok(Catalog::for_firmware_and_model(
+                FirmwareVersion::from_str(line)?,
+                None,
+            )?)
+        })
+        .collect()
+}
+
 /// The router-only commands of the 5.1 catalog: path, kind, risk and argument names with kinds.
 fn router_only(catalog: &Catalog) -> Vec<&crate::Command> {
     catalog
@@ -98,29 +111,30 @@ fn router_only(catalog: &Catalog) -> Vec<&crate::Command> {
 /// least `Management`.
 #[test]
 fn every_router_only_command_has_a_class_its_words_allow() -> Result<(), Box<dyn Error>> {
-    let catalog = catalog()?;
-    let commands = router_only(&catalog);
-    assert!(
-        commands.len() > 100,
-        "the router added {} commands",
-        commands.len()
-    );
-    for command in commands {
-        let path = command.path.as_str();
-        let risk = catalog
-            .risk(path)
-            .ok_or("a visible command has a risk class")?;
-        if command.kind == CommandKind::Show {
-            assert_eq!(risk, Risk::Read, "{path}");
-            continue;
-        }
-        assert!(risk >= Risk::Write, "{path}: {risk:?}");
-        let words = path.split_whitespace().collect::<Vec<_>>();
-        if words.iter().any(|word| DESTRUCTIVE_WORDS.contains(word)) {
-            assert_eq!(risk, Risk::Destructive, "{path}");
-        }
-        if words.iter().any(|word| MANAGEMENT_WORDS.contains(word)) {
-            assert!(risk >= Risk::Management, "{path}: {risk:?}");
+    for catalog in catalogs()? {
+        let commands = router_only(&catalog);
+        assert!(
+            commands.len() > 100,
+            "the router added {} commands",
+            commands.len()
+        );
+        for command in commands {
+            let path = command.path.as_str();
+            let risk = catalog
+                .risk(path)
+                .ok_or("a visible command has a risk class")?;
+            if command.kind == CommandKind::Show {
+                assert_eq!(risk, Risk::Read, "{path}");
+                continue;
+            }
+            assert!(risk >= Risk::Write, "{path}: {risk:?}");
+            let words = path.split_whitespace().collect::<Vec<_>>();
+            if words.iter().any(|word| DESTRUCTIVE_WORDS.contains(word)) {
+                assert_eq!(risk, Risk::Destructive, "{path}");
+            }
+            if words.iter().any(|word| MANAGEMENT_WORDS.contains(word)) {
+                assert!(risk >= Risk::Management, "{path}: {risk:?}");
+            }
         }
     }
     Ok(())
@@ -129,24 +143,25 @@ fn every_router_only_command_has_a_class_its_words_allow() -> Result<(), Box<dyn
 /// Todo 43: the families nobody has classified are destructive down to their last command.
 #[test]
 fn unclassified_router_only_families_are_destructive() -> Result<(), Box<dyn Error>> {
-    let catalog = catalog()?;
-    let mut seen = 0_usize;
-    for command in router_only(&catalog) {
-        let first = command.path.split_whitespace().next().unwrap_or_default();
-        let ndmp = command.path.starts_with("cloud ndmp");
-        if command.kind != CommandKind::Show
-            && (ndmp || matches!(first, "authentication" | "discovery" | "monitor"))
-        {
-            seen = seen.saturating_add(1);
-            assert_eq!(
-                catalog.risk(&command.path),
-                Some(Risk::Destructive),
-                "{}",
-                command.path
-            );
+    for catalog in catalogs()? {
+        let mut seen = 0_usize;
+        for command in router_only(&catalog) {
+            let first = command.path.split_whitespace().next().unwrap_or_default();
+            let ndmp = command.path.starts_with("cloud ndmp");
+            if command.kind != CommandKind::Show
+                && (ndmp || matches!(first, "authentication" | "discovery" | "monitor"))
+            {
+                seen = seen.saturating_add(1);
+                assert_eq!(
+                    catalog.risk(&command.path),
+                    Some(Risk::Destructive),
+                    "{}",
+                    command.path
+                );
+            }
         }
+        assert!(seen > 10, "{seen} commands of the unclassified families");
     }
-    assert!(seen > 10, "{seen} commands of the unclassified families");
     Ok(())
 }
 
@@ -154,36 +169,38 @@ fn unclassified_router_only_families_are_destructive() -> Result<(), Box<dyn Err
 /// secret (`Password`), and its value never shows in the request's printable projection.
 #[test]
 fn every_credential_argument_of_a_router_only_command_is_declared() -> Result<(), Box<dyn Error>> {
-    let catalog = catalog()?;
-    let mut declared = 0_usize;
-    for command in router_only(&catalog) {
-        for (name, argument) in &command.arguments {
-            let secret = names_a_credential(name);
-            assert_eq!(
-                secret,
-                argument.kind == ArgumentKind::Password,
-                "{} {name}",
-                command.path
-            );
-            if secret {
-                declared = declared.saturating_add(1);
-                let body = json!({ name.as_str(): "planted-fixture-secret" });
-                let request = catalog
-                    .validate(&command.path, HttpMethod::Post, &body)
-                    .map_err(|issues| format!("{} {name}: {issues:?}", command.path))?;
-                assert!(request.has_secrets(), "{} {name}", command.path);
-                assert!(
-                    !format!("{request:?} {}", request.value()).contains("planted-fixture-secret"),
+    for catalog in catalogs()? {
+        let mut declared = 0_usize;
+        for command in router_only(&catalog) {
+            for (name, argument) in &command.arguments {
+                let secret = names_a_credential(name);
+                assert_eq!(
+                    secret,
+                    argument.kind == ArgumentKind::Password,
                     "{} {name}",
                     command.path
                 );
+                if secret {
+                    declared = declared.saturating_add(1);
+                    let body = json!({ name.as_str(): "planted-fixture-secret" });
+                    let request = catalog
+                        .validate(&command.path, HttpMethod::Post, &body)
+                        .map_err(|issues| format!("{} {name}: {issues:?}", command.path))?;
+                    assert!(request.has_secrets(), "{} {name}", command.path);
+                    assert!(
+                        !format!("{request:?} {}", request.value())
+                            .contains("planted-fixture-secret"),
+                        "{} {name}",
+                        command.path
+                    );
+                }
             }
         }
+        assert!(
+            declared > 0,
+            "no router-only command has a credential argument"
+        );
     }
-    assert!(
-        declared > 0,
-        "no router-only command has a credential argument"
-    );
     Ok(())
 }
 

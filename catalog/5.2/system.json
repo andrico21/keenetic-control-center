@@ -1604,6 +1604,71 @@
       }
     },
     {
+      "path": "system drivers",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "system"
+          },
+          {
+            "node": "Keyword",
+            "value": "drivers"
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Alternative",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "load"
+                },
+                {
+                  "node": "Keyword",
+                  "value": "unload"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Argument",
+            "value": "name"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "args"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "args": {
+          "type": "String"
+        },
+        "name": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "system eject",
       "models": [
         "KN-1011",
@@ -3150,6 +3215,81 @@
       },
       "arguments": {
         "threshold": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "system update acknowledge",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "system"
+          },
+          {
+            "node": "Keyword",
+            "value": "update"
+          },
+          {
+            "node": "Keyword",
+            "value": "acknowledge"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "system usb",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "system"
+          },
+          {
+            "node": "Keyword",
+            "value": "usb"
+          },
+          {
+            "node": "Argument",
+            "value": "port"
+          }
+        ]
+      },
+      "arguments": {
+        "port": {
           "type": "String"
         }
       }

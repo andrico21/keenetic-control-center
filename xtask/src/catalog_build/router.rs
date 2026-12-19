@@ -97,11 +97,12 @@ struct Listed {
     paths: Vec<String>,
 }
 
-/// The firmware line the router tree is merged into.
-const LINE: &str = "5.1";
+/// The firmware lines a router has been crawled for.
+const LINES: [&str; 2] = ["5.1", "5.2"];
 
-/// Merges a router tree into `catalog/5.1`; running it again on the same inputs changes
-/// nothing, and the router's earlier contribution is recomputed, never accumulated.
+/// Merges a router tree into the committed catalog of `version`; running it again on the
+/// same inputs changes nothing, and the router's earlier contribution is recomputed, never
+/// accumulated.
 ///
 /// # Errors
 ///
@@ -116,10 +117,13 @@ pub(crate) fn run<W>(
 where
     W: io::Write,
 {
-    if version != LINE {
+    if !LINES.contains(&version) {
         return Err(command_error(
             "catalog from-router",
-            format!("only the {LINE} line is observed on a router; got {version}"),
+            format!(
+                "only the {} lines are observed on a router; got {version}",
+                LINES.join(" and ")
+            ),
         ));
     }
     let document = parse_input::<Document>(inputs.tree)?;
@@ -135,7 +139,7 @@ where
         })?;
     let loaded = shards::load(root, version)?;
     let mut commands = loaded.commands;
-    commands.retain(|_, command| command.provenance.source == Source::Manual);
+    commands.retain(|_, command| command.provenance.source != Source::Router);
     for command in commands.values_mut() {
         command.provenance.hidden = false;
         command.provenance.absent_on.clear();

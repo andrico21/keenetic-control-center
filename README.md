@@ -29,7 +29,7 @@ The [user guide](docs/USER_GUIDE.md) walks through every page.
 
 | Firmware line | Tier |
 |---|---|
-| 5.2 | `documentation-based` (own command catalog, without the router-only commands of 5.1) |
+| 5.2 | `documentation-based` (own command catalog, with the router-only commands a KN-1811 on 5.2.2 lists) |
 | 5.1 | `hardware-verified` |
 | 5.0 | `documentation-based` |
 | 4.3 LTS | `documentation-based` |

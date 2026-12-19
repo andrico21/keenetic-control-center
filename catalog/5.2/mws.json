@@ -605,6 +605,41 @@
       }
     },
     {
+      "path": "mws member port",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "port"
+          },
+          {
+            "node": "Argument",
+            "value": "port"
+          }
+        ]
+      },
+      "arguments": {
+        "port": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "mws member port access",
       "models": [
         "KN-1011",
@@ -1267,6 +1302,41 @@
       }
     },
     {
+      "path": "mws member wlan",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "wlan"
+          },
+          {
+            "node": "Argument",
+            "value": "wlan"
+          }
+        ]
+      },
+      "arguments": {
+        "wlan": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "mws member wlan disable-band",
       "models": [
         "KN-1011",
@@ -1731,6 +1801,42 @@
       }
     },
     {
+      "path": "mws update check",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "mws"
+          },
+          {
+            "node": "Keyword",
+            "value": "update"
+          },
+          {
+            "node": "Keyword",
+            "value": "check"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "mws update start",
       "models": [
         "KN-1011",
@@ -2139,6 +2245,46 @@
         ]
       },
       "arguments": {}
+    },
+    {
+      "path": "mws wlan band-steering prefer-band",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "band-steering"
+          },
+          {
+            "node": "Keyword",
+            "value": "prefer-band"
+          },
+          {
+            "node": "Argument",
+            "value": "prefer-band"
+          }
+        ]
+      },
+      "arguments": {
+        "prefer-band": {
+          "type": "String"
+        }
+      }
     },
     {
       "path": "mws wlan bind",

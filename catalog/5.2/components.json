@@ -546,6 +546,38 @@
       }
     },
     {
+      "path": "components list-sandboxes",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "components"
+          },
+          {
+            "node": "Keyword",
+            "value": "list-sandboxes"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "components preset",
       "models": [
         "KN-1011",

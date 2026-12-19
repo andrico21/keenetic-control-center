@@ -302,6 +302,142 @@
       }
     },
     {
+      "path": "easyconfig components check",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "easyconfig"
+          },
+          {
+            "node": "Keyword",
+            "value": "components"
+          },
+          {
+            "node": "Keyword",
+            "value": "check"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "sandbox"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "sandbox": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "easyconfig components commit",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "easyconfig"
+          },
+          {
+            "node": "Keyword",
+            "value": "components"
+          },
+          {
+            "node": "Keyword",
+            "value": "commit"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "language"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "language": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "easyconfig components install",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "easyconfig"
+          },
+          {
+            "node": "Keyword",
+            "value": "components"
+          },
+          {
+            "node": "Keyword",
+            "value": "install"
+          },
+          {
+            "node": "Argument",
+            "value": "component"
+          }
+        ]
+      },
+      "arguments": {
+        "component": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "easyconfig disable",
       "models": [
         "KN-1011",
@@ -371,6 +507,86 @@
           {
             "node": "Keyword",
             "value": "disable"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "easyconfig pppoe start",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "easyconfig"
+          },
+          {
+            "node": "Keyword",
+            "value": "pppoe"
+          },
+          {
+            "node": "Keyword",
+            "value": "start"
+          },
+          {
+            "node": "Argument",
+            "value": "interface"
+          }
+        ]
+      },
+      "arguments": {
+        "interface": {
+          "type": "Interface"
+        }
+      }
+    },
+    {
+      "path": "easyconfig pppoe stop",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "easyconfig"
+          },
+          {
+            "node": "Keyword",
+            "value": "pppoe"
+          },
+          {
+            "node": "Keyword",
+            "value": "stop"
           }
         ]
       },

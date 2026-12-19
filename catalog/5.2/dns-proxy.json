@@ -1894,6 +1894,27 @@
       "arguments": {}
     },
     {
+      "path": "dns-proxy route",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "arguments": {},
+      "parse_warnings": [
+        "router hint elides further forms"
+      ]
+    },
+    {
       "path": "dns-proxy route object-group",
       "models": [
         "KN-1011",

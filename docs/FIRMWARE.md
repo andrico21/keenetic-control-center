@@ -34,13 +34,16 @@ prints.
   commands the 5.2 release notes name and no manual documents yet (`source: release-notes`,
   syntax as the release notes give it, never seen on a router); a command new in 5.2 is
   refused before anything is sent on 5.1 and older. Commands missing from a router's catalog
-  are refused before anything is sent, so pages and tools hide them. The 5.2 catalog holds no
-  router-only, hidden or `absent_on` fact until a 5.2 router's own tree has been read: the
-  commands only a 5.1.10 router listed (`nvox` and `monitor capture`, for two) are unknown on 5.2, and
-  a 5.2 router's tier stays `documentation-based` until hardware evidence is in. The 5.1 catalog also
+  are refused before anything is sent, so pages and tools hide them. The 5.1 catalog also
   holds what a KN-1811 on 5.1.10 showed of its own command tree: commands no manual
   documents (`source: router`, known for that model), commands the router answers but
-  does not list (`hidden`), and manual commands that model lacks (`absent_on`). See
+  does not list (`hidden`), and manual commands that model lacks (`absent_on`). The 5.2
+  catalog holds the router-only commands a KN-1811 on 5.2.2 lists through `help`
+  (`source: router`); it has no `hidden` or `absent_on` fact, because those need a probe
+  of each path and none has been made on 5.2, so the hidden reads of the 5.1 catalog
+  (`show nvox status`, `show ntce chart`, ...) are unknown on 5.2 until probed. That
+  observation is a command tree read on one router, not a hardware test: a 5.2 router's
+  tier stays `documentation-based` until hardware evidence is in. See
   [catalog/README.md](../catalog/README.md).
 - **Sign-in.** kcc picks the scheme the router advertises: `x-ndw2-interactive` on
   the lines up to 5.1, `x-ndw4-interactive` (Argon2-based, expected on 5.2) when the

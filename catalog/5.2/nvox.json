@@ -345,6 +345,42 @@
       }
     },
     {
+      "path": "nvox call-history handset-edit",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "call-history"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-edit"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "nvox call-history length",
       "models": [
         "KN-1011",
@@ -410,6 +446,688 @@
           "type": "Integer"
         }
       }
+    },
+    {
+      "path": "nvox dect base early-encryption",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "early-encryption"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect base encryption",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "encryption"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect base handset-delete",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-delete"
+          },
+          {
+            "node": "Argument",
+            "value": "phone_id"
+          }
+        ]
+      },
+      "arguments": {
+        "phone_id": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect base handset-paging",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-paging"
+          },
+          {
+            "node": "Argument",
+            "value": "phone_id"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "ringtone_id"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "phone_id": {
+          "type": "String"
+        },
+        "ringtone_id": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect base handset-poll-interval",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-poll-interval"
+          },
+          {
+            "node": "Argument",
+            "value": "interval"
+          }
+        ]
+      },
+      "arguments": {
+        "interval": {
+          "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "nvox dect base handset-register",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset-register"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect base pin",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "pin"
+          },
+          {
+            "node": "Argument",
+            "value": "pin"
+          }
+        ]
+      },
+      "arguments": {
+        "pin": {
+          "type": "Password"
+        }
+      }
+    },
+    {
+      "path": "nvox dect base repeater",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "base"
+          },
+          {
+            "node": "Keyword",
+            "value": "repeater"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect handset",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "dect"
+          },
+          {
+            "node": "Keyword",
+            "value": "handset"
+          },
+          {
+            "node": "Argument",
+            "value": "phone_id"
+          }
+        ]
+      },
+      "arguments": {
+        "phone_id": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect handset deny-interception",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "deny-interception"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect handset deny-pickup",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "deny-pickup"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect handset disable-continuous-ring",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "disable-continuous-ring"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox dect handset int-number",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "int-number"
+          },
+          {
+            "node": "Argument",
+            "value": "int-number"
+          }
+        ]
+      },
+      "arguments": {
+        "int-number": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect handset ipui",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ipui"
+          },
+          {
+            "node": "Argument",
+            "value": "ipui"
+          }
+        ]
+      },
+      "arguments": {
+        "ipui": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect handset name",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "name"
+          },
+          {
+            "node": "Argument",
+            "value": "name"
+          }
+        ]
+      },
+      "arguments": {
+        "name": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dect handset profile",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "profile"
+          },
+          {
+            "node": "Argument",
+            "value": "profile"
+          }
+        ]
+      },
+      "arguments": {
+        "profile": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox dongle",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "arguments": {},
+      "parse_warnings": [
+        "router hint has a name that is not a plain word"
+      ]
+    },
+    {
+      "path": "nvox dongle disable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "arguments": {},
+      "parse_warnings": [
+        "the command above has no synopsis to enter"
+      ]
+    },
+    {
+      "path": "nvox dongle type",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "arguments": {},
+      "parse_warnings": [
+        "router hint has a name that is not a plain word",
+        "the command above has no synopsis to enter"
+      ]
     },
     {
       "path": "nvox fxs",
@@ -841,6 +1559,390 @@
       "arguments": {
         "timer": {
           "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "fxs"
+          },
+          {
+            "node": "Keyword",
+            "value": "port"
+          },
+          {
+            "node": "Argument",
+            "value": "phone_id"
+          }
+        ]
+      },
+      "arguments": {
+        "phone_id": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port avoid-20-cid-2",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "avoid-20-cid-2"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port cid-2-enabled",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "cid-2-enabled"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port disable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "disable"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port disable-hash-ends-dial",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "disable-hash-ends-dial"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port echo-canc-disable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "echo-canc-disable"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port impedance",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "impedance"
+          },
+          {
+            "node": "Argument",
+            "value": "impedance"
+          }
+        ]
+      },
+      "arguments": {
+        "impedance": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port int-number",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "int-number"
+          },
+          {
+            "node": "Argument",
+            "value": "number"
+          }
+        ]
+      },
+      "arguments": {
+        "number": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port interceptable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "interceptable"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port name",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "name"
+          },
+          {
+            "node": "Argument",
+            "value": "name"
+          }
+        ]
+      },
+      "arguments": {
+        "name": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port pickupable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "pickupable"
+      },
+      "arguments": {}
+    },
+    {
+      "path": "nvox fxs port volume-rx",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "volume-rx"
+          },
+          {
+            "node": "Argument",
+            "value": "volume"
+          }
+        ]
+      },
+      "arguments": {
+        "volume": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox fxs port volume-tx",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "volume-tx"
+          },
+          {
+            "node": "Argument",
+            "value": "volume"
+          }
+        ]
+      },
+      "arguments": {
+        "volume": {
+          "type": "String"
         }
       }
     },
@@ -1621,6 +2723,50 @@
       },
       "arguments": {
         "release-passive": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox parallel replace",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "parallel"
+          },
+          {
+            "node": "Keyword",
+            "value": "replace"
+          },
+          {
+            "node": "Argument",
+            "value": "replace"
+          }
+        ]
+      },
+      "arguments": {
+        "replace": {
           "type": "String"
         }
       }
@@ -2844,6 +3990,29 @@
           "type": "String"
         }
       }
+    },
+    {
+      "path": "nvox sip admin-only",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "admin-only"
+      },
+      "arguments": {}
     },
     {
       "path": "nvox sip audio-protocol",
@@ -4678,6 +5847,41 @@
       },
       "arguments": {
         "login": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "nvox sip melody",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "melody"
+          },
+          {
+            "node": "Argument",
+            "value": "melody"
+          }
+        ]
+      },
+      "arguments": {
+        "melody": {
           "type": "String"
         }
       }

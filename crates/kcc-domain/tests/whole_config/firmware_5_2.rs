@@ -14,13 +14,6 @@ use crate::{
     support::Fixture,
 };
 
-/// The operations that need the router part of the 5.1 catalog.
-///
-/// Their commands (`monitor capture interface`, `nvox`, `service nvox`) are `source: router` in
-/// the 5.1 catalog; the 5.2 catalog has no router part yet, so a 5.2 router refuses them until
-/// one is crawled.
-const ROUTER_PART: [&str; 3] = ["Monitor/rule", "Nvox/option", "Services/set_service"];
-
 /// Every driven operation on the replay source with its `show version` answering `release`,
 /// keyed by operation and target index.
 async fn outcomes_on(release: &str) -> TestResult<BTreeMap<(String, usize), Outcome>> {
@@ -50,19 +43,17 @@ async fn outcomes_on(release: &str) -> TestResult<BTreeMap<(String, usize), Outc
         .collect())
 }
 
-/// Every operation of the replay ends the same way on a 5.2 router as on a 5.1 one, except the
-/// ones that need the router part of the 5.1 catalog: the 5.2 types accept the values the
-/// planners send.
+/// Every operation of the replay ends the same way on a 5.2 router as on a 5.1 one.
+///
+/// The 5.2 types accept the values the planners send, and the router part of the 5.2 catalog
+/// holds the commands (`monitor capture interface`, `nvox`, `service nvox`) that of 5.1 does.
 #[tokio::test]
 async fn the_planners_writes_validate_on_5_2_as_on_5_1() -> TestResult {
     let older = outcomes_on("5.1.10").await?;
     let newer = outcomes_on("5.2.2").await?;
-    let (router_part, other): (Vec<_>, Vec<_>) = older
+    let differing: Vec<String> = older
         .iter()
         .filter(|(key, outcome)| newer.get(*key) != Some(*outcome))
-        .partition(|((operation, _index), _outcome)| ROUTER_PART.contains(&operation.as_str()));
-    let differing: Vec<String> = other
-        .into_iter()
         .map(|((operation, index), outcome)| {
             format!(
                 "{operation} (target {index}): 5.1 {outcome:?}, 5.2 {:?}",
@@ -80,17 +71,5 @@ async fn the_planners_writes_validate_on_5_2_as_on_5_1() -> TestResult {
         )
         .into());
     }
-    let held_back: Vec<&str> = router_part
-        .iter()
-        .map(|((operation, _index), _outcome)| operation.as_str())
-        .collect();
-    ROUTER_PART
-        .into_iter()
-        .find(|operation| !held_back.contains(operation))
-        .map_or(Ok(()), |operation| {
-            Err(
-                format!("{operation} no longer needs the 5.1 router part: drop it from the list")
-                    .into(),
-            )
-        })
+    Ok(())
 }

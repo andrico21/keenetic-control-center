@@ -1,0 +1,73 @@
+# Reads a KN-1811 on KeeneticOS 5.2.2 answers and the 5.1 catalog knows: each validates as a
+# GET read on the 5.2 catalog. Command words only (no value, no instance); every line is a
+# path of the committed catalog.
+#
+# Not listed: `show ipv6 conntrack`, `show ip hotspot chart`, `show ntce chart`,
+# `show ntce group-chart` and `show nvox status` are hidden reads of the 5.1 catalog (the
+# router answers them, its `help` does not list them) and the 5.2 catalog has no probe of
+# them yet.
+
+show interface wps status
+show interface channels
+show interface country-codes
+show system country
+show ipv6 subnets
+show ipv6 addresses
+show ipv6 prefixes
+show system caption
+show system zram
+show led
+show led bindings
+show led controls
+show button
+show button bindings
+show button handlers
+show interface ethernet capabilities
+show ip conntrack lockout
+show mws candidate
+show mws status
+show mws wlan
+show mws log
+show acme
+show ip http proxy
+show dns-proxy filter presets
+show dns-proxy filter profiles
+show device-list
+show tags
+show user
+show ip dhcp pool
+show ip name-server
+show ip service
+show ip hotspot summary
+show system rrd cpu
+show system rrd memory
+show system cpustat
+show clock timezone-list
+show dyndns
+show dyndns updaters
+show monitor capture interface
+show monitor capture interface status
+show ip hotspot rrd
+show printers
+show ntce applications
+show ntce attributes
+show ntce filter profile
+show ntce group-summary
+show ntce groups
+show ntce groupsets
+show ntce hosts
+show ntce oses
+show ntce rrd
+show ntce status
+show ntce summary
+show nvox info
+show nvox fxs
+show nvox fxs-ports
+show nvox cadences
+show nvox license
+show cifs
+show ip http webdav
+show sstp-server
+show dpn list
+show eula list
+show credits

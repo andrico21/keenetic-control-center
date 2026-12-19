@@ -152,7 +152,7 @@ enum CatalogTask {
     /// committed catalog: router-only commands, unlisted (hidden) ones, and the manual
     /// ones the router lacks.
     FromRouter {
-        /// Firmware version; only `5.1` is observed on a router.
+        /// Firmware version: `5.1` or `5.2`, the lines observed on a router.
         #[arg(long)]
         version: String,
         /// The crawled command tree (value-free JSON).

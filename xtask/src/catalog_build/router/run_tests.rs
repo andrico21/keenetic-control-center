@@ -4,15 +4,18 @@ use alloc::collections::BTreeMap;
 use core::error::Error;
 use std::fs;
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::{
     Inputs, carry_over,
-    fixtures::{merged, root, tree, write_tree},
+    fixtures::{manual, merged, root, tree, word, write_tree},
     hint::{Problem, grammar},
-    run,
+    run, shards,
 };
-use crate::catalog_build::{CommandKind, provenance::Source};
+use crate::{
+    Verdict,
+    catalog_build::{CommandKind, provenance::Source},
+};
 
 /// Todo 43: probes mark hidden and absent commands and add hidden reads without syntax.
 #[test]
@@ -136,9 +139,9 @@ fn a_rebuild_of_the_manual_part_carries_the_router_part() -> Result<(), Box<dyn 
     Ok(())
 }
 
-/// Todo 43: the merge needs a model and only the 5.1 line.
+/// Todo 43: the merge needs a model and a line a router has been crawled for.
 #[test]
-fn a_model_is_required_and_only_5_1_is_observed() -> Result<(), Box<dyn Error>> {
+fn a_model_is_required_and_only_the_observed_lines_are_merged() -> Result<(), Box<dyn Error>> {
     let directory = root()?;
     let tree_path = write_tree(directory.path(), &tree())?;
     let mut sink = Vec::new();
@@ -158,6 +161,58 @@ fn a_model_is_required_and_only_5_1_is_observed() -> Result<(), Box<dyn Error>> 
     assert!(
         run(directory.path(), "5.0", &named, &mut sink).is_err(),
         "other line"
+    );
+    Ok(())
+}
+
+/// The 5.2 merge keeps the commands the release notes name, and a tree node that spells one is
+/// not a second, router-only command.
+#[test]
+fn a_release_notes_command_survives_the_merge_of_the_5_2_line() -> Result<(), Box<dyn Error>> {
+    let directory = root()?;
+    let catalog = directory.path().join("catalog");
+    fs::rename(catalog.join("5.1"), catalog.join("5.2"))?;
+    let shard = catalog.join("5.2").join("ip.json");
+    let mut document = serde_json::from_slice::<Value>(&fs::read(&shard)?)?;
+    let mut noted = manual("ip policy rate-limit", &word("ip"), &json!({}));
+    drop(
+        noted
+            .as_object_mut()
+            .ok_or("a command is an object")?
+            .insert("source".to_owned(), json!("release-notes")),
+    );
+    document
+        .get_mut("commands")
+        .and_then(Value::as_array_mut)
+        .ok_or("the shard has a commands array")?
+        .push(noted);
+    fs::write(&shard, serde_json::to_vec_pretty(&document)?)?;
+    let tree_path = write_tree(directory.path(), &tree())?;
+    let mut sink = Vec::new();
+    let verdict = run(
+        directory.path(),
+        "5.2",
+        &Inputs {
+            tree: &tree_path,
+            probes: None,
+            model: Some("KN-1811"),
+        },
+        &mut sink,
+    )?;
+    assert_eq!(verdict, Verdict::Pass, "the 5.2 merge passes");
+    let commands = shards::load(directory.path(), "5.2")?.commands;
+    assert_eq!(
+        commands
+            .get("ip policy rate-limit")
+            .map(|command| command.provenance.source),
+        Some(Source::ReleaseNotes),
+        "a release-notes command is kept, not recomputed as a router one"
+    );
+    assert!(
+        commands
+            .values()
+            .any(|command| command.provenance.source == Source::Router),
+        "the router part is added"
     );
     Ok(())
 }

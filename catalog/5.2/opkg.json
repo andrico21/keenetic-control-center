@@ -281,6 +281,49 @@
       }
     },
     {
+      "path": "opkg object-group fqdn",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "opkg"
+          },
+          {
+            "node": "Keyword",
+            "value": "object-group"
+          },
+          {
+            "node": "Keyword",
+            "value": "fqdn"
+          },
+          {
+            "node": "Argument",
+            "value": "name"
+          }
+        ]
+      },
+      "arguments": {
+        "name": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "opkg object-group fqdn enable",
       "models": [
         "KN-1011",

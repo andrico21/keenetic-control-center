@@ -65,6 +65,8 @@ mod risk_tests;
 #[cfg(test)]
 mod router_pins_tests;
 #[cfg(test)]
+mod router_reads_5_2_tests;
+#[cfg(test)]
 mod router_tests;
 #[cfg(test)]
 mod secret_tests;

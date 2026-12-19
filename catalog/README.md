@@ -31,21 +31,20 @@ wlan disable-band`, `interface pppoe host-uniq`, the OpenVPN and WireGuard profi
 the syntax the release notes give, and fails when a manual documents one, so the entry is
 removed then. They are marked `source: release-notes` and have not been seen on a router.
 
-`catalog/5.2` has no router part (`source: router`, `hidden`, `absent_on`): no 5.2 router
-tree has been crawled, and the 5.1.10 tree says nothing certain about 5.2. The commands only
-the 5.1 router part holds are therefore unknown on a 5.2 router until a 5.2 tree is merged
-with `catalog from-router`.
+`catalog/5.2` also has a router part (below), from a KN-1811 on 5.2.2. The 5.1.10 tree says
+nothing certain about 5.2, so the 5.2 part comes from the 5.2.2 router's own tree only.
 
-## The router's own part (5.1)
+## The router's own part (5.1 and 5.2)
 
 The manuals do not document every command a router has, and a router lacks some that the
 manuals document. `catalog/5.1` therefore also carries what a KN-1811 on 5.1.10 shows of
-its own command tree. Every command has a `source`: `manual`, or `router` for a command no
-manual documents. The router part is built in two steps, both read-only on the router:
+its own command tree, and `catalog/5.2` what a KN-1811 on 5.2.2 shows. Every command has a
+`source`: `manual`, `release-notes` (5.2 only, above), or `router` for a command no manual
+documents. The router part is built in two steps, both read-only on the router:
 
 ```text
 kcc-capture --complete --checkpoint <private-file> --tree-out <tree.json>   # live contract
-cargo xtask catalog from-router --version 5.1 --tree <tree.json> [--probes <probes.json>] [--model KN-1811]
+cargo xtask catalog from-router --version 5.1|5.2 --tree <tree.json> [--probes <probes.json>] [--model KN-1811]
 ```
 
 `kcc-capture --complete` walks the tree through the router's own `help` completion (one
@@ -93,9 +92,16 @@ sample argument values, so it stays outside the repository (it is created with m
 Router-only commands get their risk class from `overlay.toml` and the tables in
 `kcc-catalog` like any other command: a family no manual documents (`authentication`,
 `cloud ndmp`, `discovery`, `monitor`) is destructive until a human decides. The merge is
-repeatable: it recomputes the router part from the manual part, and `catalog build` keeps
-the router part it finds in the committed shards. Neither the manuals' text nor any router
-description is committed.
+repeatable: it recomputes the router part from the manual and release-notes parts, and
+`catalog build` keeps the router part it finds in the committed shards. Neither the
+manuals' text nor any router description is committed.
+
+`hidden` and `absent_on` come from `--probes` only: the crawl cannot see a command `help`
+does not list, nor tell that a manual command is missing. `catalog/5.1` was merged with
+probes (125 hidden, 306 absent on the model); `catalog/5.2` was merged without, so it has
+neither mark and none of the 22 hidden reads `catalog/5.1` holds, and "not marked" there
+means "not probed", never "present everywhere". A probe file for 5.2 needs one read-only
+`help` query per path on a test router, under the live contract.
 
 ## Tests
 

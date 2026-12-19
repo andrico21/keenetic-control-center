@@ -236,11 +236,13 @@
     "access",
     "access-list",
     "afp",
+    "authentication",
     "cifs",
     "cloud",
     "components",
     "copy",
     "crypto",
+    "discovery",
     "dlna",
     "dns-proxy",
     "dpn",
@@ -262,6 +264,7 @@
     "mdns",
     "media",
     "mkdir",
+    "monitor",
     "more",
     "mws",
     "ndns",
@@ -293,7 +296,7 @@
     "vpn-server",
     "wireguard-server"
   ],
-  "command_count": 1174,
+  "command_count": 1321,
   "reference_leaf_count": 937,
   "synopsis_count": 936,
   "synopsis_coverage_percent": 99,
@@ -329,5 +332,12 @@
     "KN-4010": "f60e3b654e258969bd575550f7350227bea5f58d46e73f6dd63cb223185bc994",
     "KN-4110": "6b9322b958df9fa5da97e79bc3b146145ede7f92501fd0f051f866ceeaba0048",
     "KN-4910": "679167163d1d0e10b5ba411d2c73c5ee171c3a254b54d6e6f5359a67a83fc7f0"
+  },
+  "router": {
+    "model": "KN-1811",
+    "commands": 147,
+    "synopses": 139,
+    "hidden": 0,
+    "absent": 0
   }
 }

@@ -303,6 +303,114 @@
       }
     },
     {
+      "path": "show audit log",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "audit"
+          },
+          {
+            "node": "Keyword",
+            "value": "log"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "max-lines"
+            }
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Keyword",
+              "value": "once"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "max-lines": {
+          "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "show authentication session",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "authentication"
+          },
+          {
+            "node": "Keyword",
+            "value": "session"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "level"
+                },
+                {
+                  "node": "Argument",
+                  "value": "level"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "level": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "show authentication token",
       "models": [
         "KN-1011",
@@ -1647,6 +1755,96 @@
       }
     },
     {
+      "path": "show cloud ndmp prepared",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "prepared"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "service"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "service": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "show cloud ndmp status",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "cloud"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndmp"
+          },
+          {
+            "node": "Keyword",
+            "value": "status"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "show components status",
       "models": [
         "KN-1011",
@@ -2750,6 +2948,27 @@
       "arguments": {}
     },
     {
+      "path": "show dyndns",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "arguments": {},
+      "parse_warnings": [
+        "router hint elides further forms"
+      ]
+    },
+    {
       "path": "show dyndns updaters",
       "models": [
         "KN-1011",
@@ -2811,6 +3030,78 @@
           {
             "node": "Keyword",
             "value": "updaters"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show easyconfig post-configuration-features",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "easyconfig"
+          },
+          {
+            "node": "Keyword",
+            "value": "post-configuration-features"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show easyconfig pppoe",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "easyconfig"
+          },
+          {
+            "node": "Keyword",
+            "value": "pppoe"
           }
         ]
       },
@@ -3033,6 +3324,38 @@
           {
             "node": "Keyword",
             "value": "list"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show event-loop",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "event-loop"
           }
         ]
       },
@@ -4050,6 +4373,38 @@
       }
     },
     {
+      "path": "show interface ethernet capabilities",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ethernet"
+          },
+          {
+            "node": "Keyword",
+            "value": "capabilities"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "show interface mac",
       "models": [
         "KN-1011",
@@ -4715,6 +5070,29 @@
       }
     },
     {
+      "path": "show interface vlan",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "vlan"
+      },
+      "arguments": {}
+    },
+    {
       "path": "show interface vrrp",
       "models": [
         "KN-1011",
@@ -5163,6 +5541,46 @@
       "arguments": {}
     },
     {
+      "path": "show ip arp any",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "arp"
+          },
+          {
+            "node": "Keyword",
+            "value": "any"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "show ip conntrack lockout",
       "models": [
         "KN-1011",
@@ -5312,6 +5730,57 @@
       "arguments": {
         "pool": {
           "type": "String"
+        }
+      }
+    },
+    {
+      "path": "show ip dhcp client",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "dhcp"
+          },
+          {
+            "node": "Keyword",
+            "value": "client"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "interface"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "interface": {
+          "type": "Interface"
         }
       }
     },
@@ -6604,6 +7073,46 @@
       "arguments": {}
     },
     {
+      "path": "show ip ssh fingerprint",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "ssh"
+          },
+          {
+            "node": "Keyword",
+            "value": "fingerprint"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "show ip ssh lockout-policy",
       "models": [
         "KN-1011",
@@ -7669,6 +8178,79 @@
       }
     },
     {
+      "path": "show monitor capture interface",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "monitor"
+          },
+          {
+            "node": "Keyword",
+            "value": "capture"
+          },
+          {
+            "node": "Keyword",
+            "value": "interface"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "name"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "name": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "show monitor capture interface status",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "status"
+      },
+      "arguments": {}
+    },
+    {
       "path": "show mws associations",
       "models": [
         "KN-1011",
@@ -7977,6 +8559,42 @@
       }
     },
     {
+      "path": "show mws status",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "mws"
+          },
+          {
+            "node": "Keyword",
+            "value": "status"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "show mws wlan",
       "models": [
         "KN-1011",
@@ -8112,6 +8730,38 @@
           {
             "node": "Keyword",
             "value": "ndns"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show ndss",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "ndss"
           }
         ]
       },
@@ -8531,6 +9181,110 @@
       }
     },
     {
+      "path": "show ntce group-summary",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "ntce"
+          },
+          {
+            "node": "Keyword",
+            "value": "group-summary"
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Alternative",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "application"
+                },
+                {
+                  "node": "Keyword",
+                  "value": "host"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Argument",
+            "value": "id"
+          },
+          {
+            "node": "Argument",
+            "value": "attrib"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "detail"
+                },
+                {
+                  "node": "Argument",
+                  "value": "detail"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "count"
+                },
+                {
+                  "node": "Argument",
+                  "value": "count"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "attrib": {
+          "type": "String"
+        },
+        "count": {
+          "type": "Integer"
+        },
+        "detail": {
+          "type": "String"
+        },
+        "id": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "show ntce groups",
       "models": [
         "KN-1011",
@@ -8799,6 +9553,143 @@
       "arguments": {}
     },
     {
+      "path": "show ntce rrd",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "ntce"
+          },
+          {
+            "node": "Keyword",
+            "value": "rrd"
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Alternative",
+              "value": [
+                {
+                  "node": "Argument",
+                  "value": "mac"
+                },
+                {
+                  "node": "Keyword",
+                  "value": "unregistered"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Alternative",
+              "value": [
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Sequence",
+                    "value": [
+                      {
+                        "node": "Keyword",
+                        "value": "application"
+                      },
+                      {
+                        "node": "Argument",
+                        "value": "application-id"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Sequence",
+                    "value": [
+                      {
+                        "node": "Keyword",
+                        "value": "group"
+                      },
+                      {
+                        "node": "Argument",
+                        "value": "group-id"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "node": "Group",
+                  "value": {
+                    "node": "Sequence",
+                    "value": [
+                      {
+                        "node": "Keyword",
+                        "value": "attribute"
+                      },
+                      {
+                        "node": "Argument",
+                        "value": "attribute-id"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "node": "Argument",
+            "value": "attrib"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "detail"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "application-id": {
+          "type": "String"
+        },
+        "attrib": {
+          "type": "String"
+        },
+        "attribute-id": {
+          "type": "String"
+        },
+        "detail": {
+          "type": "String"
+        },
+        "group-id": {
+          "type": "String"
+        },
+        "mac": {
+          "type": "MacAddress"
+        }
+      }
+    },
+    {
       "path": "show ntce status",
       "models": [
         "KN-1011",
@@ -8866,6 +9757,107 @@
       "arguments": {}
     },
     {
+      "path": "show ntce summary",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "ntce"
+          },
+          {
+            "node": "Keyword",
+            "value": "summary"
+          },
+          {
+            "node": "Group",
+            "value": {
+              "node": "Alternative",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "application"
+                },
+                {
+                  "node": "Keyword",
+                  "value": "group"
+                },
+                {
+                  "node": "Keyword",
+                  "value": "attribute"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Argument",
+            "value": "attrib"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "detail"
+                },
+                {
+                  "node": "Argument",
+                  "value": "detail"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Keyword",
+                  "value": "count"
+                },
+                {
+                  "node": "Argument",
+                  "value": "count"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "attrib": {
+          "type": "String"
+        },
+        "count": {
+          "type": "Integer"
+        },
+        "detail": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "show ntp status",
       "models": [
         "KN-1011",
@@ -8931,6 +9923,645 @@
         ]
       },
       "arguments": {}
+    },
+    {
+      "path": "show nvox active-calls",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "active-calls"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show nvox blacklist",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "blacklist"
+          },
+          {
+            "node": "Argument",
+            "value": "id"
+          }
+        ]
+      },
+      "arguments": {
+        "id": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "show nvox cadences",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "cadences"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "cadence"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "cadence": {
+          "type": "Integer"
+        }
+      }
+    },
+    {
+      "path": "show nvox call-history",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "call-history"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Argument",
+                  "value": "offset"
+                },
+                {
+                  "node": "Optional",
+                  "value": {
+                    "node": "Argument",
+                    "value": "count"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "count": {
+          "type": "Integer"
+        },
+        "offset": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "show nvox fxs",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "fxs"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show nvox fxs-ports",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "fxs-ports"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show nvox handsets",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "handsets"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show nvox info",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "info"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show nvox license",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "license"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show nvox phonebook",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "phonebook"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Sequence",
+              "value": [
+                {
+                  "node": "Argument",
+                  "value": "sort_by_field"
+                },
+                {
+                  "node": "Optional",
+                  "value": {
+                    "node": "Sequence",
+                    "value": [
+                      {
+                        "node": "Argument",
+                        "value": "offset"
+                      },
+                      {
+                        "node": "Optional",
+                        "value": {
+                          "node": "Argument",
+                          "value": "count"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "count": {
+          "type": "Integer"
+        },
+        "offset": {
+          "type": "String"
+        },
+        "sort_by_field": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "show nvox sip-lines",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "sip-lines"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show nvox sip-profiles",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "sip-profiles"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Keyword",
+              "value": "default"
+            }
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show nvox try-dial",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "try-dial"
+          },
+          {
+            "node": "Argument",
+            "value": "phone_id"
+          },
+          {
+            "node": "Argument",
+            "value": "number"
+          }
+        ]
+      },
+      "arguments": {
+        "number": {
+          "type": "String"
+        },
+        "phone_id": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "show nvox try-dial-ext",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "arguments": {},
+      "parse_warnings": [
+        "router hint has a name that is not a plain word"
+      ]
+    },
+    {
+      "path": "show nvox whitelist",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "nvox"
+          },
+          {
+            "node": "Keyword",
+            "value": "whitelist"
+          },
+          {
+            "node": "Argument",
+            "value": "id"
+          }
+        ]
+      },
+      "arguments": {
+        "id": {
+          "type": "String"
+        }
+      }
     },
     {
       "path": "show object-group fqdn",
@@ -9462,6 +11093,38 @@
       "arguments": {}
     },
     {
+      "path": "show signature",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "signature"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "show site-survey",
       "models": [
         "KN-1011",
@@ -9920,6 +11583,42 @@
       "arguments": {}
     },
     {
+      "path": "show system caption",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "system"
+          },
+          {
+            "node": "Keyword",
+            "value": "caption"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "show system country",
       "models": [
         "KN-1011",
@@ -10054,6 +11753,42 @@
       "arguments": {}
     },
     {
+      "path": "show system debug",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "system"
+          },
+          {
+            "node": "Keyword",
+            "value": "debug"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "show system mode",
       "models": [
         "KN-1011",
@@ -10115,6 +11850,200 @@
           {
             "node": "Keyword",
             "value": "mode"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show system rrd cpu",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "system"
+          },
+          {
+            "node": "Keyword",
+            "value": "rrd"
+          },
+          {
+            "node": "Keyword",
+            "value": "cpu"
+          },
+          {
+            "node": "Argument",
+            "value": "attribute"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "detail"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "attribute": {
+          "type": "String"
+        },
+        "detail": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "show system rrd memory",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "system"
+          },
+          {
+            "node": "Keyword",
+            "value": "rrd"
+          },
+          {
+            "node": "Keyword",
+            "value": "memory"
+          },
+          {
+            "node": "Argument",
+            "value": "attribute"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "detail"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "attribute": {
+          "type": "String"
+        },
+        "detail": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "show system update boot-log",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "system"
+          },
+          {
+            "node": "Keyword",
+            "value": "update"
+          },
+          {
+            "node": "Keyword",
+            "value": "boot-log"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "show system update status",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "system"
+          },
+          {
+            "node": "Keyword",
+            "value": "update"
+          },
+          {
+            "node": "Keyword",
+            "value": "status"
           }
         ]
       },
@@ -10730,6 +12659,48 @@
         ]
       },
       "arguments": {}
+    },
+    {
+      "path": "show user",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Show",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "show"
+          },
+          {
+            "node": "Keyword",
+            "value": "user"
+          },
+          {
+            "node": "Optional",
+            "value": {
+              "node": "Argument",
+              "value": "name"
+            }
+          }
+        ]
+      },
+      "arguments": {
+        "name": {
+          "type": "String"
+        }
+      }
     },
     {
       "path": "show version",

@@ -40,9 +40,22 @@ All notable changes to this project are documented in this file. The format is b
   commands the 5.2 release notes name and no manual documents yet (configuration backup password and
   status, tracked objects, the lockout-policy reads, `mws member wlan disable-band`, `pppoe host-uniq`, the
   OpenVPN and WireGuard profile imports, DSL statistics) are in it as `release-notes` commands, unseen on a
-  router. The 5.2 catalog has no router-only part, so commands only a 5.1.10 router listed are unknown on 5.2;
-  the tier stays `documentation-based`. `crates/kcc-testkit/capture-paths/waves-5-2.txt` lists the 5.2 reads
+  router. The tier stays `documentation-based`. `crates/kcc-testkit/capture-paths/waves-5-2.txt` lists the 5.2 reads
   for the next read-only capture.
+- **The 5.2 command catalog also comes from a router.** A KN-1811 on 5.2.2 was walked through its own `help`
+  completion (read-only, value-free tree: keyword paths, syntax hints and executable flags) and
+  `cargo xtask catalog from-router --version 5.2 --tree <file> --model KN-1811` merged it into `catalog/5.2`
+  as it did for 5.1: 147 commands no manual documents (`source: router`, 139 with a synopsis from the router's
+  hint, 41 reads and 106 actions, in families such as `nvox`, `monitor`, `authentication`, `discovery`) are
+  added, and the manual and release-notes commands are unchanged. Reads the 5.1 catalog knew only from the
+  router (`show system caption`, `show nvox info`, `show ntce summary`, ...) now validate on a 5.2 router;
+  a raw `kcc_rci_execute` or `kcc_cli_parse` of such a command gets typed arguments and a risk class
+  (the families no manual documents stay destructive, every credential argument is a declared secret).
+  `hidden` and `absent_on` are not recorded for 5.2: they need a `help` probe of each path, which has not
+  been made, so the 22 reads only a probe found on 5.1 (`show ipv6 conntrack`, `show ip hotspot chart`,
+  `show ntce chart`, `show ntce group-chart`, `show nvox status`, ...) stay unknown on 5.2. The tier of 5.2
+  stays `documentation-based`: the tree is read on one router, not a hardware test. The planners' replay
+  test no longer expects a 5.2 router to refuse `monitor capture`, `nvox` and `service nvox`.
 - **File manager and file permissions (fake router only).** A Files page
   (`/ui/r/<router>/system/storage/files`) lists the router's volumes and directories, makes a
   folder, removes an empty one, copies a file, erases a file and shows a file's text, and a

@@ -13,7 +13,7 @@
 use core::{error::Error, str::FromStr as _};
 
 use kcc_rci::version::FirmwareVersion;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::{Catalog, HttpMethod, RawAuthorization, Risk, ValidationIssue};
 
@@ -37,19 +37,31 @@ const PINS: [(&str, Risk); 13] = [
     ("mws member update check", Risk::Write),
 ];
 
-fn catalog() -> Result<Catalog, Box<dyn Error>> {
-    Ok(Catalog::for_firmware_and_model(
-        FirmwareVersion::from_str("5.1.0")?,
-        None,
-    )?)
+/// The catalogs of the lines a router's own tree is merged into.
+fn catalogs() -> Result<Vec<Catalog>, Box<dyn Error>> {
+    ["5.1.0", "5.2.0"]
+        .into_iter()
+        .map(|line| {
+            Ok(Catalog::for_firmware_and_model(
+                FirmwareVersion::from_str(line)?,
+                None,
+            )?)
+        })
+        .collect()
 }
 
 /// Every exact-path exception keeps its class.
 #[test]
 fn exact_path_class_exceptions_keep_their_class() -> Result<(), Box<dyn Error>> {
-    let catalog = catalog()?;
-    for (path, risk) in PINS {
-        assert_eq!(catalog.risk(path), Some(risk), "{path}");
+    for catalog in catalogs()? {
+        for (path, risk) in PINS {
+            assert_eq!(
+                catalog.risk(path),
+                Some(risk),
+                "{:?} {path}",
+                catalog.version()
+            );
+        }
     }
     Ok(())
 }
@@ -57,35 +69,40 @@ fn exact_path_class_exceptions_keep_their_class() -> Result<(), Box<dyn Error>> 
 /// A `show` that dials is an action: a GET is refused and the POST is a write.
 #[test]
 fn a_show_that_dials_is_an_action_and_never_a_get() -> Result<(), Box<dyn Error>> {
-    let catalog = catalog()?;
-    for (path, body) in [
-        (
-            "show nvox try-dial",
-            json!({"ipui": "handset-1", "number": "100"}),
-        ),
-        ("show nvox try-dial-ext", json!({})),
-    ] {
-        let refused = catalog.validate(path, HttpMethod::Get, &body);
-        assert!(
-            refused.as_ref().is_err_and(|issues| issues.contains(
-                &ValidationIssue::MethodNotAllowed {
-                    method: HttpMethod::Get
-                }
-            )),
-            "{path}: a GET is refused: {refused:?}"
-        );
-        let sent = catalog
-            .validate(path, HttpMethod::Post, &body)
-            .map_err(|issues| format!("{path}: {issues:?}"))?;
-        assert_eq!(sent.risk, Risk::Write, "{path}");
+    for catalog in catalogs()? {
+        for path in ["show nvox try-dial", "show nvox try-dial-ext"] {
+            let body = Value::Object(
+                catalog
+                    .lookup(path)
+                    .ok_or(path)?
+                    .arguments
+                    .keys()
+                    .map(|name| (name.clone(), json!("100")))
+                    .collect(),
+            );
+            let refused = catalog.validate(path, HttpMethod::Get, &body);
+            assert!(
+                refused.as_ref().is_err_and(|issues| issues.contains(
+                    &ValidationIssue::MethodNotAllowed {
+                        method: HttpMethod::Get
+                    }
+                )),
+                "{:?} {path}: a GET is refused: {refused:?}",
+                catalog.version()
+            );
+            let sent = catalog
+                .validate(path, HttpMethod::Post, &body)
+                .map_err(|issues| format!("{path}: {issues:?}"))?;
+            assert_eq!(sent.risk, Risk::Write, "{path}");
+        }
+        let line = catalog
+            .validate_cli(
+                "show nvox try-dial handset-1 100",
+                RawAuthorization::default(),
+            )
+            .map_err(|issues| format!("{issues:?}"))?;
+        assert_eq!(line.risk, Risk::Write, "the CLI spelling is a write");
     }
-    let line = catalog
-        .validate_cli(
-            "show nvox try-dial handset-1 100",
-            RawAuthorization::default(),
-        )
-        .map_err(|issues| format!("{issues:?}"))?;
-    assert_eq!(line.risk, Risk::Write, "the CLI spelling is a write");
     Ok(())
 }
 
@@ -93,24 +110,26 @@ fn a_show_that_dials_is_an_action_and_never_a_get() -> Result<(), Box<dyn Error>
 /// reach it however the catalog came to list it.
 #[test]
 fn a_path_that_dials_is_never_a_read() -> Result<(), Box<dyn Error>> {
-    let catalog = catalog()?;
-    let mut dialing = 0_usize;
-    for command in catalog.commands() {
-        let acts = command
-            .path
-            .split([' ', '-'])
-            .any(|word| word.eq_ignore_ascii_case("dial"));
-        if acts {
-            dialing = dialing.saturating_add(1);
-            assert!(
-                catalog
-                    .risk(&command.path)
-                    .is_some_and(|risk| risk >= Risk::Write),
-                "{}",
-                command.path
-            );
+    for catalog in catalogs()? {
+        let mut dialing = 0_usize;
+        for command in catalog.commands() {
+            let acts = command
+                .path
+                .split([' ', '-'])
+                .any(|word| word.eq_ignore_ascii_case("dial"));
+            if acts {
+                dialing = dialing.saturating_add(1);
+                assert!(
+                    catalog
+                        .risk(&command.path)
+                        .is_some_and(|risk| risk >= Risk::Write),
+                    "{:?} {}",
+                    catalog.version(),
+                    command.path
+                );
+            }
         }
+        assert!(dialing >= 2, "{dialing} paths with a dial word");
     }
-    assert!(dialing >= 2, "{dialing} paths with a dial word");
     Ok(())
 }

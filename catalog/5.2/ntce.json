@@ -628,6 +628,29 @@
       }
     },
     {
+      "path": "ntce filter profile enable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "enable"
+      },
+      "arguments": {}
+    },
+    {
       "path": "ntce filter profile group",
       "models": [
         "KN-1011",
@@ -986,6 +1009,49 @@
       "arguments": {}
     },
     {
+      "path": "ntce qos category",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ntce"
+          },
+          {
+            "node": "Keyword",
+            "value": "qos"
+          },
+          {
+            "node": "Keyword",
+            "value": "category"
+          },
+          {
+            "node": "Argument",
+            "value": "category"
+          }
+        ]
+      },
+      "arguments": {
+        "category": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "ntce qos category priority",
       "models": [
         "KN-1011",
@@ -1244,6 +1310,49 @@
         ]
       },
       "arguments": {}
+    },
+    {
+      "path": "ntce upstream rate-limit",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ntce"
+          },
+          {
+            "node": "Keyword",
+            "value": "upstream"
+          },
+          {
+            "node": "Keyword",
+            "value": "rate-limit"
+          },
+          {
+            "node": "Argument",
+            "value": "interface"
+          }
+        ]
+      },
+      "arguments": {
+        "interface": {
+          "type": "Interface"
+        }
+      }
     },
     {
       "path": "ntce upstream rate-limit input",

@@ -5400,6 +5400,38 @@
       "arguments": {}
     },
     {
+      "path": "interface encryption gcmp256",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "encryption"
+          },
+          {
+            "node": "Keyword",
+            "value": "gcmp256"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "interface encryption key",
       "models": [
         "KN-1011",
@@ -5668,6 +5700,67 @@
         ]
       },
       "arguments": {}
+    },
+    {
+      "path": "interface encryption sae ext-key enable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "encryption"
+          },
+          {
+            "node": "Keyword",
+            "value": "sae"
+          },
+          {
+            "node": "Keyword",
+            "value": "ext-key"
+          },
+          {
+            "node": "Keyword",
+            "value": "enable"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "interface encryption sae ext-key group",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "arguments": {},
+      "parse_warnings": [
+        "router hint has a name that is not a plain word"
+      ]
     },
     {
       "path": "interface encryption tkip hold-down",
@@ -6857,6 +6950,42 @@
           "type": "String"
         }
       }
+    },
+    {
+      "path": "interface ft mdid auto",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ft"
+          },
+          {
+            "node": "Keyword",
+            "value": "mdid"
+          },
+          {
+            "node": "Keyword",
+            "value": "auto"
+          }
+        ]
+      },
+      "arguments": {}
     },
     {
       "path": "interface ft otd",
@@ -9251,6 +9380,190 @@
       "arguments": {}
     },
     {
+      "path": "interface ip dhcp relay enable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "dhcp"
+          },
+          {
+            "node": "Keyword",
+            "value": "relay"
+          },
+          {
+            "node": "Keyword",
+            "value": "enable"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
+      "path": "interface ip dhcp relay upstream interface",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "dhcp"
+          },
+          {
+            "node": "Keyword",
+            "value": "relay"
+          },
+          {
+            "node": "Keyword",
+            "value": "upstream"
+          },
+          {
+            "node": "Keyword",
+            "value": "interface"
+          },
+          {
+            "node": "Argument",
+            "value": "interface"
+          }
+        ]
+      },
+      "arguments": {
+        "interface": {
+          "type": "Interface"
+        }
+      }
+    },
+    {
+      "path": "interface ip dhcp relay upstream server",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "dhcp"
+          },
+          {
+            "node": "Keyword",
+            "value": "relay"
+          },
+          {
+            "node": "Keyword",
+            "value": "upstream"
+          },
+          {
+            "node": "Keyword",
+            "value": "server"
+          },
+          {
+            "node": "Argument",
+            "value": "server"
+          }
+        ]
+      },
+      "arguments": {
+        "server": {
+          "type": "String"
+        }
+      }
+    },
+    {
+      "path": "interface ip domain",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "domain"
+          },
+          {
+            "node": "Argument",
+            "value": "domain"
+          }
+        ]
+      },
+      "arguments": {
+        "domain": {
+          "type": "String"
+        }
+      }
+    },
+    {
       "path": "interface ip flow",
       "models": [
         "KN-1011",
@@ -9778,6 +10091,49 @@
         ]
       },
       "arguments": {}
+    },
+    {
+      "path": "interface ip nat to-source",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "nat"
+          },
+          {
+            "node": "Keyword",
+            "value": "to-source"
+          },
+          {
+            "node": "Argument",
+            "value": "to-source"
+          }
+        ]
+      },
+      "arguments": {
+        "to-source": {
+          "type": "String"
+        }
+      }
     },
     {
       "path": "interface ip remote",
@@ -13239,6 +13595,38 @@
       }
     },
     {
+      "path": "interface mlo enable",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "mlo"
+          },
+          {
+            "node": "Keyword",
+            "value": "enable"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "interface mobile acq",
       "models": [
         "KN-1011",
@@ -15310,6 +15698,38 @@
       "arguments": {}
     },
     {
+      "path": "interface ping-check ignore-fail",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Sequence",
+        "value": [
+          {
+            "node": "Keyword",
+            "value": "ping-check"
+          },
+          {
+            "node": "Keyword",
+            "value": "ignore-fail"
+          }
+        ]
+      },
+      "arguments": {}
+    },
+    {
       "path": "interface ping-check profile",
       "models": [
         "KN-1011",
@@ -15682,6 +16102,27 @@
           "type": "Integer"
         }
       }
+    },
+    {
+      "path": "interface power-cycle",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "arguments": {},
+      "parse_warnings": [
+        "router hint has a name that is not a plain word"
+      ]
     },
     {
       "path": "interface pppoe host-uniq",
@@ -20964,6 +21405,29 @@
           "type": "Integer"
         }
       }
+    },
+    {
+      "path": "interface vht",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "vht"
+      },
+      "arguments": {}
     },
     {
       "path": "interface vlan qos egress map",

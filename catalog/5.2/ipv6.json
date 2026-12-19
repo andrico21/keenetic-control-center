@@ -3359,6 +3359,29 @@
       }
     },
     {
+      "path": "ipv6 subnet debug",
+      "models": [
+        "KN-1811"
+      ],
+      "since": "5.2",
+      "page": 0,
+      "source_url": "",
+      "source": "router",
+      "executable": true,
+      "prefix_no_unknown": true,
+      "kind": "Action",
+      "prefix_no": false,
+      "multiple_input": false,
+      "change_settings": false,
+      "persists_immediately": false,
+      "group_entry": false,
+      "synopsis": {
+        "node": "Keyword",
+        "value": "debug"
+      },
+      "arguments": {}
+    },
+    {
       "path": "ipv6 subnet dns-server",
       "models": [
         "KN-1011",
