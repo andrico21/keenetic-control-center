@@ -63,6 +63,23 @@ fn secret_names_are_classified_in_every_form() {
     }
 }
 
+/// A peer keyed by its public key is not masked because the key holds `psk` or `ns3` by chance.
+#[test]
+fn a_member_named_by_a_public_key_is_not_masked() {
+    let key = "VtnJT05Az1UPsKTPsNkePpFDhzZMHfmn5vqqVhBtxmt=";
+    assert!(!is_secret_name(key), "{key} is a public key");
+    assert!(
+        is_secret_name("PsKTPsNkePpFDhzZMHfmn5vqqVhBtxmt"),
+        "other text keeps its rule"
+    );
+    let mut value = json!({"peers": {key: {"preshared-key": "k"}}});
+    mask_json(&mut value, "<redacted>");
+    assert_eq!(
+        value,
+        json!({"peers": {key: {"preshared-key": "<redacted>"}}})
+    );
+}
+
 /// Todo 37: a WireGuard public key is not a secret, and the exception is the exact member
 /// name `public-key` only.
 ///

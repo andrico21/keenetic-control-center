@@ -46,14 +46,27 @@ pub const PUBLIC_KEY: &str = "public-key";
 /// `community`, ends in `_key`, or contains `password`, `passwd`, `passphrase`, `token`,
 /// `secret`, `api_key`, `private_key`, `ns3`, `psk` or `preshared`; only the member named
 /// exactly `public-key`, a WireGuard public key, is not: `public_key` and `Public-Key` are.
+/// Nor is a name that is itself a WireGuard public key (the peers of a connection are keyed
+/// by theirs): random Base64 holds `psk` or `ns3` by chance.
 #[must_use]
 #[inline]
 pub fn is_secret_name(name: &str) -> bool {
     let normalized = name.to_ascii_lowercase().replace('-', "_");
     name != PUBLIC_KEY
+        && !is_wireguard_key(name)
         && (SECRET_NAMES.contains(&normalized.as_str())
             || normalized.ends_with("_key")
             || SECRET_PARTS.iter().any(|part| normalized.contains(part)))
+}
+
+/// Whether `text` is the Base64 of a 32-byte key: 43 characters and one `=`.
+fn is_wireguard_key(text: &str) -> bool {
+    text.strip_suffix('=').is_some_and(|body| {
+        body.len() == 43
+            && body
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/'))
+    })
 }
 
 /// Whether the member `name` of the object called `parent` holds a secret.
