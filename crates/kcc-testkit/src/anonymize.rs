@@ -28,7 +28,9 @@
 //! - The keys of a name-keyed map are names: user names (objects under
 //!   `user` or `users`, at any depth) become `user-N`, schedule names (objects under
 //!   `schedule`, and the `show schedule` root) `schedule-N`, and the names of `known host`,
-//!   `ip host`, `ip http proxy` and `object-group fqdn` entries `host-N`. Any other JSON key
+//!   `ip host`, `ip http proxy` and `object-group fqdn` entries, and the ids of the mesh Wi-Fi
+//!   networks (`mws wlan <id>`, in a configuration tree, as the root of `show mws wlan` and as
+//!   the word after `wlan` in a configuration line) `host-N`. Any other JSON key
 //!   that is exactly such a name takes its alias, unless it is also a key of the firmware (a
 //!   field somewhere, or a command word); a longer key holding a name, and a key that is a
 //!   firmware key, only go through the shape rules (secrets, MACs, addresses), so they fail
@@ -93,6 +95,8 @@ mod variant_tests;
 pub mod vocabulary;
 #[cfg(test)]
 mod vocabulary_tests;
+#[cfg(test)]
+mod wlan_tests;
 
 use self::{shapes::Tokens, vocabulary::Vocabulary};
 
@@ -369,7 +373,8 @@ fn named_context(parent: Option<&str>, key: &str) -> Option<Context> {
         (_, "schedule") => Some(Context::Schedule),
         (Some("known" | "ip"), "host")
         | (Some("http"), "proxy")
-        | (Some("object-group"), "fqdn") => Some(Context::Host),
+        | (Some("object-group"), "fqdn")
+        | (Some("mws"), "wlan") => Some(Context::Host),
         _ => None,
     }
 }
@@ -379,9 +384,20 @@ fn named_context(parent: Option<&str>, key: &str) -> Option<Context> {
 ///
 /// These are the objects under `user` and
 /// `users` (router users, also the users of a VPN server) and `schedule`, at any depth, and
-/// under `known.host`, `ip.host`, `ip.http.proxy` and `object-group.fqdn`.
+/// under `known.host`, `ip.host`, `ip.http.proxy`, `object-group.fqdn` and `mws.wlan` (the ids
+/// the owner gave the mesh Wi-Fi networks).
 pub(crate) fn names_below(parent: Option<&str>, key: &str) -> bool {
     named_context(parent, key).is_some()
+}
+
+/// Whether the word after `previous` on a configuration line is the id of a mesh Wi-Fi network:
+/// `mws wlan <id>`, `wlan <id>` inside the `mws` context and `member <member> wlan <id>`.
+fn names_wlan(previous: &[String]) -> bool {
+    let words: Vec<&str> = previous.iter().map(String::as_str).collect();
+    matches!(
+        words.as_slice(),
+        ["wlan"] | [.., "mws", "wlan"] | [.., "member", _, "wlan"]
+    )
 }
 
 /// Deterministic anonymizer for one capture run.
@@ -522,6 +538,24 @@ impl Anonymizer {
         self.value(value, Context::Schedule)
     }
 
+    /// Anonymizes a `show mws wlan` answer: the keys of its root object are the ids of the mesh
+    /// Wi-Fi networks, names like the keys of `mws.wlan` in the configuration tree.
+    ///
+    /// # Errors
+    ///
+    /// [`AnonymizeError::AddressSpaceExhausted`] when the documentation ranges run out.
+    #[inline]
+    pub fn wlans(&mut self, value: &Value) -> Result<Value, AnonymizeError> {
+        match value {
+            Value::Object(object) => self.named_members(object, Context::Host),
+            Value::Null
+            | Value::Bool(_)
+            | Value::Number(_)
+            | Value::String(_)
+            | Value::Array(_) => self.json(value),
+        }
+    }
+
     /// Every original value replaced so far that could identify the network: names of at
     /// least four characters, MACs and addresses, none of a replacement's own shape (an
     /// alias, a zeroed serial, a documentation address).
@@ -659,6 +693,7 @@ impl Anonymizer {
             (_, Some("description" | "hostname"))
             | (Some("known" | "ip"), Some("host"))
             | (Some("domain"), Some("name")) => Ok(self.alias(word, Context::Host)),
+            _ if names_wlan(previous) => Ok(self.alias(word, Context::Host)),
             _ if self.vocabulary.is_key(word) => Ok(word.to_owned()),
             _ => self.text(word),
         }

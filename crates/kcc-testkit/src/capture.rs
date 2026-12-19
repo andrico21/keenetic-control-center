@@ -244,6 +244,23 @@ impl Request {
         Some(Value::Object(tree))
     }
 
+    /// Whether the answer is the list of the mesh Wi-Fi networks (`show mws wlan`, a path of a
+    /// paths file), whose root keys are the ids the owner gave them.
+    pub(crate) fn lists_wlans(&self) -> bool {
+        match self {
+            Self::Path(path) => path.words().eq(["show", "mws", "wlan"]),
+            Self::Show(_)
+            | Self::Get(_)
+            | Self::Root
+            | Self::RunningConfig
+            | Self::StartupConfig
+            | Self::ShowRc(_)
+            | Self::ShowLog
+            | Self::Continued(..)
+            | Self::InterfaceStat(_) => false,
+        }
+    }
+
     /// Whether the request downloads a configuration file (`GET /ci/..`) instead of reading
     /// through RCI.
     #[inline]

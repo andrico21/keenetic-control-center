@@ -222,9 +222,14 @@ pub(crate) fn command(node: &Node) -> Option<&str> {
     }
 }
 
-/// Where the keys of an answer start and how they are read: the root of `show schedule`
-/// (or the object under its single `schedule` key) is keyed by schedule names.
+/// Where the keys of an answer start and how they are read.
+///
+/// The root of `show schedule` (or the object under its single `schedule` key) is keyed by
+/// schedule names, the root of `show mws wlan` by the ids of the mesh Wi-Fi networks.
 fn root<'value>(request: &Request, value: &'value Value) -> (&'value Value, Keys) {
+    if request.lists_wlans() {
+        return (value, Keys::Names);
+    }
     if !matches!(request, Request::Show("show/schedule")) {
         return (value, Keys::Other);
     }

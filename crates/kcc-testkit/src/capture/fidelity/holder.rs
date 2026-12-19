@@ -21,7 +21,8 @@ pub(in crate::capture) struct Holder<'value> {
 
 impl<'value> Holder<'value> {
     /// The root of the answer of `request`: the root of `show schedule` (or the object under
-    /// its single `schedule` key) is keyed by schedule names.
+    /// its single `schedule` key) is keyed by schedule names, the root of `show mws wlan` by the
+    /// ids of the mesh Wi-Fi networks.
     pub(super) fn root(request: &Request, value: &Value) -> Self {
         let wrapped = |object: &serde_json::Map<String, Value>| {
             object.len() == 1
@@ -33,7 +34,7 @@ impl<'value> Holder<'value> {
             && value.as_object().is_some_and(|object| !wrapped(object));
         Self {
             key: None,
-            named: schedule,
+            named: schedule || request.lists_wlans(),
             secret: false,
         }
     }

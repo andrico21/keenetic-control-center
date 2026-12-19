@@ -20,6 +20,7 @@ pub(super) fn anonymize(
         Raw::Json(value) => {
             let scrubbed = match &item.request {
                 Request::Show("show/schedule") => anonymizer.schedules(value)?,
+                request if request.lists_wlans() => anonymizer.wlans(value)?,
                 Request::Show("show/components/status" | "show/components/pending")
                 | Request::Continued("components/list" | "components/preview", _, _) => {
                     anonymizer.components(value)?

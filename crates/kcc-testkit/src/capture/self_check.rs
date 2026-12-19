@@ -202,3 +202,9 @@ mod structural_places_tests;
 mod structural_tests;
 #[cfg(test)]
 mod survivor_tests;
+#[cfg(test)]
+mod wlan_names_tests;
+#[cfg(test)]
+mod wlan_places_tests;
+#[cfg(test)]
+mod wlan_tests;

@@ -258,8 +258,9 @@ real secret that looks like a template placeholder (`password={Hunter2}`, `key=$
 shape of a new family (its keys and kinds, never its values) before a list names it.
 
 An object key is an alias only where the router keys a map by names (users, schedules, known
-hosts, proxies) or when it is exactly such a name that another answer keys a map by (the
-proxies of `show ip http proxy`). A name that is also a key of the firmware (a field of any
+hosts, proxies, the ids of the mesh Wi-Fi networks under `mws wlan` and at the root of `show mws
+wlan`) or when it is exactly such a name that another answer keys a map by (the proxies of `show
+ip http proxy`). A name that is also a key of the firmware (a field of any
 answer of the capture, or a command word or argument name of the command catalog) is not an
 alias: a user, host, proxy or schedule called `state`, `printer` or `address` refuses the capture
 (exit 3), because renaming that key would corrupt every fixture built from it; rename the entry

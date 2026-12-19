@@ -991,6 +991,20 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **`kcc-capture` aliases the ids of the mesh Wi-Fi networks (`mws wlan <id>`).** On a 5.2.2 router
+  the self-check still deleted the capture: the id the owner gave a mesh network is spelled like an
+  interface description, and the anonymizer had no rule for the keys of `mws.wlan` (in
+  `rci-root.json` and `show rc mws`) or of the root of `show mws wlan`, so the id stayed in the
+  file as a key. Those maps are now name-keyed like the users, schedules and proxies: each id is
+  one `host-N` alias (the alias an interface description or host name of the same spelling has), in
+  every answer that holds it as a key or a value and in the configuration lines `mws wlan <id>`,
+  ` wlan <id>` inside `mws` and `mws member <member> wlan <id>`. The keys keep their place and count; the
+  self-check is unchanged. Not covered: an id of fewer than four characters is not learned, so it is
+  aliased only where it is a key of those two maps or follows `wlan` in a configuration line; and a
+  `wlan` map inside the rows of `mws member` (the 5.2 `mws member <member> wlan <id> disable-band`)
+  has no rule of its own: its keys take the alias of an id the `mws wlan` map names (four characters
+  or more, members that are objects).
+
 - **`kcc-capture` no longer refuses a capture because a short interface description equals a key of
   the firmware.** On a 5.2.2 router the self-check deleted a capture with four hits (`rci-root.json`
   and two `show rc` answers): an interface description of four or five ASCII letters was learned

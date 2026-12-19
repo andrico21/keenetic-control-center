@@ -63,6 +63,7 @@ pub(crate) fn describe(
                             needles,
                             detector: &detector,
                             schedule,
+                            wlans: item.request.lists_wlans(),
                             best: [None, None, None, None],
                         };
                         search.walk(value, None, &mut Vec::new());
@@ -116,6 +117,8 @@ struct Search<'run> {
     detector: &'run Detector<'run>,
     /// Whether the answer is `show schedule`, whose root keys are schedule names.
     schedule: bool,
+    /// Whether the answer is `show mws wlan`, whose root keys are the ids of Wi-Fi networks.
+    wlans: bool,
     /// The first path of each rank: a string under a learning key equal to the value, a
     /// name key equal to it, any string holding it, any key holding it.
     best: [Option<String>; 4],
@@ -138,8 +141,9 @@ impl Search<'_> {
                     [.., Segment::Key(key, false)] => names_below(None, key),
                     [.., Segment::Key(_, true) | Segment::Index(_)] | [] => false,
                 };
-                let named =
-                    held || (self.schedule && (path.is_empty() || parent == Some("schedule")));
+                let named = held
+                    || (self.schedule && (path.is_empty() || parent == Some("schedule")))
+                    || (self.wlans && path.is_empty());
                 for (key, member) in object {
                     path.push(Segment::Key(key, named));
                     let folded = fold(key);
