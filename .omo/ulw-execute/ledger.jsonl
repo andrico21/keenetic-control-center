@@ -1235,3 +1235,12 @@
 {"event":"stack-landing","note":"wave C units C4 diagnostics/monitor and C7 monitoring reads independently verified (R28, R29/R29b + fix rounds), stacked tip d6936402: STK6 gates, G1 PASS, supply chain clean, range leak scan hits=0"}
 {"event":"owner-decision","note":"C8 file text view needs Destructive (option A)"}
 {"event":"stack-landing","note":"DPERM diagnostics permission, NCOL network columns, C8 file manager (fake only), C6 wireless ISP independently verified (R30/R30b, R32/R32b, R33/R33b, R31/R31b/R31c); stack tip a48d66f0: STK7 gates, G1 PASS, supply chain clean, range leak scan hits=0"}
+{"event":"ci-green","sha":"8b63d79c","note":"DPERM, NCOL, C8, C6 landed; CI and Container green on all platforms"}
+{"event":"live-read","note":"one GET /ci/startup-config.txt with owner permission (todo 42); file 0600 at kcc-live/l24, counts-only local check dispatched, shred after; logged in agent-actions.log"}
+{"event":"t42-live-check","note":"saved config accepted by kcc own paths; file shredded"}
+{"event":"owner-decision","note":"dashboard cards yes; roles with Write get Diagnostics by one-time migration; erase/copy refuse system volumes and startup file; iperf3 default"}
+{"event":"owner-decision","note":"5.2.2: switch TLS to aws-lc-rs (PQ); 5.2 catalog + new units; owner KN-1811 is on 5.2.2 (release 5.02.C.2.0-1); run 11 capture needed"}
+{"event":"blocked","note":"owner decision needed: how builds run (A release-only / B CI-as-gate with PRs / C capped debug); no cargo until answered; todos 44 and 46 marked ~"}
+{"event":"owner-decision","note":"builds option C: 30 GB cap per target, delete after use; kcc-cargo enforces; rules files updated"}
+{"event":"owner-decision","note":"owner permits pushing branches to origin so CI gates run before master"}
+{"event":"stack-landing","note":"HTTP proxy unit (R34/R34b confirmed) + B7 CHANGELOG fix: CI gate on ci/proxy run 50411105403 all jobs success; landing on master"}

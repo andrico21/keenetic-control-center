@@ -707,7 +707,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | test(domain,web): follow the hotspot ssdp member and empty domain lists in the whole-config checks
   Recommended task executor category: unspecified-low - one column decision and three test fixes
 
-- [ ] 36. Everything kcc can add it can also remove (owner demand 2026-12-02)
+- [~] 36. Everything kcc can add it can also remove (owner demand 2026-12-02)
   What to do / Must NOT do:
   - The owner found no DHCP static lease removal and said: ensure everything that can be added has a removal, NAT forwards included. Enumerate FROM THE CODE (the planner and change enums of every kcc-domain domain, the registry of write operations, every Web add form/dialog, every CLI and MCP add/create/set-with-new-item command) every operation that creates an item, and for each make sure Web, CLI and MCP offer its removal, with the existing patterns: role permission, CSRF, the dialog the kind already uses (typed name where todos 25/32 use it), refusal of a key the router does not list (Web 404, CLI exit 4, MCP `validation_failed`) before anything is sent, exact-row read-back by the item's key that fails closed. Known gaps from `.omo/evidence/coverage-run8-kcc-live-readiness.md` and `whole_config/item_ops.txt`: DHCP static lease, DHCP pool, schedule (and its actions), WireGuard peer (verify), the 8 NAT forwards that target an interface (they have a Remove only in the explorer), any others the enumeration finds (user, policy, access-list rule, VPN server user, KeenDNS, service-like items: decide per kind whether it is an item that is added).
   - A test (todo 31 suite, derived from the code, not from a hand-written list) fails when an add operation has no removal; the only exceptions are settings that are not items (a value that is set, not created), each listed with a reason in the claim for the owner to approve.
@@ -763,7 +763,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | feat(rci,web,cli,mcp): complete commands in the RCI console from the router's help
   Recommended task executor category: unspecified-high - a client read, an explorer widget and two thin front ends
 
-- [~] 42. Presets, migration and every reader of the router's saved configuration accept the real file (owner finding 2026-12-02)
+- [x] 42. Presets, migration and every reader of the router's saved configuration accept the real file (owner finding 2026-12-02)
   - STATUS 2026-12-05: built, gated and independently verified (exact-bytes digest, lone-CR refusal, boundary tests; verifiers R4 and R6/R8 on the capture replay). The LAST acceptance step is a live read-only run of the preset and migration source read against the real router, which needs one `GET /ci/startup-config.txt` (outside the standing protocol: owner permission requested, counts only, 0600 file shredded after). Also settles whether the saved header `Model` spells like the running one (the raw-restore guard compares them exactly).
   What to do / Must NOT do:
   - Owner: Presets > New preset > "A router of the fleet" fails with "This is not a router configuration, or its checksum does not match its text." Diagnosed read-only on the real KN-1811 5.1.10: the router's `GET /ci/startup-config.txt` (64,706 bytes, 200 OK) uses CRLF line endings (1841 CRLF, no bare LF), has six leading header lines in this order (`! $$$ Agent`, `Last change`, `Md5 checksum`, `Model`, `Username`, `Version`), and its MD5 is computed over the EXACT RAW BYTES after the header lines (CRLF kept, final newline kept: verified, the digest matches). `kcc-migrate` `source.rs` `verify_checksum` recomputes it over `text.lines()` joined with `\n` (CRLF normalised to LF), so it can never match a real router file. The same real-router read was never tested: the capture holds only the running configuration, the committed fixtures are LF, and the whole-config migration dry run used the running-config fixture without the checksum path. The error is also swallowed without a logged cause (`source_read.rs` drops the parse/checksum error: same gap as the user add).
@@ -775,7 +775,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(migrate,web,cli): verify a router's configuration checksum over the exact bytes it sent
   Recommended task executor category: unspecified-high - one checksum rule at many call sites, plus real-shape tests
 
-- [ ] 43. Wave A: the command catalog and the console come from the router (gap report `.omo/evidence/router-feature-gap-kcc-live-readiness.md` sections 2, 5, 6)
+- [~] 43. Wave A: the command catalog and the console come from the router (gap report `.omo/evidence/router-feature-gap-kcc-live-readiness.md` sections 2, 5, 6)
   What to do / Must NOT do:
   - Evidence: the discovery crawled 3,598 command nodes (1,903 keyword paths: 965 configuration/action, 171 `show`, 767 `no`) through the router's own `help`; `catalog/5.1` has 996 config/action paths of which 367 the router does not have (306 probed absent on 5.1.10: components/hardware it lacks, 103 present but unlisted) and the router has 336 config + 83 `show` paths the catalog lacks. Every router-only command is today a silent `Unsupported` in migration and an unvalidated (destructive-classed) raw call.
   - A1 (M): router-observed catalog: a completion crawler (`kcc-capture --complete`, `help` only, at most 2 requests per second, stops on any non-200, value-free tree) and `xtask catalog from-router` merging the tree into `catalog/5.1` (a `source` field: manual / router; `hidden` for probed unlisted commands; RCI-only nodes `show rc`, `show sc`, `whoami`, `help`, `continue`, `break`, `exec`, `probe` in `catalog/overlay.toml`); EVERY new command gets a risk class by the catalog's own rules, conservative by default (never weaker than the manual-derived neighbours; anything that reboots, resets, upgrades, erases, formats, ejects or cuts management is Destructive/Management), the `no` forms per the gap report 2.x, secrets declared (`[[secret]]`) for password/key/PSK arguments; the fake router answers `help` in the captured shape; hermetic xtask tests; catalog guard tests. Independent security verification of the new risk classes and secret declarations is REQUIRED before landing.
@@ -786,21 +786,21 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | feat(catalog,testkit): build the 5.1 command catalog from the router's own help
   Recommended task executor category: unspecified-high
 
-- [ ] 44. Wave B: fields on the pages the owner already uses (gap report section 6, B1-B7)
+- [~] 44. Wave B: fields on the pages the owner already uses (gap report section 6, B1-B7)
   What to do / Must NOT do:
   - B1 Wi-Fi access point options (WPS, MLO, 802.11r/k/v, client isolation, per-AP band steering, add and delete of an access point); B2 radio options (standard, TX burst, beamforming, MU-MIMO, OFDMA, TWT, airtime fairness, 256-QAM); B3 segment options (mDNS relay, IGMP proxy/IPTV, PPPoE pass-through, IPv6 subnet, content filter assignment); B4 traffic shaper (per-client speed limit, unregistered-client shaper, per-segment limit); B5 system options (caption, CDN, zRAM, hardware accelerator, conntrack limits, ports speed/duplex/flow control/aggregation, USB modes, indicators and buttons); B6 mesh settings (backhaul, conditional Wi-Fi broadcast, automatic updates, transition log); B7 smaller extras (KeenDNS transfer code and access table, client DNS/application filter assignment, conntrack read, dashboard cards, Components update channels). Each: real-shape capture fixtures, decoder, planner, exact-row read-back, Web/CLI/MCP, six-locale i18n, rows in the todo 31 suite (`families.txt`, `operations.txt`, `item_ops.txt`, `pages.txt`), a REMOVAL wherever it can be added (todo 36 rule), migration rule per the gap report column (Copy / Remap / SkipHardware / NeedsInput), CHANGELOG, one read-only live step. Device-bound settings (LED and button maps, port speed and duplex, USB modes, DECT registration) migrate as SkipHardware with the reason shown unless the target model is the same.
   Parallelization: Wave W13 | Blocked by: 43, 36 | Blocks: 27
   Commit: Y (one commit per item) | feat(domain,web,cli,mcp): <item>
   Recommended task executor category: unspecified-high
 
-- [ ] 45. Wave C: tabs the router UI has and kcc lacks (gap report section 6, C1-C8)
+- [x] 45. Wave C: tabs the router UI has and kcc lacks (gap report section 6, C1-C8)
   What to do / Must NOT do:
   - C1 IPv6 firewall and pinholing (`ipv6 access-list`, `ipv6 access-group`, `ipv6 static`, UPnP pinhole table); C2 wireless ACL per access point; C3 DDNS (`dyndns`; profile password is a secret); C4 diagnostics (packet capture rules and run, cable diagnostics, self-test, conntrack tables: `monitor`); C5 other connections (PPTP, L2TP, OpenVPN, SSTP client, IPv6-in-IPv4, IPIP, GRE, EoIP); C6 wireless ISP (scan, connect, WPS, station settings); C7 monitoring reads (Wi-Fi channel utilisation and spectrum, per-client traffic charts); C8 file manager and storage extras (`ls`, `mkdir`, `erase`, `copy`, `more`, `cat`, `access`, printers; destructive ones behind the destructive permission). Same per-item requirements as todo 44.
   Parallelization: Wave W14 | Blocked by: 44 | Blocks: 27
   Commit: Y (one commit per item)
   Recommended task executor category: unspecified-high
 
-- [ ] 46. Wave D: the three large unmodelled families (gap report section 6, D1-D3)
+- [~] 46. Wave D: the three large unmodelled families (gap report section 6, D1-D3)
   What to do / Must NOT do:
   - D1 `ntce` (IntelliQoS, traffic monitor and application analyser reads, application filter profiles and assignments); D2 `cifs` (SMB), `dlna`, `torrent`, `udpxy`, WebDAV, HTTP proxy (applications); D3 `nvox` (telephony: DECT base, handsets, SIP lines and profiles, FXS ports, dial rules, forwarding; SIP passwords are secrets, handset registration is device-bound). Each is its own domain with capture items, decoders, read-back, Web pages, CLI, MCP, migration rules and the todo 31 suite rows. Order: ntce, cifs, nvox unless the owner says otherwise.
   Parallelization: Wave W15 | Blocked by: 45 | Blocks: 27
@@ -828,7 +828,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(app,mcp): mask secrets in every log line unless the operator opts in
   Recommended task executor category: unspecified-high
 
-- [ ] 49. Remaining removals and raw-request hardening (follow-ups accepted during the 2026-12 verification rounds)
+- [~] 49. Remaining removals and raw-request hardening (follow-ups accepted during the 2026-12 verification rounds)
   What to do / Must NOT do:
   - Removals still missing (todo 36 deferred list): DNS filter profile, KeenDNS proxy entry on the Web, schedule action row on the Web, allowed-address removal on the CLI and MCP (today refused, never performed as an add), `mesh acquire`, `user add`, `kcc_backup_create`; IKE/IPsec/crypto map need a router that has them (capture first). Restore of a vanished neighbour after a port-forward removal (today the removal fails loudly and reports it).
   - Raw request cost (docs/BACKLOG.md "Raw request cost"): run the Web console check/send validation on the blocking pool with a localized "could not check" message (six locales), rewrite the MCP `kcc_rci_batch` loop per item keeping "authorize item N before validating item N+1", lower the per-validation cost (`Catalog::risk` pattern matching, secret classification in `ValidatedRequest::capture`, path allocations), optional byte budget per MCP batch.
@@ -837,7 +837,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y (one commit per item)
   Recommended task executor category: unspecified-high
 
-- [ ] 50. Read-only capture of the unverified hardware facts (owner permission needed)
+- [~] 50. Read-only capture of the unverified hardware facts (owner permission needed)
   What to do / Must NOT do:
   - One read-only `GET /ci/startup-config.txt` (0600 file, count-only header check, shredded): settles whether the saved header `Model` spells like the running one (the raw-restore guard compares exactly), and lets the preset and migration source read, the migration review with its hardware evidence and the DHCP pools and Firewall pages run live against the real router.
   - Read-only capture of `show nvox fxs-ports` and `show nvox handsets` shapes (and a router without that hardware if one exists) so DECT/FXS lines can be matched instead of `not-asked`; a factory-default target's `show interface` listing every port and base port; `components preview` GET versus POST; the Entware installer's log ident.

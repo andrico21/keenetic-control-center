@@ -941,3 +941,32 @@ Option A: viewing the TEXT of a file requires the Destructive permission on Web,
 
 ## 2026-12 Wave C/D stack 3
 Landed: Diagnostics permission (own permission; RawRci bypasses it, documented; existing custom roles lose diagnostics start, no startup warning), Network page columns, C8 file manager (fake router only; view needs Destructive via VIEW_PERMISSION; copy over a listed file refused), C6 wireless ISP (scan needs a router help probe and catalog entry: follow-up). Follow-ups: kcc-domain/src/wifi.rs 399 lines owed a split; kcc-testkit server.rs and lib.rs over 300; two NCOL sort-order mutants survive (notes).
+
+## [2026-12-18] wproxy decisions
+- Home of the HTTP proxy write: `crates/kcc-domain/src/keendns/access/` (entry add/apply/undo, options), surfaces on the existing KeenDNS page / `kcc keendns` / `kcc_keendns_write`, not a new `apps` tab: the entry table, its read, mode and removal were already there, and a second mechanism would be a parallel copy. The brief's `/apps` tab, `kcc apps proxy` and "reuse the apps tools" are answered by the KeenDNS surfaces (reported as a deviation in the claim).
+- Add = two changes; ownership proof has two stages (partial build: any subset; read-back build: exactly what was set); a publish is preceded by a re-read of the entry (`still_built`).
+- No credential exists in this unit: the catalog's `ip http proxy auth` is a flag (the router's own accounts sign in). No `[[secret]]`, no RevealSecrets.
+- Migration: only `ip http proxy * upstream **` added (needs-input, device of the source network); entry name/options copy, the published level stays held (existing rule).
+
+## 2026-12 Todo 42 live step done
+One owner-permitted GET /ci/startup-config.txt (65309 bytes, CRLF, 6 header lines in the expected order). kcc's own paths accepted it: SourceConfig::from_bytes true, preset 'a router of the fleet' source true, 1663 parsed lines planned against the fake target with 0 unaccounted. File shredded. Model header compared only against its own spelling (the guard is exact equality): not compared with the running configuration's Model.
+## B7 audit
+B7: KeenDNS, client DNS/app filter assignment, conntrack read, Components channels DELIVERED. Dashboard cards PARTIAL by earlier decision (only 'Clients by segment' built): owner question whether the Storage and domain-name cards are wanted.
+
+## 2026-12 Owner answers (structured list)
+1 Dashboard Storage and domain-name cards: YES, build (separate unit DCARD). 2 Existing custom roles that held Write: one-time migration GRANTS Diagnostics (roles.json schema bump), documented. 3 C8 erase/copy: system volumes and the startup configuration file are UNREACHABLE (refused in the planner on all surfaces). 4 iperf3: no extra confirmation (default).
+
+## 2026-12-18 Firmware 5.2.2 decisions (owner)
+(1) kcc must switch its TLS to a post-quantum-capable provider (aws-lc-rs, rustls X25519MLKEM768). (2) Option A plus new units: 5.2 catalog from the 5.2 CLI manuals, then units for system backup/restore, keyword filter (`ip hotspot filter`), VRRP tracking, lockout policies, pppoe host-uniq, openvpn/wireguard import by URL, xDSL stats, system security page, incoming call filter/phonebook, WireGuard server listen port + peer routing mode, on-demand connection type. (3) The owner's KN-1811 already runs 5.2.2 (show version release string 5.02.C.2.0-1, read once, logged): 5.2 can become hardware-verified; capture run 11 on 5.2.2 is needed; run 10 fixtures are 5.1.10.
+
+## 2026-12-19 Owner: C: space is not the agent's business; no debug targets; clean up
+All debug target dirs, unit worktrees, scratch copies, step logs and old msg files deleted; branches wave-b7a, wave-cat (47b3f62a, unverified WIP), wave-dcard, wave-proxy, wave-rmig, wave-sysvol, wave-tls kept (committed). Raw console/MCP raw tool left as is (owner: leave raw as is, so kcc_rci_execute can still erase the startup file as admin). New rule: do NOT build debug targets; run no cargo build/test until the owner says how builds should run.
+
+## 2026-12-19 Owner decision: builds = option C
+Debug builds capped at 30 GB per target, deleted right after use. Enforced by /home/andrico/kcc-cargo (refuses an oversized target, kills a running build over the cap with exit 97; tested) and /home/andrico/kcc-target-rm <id>. Rules files updated (agent, wave, fix-round, reverify, verifier, live-verifier, final). Consequence: workspace-wide gates (clippy --workspace, doc, G1, whole-workspace tests) do NOT fit under the cap: they must run crate by crate locally, and the workspace-wide ones on CI. Open owner question: may branches be pushed to origin so CI can run the workspace-wide gates before master is touched.
+
+## 2026-12-19 Owner permission: push branches to origin
+Owner: "yes, you can push to origin" (answer to: may branches be pushed so CI runs the workspace-wide gates before master). Scope as asked: BRANCHES only, never force, no history rewrite, no config changes; master stays fast-forward only after green. Branch names: ci/<unit>.
+
+## 2026-12 HTTP proxy landed (ci/proxy gate)
+Built in the KeenDNS access module (not a second /apps copy). Validation of host/name in the planner; migration rules case-blind (shared matcher). B7 audit: KeenDNS, client DNS/app filter assignment, conntrack, Components channels delivered; dashboard cards pending (wave-dcard).

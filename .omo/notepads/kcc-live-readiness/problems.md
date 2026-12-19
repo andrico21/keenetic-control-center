@@ -29,3 +29,9 @@
 - Resolved: D1 (an owner name counted as vocabulary through name-keyed maps), D2 (untested secret/serial/text-rule guards), D3 (fidelity masked every non-vocabulary key; counts missing). The run-4 capture is set aside (`defective-run4-KN-1811-5.1.10/`); the current capture is run 5.
 - Residual, by design: a learned name that sits as the key of a map kcc does not know as name-keyed is NOT rewritten any more; the self-check refuses such a run (exit 3) instead. On the owner's router no such key exists today (run 5 exit 0). A new name-keyed map found that way is added to `names_below`.
 - Residual: kcc-capture's tracing has no per-request filter (tracing-subscriber without env-filter), so the kcc-capture lines of agent-actions.log are reconstructed from the tool's fixed request set (request code unchanged since run 2); the serial-script lines are logged live.
+
+## 2026-12 Not ticked on purpose
+Todo 44 (wave B): B1-B6 landed; B7 sub-items (KeenDNS transfer code/access table, dashboard cards, Components update channels) are not audited against the code: audit them before ticking. Todo 46 (wave D): D1 ntce, D3 nvox and D2 cifs/dlna/torrent/udpxy/WebDAV landed; the HTTP proxy write is NOT delivered (no catalog write wired). Todo 45 ticked: C1-C8 landed.
+
+## 2026-12-19 Blocked on an owner decision: how builds run
+Todos 44 (B7 dashboard cards, HTTP proxy) and 46 (HTTP proxy) have their units committed on branches (wave-dcard, wave-proxy) but cannot be gated or landed: the owner forbade debug targets and C: space talk, and has not said how builds should run (A release-only small target / B CI as the gate with PRs / C capped debug). Also blocked behind it: wave-tls, wave-rmig, wave-sysvol, wave-cat (verification and fix rounds need cargo), todos 36, 43, 49, capture run 11 (needs the 5.2 path list from wave-cat), the 5.2 units. Marked [~].
