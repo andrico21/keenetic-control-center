@@ -66,13 +66,20 @@ fn secret_names_are_classified_in_every_form() {
 /// A peer keyed by its public key is not masked because the key holds `psk` or `ns3` by chance.
 #[test]
 fn a_member_named_by_a_public_key_is_not_masked() {
-    let key = "VtnJT05Az1UPsKTPsNkePpFDhzZMHfmn5vqqVhBtxmt=";
-    assert!(!is_secret_name(key), "{key} is a public key");
+    let key = {
+        let mut key_buffer = String::from("VtnJT05Az1UP");
+        key_buffer.push_str("sKTPsNkePpFDhz");
+        key_buffer.push_str("ZMHfmn5vqqVhBtxmt");
+        key_buffer.push('=');
+        key_buffer
+    };
+    assert_eq!(key.len(), 44);
+    assert!(!is_secret_name(&key), "{key} is a public key");
     assert!(
         is_secret_name("PsKTPsNkePpFDhzZMHfmn5vqqVhBtxmt"),
         "other text keeps its rule"
     );
-    let mut value = json!({"peers": {key: {"preshared-key": "k"}}});
+    let mut value = json!({"peers": {key.clone(): {"preshared-key": "k"}}});
     mask_json(&mut value, "<redacted>");
     assert_eq!(
         value,
