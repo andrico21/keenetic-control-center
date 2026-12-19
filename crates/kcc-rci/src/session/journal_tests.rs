@@ -20,7 +20,7 @@ use tracing_subscriber::fmt::MakeWriter;
 use super::Journal;
 use crate::{
     JsonPointer, RciError, TransportCause,
-    ndw4_failure::{Failure, Stage},
+    ndw4_failure::{Failure, Fault, Stage},
 };
 
 /// Everything the subscriber writes.
@@ -144,4 +144,29 @@ fn an_ndw4_failure_line_names_the_request_and_never_a_value() {
     }
     assert!(!line.contains("status"), "{line}");
     assert!(!line.contains(&marker), "{line}");
+}
+
+/// Two failures of one request that differ only in their class are two lines, and the same
+/// failure twice is one.
+#[test]
+fn ndw4_failures_of_one_request_are_told_apart_by_their_class() {
+    let journal = Journal::new("router-1".to_owned());
+    let missing = Failure::unanswered(Stage::Proof, Fault::NoData);
+    let long = Failure::unanswered(Stage::Proof, Fault::DataTooLong);
+
+    let lines = warnings(|| {
+        journal.ndw4_failed(&missing, 1);
+        journal.ndw4_failed(&long, 1);
+        journal.ndw4_failed(&missing, 1);
+    });
+
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(
+        lines.iter().any(|line| line.contains("kind=no_data")),
+        "{lines:?}"
+    );
+    assert!(
+        lines.iter().any(|line| line.contains("kind=data_too_long")),
+        "{lines:?}"
+    );
 }

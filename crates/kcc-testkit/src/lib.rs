@@ -55,6 +55,7 @@ pub mod log_capture;
 pub mod migration;
 pub mod model;
 pub mod ndw2;
+pub mod ndw4_finish;
 mod ntp;
 pub mod outbound;
 mod projection;

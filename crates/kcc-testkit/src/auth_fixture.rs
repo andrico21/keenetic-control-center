@@ -32,6 +32,7 @@ use crate::{
     Handle, auth_fixture_digest,
     auth_fixture_ndw4::{self, Handshake, Salted},
     ndw2,
+    ndw4_finish::Ndw4Finish,
     server::lock,
 };
 
@@ -75,21 +76,6 @@ pub enum Ndw4Header {
     Keenetic52,
     /// An ndw4 header without any `endpoint`.
     Unusable,
-}
-
-/// How the fixture ends the ndw4 exchange after it verified the client's signature proof.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum Ndw4Finish {
-    /// The confirmation is answered 200 and the session cookie is recognised.
-    #[default]
-    Accept,
-    /// The confirmation is answered 401 without data.
-    RefuseConfirmation,
-    /// The confirmation is answered 200 with an `X-NDM-Data` header that is not base64.
-    UnreadableConfirmation,
-    /// The confirmation is answered 200 but `GET /auth` with the session cookie is answered 401.
-    RefuseSessionCheck,
 }
 
 /// How long a hanging answer is held; tests drive it with paused Tokio time.

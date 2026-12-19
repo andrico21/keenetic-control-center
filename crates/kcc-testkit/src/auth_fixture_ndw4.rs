@@ -20,7 +20,8 @@ use tokio::time::sleep;
 use zeroize::Zeroizing;
 
 use crate::{
-    auth_fixture::{HANG_FOR, Hang, Ndw4Finish, Ndw4Header, Shared},
+    auth_fixture::{HANG_FOR, Hang, Ndw4Header, Shared},
+    ndw4_finish::Ndw4Finish,
     server::lock,
 };
 

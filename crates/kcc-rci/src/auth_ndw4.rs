@@ -97,7 +97,7 @@ fn verified_signature(keys: &Keys, message: &str, answer: &Response) -> Result<S
 impl Exchange<'_> {
     /// Authenticates, verifying the server before sending the final confirmation.
     ///
-    /// A failed exchange is logged once as the request that ended it, its status and its class.
+    /// A failed exchange is logged once as the step that failed, its status and its class.
     ///
     /// # Errors
     /// Returns typed rejection, cost, signature, or transport errors.

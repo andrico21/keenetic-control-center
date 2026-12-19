@@ -20,8 +20,9 @@ use kcc_rci::{
     auth_options::{Mode, Options},
 };
 use kcc_testkit::{
-    auth_fixture::{self, Ndw4Finish, Ndw4Header, Options as Fixture},
+    auth_fixture::{self, Ndw4Header, Options as Fixture},
     log_capture,
+    ndw4_finish::Ndw4Finish,
     outbound::connect_manager_with_options,
 };
 use secrecy::SecretString;

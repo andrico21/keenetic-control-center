@@ -250,7 +250,7 @@ impl Journal {
         }
     }
 
-    /// Logs a failed ndw4 exchange: the request that ended it, the status class it got, why it
+    /// Logs a failed ndw4 exchange: the step that failed, the status class it got, why it
     /// failed and how many cookies the answer and the challenge set; identical lines within a
     /// minute collapse. Never a header, a body, a cookie, a nonce, a salt or a proof.
     pub(crate) fn ndw4_failed(&self, failure: &Failure, challenge_cookies: usize) {

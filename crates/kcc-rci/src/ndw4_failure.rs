@@ -10,7 +10,8 @@ use reqwest::{
 
 use crate::{AuthError, RciError, session::journal::Cause};
 
-/// The request of the exchange that stopped it.
+/// The step of the exchange that failed: the request that got no usable answer, or the local step
+/// (key derivation, proof) that precedes a request and failed before it was sent.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Stage {
     /// Phase one: the client nonce out, the router's Argon2 challenge in.
@@ -121,7 +122,7 @@ impl Fault {
 /// One request of the exchange that stopped it.
 #[derive(Debug)]
 pub(crate) struct Failure {
-    /// The request that failed.
+    /// The step that failed; it is the log field `phase`.
     pub stage: Stage,
     /// The answer's status; absent when none arrived.
     pub status: Option<StatusCode>,
