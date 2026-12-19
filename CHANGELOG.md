@@ -989,12 +989,15 @@ All notable changes to this project are documented in this file. The format is b
   instead of using either scheme. An ndw4 offer now needs only its `endpoint` (the exchange never read
   the realm), so automatic selection keeps preferring ndw4 and runs the Argon2 exchange on such a router.
   An ndw4 header without any `endpoint` is passed over for the ndw2 the router offers, with one WARN
-  line per router naming the scheme and the reason (`no_endpoint`), never a header value. An ndw4
+  line per client (a router can have up to three: primary, read-only and detection) naming the scheme and the reason (`no_endpoint`), never a header value. An ndw4
   exchange that has started and fails never continues with ndw2, `auth = "ndw4"` never falls back, and
   `auth = "ndw2"` (the router profile setting, `kcc router add --auth`, the Web form) pins ndw2. The
-  ndw4 endpoint must also be a path on the router's own origin: an absolute URL, a path with a `..` or
-  `.` segment (plain or percent-encoded), a backslash or a fragment is refused before any phase is
-  posted. The exchange follows three public clients and has not yet been completed against a real
+  ndw4 endpoint must also be a path on the router's own origin: it may hold only printable ASCII
+  (a TAB, CR, LF, space, NUL or non-ASCII byte is refused), and an absolute URL, a path with a `..` or
+  `.` segment (plain or percent-encoded), a backslash, a fragment, a query, an encoded slash or
+  backslash (`%2f`, `%5c`) or an empty endpoint is refused (`Rejected`, never a fallback to ndw2)
+  before any phase is posted; a double-encoded dot (`%252e`) stays a literal path and the URL kcc
+  posts to always keeps exactly the path the router named. The exchange follows three public clients and has not yet been completed against a real
   router.
 
 - **`kcc-capture` no longer deletes a capture whose own output it refuses.** Against a real

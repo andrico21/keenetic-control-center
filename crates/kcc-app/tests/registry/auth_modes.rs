@@ -276,3 +276,29 @@ fn token_file_with_ndw4_names_the_field() -> Result<(), Box<dyn Error>> {
     assert!(reason.starts_with("token_file"), "reason: {reason}");
     Ok(())
 }
+
+/// With an ndw4 header that names no endpoint, `auth = "auto"` passes over to ndw2 and signs in,
+/// while `auth = "ndw4"` is refused without a single ndw2 password POST.
+// NOT cancel-safe: owns one fixture per mode through a login attempt.
+#[tokio::test]
+async fn an_ndw4_profile_never_falls_back_to_ndw2() -> Result<(), Box<dyn Error>> {
+    for (auth, ndw2_logins, signs_in) in [("auto", 1, true), ("ndw4", 0, false), ("ndw2", 1, true)]
+    {
+        let directory = TempDir::new()?;
+        let mut fixture = Fixture::default();
+        fixture.ndw4_header = Ndw4Header::Unusable;
+        let (address, handle, counts) = auth_fixture::spawn(fixture).await?;
+        let lines = password_lines(directory.path(), auth)?;
+
+        let result = read_once(&registry(directory.path(), address, &lines)?).await;
+
+        assert_eq!(result.is_ok(), signs_in, "{auth}: {result:?}");
+        assert_eq!(
+            count(&counts, |seen| &seen.ndw2_posts),
+            ndw2_logins,
+            "{auth}"
+        );
+        handle.shutdown().await?;
+    }
+    Ok(())
+}

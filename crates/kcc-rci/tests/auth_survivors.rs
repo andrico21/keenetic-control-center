@@ -75,8 +75,10 @@ fn lines(requests: &[Seen]) -> Vec<(Method, String)> {
 /// An endpoint off the router's origin path is refused before any phase is posted.
 ///
 /// That is an absolute URL (any scheme, another host, userinfo), a network-path reference, a
-/// path with a dot segment (plain or percent-encoded), a backslash or a fragment; a well-formed
-/// endpoint is posted to (the recorder sees it).
+/// path with a dot segment (plain, percent-encoded, or hidden by a TAB), a backslash, a
+/// fragment, a query, an encoded slash or backslash, a space, or an empty
+/// endpoint (typed, fails closed); an endpoint that only holds an escaped percent sign or an
+/// escaped control byte stays literal and is posted to (the recorder sees it).
 // NOT cancel-safe: owns a local router per table row.
 #[tokio::test]
 async fn ndw4_endpoint_guard_refuses_before_sending() -> TestResult {
@@ -95,6 +97,12 @@ async fn ndw4_endpoint_guard_refuses_before_sending() -> TestResult {
         "/a/../b",
         "/a/%2e%2E/b",
         "/a/./b",
+        "/a/.\t./b",
+        "/a b",
+        "/a/%2f../b",
+        "/a%5cb",
+        "/a?b=c",
+        "",
     ] {
         let router = Recorder::spawn(Script::Ndw4Endpoint(endpoint)).await?;
 
@@ -106,12 +114,15 @@ async fn ndw4_endpoint_guard_refuses_before_sending() -> TestResult {
         );
         assert_eq!(lines(&router.requests()), vec![probe.clone()], "{endpoint}");
     }
-    let router = Recorder::spawn(Script::Ndw4Endpoint("/auth/elsewhere")).await?;
-    let _refused = manager(router.address()).await?.ensure_session().await;
-    assert_eq!(
-        lines(&router.requests()),
-        vec![probe, (Method::POST, "/auth/elsewhere".to_owned())]
-    );
+    for endpoint in ["/auth/elsewhere", "/a/%09b", "/a/%252e%252e/b"] {
+        let router = Recorder::spawn(Script::Ndw4Endpoint(endpoint)).await?;
+        let _refused = manager(router.address()).await?.ensure_session().await;
+        assert_eq!(
+            lines(&router.requests()),
+            vec![probe.clone(), (Method::POST, endpoint.to_owned())],
+            "{endpoint}"
+        );
+    }
     Ok(())
 }
 
