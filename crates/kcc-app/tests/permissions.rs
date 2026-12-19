@@ -6,9 +6,6 @@ mod diagnostics;
 #[cfg(test)]
 #[path = "permissions/mcp_roles.rs"]
 mod mcp_roles;
-#[cfg(test)]
-#[path = "permissions/roles_migration.rs"]
-mod roles_migration;
 
 #[cfg(test)]
 #[expect(

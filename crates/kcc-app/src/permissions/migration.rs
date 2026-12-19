@@ -3,8 +3,14 @@
 
 use serde_json::{Map, Value};
 
-use super::RolesDocument;
-use crate::persist::{Edit, StateError, StateStore};
+use super::{PermissionError, Role, RolesDocument, load_roles};
+use crate::persist::{Edit, Migration, StateDoc, StateError, StateStore};
+
+impl StateDoc for RolesDocument {
+    const FILE_NAME: &'static str = "roles.json";
+    const SCHEMA: u32 = 2;
+    const MIGRATIONS: &'static [Migration] = &[Migration::new(1, grant_diagnostics_to_writers)];
+}
 
 /// Schema 1 -> 2: a stored role that holds `write` gains `diagnostics`.
 ///
@@ -15,14 +21,20 @@ use crate::persist::{Edit, StateError, StateStore};
 /// # Errors
 ///
 /// A `roles` value that is not an array, or a role without a `permissions` array.
-pub(super) fn grant_diagnostics_to_writers(
+fn grant_diagnostics_to_writers(
     mut document: Map<String, Value>,
 ) -> Result<Map<String, Value>, String> {
     let Some(stored) = document.get_mut("roles") else {
         return Ok(document);
     };
     let roles = stored.as_array_mut().ok_or("\"roles\" is not an array")?;
+    let mut widened = Vec::new();
     for role in roles {
+        let role_name = role
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
         let permissions = role
             .get_mut("permissions")
             .and_then(Value::as_array_mut)
@@ -30,7 +42,15 @@ pub(super) fn grant_diagnostics_to_writers(
         let holds = |name: &str| permissions.iter().any(|held| held.as_str() == Some(name));
         if holds("write") && !holds("diagnostics") {
             permissions.push(Value::from("diagnostics"));
+            widened.push(role_name);
         }
+    }
+    if !widened.is_empty() {
+        tracing::info!(
+            roles = %widened.join(","),
+            permission = "diagnostics",
+            "roles.json upgraded to schema 2: roles holding write gained diagnostics"
+        );
     }
     Ok(document)
 }
@@ -49,4 +69,15 @@ pub(super) fn grant_diagnostics_to_writers(
 #[inline]
 pub fn migrate_roles(store: &StateStore) -> Result<(), StateError> {
     store.update_if_changed(|_roles: &mut RolesDocument| Edit::Unchanged(()))
+}
+
+/// [`migrate_roles`], then [`load_roles`]: what every front end calls at start.
+///
+/// # Errors
+///
+/// As [`migrate_roles`] and [`load_roles`].
+#[inline]
+pub fn load_migrated_roles(store: &StateStore) -> Result<Vec<Role>, PermissionError> {
+    migrate_roles(store)?;
+    load_roles(store)
 }

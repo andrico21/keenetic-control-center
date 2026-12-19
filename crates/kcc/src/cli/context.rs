@@ -11,7 +11,7 @@ use kcc_app::{
     backups::BackupStore,
     composition::{Core, CoreSetup},
     credentials::CredentialStore,
-    permissions::{Permission, Role, load_roles, migration::migrate_roles},
+    permissions::{Permission, Role, migration::load_migrated_roles},
     persist::StateStore,
     registry::RouterRegistry,
     secrets::MasterKey,
@@ -135,8 +135,7 @@ impl Ctx {
     pub(crate) fn open(globals: Globals, out: Out) -> Outcome<Self> {
         let config = load_config(globals.config())?;
         let state = StateStore::open(&config.state.resolved_dir()?)?;
-        migrate_roles(&state)?;
-        let roles = load_roles(&state)?;
+        let roles = load_migrated_roles(&state)?;
         let principal = Principal::resolve(&config.cli, &roles)?;
         Ok(Self {
             globals,

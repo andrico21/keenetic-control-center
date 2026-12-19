@@ -19,7 +19,7 @@ use kcc_app::{
     composition::{Core, CoreSetup},
     credentials::CredentialStore,
     jobs::JobRunner,
-    permissions::{load_roles, migration::migrate_roles},
+    permissions::migration::load_migrated_roles,
     persist::StateStore,
     poller::Poller,
     registry::RouterRegistry,
@@ -153,8 +153,7 @@ impl Services {
         warn_external_password_files(&core.registry)?;
         warn_closed_policy(&config.outbound, core.registry.list()?.len());
         let poller = Poller::new(Arc::clone(&core.registry));
-        migrate_roles(&state)?;
-        let roles = RoleSource::new(load_roles(&state)?);
+        let roles = RoleSource::new(load_migrated_roles(&state)?);
         let clock: Arc<dyn Clock> = Arc::new(SystemClock::default());
         let accounts = Arc::new(
             AccountStore::new(

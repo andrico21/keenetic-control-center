@@ -16,7 +16,6 @@ use std::{
     fs::{self, DirBuilder, File, OpenOptions, TryLockError},
     io::{self, Write as _},
     path::{Path, PathBuf},
-    time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Serialize, de::DeserializeOwned};
@@ -24,6 +23,7 @@ use serde_json::{Map, Value, error::Category};
 
 use crate::settings::is_valid_name;
 
+mod backup;
 pub mod private_file;
 #[cfg(windows)]
 mod windows_acl;
@@ -243,7 +243,7 @@ impl StateStore {
             Some((doc, found)) => {
                 let upgraded = found < T::SCHEMA;
                 if upgraded {
-                    self.backup_before_migration(found)?;
+                    backup::before_migration(&self.dir, found)?;
                 }
                 (doc, upgraded)
             }
@@ -368,40 +368,6 @@ impl StateStore {
             .map_err(|error| corrupt_json(T::FILE_NAME, &error))?;
         bytes.push(b'\n');
         write_atomic(&self.dir, T::FILE_NAME, &bytes)
-    }
-
-    /// Copies the top-level state files to `pre-migration-<schema>-<ts>/`.
-    ///
-    /// # Errors
-    ///
-    /// [`StateError::Io`].
-    fn backup_before_migration(&self, schema: u32) -> Result<(), StateError> {
-        let millis = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.as_millis());
-        let backup = self.dir.join(format!("pre-migration-{schema}-{millis}"));
-        create_private_dir(&backup)?;
-        let entries = fs::read_dir(&self.dir).map_err(|error| io_error(&self.dir, error))?;
-        for listed in entries {
-            let entry = listed.map_err(|error| io_error(&self.dir, error))?;
-            let file_name = entry.file_name();
-            let Some(name) = file_name.to_str() else {
-                continue;
-            };
-            let file_type = entry
-                .file_type()
-                .map_err(|error| io_error(&entry.path(), error))?;
-            if file_type.is_dir()
-                || file_type.is_symlink()
-                || name.starts_with('.')
-                || name.ends_with(LOCK_SUFFIX)
-            {
-                continue;
-            }
-            let bytes = fs::read(entry.path()).map_err(|error| io_error(&entry.path(), error))?;
-            write_atomic(&backup, name, &bytes)?;
-        }
-        Ok(())
     }
 }
 

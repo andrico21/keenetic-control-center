@@ -9,7 +9,7 @@ use rmcp_server_kit::rbac::{RbacConfig, RoleConfig};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::persist::{Migration, StateDoc, StateError, StateStore};
+use crate::persist::{StateError, StateStore};
 
 pub mod assignment;
 pub mod migration;
@@ -153,13 +153,6 @@ impl Role {
 pub struct RolesDocument {
     /// Custom role definitions.
     pub roles: Vec<Role>,
-}
-
-impl StateDoc for RolesDocument {
-    const FILE_NAME: &'static str = "roles.json";
-    const SCHEMA: u32 = 2;
-    const MIGRATIONS: &'static [Migration] =
-        &[Migration::new(1, migration::grant_diagnostics_to_writers)];
 }
 
 /// A tool and the permission needed to invoke it.
