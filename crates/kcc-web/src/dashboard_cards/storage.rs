@@ -94,7 +94,7 @@ fn row(volume: &MediaVolume, locale: Locale) -> Vec<Cell> {
             tr(locale, keys::WEB_DASHBOARD_STORAGE_USAGE, Some(&args))
         });
     vec![
-        Cell::reported(locale, name(volume)),
+        Cell::reported(locale, name(volume).map(super::bounded)),
         Cell::reported(locale, used).class("numeric"),
         Cell::reported(locale, bytes(volume.free)).class("numeric"),
         Cell::reported(locale, bytes(volume.size)).class("numeric"),

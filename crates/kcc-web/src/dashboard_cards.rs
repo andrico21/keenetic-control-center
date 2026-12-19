@@ -16,6 +16,18 @@ use crate::{
     table::view::TableView,
 };
 
+/// The most characters a card shows of a name the router reports: the longest a DNS name
+/// can be, so a real KeenDNS name or volume label is never cut.
+const MAX_NAME_CHARS: usize = 253;
+
+/// `name`, cut to [`MAX_NAME_CHARS`] characters with an ellipsis when it is longer.
+fn bounded(name: String) -> String {
+    match name.char_indices().nth(MAX_NAME_CHARS) {
+        Some((end, _)) => format!("{}\u{2026}", name.get(..end).unwrap_or_default()),
+        None => name,
+    }
+}
+
 /// A card holding one table: rendered by one loop, so the dashboard's render method
 /// inlines the table markup once however many such cards it shows.
 #[derive(Debug, Clone)]
@@ -93,5 +105,25 @@ impl Cards {
     /// The Domain name card.
     pub(crate) const fn domain(&self) -> &DomainCard {
         &self.domain
+    }
+}
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+mod tests {
+    use super::{MAX_NAME_CHARS, bounded};
+
+    /// A name of the longest DNS length stays whole; one character more is cut there, by
+    /// characters rather than bytes (a two-byte Cyrillic letter), and ends in an ellipsis.
+    #[test]
+    fn a_name_is_cut_after_the_longest_dns_length() {
+        let longest = "\u{44f}".repeat(MAX_NAME_CHARS);
+        assert_eq!(bounded(longest.clone()), longest);
+        let longer = format!("{longest}z");
+        assert_eq!(bounded(longer), format!("{longest}\u{2026}"));
+        assert_eq!(MAX_NAME_CHARS, 253);
     }
 }

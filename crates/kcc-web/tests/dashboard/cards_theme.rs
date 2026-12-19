@@ -8,9 +8,13 @@ use axum::{
     http::{Request, header},
 };
 use kcc_testkit::{FakeRouter, model::Profile};
+use serde_json::json;
 
-use super::{card, domain_title, fleet_of, real_media, real_ndns, storage_title};
-use crate::support::{outcome::TestResult, page::text};
+use super::{card, dashboard, domain_title, fleet_of, real_media, real_ndns, storage_title};
+use crate::support::{
+    outcome::TestResult,
+    page::{body_rows, facts, text},
+};
 
 /// The shipped stylesheet every class of the cards must be defined in.
 const STYLESHEET: &str = include_str!("../../assets/css/app.css");
@@ -72,5 +76,56 @@ async fn the_cards_follow_the_theme_and_keep_narrow_widths_inside_themselves() -
         .split_once("<div class=\"table-wrap\">")
         .is_some_and(|(_, inside)| inside.trim_start().starts_with("<table"));
     assert!(wrapped, "volume table in its scroll box: {storage}");
+    Ok(())
+}
+
+/// The declarations of the stylesheet's rule whose selector is exactly `selector`.
+fn rule(selector: &str) -> Option<&'static str> {
+    STYLESHEET
+        .split_once(&format!("\n{selector} {{"))
+        .and_then(|(_, rest)| rest.split_once('}'))
+        .map(|(block, _)| block)
+}
+
+/// A name with no break opportunity wraps inside its fact row instead of widening the
+/// card on a narrow screen.
+#[test]
+fn a_long_fact_value_wraps_inside_its_row() -> TestResult {
+    let declarations = rule(".facts dd").ok_or("no .facts dd rule")?;
+    for wanted in ["overflow-wrap: anywhere;", "min-inline-size: 0;"] {
+        assert!(declarations.contains(wanted), "{wanted} in {declarations}");
+    }
+    Ok(())
+}
+
+/// A router-reported label or name far longer than any DNS name shows its first 253
+/// characters and an ellipsis, so one hostile answer cannot fill the page.
+#[tokio::test]
+async fn the_cards_cut_a_hostile_name() -> TestResult {
+    let long = "a".repeat(10_000);
+    let partition = json!({"id": "Partition1", "label": long, "fstype": "ext4",
+        "state": "MOUNTED", "total": "2048", "free": "1024"});
+    let media = json!({"Media0": {"bus": "usb", "state": "ACTIVE", "size": "2048",
+        "partition": {"Partition1": partition}}});
+    let ndns = json!({"name": long, "domain": "example.invalid", "booked": long,
+        "updated": true});
+    let fake = FakeRouter::builder(Profile::default())
+        .show_fixture("media", media)
+        .show_fixture("ndns", ndns)
+        .build()?;
+
+    let page = dashboard(fake).await?;
+
+    let cut = format!("{}\u{2026}", "a".repeat(253));
+    let label = body_rows(&card(&page, &storage_title())?)
+        .into_iter()
+        .next()
+        .and_then(|row| row.into_iter().next());
+    assert_eq!(label.as_deref(), Some(cut.as_str()));
+    let name = facts(&card(&page, &domain_title())?)
+        .into_iter()
+        .next()
+        .map(|(_, value)| value);
+    assert_eq!(name.as_deref(), Some(cut.as_str()));
     Ok(())
 }

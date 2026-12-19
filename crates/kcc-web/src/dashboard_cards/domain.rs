@@ -34,12 +34,12 @@ impl DomainCard {
         state
             .booked_name()
             .map_or(Self::Unbooked, |name| Self::Booked {
-                name,
+                name: super::bounded(name),
                 updated: state.updated,
             })
     }
 
-    /// The booked name.
+    /// The booked name, cut to the length a card shows.
     pub(crate) fn name(&self) -> Option<&str> {
         match self {
             Self::Booked { name, updated: _ } => Some(name),

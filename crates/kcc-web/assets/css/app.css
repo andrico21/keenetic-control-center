@@ -1094,9 +1094,11 @@ h3 {
 }
 
 .facts dd {
+  min-inline-size: 0;
   margin: 0;
   font-variant-numeric: tabular-nums;
   text-align: end;
+  overflow-wrap: anywhere;
 }
 
 .gauge {
