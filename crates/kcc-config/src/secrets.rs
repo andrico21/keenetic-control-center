@@ -74,6 +74,9 @@ pub fn expanded_words(tokens: &[Token]) -> Vec<&str> {
     words
 }
 
+/// The zero-based position of `header-protection-key` among the words after `wireguard asc`.
+const ASC_KEY_POSITION: usize = 16;
+
 /// Finds the secret arguments' indexes in the expanded command path.
 fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
     let (offset, command) = match words {
@@ -99,6 +102,13 @@ fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
             rest @ ..,
         ]
         | ["iapp", "key", rest @ ..]
+        | [
+            "system",
+            "backup",
+            "password",
+            "set" | "validate",
+            rest @ ..,
+        ]
         | ["peer", rest @ ..]
         | ["tunnel", "destination", rest @ ..]
         | ["ipsec", "preshared-key", rest @ ..]
@@ -146,6 +156,14 @@ fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
                 .into_iter()
                 .collect()
         }
+        // The `WireGuard` ASC values are positional: `jc` to `i5` are sixteen words and the header
+        // protection key is the seventeenth.
+        ["wireguard", "asc", rest @ ..] if rest.len() > ASC_KEY_POSITION => {
+            vec![offset.saturating_add(2).saturating_add(ASC_KEY_POSITION)]
+        }
+        // The third word of a `copy` is the password of a backup archive; the catalog's two
+        // `Filename` arguments are all a plain copy has.
+        ["copy", _, _, _password, ..] => vec![offset.saturating_add(3)],
         // The access modes of a booking are words with letters outside the hexadecimal
         // digits; a transfer code is hexadecimal.
         ["ndns", "book-name", _, _, code, ..]

@@ -245,24 +245,8 @@
                           "node": "Sequence",
                           "value": [
                             {
-                              "node": "Group",
-                              "value": {
-                                "node": "Alternative",
-                                "value": [
-                                  {
-                                    "node": "Keyword",
-                                    "value": "lt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "gt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "eq"
-                                  }
-                                ]
-                              }
+                              "node": "Argument",
+                              "value": "src-port-operator"
                             },
                             {
                               "node": "Argument",
@@ -325,24 +309,8 @@
                           "node": "Sequence",
                           "value": [
                             {
-                              "node": "Group",
-                              "value": {
-                                "node": "Alternative",
-                                "value": [
-                                  {
-                                    "node": "Keyword",
-                                    "value": "lt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "gt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "eq"
-                                  }
-                                ]
-                              }
+                              "node": "Argument",
+                              "value": "dst-port-operator"
                             },
                             {
                               "node": "Argument",
@@ -487,24 +455,8 @@
                           "node": "Sequence",
                           "value": [
                             {
-                              "node": "Group",
-                              "value": {
-                                "node": "Alternative",
-                                "value": [
-                                  {
-                                    "node": "Keyword",
-                                    "value": "lt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "gt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "eq"
-                                  }
-                                ]
-                              }
+                              "node": "Argument",
+                              "value": "src-port-operator"
                             },
                             {
                               "node": "Argument",
@@ -567,24 +519,8 @@
                           "node": "Sequence",
                           "value": [
                             {
-                              "node": "Group",
-                              "value": {
-                                "node": "Alternative",
-                                "value": [
-                                  {
-                                    "node": "Keyword",
-                                    "value": "lt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "gt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "eq"
-                                  }
-                                ]
-                              }
+                              "node": "Argument",
+                              "value": "dst-port-operator"
                             },
                             {
                               "node": "Argument",
@@ -689,6 +625,14 @@
         "destination-port": {
           "type": "Integer"
         },
+        "dst-port-operator": {
+          "type": "Keyword",
+          "values": [
+            "eq",
+            "gt",
+            "lt"
+          ]
+        },
         "source": {
           "type": "IpAddress"
         },
@@ -700,6 +644,14 @@
         },
         "source-port": {
           "type": "Integer"
+        },
+        "src-port-operator": {
+          "type": "Keyword",
+          "values": [
+            "eq",
+            "gt",
+            "lt"
+          ]
         }
       }
     },
@@ -799,24 +751,8 @@
                           "node": "Sequence",
                           "value": [
                             {
-                              "node": "Group",
-                              "value": {
-                                "node": "Alternative",
-                                "value": [
-                                  {
-                                    "node": "Keyword",
-                                    "value": "lt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "gt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "eq"
-                                  }
-                                ]
-                              }
+                              "node": "Argument",
+                              "value": "src-port-operator"
                             },
                             {
                               "node": "Argument",
@@ -879,24 +815,8 @@
                           "node": "Sequence",
                           "value": [
                             {
-                              "node": "Group",
-                              "value": {
-                                "node": "Alternative",
-                                "value": [
-                                  {
-                                    "node": "Keyword",
-                                    "value": "lt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "gt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "eq"
-                                  }
-                                ]
-                              }
+                              "node": "Argument",
+                              "value": "dst-port-operator"
                             },
                             {
                               "node": "Argument",
@@ -1041,24 +961,8 @@
                           "node": "Sequence",
                           "value": [
                             {
-                              "node": "Group",
-                              "value": {
-                                "node": "Alternative",
-                                "value": [
-                                  {
-                                    "node": "Keyword",
-                                    "value": "lt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "gt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "eq"
-                                  }
-                                ]
-                              }
+                              "node": "Argument",
+                              "value": "src-port-operator"
                             },
                             {
                               "node": "Argument",
@@ -1121,24 +1025,8 @@
                           "node": "Sequence",
                           "value": [
                             {
-                              "node": "Group",
-                              "value": {
-                                "node": "Alternative",
-                                "value": [
-                                  {
-                                    "node": "Keyword",
-                                    "value": "lt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "gt"
-                                  },
-                                  {
-                                    "node": "Keyword",
-                                    "value": "eq"
-                                  }
-                                ]
-                              }
+                              "node": "Argument",
+                              "value": "dst-port-operator"
                             },
                             {
                               "node": "Argument",
@@ -1243,6 +1131,14 @@
         "destination-port": {
           "type": "Integer"
         },
+        "dst-port-operator": {
+          "type": "Keyword",
+          "values": [
+            "eq",
+            "gt",
+            "lt"
+          ]
+        },
         "source": {
           "type": "IpAddress"
         },
@@ -1254,6 +1150,14 @@
         },
         "source-port": {
           "type": "Integer"
+        },
+        "src-port-operator": {
+          "type": "Keyword",
+          "values": [
+            "eq",
+            "gt",
+            "lt"
+          ]
         }
       }
     },

@@ -10,7 +10,7 @@ use crate::{Catalog, HttpMethod, RawAuthorization, Risk};
 /// Every generated spelling accepted by both validators has one risk verdict.
 #[test]
 fn cli_and_structured_spellings_have_identical_risk() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         let mut compared = 0_usize;
         for (line, body) in catalog.raw_parity_cases() {

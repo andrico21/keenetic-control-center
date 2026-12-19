@@ -27,11 +27,17 @@ pub(super) struct Corrections {
 struct Erratum {
     /// Full command path.
     path: String,
-    /// Synopsis text in the manual's notation, replacing or supplying the manual's.
-    synopsis: String,
+    /// Synopsis text in the manual's notation, replacing or supplying the manual's; absent
+    /// for an erratum that only retypes arguments.
+    #[serde(default)]
+    synopsis: Option<String>,
     /// Argument types of a command the manuals omit; absent for a corrected synopsis.
     #[serde(default)]
     arguments: Option<BTreeMap<String, ValueType>>,
+    /// Types that replace the manual's Value column for arguments of a documented command,
+    /// where the manual's cell is not what the router's request carries.
+    #[serde(default)]
+    types: Option<BTreeMap<String, ValueType>>,
     /// The firmware lines whose manuals document the command; every line when absent. The
     /// build of another line does not look for the command.
     #[serde(default)]
@@ -46,6 +52,15 @@ struct Erratum {
     kind: CommandKind,
 }
 
+impl Erratum {
+    /// Whether the build of `version` applies this erratum.
+    fn covers(&self, version: &str) -> bool {
+        self.versions
+            .as_ref()
+            .is_none_or(|lines| lines.iter().any(|line| line == version))
+    }
+}
+
 /// The kind of an omitted command that names none.
 const fn default_kind() -> CommandKind {
     CommandKind::Setting
@@ -57,12 +72,15 @@ impl Corrections {
         self.untyped.contains(argument)
     }
 
-    /// The corrected synopsis text of `path`, when an erratum replaces the manual's.
-    pub(super) fn synopsis(&self, path: &str) -> Option<&str> {
-        self.errata
-            .get(path)
-            .filter(|erratum| erratum.arguments.is_none())
-            .map(|erratum| erratum.synopsis.as_str())
+    /// The corrected synopsis text of `path` in the build of `version`, when an erratum of
+    /// that line replaces the manual's.
+    pub(super) fn synopsis(&self, path: &str, version: &str) -> Option<&str> {
+        let erratum = self.errata.get(path)?;
+        if erratum.arguments.is_none() && erratum.covers(version) {
+            erratum.synopsis.as_deref()
+        } else {
+            None
+        }
     }
 
     /// Adds every command the manuals omit, for all `models` of the version, and checks
@@ -78,12 +96,15 @@ impl Corrections {
         version: &str,
         models: &BTreeSet<String>,
     ) -> Result<(), GateError> {
-        for erratum in self.errata.values().filter(|erratum| {
-            erratum
-                .versions
-                .as_ref()
-                .is_none_or(|lines| lines.iter().any(|line| line == version))
-        }) {
+        for erratum in self
+            .errata
+            .values()
+            .filter(|erratum| erratum.covers(version))
+        {
+            if let Some(types) = &erratum.types {
+                retype(union, &erratum.path, types)?;
+                continue;
+            }
             let documented = union.contains_key(&erratum.path);
             let Some(arguments) = &erratum.arguments else {
                 if documented {
@@ -103,12 +124,16 @@ impl Corrections {
                     format!("omitted command {} is documented now", erratum.path),
                 ));
             }
-            let synopsis = parse_synopsis(&erratum.synopsis).ok_or_else(|| {
-                command_error(
-                    "catalog build",
-                    format!("erratum synopsis of {} does not parse", erratum.path),
-                )
-            })?;
+            let synopsis = erratum
+                .synopsis
+                .as_deref()
+                .and_then(parse_synopsis)
+                .ok_or_else(|| {
+                    command_error(
+                        "catalog build",
+                        format!("erratum synopsis of {} does not parse", erratum.path),
+                    )
+                })?;
             drop(union.insert(
                 erratum.path.clone(),
                 Command {
@@ -137,6 +162,35 @@ impl Corrections {
         }
         Ok(())
     }
+}
+
+/// Replaces the generated type of each of `types` on the documented command `path`.
+///
+/// # Errors
+///
+/// Returns a command error when `path` is not documented or lacks a named argument, so an
+/// erratum cannot outlive the manual row it corrects.
+fn retype(
+    union: &mut BTreeMap<String, Command>,
+    path: &str,
+    types: &BTreeMap<String, ValueType>,
+) -> Result<(), GateError> {
+    let command = union.get_mut(path).ok_or_else(|| {
+        command_error(
+            "catalog build",
+            format!("type erratum {path} names no documented command"),
+        )
+    })?;
+    for (name, kind) in types {
+        let slot = command.arguments.get_mut(name).ok_or_else(|| {
+            command_error(
+                "catalog build",
+                format!("type erratum {path} names no argument {name}"),
+            )
+        })?;
+        slot.clone_from(kind);
+    }
+    Ok(())
 }
 
 /// Loads the untyped-argument allowlist and the synopsis errata.
@@ -242,44 +296,5 @@ fn promote(grammar: Grammar, promoted: &BTreeSet<String>) -> Grammar {
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::missing_errors_doc,
-    clippy::missing_panics_doc,
-    clippy::panic_in_result_fn,
-    reason = "a test fails by panicking and is not rendered API documentation"
-)]
-mod tests {
-    use alloc::collections::{BTreeMap, BTreeSet};
-
-    use super::{Corrections, Erratum};
-
-    /// Corrections holding the one erratum `json`.
-    fn holding(json: &str) -> Result<Corrections, serde_json::Error> {
-        let erratum: Erratum = serde_json::from_str(json)?;
-        Ok(Corrections {
-            untyped: BTreeSet::new(),
-            errata: BTreeMap::from([(erratum.path.clone(), erratum)]),
-        })
-    }
-
-    /// An erratum that names the firmware lines whose manuals document the command is looked
-    /// for in those builds only; one that names none is looked for in every build.
-    #[test]
-    fn an_erratum_is_looked_for_in_the_builds_of_its_firmware_lines() -> Result<(), serde_json::Error>
-    {
-        let scoped = holding(r#"{"path":"mws wlan ft iapp key","synopsis":"s","versions":["5.1"]}"#)?;
-        let unscoped = holding(r#"{"path":"mws wlan ft iapp key","synopsis":"s"}"#)?;
-        let models = BTreeSet::from(["KN-1811".to_owned()]);
-        for (corrections, version, found) in [
-            (&scoped, "4.3", true),
-            (&scoped, "5.0", true),
-            (&scoped, "5.1", false),
-            (&unscoped, "4.3", false),
-            (&unscoped, "5.1", false),
-        ] {
-            let outcome = corrections.complete(&mut BTreeMap::new(), version, &models);
-            assert_eq!(outcome.is_ok(), found, "{version}");
-        }
-        Ok(())
-    }
-}
+#[path = "corrections_tests.rs"]
+mod tests;

@@ -484,7 +484,7 @@ fn parse_section(
     let persists_immediately = description_lower.contains("does not require configuration save")
         || description_lower.contains("permanently stored");
     let synopsis_text = corrections
-        .synopsis(&path)
+        .synopsis(&path, &entry.version)
         .map(str::to_owned)
         .or_else(|| synopsis_block(lines));
     let mut argument_names = synopsis_text.as_deref().map_or_default(argument_names);

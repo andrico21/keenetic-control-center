@@ -55,6 +55,7 @@ fn credential_names_are_redacted_in_any_spelling() {
         "access-key",
         "wifi_password",
         "Client-Secret",
+        "header-protection-key",
     ] {
         let planted = format!("planted-{}-value", name.len());
         assert_eq!(

@@ -99,7 +99,7 @@ fn every_credential_argument_of_the_catalog_is_in_the_redaction_registry()
     let mut covered = 0_usize;
     let mut shown = Vec::new();
     let mut unspelled = Vec::new();
-    for line in ["4.3.0", "5.0.0", "5.1.0"] {
+    for line in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(line)?, None)?;
         for command in catalog.commands().filter(|command| {
             command

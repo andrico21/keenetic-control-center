@@ -11,7 +11,7 @@ use crate::{Catalog, HttpMethod, Risk};
 /// Every virtual prefix contributes an ordinary leaf, including beside a Show leaf.
 #[test]
 fn empty_namespaces_are_ordinary_changes_at_every_catalog_depth() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         let commands = catalog
             .commands()
@@ -69,7 +69,7 @@ fn empty_namespaces_are_ordinary_changes_at_every_catalog_depth() -> Result<(), 
 /// Empty root and the catalogued Show command read; empty virtual prefixes fail closed.
 #[test]
 fn empty_show_namespaces_and_root_have_explicit_semantics() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         for (body, risk, ordinary) in [
             (json!({}), Risk::Read, Vec::<&str>::new()),

@@ -26,6 +26,8 @@ mod count_sources;
 mod counts;
 #[path = "whole_config/families.rs"]
 mod families;
+#[path = "whole_config/firmware_5_2.rs"]
+mod firmware_5_2;
 #[path = "whole_config/inventory.rs"]
 mod inventory;
 #[path = "whole_config/item_exceptions.rs"]

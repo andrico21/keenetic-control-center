@@ -22,7 +22,8 @@
   {
     "path": "mws wlan ft iapp key",
     "versions": [
-      "5.1"
+      "5.1",
+      "5.2"
     ],
     "synopsis": "(config-mws-wlan)> ft iapp key ‹key› (config-mws-wlan)> no ft iapp key",
     "reason": "The manual's synopsis names the command `iapp key` and leaves out the `ft` word the router prints in the configuration of a `mws wlan` group, so no grammar form carried the key and a line `mws wlan <id> ft iapp key <key>` could not be bound to its request; its sibling `ft mdid` is spelled in full."
@@ -308,5 +309,150 @@
       }
     },
     "reason": "Reads the DSL statistics of an interface. The 5.2 manuals do not document it yet; the 5.2 release notes name it (support.keenetic.com, KeeneticOS 5.2 release notes). The syntax is the release notes', never seen on a router: it stays out of the 5.1 and older catalogs."
+  },
+  {
+    "path": "dns-proxy route object-group",
+    "versions": [
+      "5.2"
+    ],
+    "types": {
+      "group": {
+        "type": "String"
+      }
+    },
+    "reason": "The 5.2 manual's table says `group` is a String, the FQDN object group name (page 145), and its examples name a group; the table row sits further right than the reader's row window, so the generator typed it from its name as an Integer. The 5.1 catalog types it String and kcc's DNS planners send the group name, so 5.2 keeps String."
+  },
+  {
+    "path": "ipv6 access-list permit",
+    "versions": [
+      "5.2"
+    ],
+    "types": {
+      "protocol": {
+        "type": "String"
+      },
+      "icmp-type": {
+        "type": "String"
+      },
+      "icmp-code": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    },
+    "reason": "The 5.2 manual types `protocol` Integer (the number of the Next Header field) and gives the words tcp, udp, ipv6, esp, ahp, pcp, sctp and icmp as separate keyword forms of the same position, and it types the ICMP type and code Integer next to the `icmp-message` words; the router's request has one member per position, which carries the word or the number, so the argument is text as in 5.1. `source` and `destination` are the manual's two-line `IPv6 prefix` cell, which the generator read as the keywords `IPv6` and `prefix`; they hold an address, a prefix or the words any and host, so they stay text as in 5.1. kcc's IPv6 ACL planner sends the words; the narrowing would refuse every rule it builds."
+  },
+  {
+    "path": "ipv6 access-list deny",
+    "versions": [
+      "5.2"
+    ],
+    "types": {
+      "protocol": {
+        "type": "String"
+      },
+      "icmp-type": {
+        "type": "String"
+      },
+      "icmp-code": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    },
+    "reason": "The 5.2 manual types `protocol` Integer (the number of the Next Header field) and gives the words tcp, udp, ipv6, esp, ahp, pcp, sctp and icmp as separate keyword forms of the same position, and it types the ICMP type and code Integer next to the `icmp-message` words; the router's request has one member per position, which carries the word or the number, so the argument is text as in 5.1. `source` and `destination` are the manual's two-line `IPv6 prefix` cell, which the generator read as the keywords `IPv6` and `prefix`; they hold an address, a prefix or the words any and host, so they stay text as in 5.1. kcc's IPv6 ACL planner sends the words; the narrowing would refuse every rule it builds."
+  },
+  {
+    "path": "interface wireguard asc",
+    "versions": [
+      "5.2"
+    ],
+    "types": {
+      "header-protection-key": {
+        "type": "Password"
+      },
+      "jc": {
+        "type": "String"
+      },
+      "jmin": {
+        "type": "String"
+      },
+      "jmax": {
+        "type": "String"
+      },
+      "s1": {
+        "type": "String"
+      },
+      "s2": {
+        "type": "String"
+      },
+      "s3": {
+        "type": "String"
+      },
+      "s4": {
+        "type": "String"
+      }
+    },
+    "reason": "The 5.2 manual adds `header-protection-key`, a 32-byte Base64 key generated like a WireGuard private key, so it is typed Password (the generator types only an argument named `password` so). The manual now types the positional `jc`, `jmin`, `jmax` and `s1` to `s4` Integer; the 5.1 catalog types them String, and kcc's ASC writer sends every positional value as text (it also sends the string-typed `h1` to `h4` and `i1` to `i5` in the same body, and an empty string to skip a packet). Whether the router's request takes a JSON number for them is not seen on a router, so 5.2 keeps the 5.1 types for them."
+  },
+  {
+    "path": "access-list permit",
+    "versions": [
+      "5.2"
+    ],
+    "synopsis": "(config-acl)> permit ( tcp | udp ) ‹source› ‹source-mask› [ port ( ( ‹src-port-operator› ‹source-port› ) | ( range ‹source-port› ‹source-end-port› ) ) ] ‹destination› ‹destination-mask› [ port ( ( ‹dst-port-operator› ‹destination-port› ) | ( range ‹destination-port› ‹destination-end-port› ) ) ] (config-acl)> permit ( icmp | esp | gre | ipip | ip ) ‹source› ‹source-mask› ‹destination› ‹destination-mask› (config-acl)> no permit ( tcp | udp ) ‹source› ‹source-mask› [ port ( ( ‹src-port-operator› ‹source-port› ) | ( range ‹source-port› ‹source-end-port› ) ) ] ‹destination› ‹destination-mask› [ port ( ( ‹dst-port-operator› ‹destination-port› ) | ( range ‹destination-port› ‹destination-end-port› ) ) ] (config-acl)> no permit ( icmp | esp | gre | ipip | ip ) ‹source› ‹source-mask› ‹destination› ‹destination-mask›",
+    "types": {
+      "src-port-operator": {
+        "type": "Keyword",
+        "values": [
+          "eq",
+          "gt",
+          "lt"
+        ]
+      },
+      "dst-port-operator": {
+        "type": "Keyword",
+        "values": [
+          "eq",
+          "gt",
+          "lt"
+        ]
+      }
+    },
+    "reason": "The 5.2 manual writes the port comparison as the literal words `lt | gt | eq` and drops the `src-port-operator` and `dst-port-operator` arguments that the 4.3, 5.0 and 5.1 manuals name. A router answers the rows of `show rc access-list` with those two members (seen on a KN-1811 on 5.1.10) and kcc's firewall planner sends them, so the 5.2 grammar keeps them as the other lines have them; the operator is the keyword `eq`, `gt` or `lt`. Whether a 5.2 router keeps the member names is not seen on one."
+  },
+  {
+    "path": "access-list deny",
+    "versions": [
+      "5.2"
+    ],
+    "synopsis": "(config-acl)> deny ( tcp | udp ) ‹source› ‹source-mask› [ port ( ( ‹src-port-operator› ‹source-port› ) | ( range ‹source-port› ‹source-end-port› ) ) ] ‹destination› ‹destination-mask› [ port ( ( ‹dst-port-operator› ‹destination-port› ) | ( range ‹destination-port› ‹destination-end-port› ) ) ] (config-acl)> deny ( icmp | esp | gre | ipip | ip ) ‹source› ‹source-mask› ‹destination› ‹destination-mask› (config-acl)> no deny ( tcp | udp ) ‹source› ‹source-mask› [ port ( ( ‹src-port-operator› ‹source-port› ) | ( range ‹source-port› ‹source-end-port› ) ) ] ‹destination› ‹destination-mask› [ port ( ( ‹dst-port-operator› ‹destination-port› ) | ( range ‹destination-port› ‹destination-end-port› ) ) ] (config-acl)> no deny ( icmp | esp | gre | ipip | ip ) ‹source› ‹source-mask› ‹destination› ‹destination-mask›",
+    "types": {
+      "src-port-operator": {
+        "type": "Keyword",
+        "values": [
+          "eq",
+          "gt",
+          "lt"
+        ]
+      },
+      "dst-port-operator": {
+        "type": "Keyword",
+        "values": [
+          "eq",
+          "gt",
+          "lt"
+        ]
+      }
+    },
+    "reason": "The 5.2 manual writes the port comparison as the literal words `lt | gt | eq` and drops the `src-port-operator` and `dst-port-operator` arguments that the 4.3, 5.0 and 5.1 manuals name. A router answers the rows of `show rc access-list` with those two members (seen on a KN-1811 on 5.1.10) and kcc's firewall planner sends them, so the 5.2 grammar keeps them as the other lines have them; the operator is the keyword `eq`, `gt` or `lt`. Whether a 5.2 router keeps the member names is not seen on one."
   }
 ]

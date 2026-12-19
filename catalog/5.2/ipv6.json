@@ -1116,11 +1116,7 @@
       },
       "arguments": {
         "destination": {
-          "type": "Keyword",
-          "values": [
-            "IPv6",
-            "prefix"
-          ]
+          "type": "String"
         },
         "destination-end-port": {
           "type": "Integer"
@@ -1129,20 +1125,16 @@
           "type": "Integer"
         },
         "icmp-code": {
-          "type": "Integer"
+          "type": "String"
         },
         "icmp-type": {
-          "type": "Integer"
+          "type": "String"
         },
         "protocol": {
-          "type": "Integer"
+          "type": "String"
         },
         "source": {
-          "type": "Keyword",
-          "values": [
-            "IPv6",
-            "prefix"
-          ]
+          "type": "String"
         },
         "source-end-port": {
           "type": "Integer"
@@ -2111,11 +2103,7 @@
       },
       "arguments": {
         "destination": {
-          "type": "Keyword",
-          "values": [
-            "IPv6",
-            "prefix"
-          ]
+          "type": "String"
         },
         "destination-end-port": {
           "type": "Integer"
@@ -2124,20 +2112,16 @@
           "type": "Integer"
         },
         "icmp-code": {
-          "type": "Integer"
+          "type": "String"
         },
         "icmp-type": {
-          "type": "Integer"
+          "type": "String"
         },
         "protocol": {
-          "type": "Integer"
+          "type": "String"
         },
         "source": {
-          "type": "Keyword",
-          "values": [
-            "IPv6",
-            "prefix"
-          ]
+          "type": "String"
         },
         "source-end-port": {
           "type": "Integer"

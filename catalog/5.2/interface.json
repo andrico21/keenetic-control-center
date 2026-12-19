@@ -22281,7 +22281,7 @@
           "type": "String"
         },
         "header-protection-key": {
-          "type": "String"
+          "type": "Password"
         },
         "i1": {
           "type": "String"
@@ -22299,13 +22299,13 @@
           "type": "String"
         },
         "jc": {
-          "type": "Integer"
+          "type": "String"
         },
         "jmax": {
-          "type": "Integer"
+          "type": "String"
         },
         "jmin": {
-          "type": "Integer"
+          "type": "String"
         },
         "keepalive-timeout-end": {
           "type": "Integer"
@@ -22341,16 +22341,16 @@
           "type": "Integer"
         },
         "s1": {
-          "type": "Integer"
+          "type": "String"
         },
         "s2": {
-          "type": "Integer"
+          "type": "String"
         },
         "s3": {
-          "type": "Integer"
+          "type": "String"
         },
         "s4": {
-          "type": "Integer"
+          "type": "String"
         }
       }
     },

@@ -20,7 +20,7 @@ use crate::{
 };
 
 /// The KN-1811 catalog selected for the firmware `release` string.
-fn catalog_of(release: &str) -> Result<Catalog, Box<dyn Error>> {
+pub(crate) fn catalog_of(release: &str) -> Result<Catalog, Box<dyn Error>> {
     Ok(Catalog::for_firmware_and_model(
         FirmwareVersion::from_release(release)?,
         Some("KN-1811"),

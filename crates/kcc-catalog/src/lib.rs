@@ -47,6 +47,8 @@ mod config_read_rule_tests;
 #[cfg(test)]
 mod config_read_tests;
 #[cfg(test)]
+mod firmware_5_2_rules_tests;
+#[cfg(test)]
 mod firmware_5_2_tests;
 #[cfg(test)]
 mod hex_keyword_tests;

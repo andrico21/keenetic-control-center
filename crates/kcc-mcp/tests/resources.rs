@@ -175,6 +175,26 @@ mod tests {
         lab.stop().await
     }
 
+    /// A command of the 5.2 line resolves on that line and is unknown on 5.1.
+    #[tokio::test]
+    async fn catalog_resource_knows_the_5_2_line() -> TestResult {
+        let lab = scoped_lab().await?;
+
+        let value = read(&lab, "kcc://catalog/5.2/system%20backup%20commit")
+            .await?
+            .map_err(|code| format!("catalog read failed: {code}"))?;
+
+        assert_eq!(
+            value.get("path").and_then(Value::as_str),
+            Some("system backup commit")
+        );
+        assert_eq!(
+            read(&lab, "kcc://catalog/5.1/system%20backup%20commit").await?,
+            Err("invalid_arguments".to_owned())
+        );
+        lab.stop().await
+    }
+
     /// Unknown schemes, versions and paths are typed `invalid_arguments` errors.
     #[tokio::test]
     async fn unknown_uris_are_invalid_arguments() -> TestResult {

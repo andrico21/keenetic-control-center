@@ -2,7 +2,9 @@
 # status, tracked objects, lockout policies, hotspot filter profiles) and the `show rc`
 # roots of the families the 5.2 commands change. Command words only (no value, no
 # instance). Every line validates as a read on the 5.2 catalog of a KN-1811 and is not an
-# item of the earlier capture (`run8-items.txt`).
+# item of the fixed list of the first capture (`run8-items.txt`). `show rc system` and
+# `show rc ip hotspot` are also on the earlier waves list (`waves-bcd.txt`), which the 5.1.10
+# runs answered; a run directory is per firmware, so this run asks them again on 5.2.
 #
 # Not listed on purpose: `show rc ip policy` and `show rc vpn-server` are items of the fixed
 # list; `show interface dsl stats` needs a DSL interface name and a line carries no instance

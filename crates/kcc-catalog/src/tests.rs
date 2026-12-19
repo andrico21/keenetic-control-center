@@ -232,7 +232,12 @@ fn raw_escape_requires_both_administrator_capabilities() {
     reason = "test fixtures and assertions are expected to be valid"
 )]
 fn every_generated_schema_has_draft_object_structure() {
-    for current in [catalog("4.3.9"), catalog("5.0.12"), catalog("5.1.0")] {
+    for current in [
+        catalog("4.3.9"),
+        catalog("5.0.12"),
+        catalog("5.1.0"),
+        catalog("5.2.0"),
+    ] {
         for command in current.commands() {
             let schema = current
                 .to_json_schema(&command.path)

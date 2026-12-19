@@ -2066,7 +2066,7 @@
           "type": "IpAddress"
         },
         "group": {
-          "type": "Integer"
+          "type": "String"
         },
         "interface": {
           "type": "Interface"

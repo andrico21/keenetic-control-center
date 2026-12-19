@@ -66,7 +66,7 @@ const ORDINARY: &[&str] = &[
 /// Every present curated intent retains Management through public raw validation.
 #[test]
 fn curated_management_paths_protect_all_raw_shapes() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         for &path in MANAGEMENT {
             let Some(command) = catalog.lookup(path) else {
@@ -119,7 +119,7 @@ fn curated_management_paths_protect_all_raw_shapes() -> Result<(), Box<dyn Error
 /// The explicit reachability table keeps ordinary raw work available to raw writers.
 #[test]
 fn reachability_candidates_have_reasoned_risk() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         for &path in ORDINARY {
             if catalog.lookup(path).is_none() {
@@ -244,7 +244,7 @@ fn interface_identity_with_siblings_requires_recovery() -> Result<(), Box<dyn Er
 /// Explicit recovery operations require Destructive without auto-disarming their timer.
 #[test]
 fn raw_recovery_timer_control_is_destructive() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         for path in [
             "system configuration fail-safe timer",

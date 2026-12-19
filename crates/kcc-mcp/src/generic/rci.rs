@@ -144,15 +144,7 @@ impl CliInput {
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
 pub(crate) fn catalog_for_version(version: &str) -> Result<Catalog, McpFailure> {
-    use kcc_rci::version::{FirmwareVersion, Stage};
-
-    let firmware = match version {
-        "4.3" => FirmwareVersion::new(4, 3, Stage::Release, 0, 0),
-        "5.0" => FirmwareVersion::new(5, 0, Stage::Release, 0, 0),
-        "5.1" => FirmwareVersion::new(5, 1, Stage::Release, 0, 0),
-        _ => return Err(McpFailure::InvalidArguments),
-    };
-    Catalog::for_firmware_and_model(firmware, None).map_err(|_error| McpFailure::Internal)
+    rci_lines::catalog_for_line(version)
 }
 
 /// Validates `value` for `catalog_path` and `method`, logging the issues.
@@ -184,7 +176,7 @@ where
     F: Fn(&Catalog) -> Result<ValidatedRequest, Vec<kcc_catalog::ValidationIssue>>,
 {
     let mut risk: Option<Risk> = None;
-    for version in ["4.3", "5.0", "5.1"] {
+    for version in rci_lines::all() {
         if let Ok(request) = validate(&catalog_for_version(version)?) {
             risk = Some(risk.map_or(request.risk, |previous| previous.max(request.risk)));
         }
@@ -535,3 +527,10 @@ pub(crate) async fn cli_parse(server: &KccMcp, input: CliInput) -> Result<Value,
         &result.audit,
     ))
 }
+
+#[path = "rci_lines.rs"]
+mod rci_lines;
+
+#[cfg(test)]
+#[path = "rci_catalog_tests.rs"]
+mod catalog_tests;

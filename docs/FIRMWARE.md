@@ -36,7 +36,7 @@ prints.
   refused before anything is sent on 5.1 and older. Commands missing from a router's catalog
   are refused before anything is sent, so pages and tools hide them. The 5.2 catalog holds no
   router-only, hidden or `absent_on` fact until a 5.2 router's own tree has been read: the
-  commands only a 5.1.10 router listed (IPv6 access lists, for one) are unknown on 5.2, and
+  commands only a 5.1.10 router listed (`nvox` and `monitor capture`, for two) are unknown on 5.2, and
   a 5.2 router's tier stays `documentation-based` until hardware evidence is in. The 5.1 catalog also
   holds what a KN-1811 on 5.1.10 showed of its own command tree: commands no manual
   documents (`source: router`, known for that model), commands the router answers but
@@ -46,10 +46,13 @@ prints.
   the lines up to 5.1, `x-ndw4-interactive` (Argon2-based, expected on 5.2) when the
   router offers it, or HTTP digest. ndw4 is tested only against the simulator.
 - **Migration direction.** Configuration moves only onto the same or a newer line.
-- **IPv6 access lists.** Only the 5.1 catalog knows `ipv6 access-list` and
-  `interface ipv6 access-group` (from a router's own command tree, not from a manual); the
-  catalog does not say whether they have a `no` form, so kcc takes it from its own overlay
-  (`[[prefix_no]]`) for the removal of a rule and of a binding, which is unchecked on hardware.
+- **IPv6 access lists.** The 5.1 catalog knows `ipv6 access-list` and
+  `interface ipv6 access-group` from a router's own command tree, not from a manual, and the
+  5.2 catalog from its manual; the 5.1 catalog does not say whether they have a `no` form, so
+  kcc takes it from its own overlay (`[[prefix_no]]`) for the removal of a rule and of a
+  binding, which is unchecked on hardware. The 5.2 manual types a rule's protocol and ICMP
+  type and code as numbers, which the words kcc sends (`tcp`, `echo-request`) are not, so the
+  5.2 catalog keeps them as text, as 5.1 has them.
   The 4.3 and 5.0 catalogs lack them: kcc offers no IPv6 list there and says so. IPv6 pinholes
   (`ipv6 static`) are in every catalog; the UPnP pinhole table (`show upnp pinhole`) is read
   from 5.0 on.

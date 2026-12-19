@@ -45,7 +45,7 @@ fn spellings(words: &[&str], leaf: &Value) -> Vec<Value> {
 /// Every admitted spelling of a literal dangerous intent preserves its required risk.
 #[test]
 fn literal_intents_cover_every_admitted_spelling() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         for &(path, expected) in INTENTS {
             if catalog.lookup(path).is_none() {
@@ -110,7 +110,7 @@ fn whole_path_keys_preserve_persistence() -> Result<(), Box<dyn Error>> {
 /// Every negative spelling shares the destructive DELETE floor, including CLI lines.
 #[test]
 fn removals_have_the_delete_risk_floor() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         for command in catalog.commands().filter(|command| command.prefix_no) {
             let removed = catalog
@@ -170,7 +170,7 @@ fn unclassified_nonempty_capture_is_a_write() -> Result<(), Box<dyn Error>> {
 /// Concrete instance names remain arguments while management intent remains classified.
 #[test]
 fn concrete_cli_management_intents_are_preserved() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         for line in [
             "ip http port 8082",

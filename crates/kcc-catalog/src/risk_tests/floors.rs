@@ -11,7 +11,7 @@ use crate::{Catalog, HttpMethod, RawAuthorization, Risk};
 /// front ends no longer raise it themselves.
 #[test]
 fn a_catalog_delete_is_destructive() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         let deleted = catalog
             .validate(

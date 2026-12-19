@@ -25,7 +25,7 @@ fn spellings(words: &[&str]) -> Vec<Value> {
 /// Every admitted Show spelling reads without contributing any change leaves.
 #[test]
 fn every_show_spelling_has_read_risk_and_no_change_leaves() -> Result<(), Box<dyn Error>> {
-    for version in ["4.3.0", "5.0.0", "5.1.0"] {
+    for version in ["4.3.0", "5.0.0", "5.1.0", "5.2.0"] {
         let catalog = Catalog::for_firmware_and_model(FirmwareVersion::from_str(version)?, None)?;
         for command in catalog
             .commands()
