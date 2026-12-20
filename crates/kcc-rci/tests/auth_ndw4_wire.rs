@@ -20,6 +20,7 @@ use core::{
     error::Error,
     net::SocketAddr,
     sync::atomic::{AtomicUsize, Ordering},
+    time::Duration,
 };
 
 use axum::{
@@ -31,19 +32,26 @@ use axum::{
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use kcc_rci::{
-    AuthError, LocalCause, OutboundPolicy, RciError, TransportCause,
+    AuthError, LocalCause, OutboundPolicy, RciError, TlsMode, TransportCause,
     auth::Credentials,
     auth_options::{Mode, Options},
     crypto,
+    session::{HttpTimeouts, Manager},
 };
 use kcc_testkit::{
     auth_fixture::{self, Hang, Ndw4Header, Options as Fixture},
     log_capture,
-    outbound::connect_manager_with_options,
 };
 use reqwest::redirect::Policy;
 use secrecy::SecretString;
 use tokio::net::TcpListener;
+
+/// How long one request may take before the client gives up on a router that stopped
+/// answering.
+///
+/// Real time on purpose: a paused clock jumps to the timeout whenever the runtime is idle
+/// between two loopback answers, which ends the exchange at a different request.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// Fallible integration-test result.
 type TestResult = Result<(), Box<dyn Error + Send + Sync>>;
@@ -198,18 +206,21 @@ async fn sign_in(
     let server = tokio::spawn(async move { axum::serve(listener, app).await });
     let mut options = Options::default();
     options.mode = Mode::Ndw4;
-    let manager = connect_manager_with_options(
-        (
-            format!("http://{address}").parse()?,
-            &OutboundPolicy::default().with_loopback(true),
-        ),
+    let router = format!("http://{address}").parse()?;
+    let builder = OutboundPolicy::default()
+        .with_loopback(true)
+        .client_builder(&router, &TlsMode::Verify, HttpTimeouts::default())
+        .await?
+        .timeout(REQUEST_TIMEOUT);
+    let manager = Manager::with_options_and_client_builder(
+        router,
         Some(Credentials::new(
             "admin".to_owned(),
             SecretString::from("admin"),
         )),
         options,
-    )
-    .await?
+        builder,
+    )?
     .with_log_id("router-52".to_owned());
     let result = manager.ensure_session().await;
     server.abort();
@@ -420,7 +431,7 @@ async fn a_changed_answer_is_named_by_class_status_and_cookies() -> TestResult {
 
 /// A router that stops answering ends the exchange with the class of the transport error.
 // NOT cancel-safe: owns a router and a proxy.
-#[tokio::test(start_paused = true)]
+#[tokio::test]
 async fn a_router_that_stops_answering_is_named_by_its_transport_error() -> TestResult {
     let mut fixture = Fixture::default();
     fixture.ndw4_header = Ndw4Header::Keenetic52;
