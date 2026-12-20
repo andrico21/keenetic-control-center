@@ -544,7 +544,15 @@ and offers nothing, and every command is refused before a request.
 
 The Routing section has tabs for static routes (IPv4 and IPv6, add and remove), the
 routing table, and connection policies (create, description, permitted interfaces and
-their order, multipath, delete; an empty description clears it). Add route sends the
+their order, multipath, delete; an empty description clears it). On KeeneticOS 5.2 a policy
+also lists its routes by domain list (the domain list, the interface or gateway, `auto` and `reject`), with
+an Add DNS route entry in its Actions menu and Remove beside each route, and the tab ends with a VRRP
+tracking panel: the tracking objects with what they watch, their state and the VRRP groups they are
+attached to. Add tracking object creates an object (it watches an interface, or combines other objects);
+Attach puts it on a VRRP group with a decrement (1 to 255) that is taken off the group's priority while the
+object is down, and Remove beside an attachment takes it off. Attaching, detaching and removing an object a
+group has attached are management changes: kcc asks for confirmation and runs them under the router's
+recovery timer, since they can move the group's address to another router. Add route sends the
 route in the form the router stores it: the IPv4 network without host bits and every
 address in canonical form, so `198.51.100.7` with mask `255.255.255.0` is added as
 `198.51.100.0`, and a route the router already has is refused whatever its spelling.

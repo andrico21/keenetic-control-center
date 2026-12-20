@@ -9,6 +9,7 @@ use kcc_i18n::{
 };
 
 use super::{
+    policy_dns_cells,
     policy_rows::{Permit, Policy},
     route_rows::{Family, StaticRoute},
     table_rows::TableRoute,
@@ -194,6 +195,9 @@ fn policy_menu(
             href,
         ));
     }
+    if controls.allows("dns_route") {
+        entries.push(policy_dns_cells::menu_item(router, policy, locale));
+    }
     if controls.allows("multipath") {
         let (value, label) = if policy.multipath() {
             ("off", keys::WEB_ROUTING_MULTIPATH_OFF)
@@ -217,9 +221,10 @@ pub(crate) fn policies_view(
     table: &Table<Policy>,
     (controls, locale): (&Controls, Locale),
 ) -> TableView {
-    let editable = ["policy", "description", "permit", "multipath"]
+    let editable = ["policy", "description", "permit", "multipath", "dns_route"]
         .into_iter()
         .any(|name| controls.allows(name));
+    let dns_routes = policy_dns_cells::shown(table.rows(), controls);
     let mut view = TableView::filtered(CLASS, table, (locale, keys::WEB_ROUTING_POLICIES_EMPTY))
         .head(Head::sorted(
             said(locale, keys::WEB_ROUTING_COL_NAME),
@@ -229,11 +234,14 @@ pub(crate) fn policies_view(
             said(locale, keys::WEB_ROUTING_COL_DESCRIPTION),
             table.header("description"),
         ))
-        .head(Head::plain(said(locale, keys::WEB_ROUTING_COL_INTERFACES)))
-        .head(Head::sorted(
-            said(locale, keys::WEB_ROUTING_COL_MULTIPATH),
-            table.header("multipath"),
-        ));
+        .head(Head::plain(said(locale, keys::WEB_ROUTING_COL_INTERFACES)));
+    if dns_routes {
+        view = view.head(Head::plain(said(locale, keys::WEB_ROUTING_COL_DNS_ROUTES)));
+    }
+    view = view.head(Head::sorted(
+        said(locale, keys::WEB_ROUTING_COL_MULTIPATH),
+        table.header("multipath"),
+    ));
     if editable {
         view = view.head(Head::hidden(said(locale, keys::WEB_CLIENTS_ACTIONS)));
     }
@@ -255,8 +263,15 @@ pub(crate) fn policies_view(
                 .head(),
             Cell::optional(policy.description().map(str::to_owned)),
             permits_cell(router, (policy, item), (controls, locale)),
-            multipath,
         ];
+        if dns_routes {
+            cells.push(policy_dns_cells::cell(
+                router,
+                (policy, item),
+                (controls, locale),
+            ));
+        }
+        cells.push(multipath);
         if editable {
             cells.push(if policy.readable() {
                 let menu = policy_menu(router, (policy, item), (controls, locale));

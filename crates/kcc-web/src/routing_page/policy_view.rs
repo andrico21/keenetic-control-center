@@ -14,6 +14,7 @@ use super::{
     frame::{Frame, Tab, Visit},
     policy_rows::read_policies,
     tables::policies_view,
+    tracking_view::TrackingPanel,
 };
 use crate::{
     WebState,
@@ -38,6 +39,8 @@ pub(crate) struct PoliciesRegion {
     oob: bool,
     /// The shown page of policies.
     table: TableView,
+    /// The VRRP tracking panel, on a router whose firmware has tracking objects.
+    tracking: Option<TrackingPanel>,
 }
 
 localized!(PoliciesRegion);
@@ -104,5 +107,6 @@ pub(crate) async fn policies_region(
         shell: fragment_shell(locale),
         oob: false,
         table: policies_view(router, &table, (&controls, locale)),
+        tracking: TrackingPanel::read(domain, router, (&controls, locale)).await,
     })
 }

@@ -7,7 +7,10 @@
 
 use kcc_domain::{
     DomainError, RouterCtx,
-    policies::{configured::lines as policy_lines, model::PolicyState, read},
+    policies::{
+        configured::lines as policy_lines, dns_route::model::PolicyDnsRoute, model::PolicyState,
+        read,
+    },
 };
 use serde_json::{Value, json};
 
@@ -55,6 +58,8 @@ pub(crate) struct Policy {
     permits: Vec<Permit>,
     /// Whether multipath is on.
     multipath: bool,
+    /// Its routes by domain list.
+    dns_routes: Vec<PolicyDnsRoute>,
     /// Whether its configured entry could be read; an unreadable policy lists no
     /// interfaces and takes no change.
     readable: bool,
@@ -79,6 +84,11 @@ impl Policy {
     /// Whether multipath is on.
     pub(crate) const fn multipath(&self) -> bool {
         self.multipath
+    }
+
+    /// Its routes by domain list.
+    pub(crate) fn dns_routes(&self) -> &[PolicyDnsRoute] {
+        &self.dns_routes
     }
 
     /// Whether its configured entry could be read.
@@ -126,6 +136,7 @@ impl Policy {
             multipath: lines.iter().any(|words| words == &["multipath"])
                 || state.is_some_and(|found| found.multipath == Some(true)),
             permits,
+            dns_routes: PolicyDnsRoute::in_lines(lines),
             name,
             readable,
         }
@@ -154,6 +165,10 @@ impl Row for Policy {
                 .permits
                 .iter()
                 .any(|permit| permit.interface.to_lowercase().contains(needle))
+            || self
+                .dns_routes
+                .iter()
+                .any(|route| route.group.to_lowercase().contains(needle))
     }
 }
 

@@ -26,6 +26,7 @@ mod schedule;
 mod segment_options;
 mod service;
 mod system;
+mod tracking;
 mod vpn_server;
 mod wlan;
 
@@ -94,6 +95,9 @@ pub(super) fn configuration(ast: &Ast) -> Value {
         access_list::project(&command_lines),
     );
     insert_path(&mut root, &["interface"], interfaces(&command_lines));
+    if let Some(found) = tracking::node(&command_lines) {
+        insert_path(&mut root, &["track"], found);
+    }
     let networks = wlan::project(&command_lines);
     if !networks.is_empty() {
         insert_path(&mut root, &["mws", "wlan"], Value::Object(networks));
@@ -174,6 +178,7 @@ pub(super) fn show(ast: &Ast, path: &str, fixture: Option<&Value>) -> Option<Val
         )),
         "mws/member" => Some(mesh::members(&command_lines, fixture)),
         "dyndns" => Some(dyndns::shown(&command_lines)),
+        "track/object" => Some(tracking::shown(&command_lines)),
         "monitor/capture/interface/status" => Some(monitor::shown(&command_lines, fixture)),
         "schedule" => Some(schedule::shown(fixture, &command_lines)),
         "ip/hotspot" => Some(hotspot(&command_lines, fixture)),

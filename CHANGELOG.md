@@ -46,6 +46,23 @@ All notable changes to this project are documented in this file. The format is b
   for an unknown client, and sends a profile whole or not at all. The shapes of `show rc ip hotspot
   filter` and of the keyword groups are assumed from the catalog (the capture router has no such
   component); their effect on a real router is not verified.
+- **VRRP tracking objects and routes by domain list in connection policies (KeeneticOS 5.2).** The Routing
+  page's connection policies tab lists a policy's routes by domain list (`ip policy <name> dns-proxy route
+  object-group <list> ...`) and adds or removes one (the list, an interface and/or gateway, `auto`,
+  `reject`), and a VRRP tracking panel lists the tracking objects (`track ip-routing`, `track
+  list-boolean`) with their state and the VRRP groups they are attached to, adds and removes objects,
+  and attaches an object to a group with a decrement or takes it off (`kcc policies dns-routes|dns-route`,
+  `kcc routes tracking list|ip-routing|list-boolean|attach|detach`; the operations `dns_route` of
+  `kcc_policies_write`, `track_ip_routing`, `track_list_boolean` and `vrrp_track` of
+  `kcc_routing_write`, and the reads `dns_routes` of `kcc_policies_read` and `tracking` of
+  `kcc_routing_read`). Every name must be listed by the router with its exact spelling before
+  anything is sent, and each change is read back from the running configuration, with the other
+  routes, objects and attachments checked to be unchanged. The attachment, its removal and the removal
+  of an attached object are management changes: confirmed and run under the router's recovery timer,
+  since a tracked object that goes down lowers a group's priority and can move the group's address to
+  another router. The shapes of a populated `show rc track` and of an interface's `vrrp` member, and of
+  a policy's `dns-proxy` member, are assumed (the router they were captured from keeps none); the
+  migration copies these lines and renames the interface they name.
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
 - **A failed ndw4 sign-in names the request that ended it.** Next to the `sign-in failed` line kcc

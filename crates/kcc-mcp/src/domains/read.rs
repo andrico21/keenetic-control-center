@@ -2,8 +2,8 @@
 
 use kcc_app::permissions::Permission;
 use kcc_domain::{
-    DomainError, RouterCtx, applications, components, policies, router_users, services,
-    traffic_shape, vpn_clients, vpn_servers,
+    DomainError, RouterCtx, applications, components, router_users, services, traffic_shape,
+    vpn_clients, vpn_servers,
 };
 use kcc_rci::ObjectName;
 use schemars::JsonSchema;
@@ -155,10 +155,11 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
             "traffic_chart",
             "traffic_series",
         ],
-        Area::RouterUsers | Area::Policies | Area::Services => &["list"],
+        Area::RouterUsers | Area::Services => &["list"],
+        Area::Policies => &["list", "dns_routes"],
         Area::Dhcp => &["pools", "static_leases", "bindings", "neighbours"],
         Area::Segments => &["read_segments", "read_options"],
-        Area::Routing => &["ipv4_routes", "ipv6_routes"],
+        Area::Routing => &["ipv4_routes", "ipv6_routes", "tracking"],
         Area::Nat => &[
             "forwards",
             "interfaces",
@@ -320,7 +321,6 @@ async fn dispatch(
         Area::Clients if input.op == "speed_limits" => json(traffic_shape::read_shapes(ctx).await),
         Area::Clients => read_monitor::clients(ctx, input).await,
         Area::RouterUsers => json(router_users::read_users(ctx).await),
-        Area::Policies => json(policies::read::policies(ctx).await),
         Area::Services => json(services::read_services(ctx).await),
         Area::Components if input.op == "list" => json(components::read_components(ctx).await),
         Area::Components => json(components::read_pending(ctx).await),
@@ -337,6 +337,7 @@ async fn dispatch(
         Area::Dhcp
         | Area::Segments
         | Area::Routing
+        | Area::Policies
         | Area::Nat
         | Area::Firewall
         | Area::Interfaces

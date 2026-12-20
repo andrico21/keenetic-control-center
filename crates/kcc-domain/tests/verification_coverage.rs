@@ -108,6 +108,14 @@ mod speed;
     reason = "test helpers propagate planner failures"
 )]
 mod storage_plans;
+#[path = "verification_coverage/tests/tracking.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test helpers assert the real planner contract"
+)]
+mod tracking;
 #[path = "verification_coverage/tests/vpn.rs"]
 #[cfg(test)]
 #[expect(
@@ -139,7 +147,7 @@ mod tests {
     use crate::{
         administration, entware, execution, network, ntce, options, storage_plans,
         support::{Fixture, PROFILES, TestResult, toggle_service},
-        vpn,
+        tracking, vpn,
     };
 
     /// Checks the converter's actual expectations without manufacturing a verification list.
@@ -309,6 +317,7 @@ mod tests {
         for covered in ntce::keyword_checks().await? {
             let _first: bool = never_available.remove(&covered);
         }
+        tracking::check_all(&mut never_available).await?;
         assert!(
             never_available.is_empty(),
             "registry writes no catalog has: {never_available:?}"

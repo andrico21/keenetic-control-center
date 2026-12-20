@@ -5,7 +5,10 @@ use axum::{
     routing::{get, post},
 };
 
-use super::{policy_actions, policy_forms, policy_view, route_add, route_remove, route_views};
+use super::{
+    policy_actions, policy_dns_forms, policy_forms, policy_view, route_add, route_remove,
+    route_views, tracking_forms,
+};
 use crate::WebState;
 
 /// The static routes, routing table and connection policy routes.
@@ -46,6 +49,30 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/routing/policy/multipath",
             post(policy_actions::multipath),
+        )
+        .route(
+            "/ui/r/{router}/routing/policy/dns-route",
+            get(policy_dns_forms::dialog).post(policy_dns_forms::add),
+        )
+        .route(
+            "/ui/r/{router}/routing/policy/dns-route-remove",
+            post(policy_dns_forms::remove),
+        )
+        .route(
+            "/ui/r/{router}/routing/tracking/new",
+            get(tracking_forms::add_dialog).post(tracking_forms::add),
+        )
+        .route(
+            "/ui/r/{router}/routing/tracking/attach",
+            get(tracking_forms::attach_dialog).post(tracking_forms::attach),
+        )
+        .route(
+            "/ui/r/{router}/routing/tracking/detach",
+            post(tracking_forms::detach),
+        )
+        .route(
+            "/ui/r/{router}/routing/tracking/remove",
+            post(tracking_forms::remove),
         )
         .route(
             "/ui/r/{router}/routing/policy/delete",

@@ -4,7 +4,7 @@ use core::net::Ipv4Addr;
 
 use serde_json::{Map, Value, json};
 
-use super::matching;
+use super::{dns_entries::route_row, matching};
 
 /// Projects every `ip policy <name>` context and its lines into the policy's object.
 pub(super) fn project(lines: &[Vec<String>]) -> Value {
@@ -45,6 +45,19 @@ fn add(policy: &mut Map<String, Value>, command: &[String]) {
             if keyword == "rate-limit" && (direction == "input" || direction == "output") =>
         {
             rate_limit(policy, interface, direction, value);
+        }
+        [dns, route, group, rest @ ..]
+            if dns == "dns-proxy" && route == "route" && group == "object-group" =>
+        {
+            if let Some(row) = route_row(rest) {
+                let Value::Object(proxy) = policy
+                    .entry("dns-proxy")
+                    .or_insert_with(|| Value::Object(Map::new()))
+                else {
+                    return;
+                };
+                push(proxy, "route", row);
+            }
         }
         [keyword, rest @ ..] if keyword == "route" => {
             if let Some(row) = route(rest) {

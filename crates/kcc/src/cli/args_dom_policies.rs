@@ -100,6 +100,32 @@ pub enum PoliciesCommand {
         #[arg(long)]
         remove: bool,
     },
+    /// List the routes by domain list (FQDN object group) of every policy (KeeneticOS 5.2).
+    DnsRoutes,
+    /// Add or remove a policy's route by domain list: the list, and a gateway or an
+    /// interface (KeeneticOS 5.2).
+    DnsRoute {
+        /// Policy name.
+        name: String,
+        /// The domain list (FQDN object group).
+        #[arg(long)]
+        group: String,
+        /// Next hop address.
+        #[arg(long, required_unless_present = "interface")]
+        gateway: Option<String>,
+        /// Egress interface.
+        #[arg(long)]
+        interface: Option<String>,
+        /// Route automatically while the interface is up.
+        #[arg(long)]
+        auto: bool,
+        /// Reject the traffic instead of routing it.
+        #[arg(long)]
+        reject: bool,
+        /// Remove the route instead.
+        #[arg(long)]
+        remove: bool,
+    },
     /// Let the policy work on its own.
     Standalone {
         /// Policy name.

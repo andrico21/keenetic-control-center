@@ -12,9 +12,12 @@ use serde_json::{Map, Value};
 
 use crate::{DomainError, Result};
 
+mod dns;
+
 /// The members of a policy object that kcc reads.
-const MEMBERS: [&str; 6] = [
+const MEMBERS: [&str; 7] = [
     "description",
+    "dns-proxy",
     "multipath",
     "permit",
     "rate-limit",
@@ -27,7 +30,7 @@ const MEMBERS: [&str; 6] = [
 ///
 /// Ignoring them cannot let a read-back of kcc's own writes report a false success: every
 /// line kcc writes, and so every key a read-back compares, starts with `description`,
-/// `multipath`, `standalone`, `permit global`, `rate-limit` or `route`, and no line of
+/// `multipath`, `standalone`, `permit global`, `rate-limit`, `route` or `dns-proxy route`, and no line of
 /// these members could start that way.
 const IGNORED: [&str; 1] = ["ipv6"];
 
@@ -38,7 +41,8 @@ const IGNORED: [&str; 1] = ["ipv6"];
 /// member (a row's position is not read as an order). A `permit` row without an
 /// interface that is `auto` reads as `permit auto` (`ip policy <name> permit auto`). A
 /// `rate-limit` row reads as one line per direction, `auto` or its rate. `multipath` and
-/// `standalone` read when `true`, a `route` row is read like a row of `show rc ip route`
+/// `standalone` read when `true`, the `dns-proxy` member reads as one `dns-proxy route
+/// object-group` line per route, a `route` row is read like a row of `show rc ip route`
 /// (with its `auto` and `reject` words when they are `true`), and the `ipv6` member (the
 /// policy's IPv6 routes) is ignored.
 ///
@@ -115,6 +119,9 @@ fn object_lines(fields: &Map<String, Value>) -> Result<Vec<Vec<String>>> {
     }
     for row in rows(fields, "route")? {
         lines.push(route(row)?);
+    }
+    if let Some(member) = fields.get("dns-proxy") {
+        lines.extend(dns::lines(member)?);
     }
     Ok(lines)
 }

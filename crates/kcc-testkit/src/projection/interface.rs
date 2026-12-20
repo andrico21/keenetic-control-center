@@ -38,6 +38,7 @@ pub(super) fn interfaces(command_lines: &[Vec<String>]) -> Value {
         tunnel::extend(fields, name, command);
         station::extend(fields, name, command);
         access_list::extend(fields, command);
+        super::tracking::vrrp_line(fields, command);
         super::segment_options::interface_line(fields, command);
         match command {
             [field, value]

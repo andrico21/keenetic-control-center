@@ -77,6 +77,67 @@ pub enum RoutesCommand {
     Add(RouteArgs),
     /// Remove one static route (guarded against router-wide clears).
     Remove(RouteArgs),
+    /// VRRP tracking objects and their attachment to a VRRP group (KeeneticOS 5.2).
+    Tracking {
+        /// The tracking command.
+        #[command(subcommand)]
+        command: TrackingCommand,
+    },
+}
+
+/// VRRP tracking commands.
+#[derive(Debug, Subcommand)]
+#[non_exhaustive]
+pub enum TrackingCommand {
+    /// List the tracking objects, the VRRP groups and their attachments.
+    List,
+    /// Add an object that watches an interface's routing, or remove the object.
+    IpRouting {
+        /// Object id.
+        id: String,
+        /// The watched interface.
+        #[arg(long, required_unless_present = "remove")]
+        interface: Option<String>,
+        /// Remove the object instead (a management change while a VRRP group has it attached).
+        #[arg(long)]
+        remove: bool,
+    },
+    /// Add an object that combines other objects, or remove the object.
+    ListBoolean {
+        /// Object id.
+        id: String,
+        /// Composition type.
+        #[arg(long, required_unless_present = "remove")]
+        composition: Option<String>,
+        /// Remove the object instead (a management change while a VRRP group has it attached).
+        #[arg(long)]
+        remove: bool,
+    },
+    /// Attach an object to a VRRP group, or change its decrement (a management change).
+    Attach {
+        /// Object id.
+        id: String,
+        /// The VRRP interface.
+        #[arg(long)]
+        interface: String,
+        /// The VRRP group, 1 to 255.
+        #[arg(long)]
+        group: u32,
+        /// The priority taken off the group while the object is down, 1 to 255.
+        #[arg(long)]
+        decrement: u32,
+    },
+    /// Take an object off a VRRP group (a management change).
+    Detach {
+        /// Object id.
+        id: String,
+        /// The VRRP interface.
+        #[arg(long)]
+        interface: String,
+        /// The VRRP group.
+        #[arg(long)]
+        group: u32,
+    },
 }
 
 /// Forwarded protocols.

@@ -17,11 +17,11 @@ use serde_json::json;
 use super::{
     args_domains_net::{
         ConntrackTable, ForwardArgs, ForwardProtocol, NatCommand, RemoveForwardArgs,
-        RemovedProtocol, RouteArgs, RoutesCommand,
+        RemovedProtocol, RouteArgs, RoutesCommand, TrackingCommand,
     },
     change::{Gate, applied},
     context::Ctx,
-    dom_ipv6,
+    dom_ipv6, dom_tracking,
     domains::Session,
     exit::{Exit, Failure, Outcome},
 };
@@ -33,7 +33,13 @@ use super::{
 /// Returns the command's failure with its exit code.
 // NOT cancel-safe: changes may apply before cancellation.
 pub(crate) async fn routes(ctx: &Ctx, command: RoutesCommand) -> Outcome {
-    let permission = if matches!(command, RoutesCommand::List { ipv6: _ }) {
+    let permission = if matches!(
+        command,
+        RoutesCommand::List { ipv6: _ }
+            | RoutesCommand::Tracking {
+                command: TrackingCommand::List
+            }
+    ) {
         Permission::Read
     } else {
         Permission::Write
@@ -41,6 +47,9 @@ pub(crate) async fn routes(ctx: &Ctx, command: RoutesCommand) -> Outcome {
     let session = Session::open(ctx, permission).await?;
     let router = session.router();
     match command {
+        RoutesCommand::Tracking { command: tracked } => {
+            dom_tracking::tracking(&session, tracked).await
+        }
         RoutesCommand::List { ipv6: false } => {
             session.show(&routing::read::ipv4_table(router).await?)
         }

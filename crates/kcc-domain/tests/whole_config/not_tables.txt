@@ -25,3 +25,5 @@ Wifi/access_point | one access point by name
 KeenDns/status | one object (the KeenDNS name state)
 Logging/read | log lines, not configuration items
 Wifi/acl | one list per segment and access point, each a list of client addresses: no single table
+Policies/dns_routes | the routes by domain list sit in each policy's own entry of the running configuration, a read of KeeneticOS 5.2: the committed 5.1.10 fixtures keep none
+Routing/tracking | the tracking objects, VRRP groups and attachments, read from three nodes of the running configuration and `show track object`; a read of KeeneticOS 5.2, which the committed 5.1.10 fixtures lack

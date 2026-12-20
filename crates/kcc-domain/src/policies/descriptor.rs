@@ -5,7 +5,10 @@ use kcc_catalog::Risk;
 use crate::{DomainDescriptor, DomainId, OperationDescriptor, descriptor};
 
 /// Connection-policy reads.
-const READS: &[OperationDescriptor] = &[descriptor::by_risk("list", "show ip policy", Risk::Read)];
+const READS: &[OperationDescriptor] = &[
+    descriptor::by_risk("list", "show ip policy", Risk::Read),
+    descriptor::read("dns_routes", "ip policy"),
+];
 
 /// Connection-policy writes.
 const WRITES: &[OperationDescriptor] = &[
@@ -25,6 +28,7 @@ const WRITES: &[OperationDescriptor] = &[
         Risk::Write,
     ),
     descriptor::by_risk("standalone", "ip policy standalone", Risk::Write),
+    descriptor::by_risk("dns_route", "ip policy dns-proxy route", Risk::Write),
 ];
 
 /// Connection-policy domain metadata.

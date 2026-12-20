@@ -91,7 +91,7 @@ Registered by default: fleet, catalog, jobs, configuration state and the main re
 | `kcc_interfaces_read` | read | yes | no | `list`, `get`, `statistics`, `traffic_history` | Read interfaces, one interface, statistics or traffic history |
 | `kcc_wifi_read` | read | yes | no | `access_point`, `radios`, `stations`, `networks`, `acl`, `channels`, `channel_utilization`, `spectrum`, `uplinks`, `uplink_wps` | Read Wi-Fi access points, radios, stations and networks, a radio's channels, channel utilization and spectrum, and the Wi-Fi uplink stations and their WPS status |
 | `kcc_clients_read` | read | yes | no | `list`, `speed_limits`, `traffic_summary`, `traffic_chart`, `traffic_series` | Read connected and known clients, their speed limits and their traffic charts |
-| `kcc_routing_read` | read | yes | no | `ipv4_routes`, `ipv6_routes` | Read the IPv4 and IPv6 routing tables |
+| `kcc_routing_read` | read | yes | no | `ipv4_routes`, `ipv6_routes`, `tracking` | Read the IPv4 and IPv6 routing tables and the VRRP tracking objects |
 
 ## Toolset `network-write` (22 tools)
 
@@ -105,7 +105,7 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_mesh_read` | read | yes | no | `members`, `associations`, `settings`, `log` | Read mesh members, associations, settings and the transition log |
 | `kcc_dhcp_read` | read | yes | no | `pools`, `static_leases`, `bindings`, `neighbours` | Read DHCP pools, static leases, bindings and neighbours |
 | `kcc_segments_read` | read | yes | no | `read_segments`, `read_options` | Read network segments and their options |
-| `kcc_policies_read` | read | yes | no | `list` | Read connection policies |
+| `kcc_policies_read` | read | yes | no | `list`, `dns_routes` | Read connection policies and their routes by domain list |
 | `kcc_nat_read` | read | yes | no | `forwards`, `interfaces`, `sessions`, `conntrack_ipv4`, `conntrack_ipv6`, `ipv6_pinholes` | Read port forwards, NAT interfaces, IPv6 pinholes, sessions and the connection tracking tables |
 | `kcc_firewall_read` | read | yes | no | `access_lists`, `upnp_redirects`, `ipv6_access_lists`, `upnp_pinholes` | Read IPv4 and IPv6 access lists, UPnP redirects and UPnP pinholes |
 | `kcc_interfaces_write` | write | no | no | `up`, `down`, `description`, `security_level`, `speed`, `duplex`, `flowcontrol`, `link_group` | Change interface state, description or security level |
@@ -117,8 +117,8 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_clients_write` | write | no | no | `register`, `remove`, `access`, `schedule`, `policy`, `priority`, `default_policy`, `interface_policy`, `wake`, `speed_limit`, `unregistered_speed_limit` | Register clients, change their access, policies and speed limits |
 | `kcc_dhcp_write` | write | no | no | `pool`, `static_lease` | Change or remove DHCP pools and static leases |
 | `kcc_segments_write` | write | no | no | `create`, `delete`, `mdns`, `igmp_proxy`, `igmp_role`, `pppoe_pass`, `ipv6_subnet`, `speed_limit` | Create or delete network segments and change their options and speed limits |
-| `kcc_routing_write` | write | no | no | `ipv4_route`, `ipv6_route` | Add or remove static routes |
-| `kcc_policies_write` | write | no | no | `policy`, `description`, `permit`, `multipath`, `route`, `rate_limit_input`, `rate_limit_output`, `standalone` | Change connection policies |
+| `kcc_routing_write` | write | no | no | `ipv4_route`, `ipv6_route`, `track_ip_routing`, `track_list_boolean`, `vrrp_track` | Add or remove static routes and VRRP tracking objects, and attach them to a VRRP group |
+| `kcc_policies_write` | write | no | no | `policy`, `description`, `permit`, `multipath`, `route`, `rate_limit_input`, `rate_limit_output`, `standalone`, `dns_route` | Change connection policies, including their routes by domain list |
 | `kcc_nat_write` | write | no | no | `forward`, `interface`, `ipv6_pinhole` | Add or remove port forwards, NAT interfaces and IPv6 pinholes |
 | `kcc_firewall_write` | write | no | no | `rule`, `binding`, `ipv6_rule`, `ipv6_binding` | Change IPv4 and IPv6 access-list rules and bindings |
 

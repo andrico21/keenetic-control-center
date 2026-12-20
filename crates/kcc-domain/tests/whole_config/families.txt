@@ -39,7 +39,7 @@ ip hotspot | Clients | web clients; mcp clients.list | access schedule policy pr
 ip http | Services | web system services; mcp services.list | management_port management_security_level http_ssl
 ip name-server | Dns | web dns servers; mcp dns.running_configuration | name_server
 ip nat | Nat | web nat; mcp nat.interfaces | interface
-ip policy | Policies | web policies; mcp policies.list | policy description permit multipath rate_limit_input rate_limit_output standalone
+ip policy | Policies | web policies; mcp policies.list, policies.dns_routes | policy description permit multipath rate_limit_input rate_limit_output standalone dns_route
 ip route | Routing | web routing; mcp routing.ipv4_routes | ipv4_route
 ip ssh | Services | web system services; mcp services.list | management_port management_security_level
 ip static | Nat | web nat forwards; mcp nat.forwards | forward

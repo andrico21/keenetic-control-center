@@ -5,7 +5,8 @@
 //! `include`; `exclude` assumed alike). `dns-proxy.route[]` rows are `{group, gateway,
 //! interface, auto, reject, comment, index}` with only the given target words, the flags
 //! as `true` only when set (assumed), an empty `comment` and an opaque 32-hex-digit
-//! `index` (captured with both flags set). `ip.host[]` rows are `{domain, address}`, the
+//! `index` (captured with both flags set); a policy's `dns-proxy.route[]` rows are the same
+//! (assumed: no captured policy had one). `ip.host[]` rows are `{domain, address}`, the
 //! catalog's argument names (assumed: no captured router had a static record).
 
 use core::net::IpAddr;
@@ -76,7 +77,7 @@ pub(super) fn routes(lines: &[Vec<String>]) -> Option<Value> {
 }
 
 /// The row of one route's words: the list, the target words, then `auto` and `reject`.
-fn route_row(words: &[String]) -> Option<Value> {
+pub(super) fn route_row(words: &[String]) -> Option<Value> {
     let (group, rest) = words.split_first()?;
     let mut row = Map::new();
     drop(row.insert("group".to_owned(), json!(group)));

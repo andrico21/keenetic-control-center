@@ -1,9 +1,14 @@
 //! `kcc_routing_write` and `kcc_policies_write`.
 
+mod tracking;
+
 use kcc_domain::{
     ChangeOp, DomainError, RouterCtx,
     policies::{
         change::{apply::apply as apply_policy, plan as policy},
+        dns_route::{
+            apply::apply as apply_dns_route, model::PolicyDnsRoute, plan::plan as plan_dns_route,
+        },
         model::{PolicyPermit, PolicyRateLimit, PolicyRoute, RateDirection},
     },
     routing::{
@@ -23,7 +28,13 @@ use crate::{
 };
 
 /// Routing write operations.
-pub(super) const ROUTING_OPS: &[&str] = &["ipv4_route", "ipv6_route"];
+pub(super) const ROUTING_OPS: &[&str] = &[
+    "ipv4_route",
+    "ipv6_route",
+    "track_ip_routing",
+    "track_list_boolean",
+    "vrrp_track",
+];
 
 /// Policy write operations.
 pub(super) const POLICY_OPS: &[&str] = &[
@@ -35,6 +46,7 @@ pub(super) const POLICY_OPS: &[&str] = &[
     "rate_limit_input",
     "rate_limit_output",
     "standalone",
+    "dns_route",
 ];
 
 /// Arguments of `kcc_routing_write`.
@@ -49,6 +61,7 @@ pub(super) struct RouteInput {
     #[serde(default)]
     confirm: bool,
     /// Destination network (IPv4) or prefix (IPv6), or `default`.
+    #[serde(default)]
     destination: String,
     /// IPv4 network mask.
     #[serde(default)]
@@ -62,9 +75,24 @@ pub(super) struct RouteInput {
     /// IPv4 route metric.
     #[serde(default)]
     metric: Option<u32>,
-    /// Removes the route instead of adding it (guarded against router-wide clears).
+    /// Removes the route, the tracking object or the attachment instead of adding it (a
+    /// route removal is guarded against router-wide clears).
     #[serde(default)]
     remove: bool,
+    /// Tracking object id, for `track_ip_routing`, `track_list_boolean` and the object
+    /// attached by `vrrp_track` (`interface` is the object's interface for
+    /// `track_ip_routing` and the VRRP interface for `vrrp_track`).
+    #[serde(default)]
+    id: Option<String>,
+    /// Composition type of a `track_list_boolean` object.
+    #[serde(default)]
+    composition: Option<String>,
+    /// VRRP group number (1 to 255) of `vrrp_track`.
+    #[serde(default)]
+    group: Option<u32>,
+    /// Priority taken off the VRRP group while the object is down (1 to 255).
+    #[serde(default)]
+    decrement: Option<u32>,
 }
 
 /// Arguments of `kcc_policies_write`.
@@ -98,9 +126,18 @@ pub(super) struct PolicyInput {
     /// Route mask; absent for a host route through `gateway`.
     #[serde(default)]
     mask: Option<String>,
-    /// Host-route gateway.
+    /// Host-route gateway, or the next hop of a `dns_route`.
     #[serde(default)]
     gateway: Option<String>,
+    /// Domain list (FQDN object group) of a `dns_route`.
+    #[serde(default)]
+    group: Option<String>,
+    /// `auto` keyword of a `dns_route`.
+    #[serde(default)]
+    auto: Option<bool>,
+    /// `reject` keyword of a `dns_route`.
+    #[serde(default)]
+    reject: Option<bool>,
 }
 
 /// Settings are added unless the caller asks for removal.
@@ -124,6 +161,9 @@ pub(super) async fn routing(server: &KccMcp, arguments: Value) -> Result<Value, 
     )
     .await?;
     let ctx = &opened.2;
+    if input.op != "ipv4_route" && input.op != "ipv6_route" {
+        return tracking::run(server, &opened, &input).await;
+    }
     let destination = text(Some(&input.destination))?;
     let interface = input
         .interface
@@ -253,14 +293,33 @@ pub(super) async fn policies(server: &KccMcp, arguments: Value) -> Result<Value,
         (input.host.clone(), &input.op, input.confirm),
     )
     .await?;
-    let operation = plan_policy(&opened.2, &input)?.map_err(map_domain)?;
+    let dns = input.op == "dns_route";
+    let operation = if dns {
+        let route = PolicyDnsRoute::new(
+            text(input.group.as_deref())?,
+            input.gateway.clone(),
+            input.interface.clone(),
+            (
+                input.auto.unwrap_or_default(),
+                input.reject.unwrap_or_default(),
+            ),
+        );
+        plan_dns_route(&opened.2, text(Some(&input.name))?, &route, input.enabled)
+            .await
+            .map_err(map_domain)?
+    } else {
+        plan_policy(&opened.2, &input)?.map_err(map_domain)?
+    };
     let result = apply(
         server,
         &opened,
         (&operation, input.confirm, async |changes| {
-            apply_policy(changes, &opened.2, &operation)
-                .await
-                .map_err(map_domain)
+            if dns {
+                apply_dns_route(changes, &opened.2, &operation).await
+            } else {
+                apply_policy(changes, &opened.2, &operation).await
+            }
+            .map_err(map_domain)
         }),
     )
     .await?;

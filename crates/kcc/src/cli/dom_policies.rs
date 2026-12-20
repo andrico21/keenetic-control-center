@@ -3,6 +3,10 @@
 use kcc_app::permissions::Permission;
 use kcc_domain::policies::{
     change::{apply::apply as apply_policy, plan as policy},
+    dns_route::{
+        apply::apply as apply_dns_route, model::PolicyDnsRoute, plan::plan as plan_dns_route,
+        read as dns_route_read,
+    },
     model::{PolicyPermit, PolicyRateLimit, PolicyRoute, RateDirection},
     read as policy_read,
 };
@@ -27,6 +31,28 @@ pub(crate) async fn policies(ctx: &Ctx, command: PoliciesCommand) -> Outcome {
     let operation = match command {
         PoliciesCommand::List => {
             return session.show(&policy_read::policies(router).await?);
+        }
+        PoliciesCommand::DnsRoutes => {
+            return session.show(&dns_route_read::routes(router).await?);
+        }
+        PoliciesCommand::DnsRoute {
+            name,
+            group,
+            gateway,
+            interface,
+            auto,
+            reject,
+            remove,
+        } => {
+            let route = PolicyDnsRoute::new(&group, gateway, interface, (auto, reject));
+            let operation = plan_dns_route(router, &name, &route, !remove).await?;
+            return session
+                .change(Gate::of(&operation), async |changes, context| {
+                    Ok(applied(
+                        apply_dns_route(changes, context, &operation).await?.unsaved,
+                    ))
+                })
+                .await;
         }
         PoliciesCommand::Create { name } => policy::create(router, &name)?,
         PoliciesCommand::Delete { name } => policy::remove(router, &name)?,
@@ -101,7 +127,7 @@ pub(crate) async fn policies(ctx: &Ctx, command: PoliciesCommand) -> Outcome {
 /// The permission a `policies` command needs.
 const fn policies_permission(command: &PoliciesCommand) -> Permission {
     match command {
-        PoliciesCommand::List => Permission::Read,
+        PoliciesCommand::List | PoliciesCommand::DnsRoutes => Permission::Read,
         PoliciesCommand::Create { name: _ }
         | PoliciesCommand::Delete { name: _ }
         | PoliciesCommand::Description { name: _, text: _ }
@@ -109,6 +135,15 @@ const fn policies_permission(command: &PoliciesCommand) -> Permission {
             name: _,
             interface: _,
             order: _,
+            remove: _,
+        }
+        | PoliciesCommand::DnsRoute {
+            name: _,
+            group: _,
+            gateway: _,
+            interface: _,
+            auto: _,
+            reject: _,
             remove: _,
         }
         | PoliciesCommand::Multipath { name: _, state: _ }

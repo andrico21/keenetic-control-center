@@ -80,6 +80,7 @@ mod dom_policies;
 mod dom_routes;
 mod dom_security;
 mod dom_segment_options;
+mod dom_tracking;
 mod dom_vpn;
 mod dom_vpn_server;
 mod dom_vpn_tunnel;

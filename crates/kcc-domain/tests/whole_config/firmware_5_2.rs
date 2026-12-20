@@ -14,6 +14,15 @@ use crate::{
     support::Fixture,
 };
 
+/// The operations only KeeneticOS 5.2 has: a 5.1 router refuses them as a command its catalog lacks,
+/// and a 5.2 one plans them, so they end differently by design.
+const ONLY_ON_5_2: &[&str] = &[
+    "Policies/dns_route",
+    "Routing/track_ip_routing",
+    "Routing/track_list_boolean",
+    "Routing/vrrp_track",
+];
+
 /// Every driven operation on the replay source with its `show version` answering `release`,
 /// keyed by operation and target index.
 async fn outcomes_on(release: &str) -> TestResult<BTreeMap<(String, usize), Outcome>> {
@@ -53,6 +62,7 @@ async fn the_planners_writes_validate_on_5_2_as_on_5_1() -> TestResult {
     let newer = outcomes_on("5.2.2").await?;
     let differing: Vec<String> = older
         .iter()
+        .filter(|((operation, _), _)| !ONLY_ON_5_2.contains(&operation.as_str()))
         .filter(|(key, outcome)| newer.get(*key) != Some(*outcome))
         .map(|((operation, index), outcome)| {
             format!(

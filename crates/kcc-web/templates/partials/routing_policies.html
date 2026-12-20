@@ -1,4 +1,16 @@
-{#- The connection policies: filter, table with each policy's interfaces in order and its actions, pager; a change sends the region again out of band. -#}
+{#- The connection policies: filter, table with each policy's interfaces in order, its routes by domain list and its actions, pager; then, on a router whose firmware has tracking objects, the VRRP tracking panel; a change sends the region again out of band. -#}
+{%- import "partials/kit_macros.html" as kit -%}
 <div class="lan-region routing-region" id="routing-region"{% if oob %} hx-swap-oob="true"{% endif %}>
   {%- include "partials/kit_table.html" %}
+  {%- if let Some(panel) = tracking %}
+  <section class="panel" id="routing-tracking" aria-labelledby="routing-tracking-title">
+    <h2 class="panel__title" id="routing-tracking-title">{{ t(keys::WEB_TRACKING_TITLE) }}</h2>
+    <p class="page__text">{{ t(keys::WEB_TRACKING_TEXT) }}</p>
+    {%- if let Some(add) = panel.add() %}
+    <p>{{ kit::act(add, "", "    ") }}</p>
+    {%- endif %}
+    {%- let table = panel.table() %}
+    {%- include "partials/kit_table.html" %}
+  </section>
+  {%- endif %}
 </div>

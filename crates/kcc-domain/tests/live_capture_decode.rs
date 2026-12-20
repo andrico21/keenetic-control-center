@@ -53,6 +53,8 @@ mod shape;
 #[path = "live_capture_decode/shapes_options.rs"]
 mod shapes_options;
 mod support;
+#[path = "live_capture_decode/tracking.rs"]
+mod tracking;
 #[path = "live_capture_decode/users.rs"]
 mod users;
 #[path = "live_capture_decode/wireguard_readback.rs"]

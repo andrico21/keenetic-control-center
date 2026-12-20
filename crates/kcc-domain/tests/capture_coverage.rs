@@ -92,6 +92,14 @@ mod tests {
         })
     }
 
+    /// Whether the 5.2 path list names the `show` read `path`: the capture tool reads it on a
+    /// router that reports 5.2, which the fixed items do not.
+    fn listed_in_the_5_2_file(path: &str) -> bool {
+        include_str!("../../kcc-testkit/capture-paths/waves-5-2.txt")
+            .lines()
+            .any(|line| line.trim() == path)
+    }
+
     /// Every descriptor read (diagnostic tools aside) has a capture item: a `show` path a Show
     /// item with the same words, any other path a `show rc` tree or a continued exchange
     /// (todo 4).
@@ -107,7 +115,7 @@ mod tests {
             .flat_map(|domain| domain.read_ops)
             .map(|operation| operation.catalog_path)
             .filter(|path| !path.starts_with("tools "))
-            .filter(|path| !covered(path, &requests))
+            .filter(|path| !covered(path, &requests) && !listed_in_the_5_2_file(path))
             .collect();
         assert!(
             missing.is_empty(),

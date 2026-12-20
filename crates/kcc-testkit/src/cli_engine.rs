@@ -18,5 +18,6 @@ mod proxy_rules;
 mod rules;
 mod secrets;
 mod tokens;
+mod track_rules;
 mod tunnel_rules;
 mod wifi_rules;

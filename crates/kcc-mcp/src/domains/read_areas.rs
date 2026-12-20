@@ -1,8 +1,8 @@
 //! The area readers of `kcc_<area>_read`: the name, system, interface, NAT and network areas.
 
 use kcc_domain::{
-    RouterCtx, dhcp, dns, dyndns, firewall, interfaces, internet, keendns, mesh, nat, routing,
-    schedules, segments, storage, system, wan, wifi,
+    RouterCtx, dhcp, dns, dyndns, firewall, interfaces, internet, keendns, mesh, nat, policies,
+    routing, schedules, segments, storage, system, wan, wifi,
 };
 use serde_json::Value;
 
@@ -170,6 +170,35 @@ async fn firewall_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpFailure> {
     }
 }
 
+/// The routing table and the VRRP tracking reads.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+async fn routing_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpFailure> {
+    match op {
+        "ipv4_routes" => json(routing::read::ipv4_table(ctx).await),
+        "tracking" => json(routing::tracking::read::tracking(ctx).await),
+        _ => json(routing::read::ipv6_table(ctx).await),
+    }
+}
+
+/// The connection policies and their routes by domain list.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+async fn policy_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpFailure> {
+    match op {
+        "dns_routes" => json(policies::dns_route::read::routes(ctx).await),
+        _ => json(policies::read::policies(ctx).await),
+    }
+}
+
 /// Network-area reads; `sessions` reads from row `start`.
 ///
 /// # Errors
@@ -190,8 +219,8 @@ pub(super) async fn network_read(
         (Area::Dhcp, _) => json(dhcp::read_neighbours(ctx).await),
         (Area::Segments, "read_options") => json(segments::options::read_options(ctx).await),
         (Area::Segments, _) => json(segments::read_segments(ctx).await),
-        (Area::Routing, "ipv4_routes") => json(routing::read::ipv4_table(ctx).await),
-        (Area::Routing, _) => json(routing::read::ipv6_table(ctx).await),
+        (Area::Routing, routing_op) => routing_read(ctx, routing_op).await,
+        (Area::Policies, policy_op) => policy_read(ctx, policy_op).await,
         (Area::Nat, _) => nat_read(ctx, input.op(), start).await,
         (Area::Firewall, _) => firewall_read(ctx, input.op()).await,
         (Area::Interfaces, _) => interface_read(ctx, input, keys).await,
@@ -217,7 +246,6 @@ pub(super) async fn network_read(
             | Area::Monitor
             | Area::Clients
             | Area::RouterUsers
-            | Area::Policies
             | Area::Services
             | Area::Components
             | Area::KeenDns

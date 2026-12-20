@@ -10,11 +10,13 @@ use kcc_domain::{
     },
     policies::{
         self,
+        dns_route::model::PolicyDnsRoute,
         model::{PolicyPermit, PolicyRateLimit, PolicyRoute, RateDirection},
     },
     routing::{
         self,
         model::{Ipv4Route, Ipv6Route},
+        tracking::{self, model::VrrpTrack},
     },
 };
 use serde_json::Value;
@@ -184,6 +186,43 @@ async fn nat_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResul
     Ok(())
 }
 
+/// The tracking operations on a synthetic object, group and interface: the 5.2 commands the
+/// replayed router's catalog lacks, so the planner refuses each before any request.
+async fn tracking_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
+    let router = fixture.context();
+    let attachment = VrrpTrack::new("Bridge0", 1, "track-31", 10);
+    let plans = [
+        (
+            "track_ip_routing",
+            tracking::plan::add_ip_routing(router, "track-31", "Bridge0").await,
+        ),
+        (
+            "track_ip_routing",
+            tracking::plan::remove(router, "track-31").await,
+        ),
+        (
+            "track_list_boolean",
+            tracking::plan::add_list_boolean(router, "track-32", "and").await,
+        ),
+        (
+            "vrrp_track",
+            tracking::plan::attach(router, &attachment).await,
+        ),
+        (
+            "vrrp_track",
+            tracking::plan::detach(router, "Bridge0", 1, "track-31").await,
+        ),
+    ];
+    for (op, planned) in plans {
+        let outcome = applied(fixture, planned, async |changes, ctx, planned_op| {
+            tracking::apply::apply(changes, ctx, planned_op).await
+        })
+        .await?;
+        out.push(Replayed::new(DomainId::Routing, op, outcome));
+    }
+    Ok(())
+}
+
 /// Every operation on every policy of `rc`, and a synthetic policy.
 async fn policies_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult {
     let router = fixture.context();
@@ -193,6 +232,7 @@ async fn policies_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> Test
         let permit = PolicyPermit::new("Bridge0");
         let route = PolicyRoute::network("198.51.100.0", "255.255.255.0", "Bridge0");
         let limit = PolicyRateLimit::automatic("Bridge0", RateDirection::Input);
+        let dns_route = PolicyDnsRoute::through_interface("list-31", "Bridge0");
         let plans = [
             ("policy", policies::change::plan::create(router, &name)),
             (
@@ -233,10 +273,22 @@ async fn policies_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> Test
                 policies::change::plan::standalone(router, &name, true),
             ),
             ("policy", policies::change::plan::remove(router, &name)),
+            (
+                "dns_route",
+                policies::dns_route::plan::plan(router, &name, &dns_route, true).await,
+            ),
+            (
+                "dns_route",
+                policies::dns_route::plan::plan(router, &name, &dns_route, false).await,
+            ),
         ];
         for (op, planned) in plans {
             let outcome = applied(fixture, planned, async |changes, ctx, planned_op| {
-                policies::change::apply::apply(changes, ctx, planned_op).await
+                if op == "dns_route" {
+                    policies::dns_route::apply::apply(changes, ctx, planned_op).await
+                } else {
+                    policies::change::apply::apply(changes, ctx, planned_op).await
+                }
             })
             .await?;
             out.push(Replayed::new(DomainId::Policies, op, outcome));
@@ -248,6 +300,7 @@ async fn policies_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> Test
 /// Every operation of this module.
 pub(crate) async fn replay(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult {
     routing_ops(fixture, rc, out).await?;
+    tracking_ops(fixture, out).await?;
     nat_ops(fixture, rc, out).await?;
     policies_ops(fixture, rc, out).await
 }

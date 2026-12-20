@@ -13124,8 +13124,110 @@ pub const WEB_KEYWORD_CHANGE_DISABLE: MessageKey = MessageKey::new("web-keyword-
 /// `web-keyword-error-component` in `web.ftl`.
 pub const WEB_KEYWORD_ERROR_COMPONENT: MessageKey = MessageKey::new("web-keyword-error-component");
 
+/// `web-routing-col-dns-routes` in `web.ftl`.
+pub const WEB_ROUTING_COL_DNS_ROUTES: MessageKey = MessageKey::new("web-routing-col-dns-routes");
+
+/// `web-routing-policy-no-dns-routes` in `web.ftl`.
+pub const WEB_ROUTING_POLICY_NO_DNS_ROUTES: MessageKey =
+    MessageKey::new("web-routing-policy-no-dns-routes");
+
+/// `web-routing-dns-route-label` in `web.ftl`.
+pub const WEB_ROUTING_DNS_ROUTE_LABEL: MessageKey = MessageKey::new("web-routing-dns-route-label");
+
+/// `web-routing-policy-dns-route` in `web.ftl`.
+pub const WEB_ROUTING_POLICY_DNS_ROUTE: MessageKey =
+    MessageKey::new("web-routing-policy-dns-route");
+
+/// `web-routing-policy-dns-route-title` in `web.ftl`.
+pub const WEB_ROUTING_POLICY_DNS_ROUTE_TITLE: MessageKey =
+    MessageKey::new("web-routing-policy-dns-route-title");
+
+/// `web-routing-policy-dns-route-text` in `web.ftl`.
+pub const WEB_ROUTING_POLICY_DNS_ROUTE_TEXT: MessageKey =
+    MessageKey::new("web-routing-policy-dns-route-text");
+
+/// `web-routing-field-group` in `web.ftl`.
+pub const WEB_ROUTING_FIELD_GROUP: MessageKey = MessageKey::new("web-routing-field-group");
+
+/// `web-routing-field-auto` in `web.ftl`.
+pub const WEB_ROUTING_FIELD_AUTO: MessageKey = MessageKey::new("web-routing-field-auto");
+
+/// `web-routing-field-reject` in `web.ftl`.
+pub const WEB_ROUTING_FIELD_REJECT: MessageKey = MessageKey::new("web-routing-field-reject");
+
+/// `web-routing-error-target` in `web.ftl`.
+pub const WEB_ROUTING_ERROR_TARGET: MessageKey = MessageKey::new("web-routing-error-target");
+
+/// `web-tracking-title` in `web.ftl`.
+pub const WEB_TRACKING_TITLE: MessageKey = MessageKey::new("web-tracking-title");
+
+/// `web-tracking-text` in `web.ftl`.
+pub const WEB_TRACKING_TEXT: MessageKey = MessageKey::new("web-tracking-text");
+
+/// `web-tracking-empty` in `web.ftl`.
+pub const WEB_TRACKING_EMPTY: MessageKey = MessageKey::new("web-tracking-empty");
+
+/// `web-tracking-col-id` in `web.ftl`.
+pub const WEB_TRACKING_COL_ID: MessageKey = MessageKey::new("web-tracking-col-id");
+
+/// `web-tracking-col-watches` in `web.ftl`.
+pub const WEB_TRACKING_COL_WATCHES: MessageKey = MessageKey::new("web-tracking-col-watches");
+
+/// `web-tracking-col-state` in `web.ftl`.
+pub const WEB_TRACKING_COL_STATE: MessageKey = MessageKey::new("web-tracking-col-state");
+
+/// `web-tracking-col-attached` in `web.ftl`.
+pub const WEB_TRACKING_COL_ATTACHED: MessageKey = MessageKey::new("web-tracking-col-attached");
+
+/// `web-tracking-kind-routing` in `web.ftl`.
+pub const WEB_TRACKING_KIND_ROUTING: MessageKey = MessageKey::new("web-tracking-kind-routing");
+
+/// `web-tracking-kind-list` in `web.ftl`.
+pub const WEB_TRACKING_KIND_LIST: MessageKey = MessageKey::new("web-tracking-kind-list");
+
+/// `web-tracking-not-attached` in `web.ftl`.
+pub const WEB_TRACKING_NOT_ATTACHED: MessageKey = MessageKey::new("web-tracking-not-attached");
+
+/// `web-tracking-attached-label` in `web.ftl`.
+pub const WEB_TRACKING_ATTACHED_LABEL: MessageKey = MessageKey::new("web-tracking-attached-label");
+
+/// `web-tracking-add` in `web.ftl`.
+pub const WEB_TRACKING_ADD: MessageKey = MessageKey::new("web-tracking-add");
+
+/// `web-tracking-add-title` in `web.ftl`.
+pub const WEB_TRACKING_ADD_TITLE: MessageKey = MessageKey::new("web-tracking-add-title");
+
+/// `web-tracking-field-kind` in `web.ftl`.
+pub const WEB_TRACKING_FIELD_KIND: MessageKey = MessageKey::new("web-tracking-field-kind");
+
+/// `web-tracking-field-id` in `web.ftl`.
+pub const WEB_TRACKING_FIELD_ID: MessageKey = MessageKey::new("web-tracking-field-id");
+
+/// `web-tracking-field-composition` in `web.ftl`.
+pub const WEB_TRACKING_FIELD_COMPOSITION: MessageKey =
+    MessageKey::new("web-tracking-field-composition");
+
+/// `web-tracking-error-id` in `web.ftl`.
+pub const WEB_TRACKING_ERROR_ID: MessageKey = MessageKey::new("web-tracking-error-id");
+
+/// `web-tracking-attach` in `web.ftl`.
+pub const WEB_TRACKING_ATTACH: MessageKey = MessageKey::new("web-tracking-attach");
+
+/// `web-tracking-attach-title` in `web.ftl`.
+pub const WEB_TRACKING_ATTACH_TITLE: MessageKey = MessageKey::new("web-tracking-attach-title");
+
+/// `web-tracking-attach-text` in `web.ftl`.
+pub const WEB_TRACKING_ATTACH_TEXT: MessageKey = MessageKey::new("web-tracking-attach-text");
+
+/// `web-tracking-field-group` in `web.ftl`.
+pub const WEB_TRACKING_FIELD_GROUP: MessageKey = MessageKey::new("web-tracking-field-group");
+
+/// `web-tracking-field-decrement` in `web.ftl`.
+pub const WEB_TRACKING_FIELD_DECREMENT: MessageKey =
+    MessageKey::new("web-tracking-field-decrement");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4025] = [
+pub static ALL: [MessageKey; 4057] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -17151,4 +17253,36 @@ pub static ALL: [MessageKey; 4025] = [
     WEB_KEYWORD_CHANGE_ENABLE,
     WEB_KEYWORD_CHANGE_DISABLE,
     WEB_KEYWORD_ERROR_COMPONENT,
+    WEB_ROUTING_COL_DNS_ROUTES,
+    WEB_ROUTING_POLICY_NO_DNS_ROUTES,
+    WEB_ROUTING_DNS_ROUTE_LABEL,
+    WEB_ROUTING_POLICY_DNS_ROUTE,
+    WEB_ROUTING_POLICY_DNS_ROUTE_TITLE,
+    WEB_ROUTING_POLICY_DNS_ROUTE_TEXT,
+    WEB_ROUTING_FIELD_GROUP,
+    WEB_ROUTING_FIELD_AUTO,
+    WEB_ROUTING_FIELD_REJECT,
+    WEB_ROUTING_ERROR_TARGET,
+    WEB_TRACKING_TITLE,
+    WEB_TRACKING_TEXT,
+    WEB_TRACKING_EMPTY,
+    WEB_TRACKING_COL_ID,
+    WEB_TRACKING_COL_WATCHES,
+    WEB_TRACKING_COL_STATE,
+    WEB_TRACKING_COL_ATTACHED,
+    WEB_TRACKING_KIND_ROUTING,
+    WEB_TRACKING_KIND_LIST,
+    WEB_TRACKING_NOT_ATTACHED,
+    WEB_TRACKING_ATTACHED_LABEL,
+    WEB_TRACKING_ADD,
+    WEB_TRACKING_ADD_TITLE,
+    WEB_TRACKING_FIELD_KIND,
+    WEB_TRACKING_FIELD_ID,
+    WEB_TRACKING_FIELD_COMPOSITION,
+    WEB_TRACKING_ERROR_ID,
+    WEB_TRACKING_ATTACH,
+    WEB_TRACKING_ATTACH_TITLE,
+    WEB_TRACKING_ATTACH_TEXT,
+    WEB_TRACKING_FIELD_GROUP,
+    WEB_TRACKING_FIELD_DECREMENT,
 ];

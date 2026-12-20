@@ -33,7 +33,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Routing,
         "kcc_routing_read",
         "core",
-        "Read the IPv4 and IPv6 routing tables",
+        "Read the IPv4 and IPv6 routing tables and the VRRP tracking objects",
     ),
     (
         Area::Wan,
@@ -75,7 +75,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Policies,
         "kcc_policies_read",
         "network-write",
-        "Read connection policies",
+        "Read connection policies and their routes by domain list",
     ),
     (
         Area::Nat,
@@ -211,13 +211,13 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Routing,
         "kcc_routing_write",
         "network-write",
-        "Add or remove static routes",
+        "Add or remove static routes and VRRP tracking objects, and attach them to a VRRP group",
     ),
     (
         Area::Policies,
         "kcc_policies_write",
         "network-write",
-        "Change connection policies",
+        "Change connection policies, including their routes by domain list",
     ),
     (
         Area::Nat,

@@ -837,3 +837,9 @@ The owner kept these commands off a real router, so everything below was run onl
 - Unverified: whether the router prints a profile nested under `ip hotspot` or as one line per setting (the read-back compares the flattened words, so both read back), whether `no ip hotspot filter profile <name> enable` switches a profile off, and whether `no ip hotspot filter assign host` without an address removes every client's assignment (kcc never sends it).
 - The brief names `object-group fqdn` as the keyword groups; the 5.2 catalog also has `object-group fqdn-keyword` (include only), so a profile may name a group of either kind and the page lists both. Writing keyword groups from kcc is not offered.
 - The migration does not check that the keyword group a profile names exists on the target.
+
+## VRRP tracking and routes by domain list: unverified on hardware
+
+- The `show rc track` shape of a populated router (`track.<id>` as `{"ip-routing": {"interface"}}` or `{"list-boolean": {"composition"}}`), an interface's `vrrp.group` rows (`group` and a `track` list of `track` and `decrement`), the `show track object` rows (`id`, `type`, `state`) and a policy's `dns-proxy.route` rows (`group`, `gateway`, `interface`, `auto`, `reject`) are assumed: the router they were captured from (KeeneticOS 5.2.2) keeps no tracking object, VRRP group or policy route by domain list, so `show rc track` and `show track object` answered an empty object. A row of another shape is refused, so a wrong guess fails closed (the Routing page lists the policy as unreadable) until the shapes are read from a router that keeps them.
+- Whether removing a tracking object takes the VRRP attachments of the object with it is unknown: the read-back accepts both.
+- The values `track list-boolean` takes as a composition type, and what members a list-boolean object combines, are not in the catalog; kcc sends one word and the router decides.

@@ -82,12 +82,16 @@ Policies | route | replayed
 Policies | rate_limit_input | replayed
 Policies | rate_limit_output | replayed
 Policies | standalone | replayed
+Policies | dns_route | replayed
 RouterUsers | create | replayed
 RouterUsers | set_tag | replayed
 RouterUsers | set_password | replayed
 RouterUsers | delete | replayed
 Routing | ipv4_route | replayed
 Routing | ipv6_route | replayed
+Routing | track_ip_routing | replayed
+Routing | track_list_boolean | replayed
+Routing | vrrp_track | replayed
 Schedules | create | replayed
 Schedules | description | replayed
 Schedules | action | replayed
