@@ -1245,3 +1245,8 @@
 {"event":"owner-decision","note":"owner permits pushing branches to origin so CI gates run before master"}
 {"event":"stack-landing","note":"HTTP proxy unit (R34/R34b confirmed) + B7 CHANGELOG fix: CI gate on ci/proxy run 50411105403 all jobs success; landing on master"}
 {"event":"stack-landing","note":"roles migration (R37+fix), system volumes (R38), dashboard cards (R39b+fix), aws-lc-rs TLS (R35/R35b+fix): CI gate on ci/stk9 run 50439142050 all jobs success; landing on master"}
+{"event":"ticks","note":"todos 44 (wave B incl. dashboard cards) and 46 (wave D incl. HTTP proxy) done; master fec3d9c1 CI green"}
+{"event":"owner-decision","note":"help crawl of the 5.2.2 router approved; more ndw4 sign-in attempts allowed when needed"}
+{"event":"capture-run-11","note":"capture run 11 on the owner router (firmware 5.2.2, hw dir NC-1812-5.2.2) succeeded with kcc-capture-52g, ndw2: 183 files, 205 items, self-check passed; 0 /ci/ requests; 5 hidden 5.1 reads not asked"}
+{"event":"note","note":"run 11 capture exists locally; ci/cat run 50623446537 running; R42/R43 verifying; 5.2 units next (keyword filter, backup, track, lockout, host-uniq, import-by-url, dsl stats, security page, call filter/phonebook, wg server port, on-demand)"}
+{"event":"stack-landing","note":"5.2 catalog (manual + router part, R36/R36b/R43/R43b), ndw4 sign-in fix (R40+fix), ndw4 diagnostics + capture self-check + mws wlan aliasing (R41, R42/R42b), wizard race fix, mask fix: CI gate ci/cat run 50623446537 all jobs success; landing on master"}

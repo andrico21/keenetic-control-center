@@ -786,7 +786,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | feat(catalog,testkit): build the 5.1 command catalog from the router's own help
   Recommended task executor category: unspecified-high
 
-- [~] 44. Wave B: fields on the pages the owner already uses (gap report section 6, B1-B7)
+- [x] 44. Wave B: fields on the pages the owner already uses (gap report section 6, B1-B7)
   What to do / Must NOT do:
   - B1 Wi-Fi access point options (WPS, MLO, 802.11r/k/v, client isolation, per-AP band steering, add and delete of an access point); B2 radio options (standard, TX burst, beamforming, MU-MIMO, OFDMA, TWT, airtime fairness, 256-QAM); B3 segment options (mDNS relay, IGMP proxy/IPTV, PPPoE pass-through, IPv6 subnet, content filter assignment); B4 traffic shaper (per-client speed limit, unregistered-client shaper, per-segment limit); B5 system options (caption, CDN, zRAM, hardware accelerator, conntrack limits, ports speed/duplex/flow control/aggregation, USB modes, indicators and buttons); B6 mesh settings (backhaul, conditional Wi-Fi broadcast, automatic updates, transition log); B7 smaller extras (KeenDNS transfer code and access table, client DNS/application filter assignment, conntrack read, dashboard cards, Components update channels). Each: real-shape capture fixtures, decoder, planner, exact-row read-back, Web/CLI/MCP, six-locale i18n, rows in the todo 31 suite (`families.txt`, `operations.txt`, `item_ops.txt`, `pages.txt`), a REMOVAL wherever it can be added (todo 36 rule), migration rule per the gap report column (Copy / Remap / SkipHardware / NeedsInput), CHANGELOG, one read-only live step. Device-bound settings (LED and button maps, port speed and duplex, USB modes, DECT registration) migrate as SkipHardware with the reason shown unless the target model is the same.
   Parallelization: Wave W13 | Blocked by: 43, 36 | Blocks: 27
@@ -800,7 +800,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y (one commit per item)
   Recommended task executor category: unspecified-high
 
-- [~] 46. Wave D: the three large unmodelled families (gap report section 6, D1-D3)
+- [x] 46. Wave D: the three large unmodelled families (gap report section 6, D1-D3)
   What to do / Must NOT do:
   - D1 `ntce` (IntelliQoS, traffic monitor and application analyser reads, application filter profiles and assignments); D2 `cifs` (SMB), `dlna`, `torrent`, `udpxy`, WebDAV, HTTP proxy (applications); D3 `nvox` (telephony: DECT base, handsets, SIP lines and profiles, FXS ports, dial rules, forwarding; SIP passwords are secrets, handset registration is device-bound). Each is its own domain with capture items, decoders, read-back, Web pages, CLI, MCP, migration rules and the todo 31 suite rows. Order: ntce, cifs, nvox unless the owner says otherwise.
   Parallelization: Wave W15 | Blocked by: 45 | Blocks: 27
