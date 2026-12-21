@@ -854,7 +854,7 @@ the fake has no fixture for them; `show system backup status` answers `{password
 `NO_CONFIGURATION`. **Assumed**: the configured policy is a flat configuration line `ip <service>
 lockout-policy <threshold> <duration> <window>` (`vpn-server lockout-policy ...` for the VPN server), a later
 line replacing the earlier one and `no ...` removing it (the catalog's positional set form; no capture holds a
-configured policy); the three numbers are failed sign-ins, seconds of lockout and seconds of observation. The
+configured policy); the three numbers are failed sign-ins, minutes of lockout and minutes of observation (the CLI manual of the 5.1 line; 5.2 assumed to agree). The fake keeps no range of its own; kcc's planner refuses the manual's ranges before sending. `lockout-policy 0` is the manual's return to the router's default: the fake removes the policy line for it (assumed: the default is not printed as a line), and the `no ...` form, which the manual says disables detection, is modelled the same way (the fake has no disabled state). The
 backup password is the line `system backup password set <password>` (stored as `ns3`, `no ...` removes it) and
 `show system backup status` derives `password-set` from it. A restored configuration is a test seam
 (`Handle::restore_backup(state)`) that makes the status report that state; `system backup reset` ends it and

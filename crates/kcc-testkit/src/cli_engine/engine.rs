@@ -29,6 +29,9 @@ pub(crate) fn apply(ast: &mut Ast, line: &str) -> bool {
     {
         return false;
     }
+    if let Some(reset) = super::option_rules::lockout_reset(line) {
+        return apply(ast, &reset);
+    }
     let Ok(mut parsed) = parse(line) else {
         return false;
     };

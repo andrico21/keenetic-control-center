@@ -10,11 +10,16 @@ All notable changes to this project are documented in this file. The format is b
 
 - **Brute-force lockout policies and the router's configuration backup.** The Security page
   (`/system/security`) shows, for the web interface, SSH, Telnet, FTP and the VPN server, the policy (failed
-  sign-ins, lockout seconds, observation seconds) and, on KeeneticOS 5.2, how many sources are blocked now;
+  sign-ins, lockout minutes, observation minutes) and, on KeeneticOS 5.2, how many sources are blocked now;
   `kcc system lockouts|lockout <service> --threshold N --duration N --window N [--reset]` and the `lockout`
-  operations of `kcc_system_write` and `kcc_system_read` do the same. A policy decides who may keep trying to
-  sign in, so every change of it, its removal included, is a management change: it asks first and runs under
-  the recovery timer. On KeeneticOS 5.2 the same page and `kcc system backup-status|backup-password|backup-image|
+  operations of `kcc_system_write` and `kcc_system_read` do the same. The ranges are the CLI manual's, per
+  service and refused before anything is sent (the manual of the 5.1 line; 5.2 is assumed to agree): web interface,
+  SSH and Telnet 4 to 20 failed sign-ins, FTP 3 to 20, VPN server 2 to 20; a lockout of 1 to 60 minutes (VPN server
+  1 to 120); an observation window of 1 to 10 minutes (VPN server 1 to 20); the router's default is 5, 15, 3.
+  Reset sends `lockout-policy 0`, which the manual defines as the return to that default; the `no` form, which the
+  manual says disables brute-force detection, is never sent and no surface offers it. A policy decides who may
+  keep trying to sign in, so every change of it, a reset included, is a management change: it asks first and
+  runs under the recovery timer. On KeeneticOS 5.2 the same page and `kcc system backup-status|backup-password|backup-image|
   backup-discard|backup-commit` (and the `backup_*` operations of `kcc_system_write`) show whether a backup
   password is set, set it (only while none is: clear it first to replace it) and clear it, write the encrypted
   backup image to a new file on user storage (it needs the password and `Write`; the file holds the whole

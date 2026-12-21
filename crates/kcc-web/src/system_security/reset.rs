@@ -92,7 +92,7 @@ pub(super) async fn change(
         .submit(
             |_params| Ok(()),
             async |(), domain| {
-                let operation = system::lockout::plan_remove(domain, service).await?;
+                let operation = system::lockout::plan_reset(domain, service).await?;
                 let request = system::setting::request(&operation)?;
                 Ok(Planned::of(&[operation], Change::Cli(request)))
             },

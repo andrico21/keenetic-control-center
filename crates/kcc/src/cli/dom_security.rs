@@ -111,7 +111,7 @@ async fn lockout_plan(
     reset: bool,
 ) -> Result<ChangeOp, Failure> {
     if reset {
-        return Ok(lockout::plan_remove(router, service).await?);
+        return Ok(lockout::plan_reset(router, service).await?);
     }
     let (Some(threshold), Some(duration), Some(window)) = numbers else {
         return Err(Failure::from(DomainError::InvalidResponse));

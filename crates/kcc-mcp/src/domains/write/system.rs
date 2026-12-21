@@ -68,8 +68,9 @@ enum Op {
     /// Gives the router's USB setting `name` the value `enabled`; `reset` returns the default.
     UsbMode,
     /// Sets the brute-force lockout policy of the service `name` (`ftp`, `http`, `telnet`,
-    /// `ssh`, `vpn-server`) from `threshold`, `duration` and `observation_window`; `reset`
-    /// returns the router's default. A management change.
+    /// `ssh`, `vpn-server`) from `threshold`, `duration` and `observation_window` (minutes);
+    /// `reset` returns the router's default (5, 15, 3; it does not switch the protection off).
+    /// A management change.
     Lockout,
     /// Sets the configuration backup password from `secret`; `reset` clears it.
     BackupPassword,
@@ -207,13 +208,15 @@ pub(super) struct Input {
     /// A zRAM size or a conntrack limit.
     #[serde(default)]
     count: Option<u32>,
-    /// The failed sign-ins that lock a source out, for `lockout`.
+    /// The failed sign-ins that lock a source out, for `lockout` (4 to 20; `ftp` 3 to 20,
+    /// `vpn-server` 2 to 20).
     #[serde(default)]
     threshold: Option<u32>,
-    /// The seconds a source stays locked out, for `lockout`.
+    /// The minutes a source stays locked out, for `lockout` (1 to 60; `vpn-server` 1 to 120).
     #[serde(default)]
     duration: Option<u32>,
-    /// The seconds the failed sign-ins are counted over, for `lockout`.
+    /// The minutes the failed sign-ins are counted over, for `lockout` (1 to 10; `vpn-server`
+    /// 1 to 20).
     #[serde(default)]
     observation_window: Option<u32>,
     /// The backup password of `backup_password`; never returned or logged.

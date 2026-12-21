@@ -75,8 +75,8 @@ mod tests {
         let pairs = [
             ("service", "http"),
             ("threshold", "5"),
-            ("duration", "600"),
-            ("observation_window", "300"),
+            ("duration", "30"),
+            ("observation_window", "2"),
         ];
         drop(asks_first(&fixture, &admin, (lockout, &pairs)).await?);
         runs_in_timer(&fixture, &admin, (lockout, &pairs), "router").await?;
@@ -84,7 +84,7 @@ mod tests {
             fixture
                 .handle()
                 .running_config_text()
-                .contains("ip http lockout-policy 5 600 300"),
+                .contains("ip http lockout-policy 5 30 2"),
             "the router has the policy"
         );
         let shown = text(fixture.get("/ui/r/home/system/security", &admin).await?).await?;
@@ -93,6 +93,14 @@ mod tests {
         let reset = format!("{lockout}/reset?service=http");
         drop(asks_first(&fixture, &admin, (&reset, &[])).await?);
         runs_in_timer(&fixture, &admin, (&reset, &[]), "router").await?;
+        assert_eq!(
+            commands_since(&fixture, 0)
+                .iter()
+                .rfind(|line| line.contains("lockout-policy"))
+                .map(String::as_str),
+            Some("ip http lockout-policy 0"),
+            "the reset is the manual's return to the default, not the `no` form"
+        );
         assert!(
             !fixture
                 .handle()
@@ -108,7 +116,13 @@ mod tests {
         let fixture = on_5_2().await?;
         let admin = fixture.login("admin").await?;
         let before = fixture.handle().request_log().len();
-        for (threshold, duration) in [("0", "600"), ("5", "x"), ("1001", "600"), ("5", "604801")] {
+        for (threshold, duration) in [
+            ("0", "30"),
+            ("5", "x"),
+            ("21", "30"),
+            ("3", "30"),
+            ("5", "61"),
+        ] {
             let response = fixture
                 .post(
                     "/ui/r/home/system/security/lockout",
@@ -117,7 +131,7 @@ mod tests {
                         ("service", "ssh"),
                         ("threshold", threshold),
                         ("duration", duration),
-                        ("observation_window", "300"),
+                        ("observation_window", "2"),
                         ("confirm", "yes"),
                     ]),
                 )
@@ -149,8 +163,8 @@ mod tests {
                 &form(&[
                     ("service", "http"),
                     ("threshold", "5"),
-                    ("duration", "600"),
-                    ("observation_window", "300"),
+                    ("duration", "30"),
+                    ("observation_window", "2"),
                     ("confirm", "yes"),
                 ]),
             )

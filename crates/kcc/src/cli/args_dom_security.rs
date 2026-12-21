@@ -40,18 +40,19 @@ pub enum SecurityCommand {
     /// Show every login service's lockout policy and counters (KeeneticOS 5.2).
     Lockouts,
     /// Set a service's lockout policy from all three numbers, or `--reset` it to the router's
-    /// default. A management change: it asks first and runs under the recovery timer.
+    /// default (5 failed sign-ins, 15 minutes, 3 minutes; it does not switch the protection off). A
+    /// management change: it asks first and runs under the recovery timer.
     Lockout {
         /// The login service.
         #[arg(value_enum, ignore_case = true)]
         service: ServiceChoice,
-        /// Failed sign-ins that lock a source out.
+        /// Failed sign-ins that lock a source out (4 to 20; FTP 3 to 20, the VPN server 2 to 20).
         #[arg(long, required_unless_present = "reset", conflicts_with = "reset")]
         threshold: Option<u32>,
-        /// Seconds a source stays locked out.
+        /// Minutes a source stays locked out (1 to 60; the VPN server 1 to 120).
         #[arg(long, required_unless_present = "reset", conflicts_with = "reset")]
         duration: Option<u32>,
-        /// Seconds the failed sign-ins are counted over.
+        /// Minutes the failed sign-ins are counted over (1 to 10; the VPN server 1 to 20).
         #[arg(long, required_unless_present = "reset", conflicts_with = "reset")]
         window: Option<u32>,
         /// Return the service to the router's default policy.

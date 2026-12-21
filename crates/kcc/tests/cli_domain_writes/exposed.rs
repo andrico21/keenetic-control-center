@@ -1,5 +1,6 @@
 //! Which CLI subcommand runs each write operation of `kcc_domain::registry()`; a test
 //! holds the table to the registry and to the clap command tree.
+// allow: SIZE_OK - pure data table, one row per registered write operation.
 
 use kcc_domain::DomainId::{
     self, Applications, Clients, Components, Configuration, Dhcp, Diagnostics, Dns, Dyndns,

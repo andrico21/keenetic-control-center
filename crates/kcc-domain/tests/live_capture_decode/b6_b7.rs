@@ -29,7 +29,7 @@ where
         return Ok(());
     };
     let replay = Replay::load(&directory)?;
-    let catalog = capture::catalog().await?;
+    let catalog = capture::catalog(&replay).await?;
     let fake = tweak(&replay, replay.builder()?).build()?;
     let (address, handle) = fake.serve(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
     let client = RciClient::connect_with(

@@ -61,7 +61,7 @@ mod tests {
         let lab = Lab::start(vec![("lab-1", fake()?)], admin()).await?;
         let policy = json!({
             "op": "lockout", "name": "HTTP",
-            "threshold": 5_u32, "duration": 600_u32, "observation_window": 300_u32
+            "threshold": 5_u32, "duration": 30_u32, "observation_window": 2_u32
         });
         let before = commands(&lab)?;
         let unconfirmed = write(&lab, policy.clone()).await?;
@@ -96,7 +96,7 @@ mod tests {
         assert_eq!(http.pointer("/configured/threshold"), Some(&json!(5_u32)));
         assert_eq!(
             http.pointer("/configured/observation_window"),
-            Some(&json!(300_u32))
+            Some(&json!(2_u32))
         );
 
         let removed = write(
@@ -130,8 +130,8 @@ mod tests {
         let before = commands(&lab)?;
         for (arguments, error) in [
             (
-                json!({"op": "lockout", "name": "gopher", "threshold": 5_u32, "duration": 600_u32,
-                       "observation_window": 300_u32, "confirm": true}),
+                json!({"op": "lockout", "name": "gopher", "threshold": 5_u32, "duration": 30_u32,
+                       "observation_window": 2_u32, "confirm": true}),
                 "invalid_arguments",
             ),
             (
@@ -139,13 +139,13 @@ mod tests {
                 "invalid_arguments",
             ),
             (
-                json!({"op": "lockout", "name": "ssh", "threshold": 0_u32, "duration": 600_u32,
-                       "observation_window": 300_u32, "confirm": true}),
+                json!({"op": "lockout", "name": "ssh", "threshold": 0_u32, "duration": 30_u32,
+                       "observation_window": 2_u32, "confirm": true}),
                 "validation_failed",
             ),
             (
                 json!({"op": "lockout", "name": "ssh", "threshold": 5_u32, "duration": 999_999_999_u32,
-                       "observation_window": 300_u32, "confirm": true}),
+                       "observation_window": 2_u32, "confirm": true}),
                 "validation_failed",
             ),
             (

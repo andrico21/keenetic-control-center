@@ -29,7 +29,7 @@ pub(crate) async fn system_options(fixture: &Fixture, out: &mut Outcomes) -> Tes
         .ok()
         .and_then(|read| read.settings.first().map(|row| row.name.clone()))
         .unwrap_or_else(|| "usb.synthetic_3".to_owned());
-    let policy = Policy::new(5, 600, 300)?;
+    let policy = Policy::new(5, 30, 2)?;
     let mut plans = Vec::new();
     for service in Service::ALL {
         plans.push((

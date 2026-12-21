@@ -80,7 +80,7 @@ pub(super) async fn check(fixture: &Fixture, op: &str) -> TestResult {
         "lockout_http" | "lockout_ssh" | "lockout_telnet" | "lockout_ftp"
         | "lockout_vpn_server" => {
             let service = Service::of_operation(op).ok_or("a lockout operation of no service")?;
-            lockout::plan(router, service, Policy::new(5, 600, 300)?).await?
+            lockout::plan(router, service, Policy::new(5, 30, 2)?).await?
         }
         "backup_password" => backup::plan_password(router, coverage_password()).await?,
         "backup_image" => {

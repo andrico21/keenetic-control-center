@@ -48,9 +48,9 @@ async fn a_lockout_policy_asks_first_runs_in_the_timer_and_is_removed() -> Resul
         "--threshold",
         "5",
         "--duration",
-        "600",
+        "30",
         "--window",
-        "300",
+        "2",
     ];
     let before = lab.fake.request_count();
     let asked = lab.run(&policy)?;
@@ -73,7 +73,7 @@ async fn a_lockout_policy_asks_first_runs_in_the_timer_and_is_removed() -> Resul
             .filter(|line| line.contains("lockout-policy"))
             .map(String::as_str)
             .collect::<Vec<_>>(),
-        ["ip http lockout-policy 5 600 300"]
+        ["ip http lockout-policy 5 30 2"]
     );
     assert!(
         sent.first().is_some_and(|line| line.contains("fail-safe")),
@@ -92,10 +92,20 @@ async fn a_lockout_policy_asks_first_runs_in_the_timer_and_is_removed() -> Resul
         Some(&Value::from(5_u32))
     );
 
+    let reset_mark = lab.fake.request_count();
     let removed = lab.run(&[
         "--router", "lab-1", "--yes", "system", "lockout", "http", "--reset",
     ])?;
     assert_eq!(removed.code, 0_i32, "{removed:?}");
+    assert_eq!(
+        sent_since(&lab, reset_mark)?
+            .iter()
+            .filter(|line| line.contains("lockout-policy"))
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["ip http lockout-policy 0"],
+        "the reset is the manual's return to the default, not the `no` form that disables detection"
+    );
     assert!(!lab.fake.running_config_text().contains("lockout-policy"));
     Ok(())
 }
@@ -104,7 +114,7 @@ async fn a_lockout_policy_asks_first_runs_in_the_timer_and_is_removed() -> Resul
 async fn a_bad_policy_number_is_refused_before_the_router_hears_it() -> Result<(), Box<dyn Error>> {
     let lab = lab().await?;
     let before = lab.fake.request_count();
-    for (threshold, duration) in [("0", "600"), ("1001", "600"), ("5", "604801")] {
+    for (threshold, duration) in [("0", "30"), ("21", "30"), ("3", "30"), ("5", "61")] {
         let run = lab.run(&[
             "--router",
             "lab-1",

@@ -17,6 +17,7 @@ use kcc_testkit::{
     outbound::connect_manager,
 };
 use secrecy::SecretString;
+use serde_json::Value;
 
 /// Integration-test result.
 pub(crate) type TestResult<T = ()> = Result<T, Box<dyn Error + Send + Sync>>;
@@ -50,8 +51,8 @@ pub(crate) fn directory() -> TestResult<Option<PathBuf>> {
 
 /// Serves `replay` through the replaying fake and connects a domain context to it.
 ///
-/// The catalog comes from a plain KN-1811 5.1 fake, so router detection never depends on
-/// the captured shapes under test.
+/// The catalog comes from a KN-1811 fake that reports only the capture's firmware, so router
+/// detection never depends on the captured shapes under test.
 ///
 /// # Errors
 ///
@@ -72,7 +73,7 @@ pub(crate) async fn spawn_shown(
     replay: &Replay,
     shown: &[(&str, &str)],
 ) -> TestResult<(RouterCtx, Handle)> {
-    let catalog = catalog().await?;
+    let catalog = catalog(replay).await?;
     let mut builder = replay.builder()?;
     for (item, path) in shown {
         let answer = replay
@@ -91,9 +92,22 @@ pub(crate) async fn spawn_shown(
     Ok((RouterCtx::new(Arc::new(client), catalog), handle))
 }
 
-/// The catalog kcc selects for a plain KN-1811 5.1 fake.
-pub(crate) async fn catalog() -> TestResult<Catalog> {
-    let plain = FakeRouter::builder(Profile::new(Model::Kn1811, Firmware::V5_1)?).build()?;
+/// The catalog kcc selects for a fake that reports the capture's own firmware.
+///
+/// The fake takes the capture's `show-version` `title` and `release`, so a 5.2 capture gets the
+/// 5.2 catalog; a capture without a readable version gets the plain 5.1 fake.
+pub(crate) async fn catalog(replay: &Replay) -> TestResult<Catalog> {
+    let mut builder = FakeRouter::builder(Profile::new(Model::Kn1811, Firmware::V5_1)?);
+    let text = |field: &str| {
+        replay
+            .json("show-version")
+            .and_then(|version| version.get(field))
+            .and_then(Value::as_str)
+    };
+    if let (Some(title), Some(release)) = (text("title"), text("release")) {
+        builder = builder.firmware(title, release);
+    }
+    let plain = builder.build()?;
     let (address, handle) = plain.serve(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
     let router = origin(address)?;
     let manager = connect_manager(router.clone(), credentials(), &loopback()).await?;

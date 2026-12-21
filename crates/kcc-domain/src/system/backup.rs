@@ -62,13 +62,17 @@ pub struct Status {
 }
 
 impl Status {
-    /// Whether a restored configuration waits for its commit or reset.
+    /// Whether a restored configuration waits for its commit or reset: the router names a state
+    /// other than [`NO_CONFIGURATION`] (the restore states are unverified on hardware, so any
+    /// named state counts). An absent, empty or blank state is not a name, so it offers
+    /// neither discard nor commit.
     #[inline]
     #[must_use]
     pub fn restored(&self) -> bool {
         self.state
             .as_deref()
-            .is_some_and(|state| !state.eq_ignore_ascii_case(NO_CONFIGURATION))
+            .map(str::trim)
+            .is_some_and(|state| !state.is_empty() && !state.eq_ignore_ascii_case(NO_CONFIGURATION))
     }
 }
 

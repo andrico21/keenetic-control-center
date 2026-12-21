@@ -244,7 +244,7 @@ async fn lockout_plan(
 ) -> Result<Result<ChangeOp, DomainError>, McpFailure> {
     let service = service(input.name.as_deref())?;
     if input.reset {
-        return Ok(lockout::plan_remove(ctx, service).await);
+        return Ok(lockout::plan_reset(ctx, service).await);
     }
     let policy = Policy::new(
         needed(input.threshold)?,

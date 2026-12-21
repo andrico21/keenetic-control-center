@@ -13,7 +13,7 @@
 mod support;
 
 use kcc_app::{permissions::Permission, workflow::WorkflowError};
-use kcc_catalog::Risk;
+use kcc_catalog::{Risk, ValidationIssue};
 use kcc_domain::{
     DomainError,
     system::{
@@ -50,13 +50,15 @@ async fn on_every_line(faults: &FaultInjection) -> TestResult<Vec<Fixture>> {
     Ok(fixtures)
 }
 
-/// A policy every service can take.
+/// A policy every service can take: the numbers are failed sign-ins and minutes.
 fn policy(threshold: u32) -> TestResult<Policy> {
-    Ok(Policy::new(threshold, 600, 300)?)
+    Ok(Policy::new(threshold, 30, 2)?)
 }
 
-/// Every service's policy is set, read back with its three numbers, and removed again; the
-/// removal of the only policy leaves no line of the service and no neighbour touched.
+/// Every service's policy is set, read back and reset again.
+///
+/// The reset is the line `lockout-policy 0`, never the `no` form that switches protection off;
+/// the reset of the only policy leaves no line of the service and no neighbour touched.
 #[tokio::test]
 async fn every_policy_is_set_read_and_removed() -> TestResult {
     for fixture in on_every_line(&FaultInjection::default()).await? {
@@ -82,14 +84,23 @@ async fn every_policy_round_trips(fixture: Fixture) -> TestResult {
             .ok_or("the policy is not read back")?;
         assert_eq!(
             (shown.threshold, shown.duration, shown.observation_window),
-            (Some(5), Some(600), Some(300)),
+            (Some(5), Some(30), Some(2)),
             "{service:?}"
         );
     }
     for service in Service::ALL {
-        let removal = lockout::plan_remove(router, service).await?;
+        let removal = lockout::plan_reset(router, service).await?;
         assert_eq!(removal.risk, Risk::Management, "{service:?}");
         drop(changes.apply_cli(setting::request(&removal)?).await?);
+        assert_eq!(
+            fixture
+                .commands_sent()
+                .iter()
+                .rfind(|line| line.contains("lockout-policy"))
+                .map(String::as_str),
+            Some(format!("{} 0", service.words().join(" ")).as_str()),
+            "the reset is the manual's `lockout-policy 0`, not the disabling `no` form"
+        );
         let rows = lockout::read(router).await?;
         let own = rows
             .iter()
@@ -98,7 +109,7 @@ async fn every_policy_round_trips(fixture: Fixture) -> TestResult {
         assert!(own.configured.is_none(), "{service:?} still configured");
         assert!(
             matches!(
-                lockout::plan_remove(router, service).await,
+                lockout::plan_reset(router, service).await,
                 Err(DomainError::ItemAbsent)
             ),
             "the planner must refuse with the typed error"
@@ -131,6 +142,30 @@ async fn a_neighbour_policy_must_stay() -> TestResult {
     Ok(())
 }
 
+/// A reset carries the read-back of the other services' lines.
+///
+/// A router that dropped the neighbour with the reset fails it.
+#[tokio::test]
+async fn a_reset_that_takes_a_neighbour_policy_fails() -> TestResult {
+    for fixture in on_every_line(&FaultInjection::default()).await? {
+        let router = fixture.context();
+        assert!(fixture.handle().configure("ip http lockout-policy 6 30 2"));
+        assert!(fixture.handle().configure("ip ssh lockout-policy 7 30 2"));
+        let plan = lockout::plan_reset(router, Service::Ssh).await?;
+        assert_eq!(plan.verify.len(), 2, "own line gone and the http neighbour");
+        assert!(fixture.handle().configure("no ip http lockout-policy"));
+        let mut changes = fixture.changes().await?;
+        let outcome = changes.apply_cli(setting::request(&plan)?).await;
+        drop(changes);
+        assert!(
+            matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+            "{outcome:?}"
+        );
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
 /// A router that acknowledges the line and keeps the old policy fails the read-back of a set
 /// and of a removal.
 #[tokio::test]
@@ -144,7 +179,7 @@ async fn a_router_that_keeps_the_old_policy_fails_the_read_back() -> TestResult 
                 .configure("ip http lockout-policy 3 120 60")
         );
         let set = lockout::plan(router, Service::Http, policy(5)?).await?;
-        let removal = lockout::plan_remove(router, Service::Http).await?;
+        let removal = lockout::plan_reset(router, Service::Http).await?;
         for plan in [set, removal] {
             let mut changes = fixture.changes().await?;
             let outcome = changes.apply_cli(setting::request(&plan)?).await;
@@ -166,11 +201,7 @@ async fn a_policy_that_differs_in_one_number_is_not_the_one_written() -> TestRes
     let faults = FaultInjection::default().silent_noop_path("parse");
     for fixture in on_every_line(&faults).await? {
         let router = fixture.context();
-        assert!(
-            fixture
-                .handle()
-                .configure("ip http lockout-policy 5 600 301")
-        );
+        assert!(fixture.handle().configure("ip http lockout-policy 5 30 3"));
         let plan = lockout::plan(router, Service::Http, policy(5)?).await?;
         let mut changes = fixture.changes().await?;
         let outcome = changes.apply_cli(setting::request(&plan)?).await;
@@ -184,25 +215,86 @@ async fn a_policy_that_differs_in_one_number_is_not_the_one_written() -> TestRes
     Ok(())
 }
 
-/// A number outside its bound is refused before any request, whatever surface sends it.
-#[test]
-fn a_number_outside_its_bound_is_refused() {
-    for (threshold, duration, window) in [
-        (0, 600, 300),
-        (lockout::MAX_THRESHOLD + 1, 600, 300),
-        (5, 0, 300),
-        (5, lockout::MAX_SECONDS + 1, 300),
-        (5, 600, 0),
-        (5, 600, lockout::MAX_SECONDS + 1),
-    ] {
+/// A number outside its service's range is refused before any request.
+///
+/// The ranges are the CLI manual's (minutes); the numbers at the edge of a range are taken.
+#[tokio::test]
+async fn a_number_outside_its_service_range_is_refused_unsent() -> TestResult {
+    let fixture = on_5_2(FaultInjection::default()).await?;
+    let router = fixture.context();
+    for service in Service::ALL {
+        let ranges = service.bounds();
+        let (threshold, duration, window) = (
+            *ranges.threshold.start(),
+            *ranges.duration.end(),
+            *ranges.observation_window.end(),
+        );
+        let edge = Policy::new(threshold, duration, window)?;
         assert!(
-            matches!(
-                Policy::new(threshold, duration, window),
-                Err(DomainError::Validation { issues: _ })
-            ),
-            "{threshold} {duration} {window}"
+            lockout::plan(router, service, edge).await.is_ok(),
+            "{service:?}"
+        );
+        let sent = fixture.handle().request_log().len();
+        for (numbers, field) in [
+            ((threshold - 1, duration, window), "threshold"),
+            ((*ranges.threshold.end() + 1, duration, window), "threshold"),
+            ((threshold, duration + 1, window), "duration"),
+            ((threshold, duration, window + 1), "observation-window"),
+        ] {
+            let refused = Policy::new(numbers.0, numbers.1, numbers.2)?;
+            assert!(
+                matches!(
+                    lockout::plan(router, service, refused).await,
+                    Err(DomainError::Validation { issues }) if matches!(
+                        issues.as_slice(),
+                        [ValidationIssue::InvalidValue { field: named }] if named == field
+                    )
+                ),
+                "{service:?} {numbers:?} {field}"
+            );
+        }
+        assert_eq!(fixture.handle().request_log().len(), sent, "{service:?}");
+    }
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// The ranges are the manual's, and a 0 is never a number.
+///
+/// Threshold 4 to 20 (FTP 3, VPN server 2), duration 1 to 60 minutes (VPN server 120),
+/// observation window 1 to 10 minutes (VPN server 20).
+#[test]
+fn the_ranges_are_the_manuals() {
+    for service in Service::ALL {
+        let ranges = service.bounds();
+        let (low, long, wide) = match service {
+            Service::Http | Service::Ssh | Service::Telnet => (4, 60, 10),
+            Service::Ftp => (3, 60, 10),
+            Service::VpnServer => (2, 120, 20),
+        };
+        assert_eq!(
+            (ranges.threshold, ranges.duration, ranges.observation_window),
+            (low..=20, 1..=long, 1..=wide),
+            "{service:?}"
         );
     }
+    assert!(matches!(
+        Policy::new(0, 15, 3),
+        Err(DomainError::Validation { issues: _ })
+    ));
+}
+
+/// A configured policy that already is the router's default (5, 15, 3) has nothing to reset.
+#[tokio::test]
+async fn a_policy_equal_to_the_default_has_nothing_to_reset() -> TestResult {
+    let fixture = on_5_2(FaultInjection::default()).await?;
+    assert!(fixture.handle().configure("ip http lockout-policy 5 15 3"));
+    assert!(matches!(
+        lockout::plan_reset(fixture.context(), Service::Http).await,
+        Err(DomainError::ItemAbsent)
+    ));
+    fixture.shutdown().await?;
+    Ok(())
 }
 
 /// A service is named by its word in any case and the plan carries the router's own spelling.

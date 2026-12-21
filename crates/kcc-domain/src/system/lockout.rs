@@ -14,19 +14,28 @@
 //! A policy decides who may keep trying to sign in to management, so every change of it is a
 //! management change (confirmation and the recovery timer), the return to the router's default
 //! included: nothing lowers a protection silently.
+//!
+//! From the CLI manual the catalog is generated from (KeeneticOS 5.1 text; the 5.2 manual is
+//! assumed to agree): `duration` and `observation-window` are in MINUTES, the ranges belong to
+//! the service ([`Service::bounds`]), the router's default policy is 5 failed sign-ins, 15
+//! minutes, 3 minutes ([`model::DEFAULT`]), `lockout-policy 0` resets the policy to that
+//! default and the `no` form DISABLES brute-force detection. kcc offers the reset and never the
+//! `no` form: switching the protection off is a security downgrade that no surface asks for.
 
 use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_rci::RciError;
 use serde::Serialize;
 
-use super::setting::{self, without, words};
+use super::setting::{self, invalid, without};
 use crate::{ChangeOp, DomainError, Result, RouterCtx, read_show};
 
 pub mod model;
 
 /// The policy kcc sets.
 pub type Policy = model::Policy;
+/// The ranges of one service's policy numbers.
+pub type Bounds = model::Bounds;
 /// The counters a service reports.
 pub type Stats = model::Stats;
 /// The policy a configuration line holds.
@@ -138,6 +147,13 @@ impl Service {
             .find(|service| service.operation() == operation)
     }
 
+    /// The ranges the CLI manual gives the service's policy numbers.
+    #[inline]
+    #[must_use]
+    pub const fn bounds(self) -> Bounds {
+        Bounds::of(self)
+    }
+
     /// The words of the service's counter read.
     const fn show_words(self) -> &'static [&'static str] {
         match self {
@@ -149,12 +165,6 @@ impl Service {
         }
     }
 }
-
-/// The most failed sign-ins a policy may allow before it locks.
-pub const MAX_THRESHOLD: u32 = 1_000;
-
-/// The longest lockout duration or observation window kcc sets: a week, in seconds.
-pub const MAX_SECONDS: u32 = 604_800;
 
 /// The policy the configured `lines` hold for `service`.
 fn configured_in(lines: &setting::Lines, service: Service) -> Option<Configured> {
@@ -247,12 +257,16 @@ fn others(lines: &setting::Lines, service: Service) -> Vec<Vec<String>> {
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::Validation`] when the catalog lacks the command or refuses the
-/// line, and the read's error.
+/// Returns [`DomainError::Validation`] when a number is outside the service's range
+/// ([`Service::bounds`]; nothing is read or sent) or the catalog lacks the command or refuses
+/// the line, and the read's error.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a read request; cancellation changes nothing on the router.
 #[inline]
 pub async fn plan(router: &RouterCtx, service: Service, policy: Policy) -> Result<ChangeOp> {
+    if let Some(field) = service.bounds().refused(policy) {
+        return Err(invalid(field));
+    }
     let line = format!(
         "{} {} {} {}",
         service.words().join(" "),
@@ -265,27 +279,41 @@ pub async fn plan(router: &RouterCtx, service: Service, policy: Policy) -> Resul
     setting::checked(operation, &others(&lines, service))
 }
 
-/// Plans the return of `service` to the router's default policy (the `no` form), leaving every
-/// other service's policy as it is.
+/// Whether `line` already holds the router's default policy: all three numbers equal.
+fn is_default(line: &[String], service: Service) -> bool {
+    let (threshold, duration, window) = model::DEFAULT;
+    let numbers: Vec<Option<u32>> = line
+        .iter()
+        .skip(service.words().len())
+        .map(|word| word.parse().ok())
+        .collect();
+    numbers.as_slice() == [Some(threshold), Some(duration), Some(window)]
+}
+
+/// Plans the return of `service` to the router's default policy.
+///
+/// It sends `lockout-policy 0`, which the manual defines as the reset (the `no` form would switch
+/// the protection off), and leaves every other service's policy as it is. The read-back is that
+/// the policy line kcc found is gone.
 ///
 /// # Errors
 ///
-/// Returns [`DomainError::ItemAbsent`] when no policy is configured for the service (nothing
-/// is sent), [`DomainError::Validation`] when the catalog lacks the command, and the read's
-/// error.
+/// Returns [`DomainError::ItemAbsent`] when the service has no configured policy line or one
+/// that already holds the default (nothing is sent), [`DomainError::Validation`] when the
+/// catalog lacks the command, and the read's error.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a read request; cancellation changes nothing on the router.
 #[inline]
-pub async fn plan_remove(router: &RouterCtx, service: Service) -> Result<ChangeOp> {
+pub async fn plan_reset(router: &RouterCtx, service: Service) -> Result<ChangeOp> {
     let lines = setting::running_lines(router).await?;
-    if setting::starting(&lines, service.words()).next().is_none() {
-        return Err(DomainError::ItemAbsent);
-    }
-    let own = words(service.words());
+    let line = setting::starting(&lines, service.words())
+        .next()
+        .filter(|line| !is_default(line, service))
+        .ok_or(DomainError::ItemAbsent)?;
     let operation = management(setting::plan(
         router,
-        &format!("no {}", own.join(" ")),
+        &format!("{} 0", service.words().join(" ")),
         Permission::Write,
     )?);
-    Ok(without(operation, &own, &others(&lines, service)))
+    Ok(without(operation, line, &others(&lines, service)))
 }

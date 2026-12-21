@@ -57,3 +57,16 @@ pub(super) fn shape(command: &[String]) -> Option<Shape> {
         exact_removal: false,
     })
 }
+
+/// The `no` line that a lockout policy's `lockout-policy 0` stands for: the manual defines the
+/// 0 as the return to the router's default, which the fake keeps as no policy line (assumed).
+pub(super) fn lockout_reset(line: &str) -> Option<String> {
+    let words: Vec<&str> = line.split_whitespace().collect();
+    let policy = match words.as_slice() {
+        ["ip", _, "lockout-policy", "0"] | ["vpn-server", "lockout-policy", "0"] => {
+            words.get(..words.len().checked_sub(1)?)?
+        }
+        _ => return None,
+    };
+    Some(format!("no {}", policy.join(" ")))
+}

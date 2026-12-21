@@ -11,7 +11,10 @@
 
 mod support;
 
-use kcc_app::{permissions::Permission, workflow::WorkflowError};
+use kcc_app::{
+    permissions::{Permission, Role},
+    workflow::WorkflowError,
+};
 use kcc_catalog::Risk;
 use kcc_domain::{
     DomainError,
@@ -218,6 +221,58 @@ async fn the_commit_needs_the_name_and_a_restored_configuration() -> TestResult 
     drop(done);
     drop(changes);
     assert_eq!(heard(&fixture), ["system backup commit"]);
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// Only a named state other than `NO_CONFIGURATION` is a restored configuration.
+///
+/// An absent, empty or blank state, however the router spells the idle one, offers neither
+/// discard nor commit.
+#[test]
+fn an_unnamed_state_is_not_a_restored_configuration() -> TestResult {
+    for (state, restored) in [
+        (serde_json::json!("NO_CONFIGURATION"), false),
+        (serde_json::json!(" no_configuration "), false),
+        (serde_json::json!(""), false),
+        (serde_json::json!("  "), false),
+        (serde_json::json!(null), false),
+        (serde_json::json!("RESTORED"), true),
+    ] {
+        let status: backup::Status =
+            serde_json::from_value(serde_json::json!({"password-set": true, "state": state}))?;
+        assert_eq!(status.restored(), restored, "{state}");
+    }
+    Ok(())
+}
+
+/// The commit's own request is Destructive.
+///
+/// A role that holds only `Write` is refused by the change workflow, whatever surface sends it,
+/// and the router hears nothing.
+#[tokio::test]
+async fn a_write_role_cannot_commit_the_restored_configuration() -> TestResult {
+    let fixture = on_5_2(FaultInjection::default()).await?;
+    let router = fixture.context();
+    fixture.handle().restore_backup("RESTORED");
+    let operator = Role::new(
+        "operator".to_owned(),
+        [Permission::Read, Permission::Write],
+        vec!["*".to_owned()],
+    );
+    let mut changes = fixture.changes_as(&operator).await?;
+    let outcome = backup::commit(&mut changes, router, "router", "router").await;
+    drop(changes);
+    assert!(
+        matches!(
+            outcome,
+            Err(CommitError::Workflow(WorkflowError::PermissionDenied {
+                router: _
+            }))
+        ),
+        "{outcome:?}"
+    );
+    assert!(heard(&fixture).is_empty(), "{:?}", heard(&fixture));
     fixture.shutdown().await?;
     Ok(())
 }

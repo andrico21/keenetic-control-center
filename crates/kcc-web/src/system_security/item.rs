@@ -112,16 +112,16 @@ pub(super) fn check(params: &Params) -> Result<(Service, Policy), Invalid> {
         number("duration")?,
         number("observation_window")?,
     );
-    let policy = Policy::new(threshold, duration, window).map_err(|_error| {
-        let field = if !(1..=lockout::MAX_THRESHOLD).contains(&threshold) {
-            "threshold"
-        } else if !(1..=lockout::MAX_SECONDS).contains(&duration) {
-            "duration"
-        } else {
+    let policy = Policy::new(threshold, duration, window)
+        .map_err(|_error| Invalid::at("threshold", keys::WEB_SYSTEM_SECURITY_LOCKOUT_RULE))?;
+    if let Some(field) = service.bounds().refused(policy) {
+        let name = if field == "observation-window" {
             "observation_window"
+        } else {
+            field
         };
-        Invalid::at(field, keys::WEB_SYSTEM_SECURITY_LOCKOUT_RULE)
-    })?;
+        return Err(Invalid::at(name, keys::WEB_SYSTEM_SECURITY_LOCKOUT_RULE));
+    }
     Ok((service, policy))
 }
 
