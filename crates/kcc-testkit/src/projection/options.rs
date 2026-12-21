@@ -131,6 +131,7 @@ pub(super) fn show(lines: &[Vec<String>], path: &str, fixture: Option<&Value>) -
                 .unwrap_or_else(|| json!({"enabled": false}))
         }),
         "ip/conntrack/lockout" => Some(lockout(lines, fixture)),
+        "system/backup/status" => Some(backup_status(lines, fixture)),
         "led/bindings" => Some(led_bindings(lines, fixture?)),
         "button/bindings" => Some(button_bindings(lines, fixture?)),
         _ => None,
@@ -171,6 +172,19 @@ fn lockout(lines: &[Vec<String>], fixture: Option<&Value>) -> Value {
         drop(fields.insert("max-size".to_owned(), entries.clone()));
     }
     answer
+}
+
+/// `show system backup status`: whether a backup password line is configured, over the
+/// fixture's restore state, else `NO_CONFIGURATION`.
+fn backup_status(lines: &[Vec<String>], fixture: Option<&Value>) -> Value {
+    let state = fixture
+        .and_then(|found| found.get("state"))
+        .cloned()
+        .unwrap_or_else(|| json!("NO_CONFIGURATION"));
+    json!({
+        "password-set": matching(lines, &["system", "backup", "password", "set"]).next().is_some(),
+        "state": state,
+    })
 }
 
 /// `show led bindings`: each LED shows its configured control, else its default.

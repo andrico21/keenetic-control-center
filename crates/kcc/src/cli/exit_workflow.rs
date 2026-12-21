@@ -120,6 +120,13 @@ impl From<DomainError> for Failure {
             DomainError::SystemFile => {
                 return Self::message(Exit::Policy, keys::DOMAINS_FILE_SYSTEM, &[]);
             }
+            DomainError::BackupPasswordRequired => {
+                return Self::message(
+                    Exit::Validation,
+                    keys::DOMAINS_BACKUP_PASSWORD_REQUIRED,
+                    &[],
+                );
+            }
             DomainError::FileTooLarge => {
                 return Self::message(Exit::Validation, keys::DOMAINS_FILE_TOO_LARGE, &[]);
             }

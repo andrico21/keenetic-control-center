@@ -22,7 +22,7 @@ use super::{
 use crate::{ChangeOp, DomainError, Result, RouterCtx, planning::validate};
 
 /// How the entries of a directory hold a name.
-enum Held<'entries> {
+pub(super) enum Held<'entries> {
     /// An entry with exactly this name.
     Exactly(&'entries FileEntry),
     /// An entry whose name differs only by case.
@@ -32,7 +32,7 @@ enum Held<'entries> {
 }
 
 /// How `entries` hold `name`.
-fn held<'entries>(entries: &'entries [FileEntry], name: &str) -> Held<'entries> {
+pub(super) fn held<'entries>(entries: &'entries [FileEntry], name: &str) -> Held<'entries> {
     entries
         .iter()
         .find(|entry| entry.name == name)
@@ -52,7 +52,7 @@ fn listing(directory: &FilePath) -> Vec<String> {
 }
 
 /// The spec that `directory` lists a row holding `row`.
-fn listed_row(directory: &FilePath, row: Value) -> VerificationSpec {
+pub(super) fn listed_row(directory: &FilePath, row: Value) -> VerificationSpec {
     VerificationSpec::holding(listing(directory), "/entry".to_owned(), row)
 }
 
@@ -97,7 +97,10 @@ fn admit_destructive(router_name: &str, role: &Role, confirmed: bool) -> Result<
 /// [`read_all`].
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, a single read request.
-async fn beside(router: &RouterCtx, path: &FilePath) -> Result<(FilePath, Vec<FileEntry>)> {
+pub(super) async fn beside(
+    router: &RouterCtx,
+    path: &FilePath,
+) -> Result<(FilePath, Vec<FileEntry>)> {
     let parent = path.parent().ok_or(DomainError::InvalidFilePath)?;
     let entries = read_all(router, &parent).await?;
     Ok((parent, entries))

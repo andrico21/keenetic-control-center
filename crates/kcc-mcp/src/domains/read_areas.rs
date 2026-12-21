@@ -83,6 +83,8 @@ pub(super) async fn system_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpF
         "conntrack" => json(system::conntrack::read(ctx).await),
         "indicators" => json(system::indicators::read(ctx).await),
         "usb_options" => json(system::usb::read(ctx).await),
+        "lockout" => json(system::lockout::read(ctx).await),
+        "backup" => json(system::backup::read(ctx).await),
         _ => json(schedules::read_schedules(ctx).await),
     }
 }

@@ -2,8 +2,9 @@
 
 mod options;
 
-use kcc_domain::system;
+use kcc_domain::system::{self, backup};
 use schemars::JsonSchema;
+use secrecy::SecretString;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -66,6 +67,18 @@ enum Op {
     Button,
     /// Gives the router's USB setting `name` the value `enabled`; `reset` returns the default.
     UsbMode,
+    /// Sets the brute-force lockout policy of the service `name` (`ftp`, `http`, `telnet`,
+    /// `ssh`, `vpn-server`) from `threshold`, `duration` and `observation_window`; `reset`
+    /// returns the router's default. A management change.
+    Lockout,
+    /// Sets the configuration backup password from `secret`; `reset` clears it.
+    BackupPassword,
+    /// Writes the configuration backup image to the new file `name` on user storage.
+    BackupImage,
+    /// Discards a restored configuration backup (destructive).
+    BackupReset,
+    /// Applies a restored configuration backup: the router restarts (destructive).
+    BackupCommit,
 }
 
 impl Op {
@@ -87,6 +100,7 @@ impl Op {
                 | Self::NtpSyncPeriod
                 | Self::Reboot
                 | Self::FactoryReset
+                | Self::BackupCommit
         )
     }
 
@@ -115,6 +129,11 @@ impl Op {
             Self::LedPower => "led_power",
             Self::Button => "button",
             Self::UsbMode => "usb_mode",
+            Self::Lockout => "lockout",
+            Self::BackupPassword => "backup_password",
+            Self::BackupImage => "backup_image",
+            Self::BackupReset => "backup_reset",
+            Self::BackupCommit => "backup_commit",
         }
     }
 }
@@ -143,6 +162,11 @@ pub(super) const OPS: &[&str] = &[
     Op::LedPower.name(),
     Op::Button.name(),
     Op::UsbMode.name(),
+    Op::Lockout.name(),
+    Op::BackupPassword.name(),
+    Op::BackupImage.name(),
+    Op::BackupReset.name(),
+    Op::BackupCommit.name(),
 ];
 
 /// Arguments of `kcc_system_write`.
@@ -169,11 +193,12 @@ pub(super) struct Input {
     /// NTP sync period in seconds.
     #[serde(default)]
     seconds: Option<u32>,
-    /// The router profile id typed again to confirm `factory_reset`.
+    /// The router profile id typed again to confirm `factory_reset` and `backup_commit`.
     #[serde(default)]
     confirm_name: Option<String>,
     /// The item a system option names: an accelerator engine (`hardware`, `software`), a
-    /// LED, a button, a USB setting the router lists or a USB port.
+    /// LED, a button, a USB setting the router lists or a USB port; the service of `lockout`;
+    /// the new file of `backup_image` (for example `Media0:/backup.bin`).
     #[serde(default)]
     name: Option<String>,
     /// The press of a button: `click`, `double-click` or `hold`.
@@ -182,6 +207,19 @@ pub(super) struct Input {
     /// A zRAM size or a conntrack limit.
     #[serde(default)]
     count: Option<u32>,
+    /// The failed sign-ins that lock a source out, for `lockout`.
+    #[serde(default)]
+    threshold: Option<u32>,
+    /// The seconds a source stays locked out, for `lockout`.
+    #[serde(default)]
+    duration: Option<u32>,
+    /// The seconds the failed sign-ins are counted over, for `lockout`.
+    #[serde(default)]
+    observation_window: Option<u32>,
+    /// The backup password of `backup_password`; never returned or logged.
+    #[serde(default)]
+    #[schemars(with = "Option<String>")]
+    secret: Option<SecretString>,
     /// Returns a system option to the router's default (removes it); refused for an
     /// operation that has no reset.
     #[serde(default)]
@@ -238,6 +276,23 @@ pub(super) async fn write(server: &KccMcp, arguments: Value) -> Result<Value, Mc
             let reply = json!({ "applied": true, "factory_reset": true });
             return Ok(noting(reply, &result.audit));
         }
+        Op::BackupCommit => {
+            let typed = text(input.confirm_name.as_deref())?;
+            system::confirm_factory_reset(router.as_str(), typed)
+                .map_err(|_error| McpFailure::InvalidArguments)?;
+            let result = apply_registered(
+                server,
+                &opened,
+                (Area::System, op, input.confirm, async |changes| {
+                    backup::commit(changes, ctx, router.as_str(), typed)
+                        .await
+                        .map_err(|error| map_workflow(error.into()))
+                }),
+            )
+            .await?;
+            let reply = json!({ "applied": true, "restarting": true });
+            return Ok(noting(reply, &result.audit));
+        }
         Op::Hostname => system::plan_hostname(ctx, value()?),
         Op::Domainname => system::plan_domainname(ctx, value()?),
         Op::Description => system::plan_description(ctx, value()?),
@@ -257,7 +312,11 @@ pub(super) async fn write(server: &KccMcp, arguments: Value) -> Result<Value, Mc
         | Op::Led
         | Op::LedPower
         | Op::Button
-        | Op::UsbMode => return Err(McpFailure::InvalidArguments),
+        | Op::UsbMode
+        | Op::Lockout
+        | Op::BackupPassword
+        | Op::BackupImage
+        | Op::BackupReset => return Err(McpFailure::InvalidArguments),
     };
     let operation = planned.map_err(map_domain)?;
     let request = system::change_request(&operation).map_err(map_domain)?;

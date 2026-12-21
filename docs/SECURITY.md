@@ -140,7 +140,7 @@ never its value.
 - **RCI to the router.** Routers usually offer plain HTTP on the LAN. kcc's ndw2/ndw4
   sign-in is a challenge-response, so the password itself isn't sent, but the session
   cookie, every configuration read (including encrypted `ns3` blobs and Wi-Fi keys in
-  responses) and every secret kcc writes (Wi-Fi keys, VPN keys, user passwords) cross
+  responses) and every secret kcc writes (Wi-Fi keys, VPN keys, user passwords, the configuration backup password) cross
   the LAN in clear text over HTTP. Anyone on that network path can read them and can
   hijack the session. kcc keeps one session per login and signs the read-only polling
   sessions and background-operation sessions out of the router when they end.

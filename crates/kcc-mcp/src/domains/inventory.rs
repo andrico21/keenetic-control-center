@@ -9,7 +9,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::System,
         "kcc_system_read",
         "core",
-        "Read system identity, clock, NTP, mode, internet status, storage (media, USB, a directory listing, a file's text and permission rows) and schedules",
+        "Read system identity, clock, NTP, mode, internet status, lockout policies, backup status, storage (media, USB, a directory listing, a file's text and permission rows) and schedules",
     ),
     (
         Area::Interfaces,
@@ -265,7 +265,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::System,
         "kcc_system_write",
         "system-admin",
-        "Change system identity, clock and NTP; reboot or factory reset",
+        "Change system identity, clock and NTP, lockout policies and the backup password; write a backup image; reboot, factory reset or commit a restored backup",
     ),
     (
         Area::Monitor,

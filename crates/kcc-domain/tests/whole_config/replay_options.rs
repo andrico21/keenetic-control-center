@@ -7,6 +7,7 @@ use kcc_domain::{
         self, buttons, caption,
         conntrack::{self, Kind, Limit},
         indicators::{self, PowerShutdown},
+        lockout::{self, Policy, Service},
         performance::{self, CdnMode, Engine, ZramSize},
     },
 };
@@ -28,7 +29,15 @@ pub(crate) async fn system_options(fixture: &Fixture, out: &mut Outcomes) -> Tes
         .ok()
         .and_then(|read| read.settings.first().map(|row| row.name.clone()))
         .unwrap_or_else(|| "usb.synthetic_3".to_owned());
-    let plans = [
+    let policy = Policy::new(5, 600, 300)?;
+    let mut plans = Vec::new();
+    for service in Service::ALL {
+        plans.push((
+            service.operation(),
+            lockout::plan(router, service, policy).await,
+        ));
+    }
+    plans.extend([
         (
             "caption",
             caption::plan(router, caption::Template::Hostname),
@@ -82,7 +91,7 @@ pub(crate) async fn system_options(fixture: &Fixture, out: &mut Outcomes) -> Tes
             "usb_mode",
             system::usb::plan_mode(router, &usb_name, true).await,
         ),
-    ];
+    ]);
     for (op, planned) in plans {
         go(
             fixture,

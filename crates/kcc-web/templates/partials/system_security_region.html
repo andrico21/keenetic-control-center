@@ -1,0 +1,77 @@
+{#- The brute-force lockout policies and the configuration backup, with the actions the role may run; a change sends the region again out of band. -#}
+<div class="panels" id="security-region"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <section class="panel" aria-labelledby="security-lockout-title">
+    <h2 class="panel__title" id="security-lockout-title">{{ t(keys::WEB_SYSTEM_SECURITY_LOCKOUT_TITLE) }}</h2>
+    <p class="panel__note">{{ t(keys::WEB_SYSTEM_SECURITY_LOCKOUT_NOTE) }}</p>
+    {%- if unread %}
+    <p class="notice" data-tone="warning" id="security-unread">{{ t(keys::WEB_SYSTEM_SECURITY_UNREAD) }}</p>
+    {%- else if rows.is_empty() %}
+    <p class="panel__note">{{ t(keys::WEB_SYSTEM_SECURITY_EMPTY) }}</p>
+    {%- else %}
+    <table class="table" id="security-lockout">
+      <thead>
+        <tr>
+          <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_SERVICE_COL) }}</th>
+          <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_THRESHOLD) }}</th>
+          <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_DURATION) }}</th>
+          <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_WINDOW) }}</th>
+          <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_BLOCKED_COL) }}</th>
+          <th scope="col"><span class="visually-hidden">{{ t(keys::WEB_CLIENTS_ACTIONS) }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for row in rows %}
+        <tr>
+          <td>{{ row.service }}</td>
+          {%- for cell in row.cells %}
+          <td>{{ cell }}</td>
+          {%- endfor %}
+          <td>{{ row.blocked }}</td>
+          <td>
+            {%- if let Some(href) = row.edit %}
+            <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>
+            {%- endif %}
+            {%- if let Some(href) = row.reset %}
+            <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_SYSTEM_OPTIONS_RESET) }}</button>
+            {%- endif %}
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+    {%- endif %}
+  </section>
+  {%- if let Some(panel) = backup %}
+  <section class="panel" aria-labelledby="security-backup-title">
+    <h2 class="panel__title" id="security-backup-title">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_TITLE) }}</h2>
+    <p class="panel__note">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_NOTE) }}</p>
+    <dl class="settings">
+      <div class="settings__row">
+        <dt class="settings__label" id="security-backup-password">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_PASSWORD) }}</dt>
+        <dd class="settings__value">{{ panel.password }}</dd>
+        {%- if let Some(href) = panel.set %}
+        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="security-backup-password">{{ t(keys::COMMON_EDIT) }}</button></dd>
+        {%- endif %}
+        {%- if let Some(href) = panel.clear %}
+        <dd class="settings__action"><button class="button button--ghost" type="button" hx-post="{{ href }}" hx-target="#page-outcome" aria-describedby="security-backup-password">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_CLEAR) }}</button></dd>
+        {%- endif %}
+        {%- if let Some(href) = panel.image %}
+        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="security-backup-password">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_IMAGE) }}</button></dd>
+        {%- endif %}
+      </div>
+      {%- if let Some(state) = panel.restored %}
+      <div class="settings__row">
+        <dt class="settings__label" id="security-backup-state">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_STATE) }}</dt>
+        <dd class="settings__value">{{ state }}</dd>
+        {%- if let Some(href) = panel.discard %}
+        <dd class="settings__action"><button class="button button--ghost" type="button" hx-post="{{ href }}" hx-target="#page-outcome" aria-describedby="security-backup-state">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_DISCARD) }}</button></dd>
+        {%- endif %}
+        {%- if let Some(href) = panel.commit %}
+        <dd class="settings__action"><button class="button button--danger-ghost" type="button" hx-post="{{ href }}" hx-target="#page-outcome" aria-describedby="security-backup-state">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_COMMIT) }}</button></dd>
+        {%- endif %}
+      </div>
+      {%- endif %}
+    </dl>
+  </section>
+  {%- endif %}
+</div>

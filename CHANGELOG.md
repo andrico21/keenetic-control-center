@@ -8,6 +8,21 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **Brute-force lockout policies and the router's configuration backup.** The Security page
+  (`/system/security`) shows, for the web interface, SSH, Telnet, FTP and the VPN server, the policy (failed
+  sign-ins, lockout seconds, observation seconds) and, on KeeneticOS 5.2, how many sources are blocked now;
+  `kcc system lockouts|lockout <service> --threshold N --duration N --window N [--reset]` and the `lockout`
+  operations of `kcc_system_write` and `kcc_system_read` do the same. A policy decides who may keep trying to
+  sign in, so every change of it, its removal included, is a management change: it asks first and runs under
+  the recovery timer. On KeeneticOS 5.2 the same page and `kcc system backup-status|backup-password|backup-image|
+  backup-discard|backup-commit` (and the `backup_*` operations of `kcc_system_write`) show whether a backup
+  password is set, set it (only while none is: clear it first to replace it) and clear it, write the encrypted
+  backup image to a new file on user storage (it needs the password and `Write`; the file holds the whole
+  device configuration), and discard or apply a restored backup (destructive: applying it restarts the router
+  and needs the router name typed). The password is a secret: it is never shown, logged, audited or returned,
+  and the router reports only whether one is set. Restoring an image is not offered. A migration does not carry
+  the backup password or state. The Telnet lockout-policy synopsis of every catalog line is corrected (the
+  manual misspells its context marker `cconfig-telnet`, so the CLI line could not be bound).
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
 - **A failed ndw4 sign-in names the request that ended it.** Next to the `sign-in failed` line kcc

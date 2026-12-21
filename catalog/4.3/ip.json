@@ -11518,6 +11518,14 @@
         "value": [
           {
             "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "telnet"
+          },
+          {
+            "node": "Keyword",
             "value": "lockout-policy"
           },
           {
@@ -11547,8 +11555,16 @@
             "node": "Group",
             "value": {
               "node": "Keyword",
-              "value": "cconfig-telnet"
+              "value": "config"
             }
+          },
+          {
+            "node": "Keyword",
+            "value": "ip"
+          },
+          {
+            "node": "Keyword",
+            "value": "telnet"
           },
           {
             "node": "Keyword",

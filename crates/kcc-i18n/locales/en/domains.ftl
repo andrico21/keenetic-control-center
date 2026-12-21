@@ -89,3 +89,5 @@ domains-keendns-entry-not-ours = The router has a published web application { $n
 domains-keendns-entry-not-ours-public = The router has a published web application { $name } that this change did not create, or that was changed after it was built, so it was left alone. kcc sent the line that publishes it, so it may be reachable from the Internet. Look at it on the router.
 domains-keendns-entry-unread = The router could not be read after the failure, so it is not known whether the published web application { $name } exists. If it does, kcc did not send the line that publishes it, but somebody else may have published it. Check the router and remove the entry by hand.
 domains-keendns-entry-unread-public = The router could not be read after the failure, so it is not known whether the published web application { $name } exists. If it does, it may be reachable from the Internet. Check the router and remove the entry by hand.
+
+domains-backup-password-required = Set a backup password first: the backup image is encrypted with it.

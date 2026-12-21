@@ -19,6 +19,7 @@ use crate::{
 };
 
 pub mod access;
+pub mod backup_image;
 pub mod file_plan;
 pub mod files;
 mod ops;

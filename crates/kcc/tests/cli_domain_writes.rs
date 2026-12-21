@@ -101,6 +101,8 @@ mod system;
 mod system_floors;
 #[path = "cli_domain_writes/system_options.rs"]
 mod system_options;
+#[path = "cli_domain_writes/system_security.rs"]
+mod system_security;
 #[path = "cli_domain_writes/tunnels.rs"]
 mod tunnels;
 #[path = "cli_domain_writes/uplinks.rs"]

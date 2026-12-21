@@ -125,6 +125,10 @@ mod tests {
     use kcc_app::workflow::{CliChangeRequest, WorkflowError};
     use kcc_catalog::Risk;
     use kcc_domain::{DomainError, DomainId, registry, services, verification};
+    use kcc_testkit::{
+        FakeRouter,
+        model::{Firmware, Model, Profile},
+    };
 
     use crate::{
         administration, entware, execution, network, options, storage_plans,
@@ -174,6 +178,29 @@ mod tests {
         );
     }
 
+    /// A router of every profile and one reporting 5.2.2, each with the guard's name for its
+    /// firmware.
+    ///
+    /// The 5.2 line is not a fake-router profile: a KN-1811 that reports 5.2.2 gets the 5.2
+    /// catalog, and only the operations no earlier profile has are checked on it.
+    async fn guard_fixtures() -> TestResult<Vec<(Firmware, Fixture)>> {
+        let mut fixtures = Vec::new();
+        for firmware in PROFILES {
+            fixtures.push((firmware, Fixture::spawn(firmware).await?));
+        }
+        let newest = *PROFILES.last().ok_or("no profile")?;
+        fixtures.push((
+            newest,
+            Fixture::spawn_builder(
+                FakeRouter::builder(Profile::latest(Model::Kn1811))
+                    .firmware("5.2.2", "5.02.C.2.0-0"),
+                None,
+            )
+            .await?,
+        ));
+        Ok(fixtures)
+    }
+
     /// Every available state-changing registry operation reaches its real planner or executor.
     ///
     /// C-25: a registry write that no profile's catalog has fails instead of being skipped.
@@ -189,25 +216,27 @@ mod tests {
                     .map(|operation| format!("{:?}/{}", domain.id, operation.name))
             })
             .collect();
-        for firmware in PROFILES {
-            let fixture = Fixture::spawn(firmware).await?;
+        let fixtures = guard_fixtures().await?;
+        let last = fixtures.len().saturating_sub(1);
+        for (round, (firmware, fixture)) in fixtures.into_iter().enumerate() {
             seed_wifi(&fixture);
             for domain in registry() {
                 for operation in domain.write_ops {
+                    let key = format!("{:?}/{}", domain.id, operation.name);
                     if operation.risk == Risk::Read
                         || !operation.available(&fixture.context().catalog)
+                        || (round == last && !never_available.contains(&key))
                     {
                         continue;
                     }
-                    let _first: bool =
-                        never_available.remove(&format!("{:?}/{}", domain.id, operation.name));
+                    let _first: bool = never_available.remove(&key);
                     if let Some(reason) = operation.action_without_state() {
                         assert!(!reason.is_empty(), "action requires a reason");
                         continue;
                     }
                     let result = match domain.id {
                         DomainId::System if options::covers(operation.name) => {
-                            options::check(fixture.context(), operation.name).await
+                            options::check(&fixture, operation.name).await
                         }
                         DomainId::KeenDns
                             if matches!(

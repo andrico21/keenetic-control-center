@@ -18,11 +18,13 @@ use crate::{
     read_show,
 };
 
+pub mod backup;
 pub mod buttons;
 pub mod caption;
 pub mod conntrack;
 mod descriptor;
 pub mod indicators;
+pub mod lockout;
 pub mod models;
 pub mod performance;
 pub mod setting;

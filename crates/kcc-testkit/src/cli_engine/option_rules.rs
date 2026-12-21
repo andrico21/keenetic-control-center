@@ -34,6 +34,20 @@ pub(super) fn shape(command: &[String]) -> Option<Shape> {
         3
     } else if starts_with(command, &["system", "usb"]) && words == 5 {
         5
+    } else if (starts_with(command, &["ip"])
+        && command.get(2).is_some_and(|word| word == "lockout-policy")
+        && matches!(words, 3..=6))
+        || (starts_with(command, &["vpn-server", "lockout-policy"]) && matches!(words, 2..=5))
+    {
+        if command.first().is_some_and(|word| word == "ip") {
+            3
+        } else {
+            2
+        }
+    } else if starts_with(command, &["system", "backup", "password", "set"])
+        && matches!(words, 4 | 5)
+    {
+        4
     } else {
         return None;
     };

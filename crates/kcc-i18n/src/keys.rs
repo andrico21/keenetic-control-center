@@ -1664,6 +1664,10 @@ pub const DOMAINS_KEENDNS_ENTRY_UNREAD: MessageKey =
 pub const DOMAINS_KEENDNS_ENTRY_UNREAD_PUBLIC: MessageKey =
     MessageKey::new("domains-keendns-entry-unread-public");
 
+/// `domains-backup-password-required` in `domains.ftl`.
+pub const DOMAINS_BACKUP_PASSWORD_REQUIRED: MessageKey =
+    MessageKey::new("domains-backup-password-required");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -12850,8 +12854,151 @@ pub const WEB_DASHBOARD_DOMAIN_PENDING: MessageKey =
 pub const WEB_DASHBOARD_DOMAIN_UNAVAILABLE: MessageKey =
     MessageKey::new("web-dashboard-domain-unavailable");
 
+/// `web-system-security-title` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_TITLE: MessageKey = MessageKey::new("web-system-security-title");
+
+/// `web-system-security-lockout-title` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_LOCKOUT_TITLE: MessageKey =
+    MessageKey::new("web-system-security-lockout-title");
+
+/// `web-system-security-lockout-note` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_LOCKOUT_NOTE: MessageKey =
+    MessageKey::new("web-system-security-lockout-note");
+
+/// `web-system-security-empty` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_EMPTY: MessageKey = MessageKey::new("web-system-security-empty");
+
+/// `web-system-security-service-col` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_SERVICE_COL: MessageKey =
+    MessageKey::new("web-system-security-service-col");
+
+/// `web-system-security-threshold` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_THRESHOLD: MessageKey =
+    MessageKey::new("web-system-security-threshold");
+
+/// `web-system-security-duration` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_DURATION: MessageKey =
+    MessageKey::new("web-system-security-duration");
+
+/// `web-system-security-window` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_WINDOW: MessageKey = MessageKey::new("web-system-security-window");
+
+/// `web-system-security-blocked-col` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BLOCKED_COL: MessageKey =
+    MessageKey::new("web-system-security-blocked-col");
+
+/// `web-system-security-default` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_DEFAULT: MessageKey = MessageKey::new("web-system-security-default");
+
+/// `web-system-security-service-http` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_SERVICE_HTTP: MessageKey =
+    MessageKey::new("web-system-security-service-http");
+
+/// `web-system-security-service-ssh` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_SERVICE_SSH: MessageKey =
+    MessageKey::new("web-system-security-service-ssh");
+
+/// `web-system-security-service-telnet` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_SERVICE_TELNET: MessageKey =
+    MessageKey::new("web-system-security-service-telnet");
+
+/// `web-system-security-service-ftp` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_SERVICE_FTP: MessageKey =
+    MessageKey::new("web-system-security-service-ftp");
+
+/// `web-system-security-service-vpn` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_SERVICE_VPN: MessageKey =
+    MessageKey::new("web-system-security-service-vpn");
+
+/// `web-system-security-lockout-dialog` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_LOCKOUT_DIALOG: MessageKey =
+    MessageKey::new("web-system-security-lockout-dialog");
+
+/// `web-system-security-lockout-intro` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_LOCKOUT_INTRO: MessageKey =
+    MessageKey::new("web-system-security-lockout-intro");
+
+/// `web-system-security-lockout-rule` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_LOCKOUT_RULE: MessageKey =
+    MessageKey::new("web-system-security-lockout-rule");
+
+/// `web-system-security-reset-text` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_RESET_TEXT: MessageKey =
+    MessageKey::new("web-system-security-reset-text");
+
+/// `web-system-security-backup-title` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_TITLE: MessageKey =
+    MessageKey::new("web-system-security-backup-title");
+
+/// `web-system-security-backup-note` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_NOTE: MessageKey =
+    MessageKey::new("web-system-security-backup-note");
+
+/// `web-system-security-backup-password` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_PASSWORD: MessageKey =
+    MessageKey::new("web-system-security-backup-password");
+
+/// `web-system-security-backup-set` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_SET: MessageKey =
+    MessageKey::new("web-system-security-backup-set");
+
+/// `web-system-security-backup-not-set` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_NOT_SET: MessageKey =
+    MessageKey::new("web-system-security-backup-not-set");
+
+/// `web-system-security-backup-clear` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_CLEAR: MessageKey =
+    MessageKey::new("web-system-security-backup-clear");
+
+/// `web-system-security-backup-image` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_IMAGE: MessageKey =
+    MessageKey::new("web-system-security-backup-image");
+
+/// `web-system-security-backup-state` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_STATE: MessageKey =
+    MessageKey::new("web-system-security-backup-state");
+
+/// `web-system-security-backup-discard` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_DISCARD: MessageKey =
+    MessageKey::new("web-system-security-backup-discard");
+
+/// `web-system-security-backup-commit` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_BACKUP_COMMIT: MessageKey =
+    MessageKey::new("web-system-security-backup-commit");
+
+/// `web-system-security-image-title` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_IMAGE_TITLE: MessageKey =
+    MessageKey::new("web-system-security-image-title");
+
+/// `web-system-security-image-intro` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_IMAGE_INTRO: MessageKey =
+    MessageKey::new("web-system-security-image-intro");
+
+/// `web-system-security-image-path` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_IMAGE_PATH: MessageKey =
+    MessageKey::new("web-system-security-image-path");
+
+/// `web-system-security-image-help` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_IMAGE_HELP: MessageKey =
+    MessageKey::new("web-system-security-image-help");
+
+/// `web-secret-backup-title` in `web.ftl`.
+pub const WEB_SECRET_BACKUP_TITLE: MessageKey = MessageKey::new("web-secret-backup-title");
+
+/// `web-secret-backup-intro` in `web.ftl`.
+pub const WEB_SECRET_BACKUP_INTRO: MessageKey = MessageKey::new("web-secret-backup-intro");
+
+/// `web-secret-backup-help` in `web.ftl`.
+pub const WEB_SECRET_BACKUP_HELP: MessageKey = MessageKey::new("web-secret-backup-help");
+
+/// `web-secret-backup-rule` in `web.ftl`.
+pub const WEB_SECRET_BACKUP_RULE: MessageKey = MessageKey::new("web-secret-backup-rule");
+
+/// `web-system-security-unread` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_UNREAD: MessageKey = MessageKey::new("web-system-security-unread");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3950] = [
+pub static ALL: [MessageKey; 3989] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13367,6 +13514,7 @@ pub static ALL: [MessageKey; 3950] = [
     DOMAINS_KEENDNS_ENTRY_NOT_OURS_PUBLIC,
     DOMAINS_KEENDNS_ENTRY_UNREAD,
     DOMAINS_KEENDNS_ENTRY_UNREAD_PUBLIC,
+    DOMAINS_BACKUP_PASSWORD_REQUIRED,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -16802,4 +16950,42 @@ pub static ALL: [MessageKey; 3950] = [
     WEB_DASHBOARD_DOMAIN_UPDATED,
     WEB_DASHBOARD_DOMAIN_PENDING,
     WEB_DASHBOARD_DOMAIN_UNAVAILABLE,
+    WEB_SYSTEM_SECURITY_TITLE,
+    WEB_SYSTEM_SECURITY_LOCKOUT_TITLE,
+    WEB_SYSTEM_SECURITY_LOCKOUT_NOTE,
+    WEB_SYSTEM_SECURITY_EMPTY,
+    WEB_SYSTEM_SECURITY_SERVICE_COL,
+    WEB_SYSTEM_SECURITY_THRESHOLD,
+    WEB_SYSTEM_SECURITY_DURATION,
+    WEB_SYSTEM_SECURITY_WINDOW,
+    WEB_SYSTEM_SECURITY_BLOCKED_COL,
+    WEB_SYSTEM_SECURITY_DEFAULT,
+    WEB_SYSTEM_SECURITY_SERVICE_HTTP,
+    WEB_SYSTEM_SECURITY_SERVICE_SSH,
+    WEB_SYSTEM_SECURITY_SERVICE_TELNET,
+    WEB_SYSTEM_SECURITY_SERVICE_FTP,
+    WEB_SYSTEM_SECURITY_SERVICE_VPN,
+    WEB_SYSTEM_SECURITY_LOCKOUT_DIALOG,
+    WEB_SYSTEM_SECURITY_LOCKOUT_INTRO,
+    WEB_SYSTEM_SECURITY_LOCKOUT_RULE,
+    WEB_SYSTEM_SECURITY_RESET_TEXT,
+    WEB_SYSTEM_SECURITY_BACKUP_TITLE,
+    WEB_SYSTEM_SECURITY_BACKUP_NOTE,
+    WEB_SYSTEM_SECURITY_BACKUP_PASSWORD,
+    WEB_SYSTEM_SECURITY_BACKUP_SET,
+    WEB_SYSTEM_SECURITY_BACKUP_NOT_SET,
+    WEB_SYSTEM_SECURITY_BACKUP_CLEAR,
+    WEB_SYSTEM_SECURITY_BACKUP_IMAGE,
+    WEB_SYSTEM_SECURITY_BACKUP_STATE,
+    WEB_SYSTEM_SECURITY_BACKUP_DISCARD,
+    WEB_SYSTEM_SECURITY_BACKUP_COMMIT,
+    WEB_SYSTEM_SECURITY_IMAGE_TITLE,
+    WEB_SYSTEM_SECURITY_IMAGE_INTRO,
+    WEB_SYSTEM_SECURITY_IMAGE_PATH,
+    WEB_SYSTEM_SECURITY_IMAGE_HELP,
+    WEB_SECRET_BACKUP_TITLE,
+    WEB_SECRET_BACKUP_INTRO,
+    WEB_SECRET_BACKUP_HELP,
+    WEB_SECRET_BACKUP_RULE,
+    WEB_SYSTEM_SECURITY_UNREAD,
 ];

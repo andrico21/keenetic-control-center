@@ -127,6 +127,15 @@ System | led_power | replayed
 System | button | replayed
 System | button_destructive | replayed
 System | usb_mode | replayed
+System | lockout_http | replayed
+System | lockout_ssh | replayed
+System | lockout_telnet | replayed
+System | lockout_ftp | replayed
+System | lockout_vpn_server | replayed
+System | backup_password | not driven: a KeeneticOS 5.2 command the replay source's catalog lacks and a secret write; the system_backup suite replays it against the fake router
+System | backup_image | not driven: a KeeneticOS 5.2 command the replay source's catalog lacks, writing a file the owner keeps off a real router; the system_backup suite replays it against the fake router
+System | backup_reset | not driven: a KeeneticOS 5.2 command the replay source's catalog lacks and a destructive action; the system_backup suite replays it against the fake router
+System | backup_commit | not driven: an action without readable state (restarts the router)
 System | reboot | not driven: an action without readable state (reboots the router)
 System | factory_reset | not driven: an action without readable state (erases the configuration)
 VpnClients | wireguard_import | replayed

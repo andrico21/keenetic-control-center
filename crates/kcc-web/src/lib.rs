@@ -245,6 +245,7 @@ mod system_device;
 mod system_general;
 mod system_options;
 mod system_pages;
+mod system_security;
 mod telemetry;
 mod traffic;
 mod view;
@@ -746,6 +747,7 @@ pub fn web_router(state: WebState) -> Router {
         .merge(system_general::routes())
         .merge(system_options::routes())
         .merge(system_device::routes())
+        .merge(system_security::routes())
         .merge(clients_pages::routes())
         .merge(net_pages::routes())
         .merge(dns_vpn::routes())

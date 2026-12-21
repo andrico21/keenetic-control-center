@@ -46,6 +46,10 @@ pub const ACTIONS_WITHOUT_STATE: &[(&str, &str)] = &[
         "Factory reset removes the management session and credentials.",
     ),
     (
+        "system backup commit",
+        "Committing a restored backup restarts the router and ends the management session.",
+    ),
+    (
         "components commit",
         "Firmware commit reboots and invalidates the session.",
     ),

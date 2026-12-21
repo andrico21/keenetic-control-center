@@ -32,6 +32,12 @@ disposition = "copy"
 reason_key = "migration-reason-default-copy"
 
 [[rule]]
+id = "action-system-backup"
+match = "system backup **"
+disposition = "skip-identity"
+reason_key = "migration-reason-source-action"
+
+[[rule]]
 id = "copy-file-access"
 match = "access * * *"
 disposition = "copy"

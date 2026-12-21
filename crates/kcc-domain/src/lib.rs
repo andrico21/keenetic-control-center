@@ -436,6 +436,10 @@ pub enum DomainError {
     /// A file is larger than kcc asks the router to show; nothing was sent.
     #[error("the file is too large to view")]
     FileTooLarge,
+    /// A backup image was asked for while the router holds no backup password; nothing was
+    /// sent.
+    #[error("the router holds no backup password")]
+    BackupPasswordRequired,
 }
 
 impl From<SecretCommandError> for DomainError {

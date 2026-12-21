@@ -844,3 +844,21 @@ nothing. `show interface wps status` is served from the synthetic show fixture
 router's refusal of the read without a station, so the answer is **assumed**. The catalog has no
 command to scan for networks from a station (`interface <station> scan`), so the fake has none and
 kcc offers none.
+
+## Lockout policies and the configuration backup (**captured: the counters and the status; assumed: the rest**)
+
+**Captured** (the run-11 capture of a NC-1812 on 5.2.2): `show ip http|ssh|telnet lockout-policy` answer the
+four counters `{current-blocked, current-quarantine, total-blocked, total-blocked-per-hour}` (the fake serves
+them from synthetic show fixtures, every number 0) and the FTP and VPN server reads answered `not-found`, so
+the fake has no fixture for them; `show system backup status` answers `{password-set, state}` with the state
+`NO_CONFIGURATION`. **Assumed**: the configured policy is a flat configuration line `ip <service>
+lockout-policy <threshold> <duration> <window>` (`vpn-server lockout-policy ...` for the VPN server), a later
+line replacing the earlier one and `no ...` removing it (the catalog's positional set form; no capture holds a
+configured policy); the three numbers are failed sign-ins, seconds of lockout and seconds of observation. The
+backup password is the line `system backup password set <password>` (stored as `ns3`, `no ...` removes it) and
+`show system backup status` derives `password-set` from it. A restored configuration is a test seam
+(`Handle::restore_backup(state)`) that makes the status report that state; `system backup reset` ends it and
+`system backup commit` ends it and restarts the router, and both refuse when nothing is restored. `copy
+flash:/backup <destination>` writes a new file with a synthetic image to an existing directory and refuses an
+existing name; it needs no password in the fake (the domain checks the status first). A router set to
+acknowledge parser lines without applying them (`silent_noop_path("parse")`) skips every one of these lines.

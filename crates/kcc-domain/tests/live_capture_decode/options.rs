@@ -3,7 +3,7 @@
 
 use kcc_domain::{
     RouterCtx, interfaces,
-    system::{self, caption, conntrack, indicators, performance, usb},
+    system::{self, backup, caption, conntrack, indicators, lockout, performance, usb},
 };
 
 use crate::{capture::TestResult, decodes, decodes_shown};
@@ -111,5 +111,55 @@ async fn live_port_link_groups() -> TestResult {
             Err("no port reported a link group".to_owned())
         }
     })
+    .await
+}
+
+/// The captured counters of the HTTP, SSH and Telnet policies decode; the FTP and VPN server
+/// reads the router answered `not-found` for have none, and every service still lists.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_lockout_policies() -> TestResult {
+    decodes_shown(
+        &[
+            ("show-ip-http-lockout-policy", "ip/http/lockout-policy"),
+            ("show-ip-ssh-lockout-policy", "ip/ssh/lockout-policy"),
+            ("show-ip-telnet-lockout-policy", "ip/telnet/lockout-policy"),
+        ],
+        async |router: &RouterCtx| -> Result<usize, String> {
+            let rows = lockout::read(router)
+                .await
+                .map_err(|error| error.to_string())?;
+            let counted = rows.iter().filter(|row| row.stats.is_some()).count();
+            if rows.len() == lockout::Service::ALL.len() && counted == 3 {
+                Ok(counted)
+            } else {
+                Err(format!(
+                    "{} services listed, {counted} with counters",
+                    rows.len()
+                ))
+            }
+        },
+    )
+    .await
+}
+
+/// The captured backup status decodes to the password marker and the restore state.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_backup_status() -> TestResult {
+    decodes_shown(
+        &[("show-system-backup-status", "system/backup/status")],
+        async |router: &RouterCtx| -> Result<backup::Status, String> {
+            let status = backup::read(router)
+                .await
+                .map_err(|error| error.to_string())?
+                .ok_or_else(|| "the catalog has no backup status read".to_owned())?;
+            if status.password_set.is_some() && status.state.is_some() {
+                Ok(status)
+            } else {
+                Err("the status lost a member".to_owned())
+            }
+        },
+    )
     .await
 }

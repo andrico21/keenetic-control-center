@@ -91,6 +91,11 @@ mod tests {
             ("system caption hostname", "default-copy"),
             ("ip conntrack max-entries 4096", "default-copy"),
             ("ip conntrack lockout duration 90", "default-copy"),
+            ("ip http lockout-policy 5 600 300", "default-copy"),
+            ("ip ssh lockout-policy 5 600 300", "default-copy"),
+            ("ip telnet lockout-policy 5 600 300", "default-copy"),
+            ("ip ftp lockout-policy 5 600 300", "default-copy"),
+            ("vpn-server lockout-policy 5 600 300", "default-copy"),
             ("cloud webui cdn non-local", "copy-cloud-webui-cdn"),
         ] {
             let items = run(&format!("{text}\n"), Some(&[]), &BTreeSet::new())?;
@@ -111,6 +116,28 @@ mod tests {
             (item.disposition, item.rule_id.as_str()),
             (Disposition::SkipIdentity, "identity-cloud")
         );
+        Ok(())
+    }
+
+    /// The backup password and the restore state belong to the source's device: no migration
+    /// carries them, the password's encoded form included.
+    #[test]
+    fn leaves_the_backup_password_and_state_on_the_source() -> Result<(), Box<dyn Error>> {
+        let secret = format!("ns3 {}", "q".repeat(12));
+        for text in [
+            format!("system backup password set {secret}"),
+            "system backup password set plain".to_owned(),
+        ] {
+            let items = run(&format!("{text}\n"), Some(&[]), &BTreeSet::new())?;
+            let item = items.first().ok_or("no item")?;
+            assert_eq!(
+                (item.disposition, item.rule_id.as_str()),
+                (Disposition::SkipIdentity, "action-system-backup"),
+                "{}",
+                item.before
+            );
+            assert!(!item.before.contains(&"q".repeat(12)), "{}", item.before);
+        }
         Ok(())
     }
 

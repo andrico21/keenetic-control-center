@@ -45,6 +45,11 @@ pub(super) fn intercept(shared: &Shared, line: &str) -> Option<Value> {
     {
         return Some(answer);
     }
+    if !shared.silent_noop("parse")
+        && let Some(answer) = super::backup::command(shared, &words)
+    {
+        return Some(answer);
+    }
     if let ["opkg", "disk", _disk, url] = words.as_slice() {
         lock(&shared.entware_install).start(url);
     }

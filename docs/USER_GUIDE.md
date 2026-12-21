@@ -736,6 +736,20 @@ connection, and so is adding a tunnel with an address of its own interface.
   default by choosing Automatic.
   `kcc system options|caption|cdn|zram|accelerator|conntrack` and `kcc_system_write` /
   `kcc_system_read` do the same.
+- **Security** (`/system/security`): the brute-force lockout policy of the web interface, SSH, Telnet, FTP
+  and the VPN server (failed sign-ins, lockout seconds, observation seconds, and on KeeneticOS 5.2 the sources
+  blocked now), with Edit and Reset, and on KeeneticOS 5.2 the router's configuration backup. A policy decides
+  who may keep trying to sign in, so each change, a Reset included, asks first and runs under the recovery
+  timer; set all three numbers together (1 to 1000 failed sign-ins, 1 to 604800 seconds), and mind that a low
+  threshold or a long lockout can lock you out. The backup panel shows whether a backup password is set (the
+  password itself is never shown), sets it while none is (Clear it first to change it), writes the encrypted
+  backup image to a new file on a USB or other user volume (the file holds the whole device configuration:
+  keep it private), and, while a restored configuration waits, discards it or applies it (the router restarts,
+  so its name is typed). Restoring an image is not offered. `kcc system lockouts|lockout|backup-status|
+  backup-password|backup-image|backup-discard|backup-commit` and the `lockout` and `backup_*` operations of
+  `kcc_system_write` / `kcc_system_read` do the same; an older firmware lists the policies without counters and
+  has no backup panel. A migration copies the lockout policies and leaves the backup password and state on
+  the source.
 - **Router users**: router accounts and their tags; add (with an optional password),
   set a password, and delete. These are risky changes run under the fail-safe timer.
   kcc refuses to delete the accounts it logs in with (the profile's login and its

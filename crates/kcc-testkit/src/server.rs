@@ -41,6 +41,9 @@ use crate::{
     tree::{self, Selector},
 };
 
+/// The restored configuration backup the `system backup` actions end.
+mod backup;
+
 /// Session continuation of background commands.
 #[path = "server/continuation.rs"]
 mod continuation;
@@ -262,6 +265,9 @@ pub(crate) struct Shared {
     scheduled_reboot: Mutex<ScheduledReboot>,
     /// When the last simulated reboot happened, on the server's clock; `None` before one.
     rebooted_at: Mutex<Option<Duration>>,
+    /// The state of a restored configuration backup that waits for its commit or reset; `None`
+    /// while nothing is restored.
+    backup_restored: Mutex<Option<String>>,
     /// Per-instance fault injection controls.
     faults: FaultInjection,
     /// Mutable bounded parser-failure state.
@@ -403,6 +409,7 @@ impl Shared {
             fail_safe: Mutex::new(FailSafe::default()),
             scheduled_reboot: Mutex::new(ScheduledReboot::default()),
             rebooted_at: Mutex::new(None),
+            backup_restored: Mutex::new(None),
             faults,
             parse_fault: Mutex::new(parse_fault),
             read_fault: Mutex::new(read_fault),
@@ -650,6 +657,11 @@ impl Shared {
         lock(&self.scheduled_reboot).disarm();
         lock(&self.sessions).clear();
         *lock(&self.rebooted_at) = Some(self.clock.now());
+    }
+
+    /// Plants a restored configuration backup in `state`, as test setup.
+    pub(crate) fn restore_backup(&self, state: &str) {
+        *lock(&self.backup_restored) = Some(state.to_owned());
     }
 
     /// Plants the file `path` holding `text`, with its directories, as test setup.
@@ -1118,6 +1130,12 @@ impl Shared {
         }
         if normalized_path == "system" {
             self.overlay_uptime(&mut answer);
+        }
+        if normalized_path == "system/backup/status"
+            && let (Some(state), Some(fields)) =
+                (lock(&self.backup_restored).clone(), answer.as_object_mut())
+        {
+            drop(fields.insert("state".to_owned(), Value::String(state)));
         }
         if normalized_path == "media" {
             lock(&self.media_init).read(&mut answer);

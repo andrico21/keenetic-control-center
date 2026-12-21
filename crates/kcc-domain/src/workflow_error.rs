@@ -90,6 +90,7 @@ impl From<DomainError> for WorkflowError {
             | DomainError::InvalidFilePath
             | DomainError::FileKindMismatch
             | DomainError::DirectoryNotEmpty
+            | DomainError::BackupPasswordRequired
             | DomainError::FileTooLarge => Self::Refused(Refusal::InvalidInput),
             DomainError::ConfirmationMismatch => Self::Refused(Refusal::ConfirmationMismatch),
             DomainError::ConfirmationRequired => Self::Refused(Refusal::ConfirmationRequired),

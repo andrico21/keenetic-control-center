@@ -73,6 +73,33 @@ pub(super) const WRITES: &[OperationDescriptor] = &[
         Permission::Destructive,
     ),
     descriptor::by_risk("usb_mode", "system set", Risk::Management),
+    descriptor::by_risk("lockout_http", "ip http lockout-policy", Risk::Management),
+    descriptor::by_risk("lockout_ssh", "ip ssh lockout-policy", Risk::Management),
+    descriptor::by_risk(
+        "lockout_telnet",
+        "ip telnet lockout-policy",
+        Risk::Management,
+    ),
+    descriptor::by_risk("lockout_ftp", "ip ftp lockout-policy", Risk::Management),
+    descriptor::by_risk(
+        "lockout_vpn_server",
+        "vpn-server lockout-policy",
+        Risk::Management,
+    ),
+    descriptor::write("backup_password", "system backup password set"),
+    descriptor::write("backup_image", "show system backup status"),
+    descriptor::operation(
+        "backup_reset",
+        "system backup reset",
+        Risk::Destructive,
+        Permission::Destructive,
+    ),
+    descriptor::operation(
+        "backup_commit",
+        "system backup commit",
+        Risk::Destructive,
+        Permission::Destructive,
+    ),
     descriptor::operation(
         "reboot",
         "system reboot",

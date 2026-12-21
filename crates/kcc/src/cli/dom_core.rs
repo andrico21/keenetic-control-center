@@ -10,7 +10,7 @@ use super::{
     args_domains::{InternetCommand, SystemCommand},
     change::{Gate, applied},
     context::Ctx,
-    dom_options,
+    dom_options, dom_security,
     domains::Session,
     exit::{Exit, Failure, Outcome},
 };
@@ -24,6 +24,9 @@ use super::{
 pub(crate) async fn system(ctx: &Ctx, command: SystemCommand) -> Outcome {
     if let SystemCommand::Option(option) = command {
         return dom_options::run(ctx, option).await;
+    }
+    if let SystemCommand::Security(security) = command {
+        return dom_security::run(ctx, security).await;
     }
     let permission = match command {
         SystemCommand::Version
@@ -39,7 +42,9 @@ pub(crate) async fn system(ctx: &Ctx, command: SystemCommand) -> Outcome {
         | SystemCommand::SetNtpServer { value: _ }
         | SystemCommand::NtpMaster { state: _ }
         | SystemCommand::NtpSyncPeriod { seconds: _ } => Permission::Write,
-        SystemCommand::Option(_) => return Err(Failure::from(DomainError::InvalidResponse)),
+        SystemCommand::Option(_) | SystemCommand::Security(_) => {
+            return Err(Failure::from(DomainError::InvalidResponse));
+        }
     };
     let session = Session::open(ctx, permission).await?;
     let router = session.router();
@@ -79,7 +84,9 @@ pub(crate) async fn system(ctx: &Ctx, command: SystemCommand) -> Outcome {
         SystemCommand::SetDescription { value } => system::plan_description(router, &value)?,
         SystemCommand::SetTimezone { value } => system::plan_timezone(router, &value)?,
         SystemCommand::SetNtpServer { value } => system::plan_ntp_server(router, &value)?,
-        SystemCommand::Option(_) => return Err(Failure::from(DomainError::InvalidResponse)),
+        SystemCommand::Option(_) | SystemCommand::Security(_) => {
+            return Err(Failure::from(DomainError::InvalidResponse));
+        }
         SystemCommand::NtpMaster { state } => system::plan_ntp_master(router, state.enabled())?,
         SystemCommand::NtpSyncPeriod { seconds } => system::plan_ntp_sync_period(router, seconds)?,
     };

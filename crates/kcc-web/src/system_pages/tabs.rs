@@ -34,11 +34,13 @@ pub(crate) enum Tab {
     Cable,
     /// Indicators, buttons and USB settings.
     Device,
+    /// Brute-force lockout policies and the configuration backup.
+    Security,
 }
 
 impl Tab {
     /// Every system page, in tab order.
-    const ALL: [Self; 14] = [
+    const ALL: [Self; 15] = [
         Self::General,
         Self::Users,
         Self::Services,
@@ -53,6 +55,7 @@ impl Tab {
         Self::Capture,
         Self::Cable,
         Self::Device,
+        Self::Security,
     ];
 
     /// The path segment after `/system/`.
@@ -72,6 +75,7 @@ impl Tab {
             Self::Capture => "capture",
             Self::Cable => "cable",
             Self::Device => "device",
+            Self::Security => "security",
         }
     }
 
@@ -92,6 +96,7 @@ impl Tab {
             Self::Capture => keys::WEB_SYSTEM_CAPTURE_TITLE,
             Self::Cable => keys::WEB_SYSTEM_CABLE_TITLE,
             Self::Device => keys::WEB_SYSTEM_DEVICE_TITLE,
+            Self::Security => keys::WEB_SYSTEM_SECURITY_TITLE,
         }
     }
 }

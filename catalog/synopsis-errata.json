@@ -454,5 +454,10 @@
       }
     },
     "reason": "The 5.2 manual writes the port comparison as the literal words `lt | gt | eq` and drops the `src-port-operator` and `dst-port-operator` arguments that the 4.3, 5.0 and 5.1 manuals name. A router answers the rows of `show rc access-list` with those two members (seen on a KN-1811 on 5.1.10) and kcc's firewall planner sends them, so the 5.2 grammar keeps them as the other lines have them; the operator is the keyword `eq`, `gt` or `lt`. Whether a 5.2 router keeps the member names is not seen on one."
+  },
+  {
+    "path": "ip telnet lockout-policy",
+    "synopsis": "(config)> ip telnet lockout-policy ‹threshold› [ ‹duration› [ ‹observation-window› ] ] (config)> no ip telnet lockout-policy",
+    "reason": "The manual spells the context marker of the Telnet lockout policy `cconfig-telnet` (a typo), which the grammar does not read as a context marker, so no form carried a line `ip telnet lockout-policy <threshold> ...` and the CLI line could not be bound to its request; the HTTP policy's entry is spelled in full."
   }
 ]

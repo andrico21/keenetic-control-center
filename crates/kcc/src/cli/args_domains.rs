@@ -16,6 +16,7 @@ use super::{
     args_dom_nvox::NvoxCommand,
     args_dom_options::OptionCommand,
     args_dom_policies::PoliciesCommand,
+    args_dom_security::SecurityCommand,
     args_dom_vpn::VpnCommand,
     args_dom_vpn_server::VpnServerCommand,
     args_domains_net::{NatCommand, RouterUsersCommand, RoutesCommand, StorageCommand},
@@ -190,6 +191,9 @@ pub enum SystemCommand {
     /// The caption, CDN, zRAM, accelerator, conntrack, indicator, button and USB options.
     #[command(flatten)]
     Option(OptionCommand),
+    /// The brute-force lockout policies and the configuration backup (KeeneticOS 5.2).
+    #[command(flatten)]
+    Security(SecurityCommand),
     /// Reboot the router (destructive).
     Reboot,
     /// Reset the router to factory defaults (destructive).

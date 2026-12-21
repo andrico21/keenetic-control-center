@@ -159,6 +159,10 @@ pub(crate) fn plan_failure(family: Family, locale: Locale, error: &DomainError) 
         | DomainError::DirectoryNotEmpty
         | DomainError::SystemFile
         | DomainError::FileTooLarge => super::file_failure::of(locale, error),
+        DomainError::BackupPasswordRequired => Failure::new(
+            tr(locale, keys::DOMAINS_BACKUP_PASSWORD_REQUIRED, None),
+            "backup_password_required",
+        ),
         DomainError::FilterProfileInUse => Failure::new(
             tr(locale, keys::WEB_NTCE_ERROR_IN_USE, None),
             "filter_profile_in_use",

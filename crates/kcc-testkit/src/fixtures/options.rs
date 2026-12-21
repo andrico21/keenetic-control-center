@@ -60,6 +60,19 @@ pub(super) fn enrich(root: &mut Map<String, Value>) {
     for (key, value) in fixtures {
         drop(root.insert(key.to_owned(), value));
     }
+    // The captured 5.2.2 router answered the counters of the HTTP, SSH and Telnet policies and
+    // `not-found` for the FTP and VPN server ones, which therefore have no fixture.
+    for service in ["http", "ssh", "telnet"] {
+        drop(root.insert(
+            format!("ip/{service}/lockout-policy"),
+            json!({
+                "current-blocked": 0_u8,
+                "current-quarantine": 0_u8,
+                "total-blocked": 0_u8,
+                "total-blocked-per-hour": 0_u8,
+            }),
+        ));
+    }
     if let Some(interfaces) = root.get_mut("interface").and_then(Value::as_object_mut) {
         link_groups(interfaces);
     }

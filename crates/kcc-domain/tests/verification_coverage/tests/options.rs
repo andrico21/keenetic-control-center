@@ -4,16 +4,27 @@ use kcc_app::workflow::ChangeSet;
 use kcc_domain::{
     RouterCtx, interfaces,
     interfaces::port_link::{self, Duplex, Setting, Speed},
+    storage::{backup_image, path::FilePath},
     system::{
-        buttons, caption,
+        backup, buttons, caption,
         conntrack::{self, Kind, Limit},
         indicators::{self, PowerShutdown},
+        lockout::{self, Policy, Service},
         performance::{self, CdnMode, Engine, ZramSize},
         setting, usb,
     },
 };
+use secrecy::{ExposeSecret as _, SecretString};
 
-use crate::{support::TestResult, tests::checked};
+use crate::{
+    support::{Fixture, TestResult, administrator},
+    tests::checked,
+};
+
+/// A backup password built at run time.
+fn coverage_password() -> SecretString {
+    SecretString::from(format!("coverage{}pass", 67))
+}
 
 /// Whether the system descriptor's write `op` is a system option operation.
 pub(super) fn covers(op: &str) -> bool {
@@ -33,7 +44,8 @@ pub(super) fn covers(op: &str) -> bool {
 
 /// Plans the option operation `op` with the real planner and hands its request to the
 /// verification guard, which refuses a request without a read-back.
-pub(super) async fn check(router: &RouterCtx, op: &str) -> TestResult {
+pub(super) async fn check(fixture: &Fixture, op: &str) -> TestResult {
+    let router = fixture.context();
     let plan = match op {
         "caption" => caption::plan(router, caption::Template::Hostname)?,
         "cdn" => performance::plan_cdn(router, CdnMode::Disable)?,
@@ -64,6 +76,26 @@ pub(super) async fn check(router: &RouterCtx, op: &str) -> TestResult {
                 .map(|row| row.name.clone())
                 .ok_or("the fixture lists no USB setting")?;
             usb::plan_mode(router, &name, true).await?
+        }
+        "lockout_http" | "lockout_ssh" | "lockout_telnet" | "lockout_ftp"
+        | "lockout_vpn_server" => {
+            let service = Service::of_operation(op).ok_or("a lockout operation of no service")?;
+            lockout::plan(router, service, Policy::new(5, 600, 300)?).await?
+        }
+        "backup_password" => backup::plan_password(router, coverage_password()).await?,
+        "backup_image" => {
+            assert!(fixture.handle().configure(&format!(
+                "system backup password set {}",
+                coverage_password().expose_secret()
+            )));
+            let target = FilePath::parse("Media0:/coverage.bin")?;
+            let plan = backup_image::plan(router, "router", &administrator(), &target).await?;
+            checked(backup_image::change_request(&plan)?)?;
+            return Ok(());
+        }
+        "backup_reset" => {
+            fixture.handle().restore_backup("RESTORED");
+            backup::plan_reset(router).await?
         }
         _ => return Err("uncovered system option operation".into()),
     };

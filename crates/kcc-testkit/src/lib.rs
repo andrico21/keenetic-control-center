@@ -1241,6 +1241,15 @@ impl Handle {
             .is_some_and(|shared| shared.configure(line))
     }
 
+    /// Plants a restored configuration backup in `state` (`system backup commit` or `reset`
+    /// then ends it), as test setup.
+    #[inline]
+    pub fn restore_backup(&self, state: &str) {
+        if let Some(shared) = &self.router {
+            shared.restore_backup(state);
+        }
+    }
+
     /// Plants the file `path` (`Media0:/dir/name`) holding `text` in the simulated file
     /// system, with its directories, as test setup.
     #[inline]

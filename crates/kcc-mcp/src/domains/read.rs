@@ -141,6 +141,8 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
             "conntrack",
             "indicators",
             "usb_options",
+            "lockout",
+            "backup",
             "storage_files",
             "storage_file",
             "storage_access",

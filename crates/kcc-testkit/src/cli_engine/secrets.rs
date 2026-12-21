@@ -90,7 +90,10 @@ pub(super) fn protect_secrets(tokens: &mut [Token], command: &[String]) -> bool 
     {
         return encode_last(tokens);
     }
-    if is_plain_dyndns_password(command) || is_plain_nvox_secret(command) {
+    if is_plain_dyndns_password(command)
+        || is_plain_nvox_secret(command)
+        || is_plain_backup_password(command)
+    {
         return encode_last(tokens);
     }
     if starts_with(command, &["user"])
@@ -131,6 +134,13 @@ fn is_wlan_password(command: &[String]) -> bool {
 fn is_plain_dyndns_password(command: &[String]) -> bool {
     starts_with(command, &["dyndns", "profile"])
         && command.get(3).is_some_and(|word| word == "password")
+        && command.len() == 5
+        && !command.iter().any(|word| word == "ns3")
+}
+
+/// Whether `command` is `system backup password set <plain text>`, not an encoded `ns3` one.
+fn is_plain_backup_password(command: &[String]) -> bool {
+    starts_with(command, &["system", "backup", "password", "set"])
         && command.len() == 5
         && !command.iter().any(|word| word == "ns3")
 }

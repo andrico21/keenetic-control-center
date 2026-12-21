@@ -11,6 +11,9 @@ use serde_json::{Value, json};
 
 use crate::tree;
 
+/// The router's source of the configuration backup image.
+const BACKUP_IMAGE: &str = "flash:/backup";
+
 /// One node of the simulated file system.
 #[derive(Clone, Debug)]
 enum Node {
@@ -125,6 +128,7 @@ impl Files {
         match words {
             ["mkdir", directory] => Some(self.mkdir(canonical(directory))),
             ["erase", file] => Some(self.erase(canonical(file))),
+            ["copy", BACKUP_IMAGE, destination] => Some(self.copy_backup(canonical(destination))),
             ["copy", source, destination] => {
                 Some(self.copy(canonical(source), canonical(destination)))
             }
@@ -160,6 +164,19 @@ impl Files {
                 tree::status("message", "erased.")
             }
         }
+    }
+
+    /// Writes the backup image to `destination`, a new name in an existing directory.
+    fn copy_backup(&mut self, destination: &str) -> Value {
+        let held = parent(destination).and_then(|above| self.nodes.get(above));
+        if !matches!(held, Some(Node::Directory)) || self.nodes.contains_key(destination) {
+            return tree::status("error", "cannot copy there.");
+        }
+        drop(self.nodes.insert(
+            destination.to_owned(),
+            Node::File("synthetic backup image".to_owned()),
+        ));
+        tree::status("message", "backup image created.")
     }
 
     /// Copies the file `source` to `destination`, replacing a file there.

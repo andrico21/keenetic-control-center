@@ -75,7 +75,7 @@ service sstp-server | Services | web system services; mcp services.list | set_se
 service telnet | Services | web system services; mcp services.list | set_service
 service upnp | Services | web system services; mcp services.list | set_service
 sstp-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | sstp_service sstp_interface sstp_pool
-system | System | web system general, web system device; mcp system.system, system.caption, system.indicators, system.usb_options | hostname domainname description timezone ntp_server ntp_master ntp_sync_period caption zram led led_power button button_destructive usb_mode
+system | System | web system general, web system device, web system security; mcp system.system, system.caption, system.indicators, system.usb_options, system.backup | hostname domainname description timezone ntp_server ntp_master ntp_sync_period caption zram led led_power button button_destructive usb_mode backup_password backup_image backup_reset backup_commit
 upnp | Firewall | web firewall UPnP; mcp firewall.upnp_redirects | 
 user | RouterUsers | web system users; mcp router_users.list | create set_tag set_password delete
 vpn-server | VpnServers | web vpn servers; mcp vpn_servers.configuration | vpn_service vpn_interface vpn_pool

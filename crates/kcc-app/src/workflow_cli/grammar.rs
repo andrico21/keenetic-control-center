@@ -13,7 +13,7 @@ use super::command::SecretCommandError;
 
 /// The commands whose manual writes the context word in parentheses (`(ndns)> book-name`): a
 /// leading group around one keyword is that word for these and for no other command.
-const PARENTHESISED_CONTEXT: &[&str] = &["ndns book-name"];
+const PARENTHESISED_CONTEXT: &[&str] = &["ndns book-name", "system backup password set"];
 
 /// Generated synopsis nodes, including explicit alternatives and optional argument slots.
 #[derive(Deserialize)]

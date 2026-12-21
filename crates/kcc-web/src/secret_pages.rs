@@ -26,6 +26,7 @@
 //! - `GET|POST /ui/r/{router}/vpn/server/psk` and `.../vpn/server/password`: the IPsec
 //!   server's IKE key and a VPN account's password.
 
+mod backup_password;
 pub(crate) mod dialog;
 pub(crate) mod reply;
 pub(crate) mod routes;
