@@ -136,6 +136,13 @@ fn object(id: &str, entry: &Value) -> Result<TrackObject> {
     })
 }
 
+/// The members a VRRP group row may carry.
+///
+/// They are its number, the list of tracked objects and the group's own settings (`priority`,
+/// `ip`, `advertise`), which kcc does not change. Another member could be an attachment list
+/// kcc does not know, so a row with one is refused rather than read as holding no attachment.
+const GROUP_MEMBERS: [&str; 5] = ["group", "track", "priority", "ip", "advertise"];
+
 /// Adds the VRRP groups and attachments of the interface entry `entry` (named by its `id`,
 /// or by `key`).
 ///
@@ -152,6 +159,13 @@ fn vrrp(found: &mut Tracking, key: &str, entry: &Value) -> Result<()> {
         .unwrap_or_else(|| key.to_owned());
     let rows = lenient::keyed_rows(groups, "group");
     for row in rows.as_array().ok_or(DomainError::InvalidResponse)? {
+        if row.as_object().is_none_or(|members| {
+            members
+                .keys()
+                .any(|name| !GROUP_MEMBERS.contains(&name.as_str()))
+        }) {
+            return Err(DomainError::InvalidResponse);
+        }
         let group = row
             .get("group")
             .and_then(word)
@@ -241,6 +255,18 @@ mod tests {
         }
     }
 
+    /// A group's own settings are not attachments and do not fail the read.
+    #[test]
+    fn a_groups_own_settings_are_left_alone() {
+        let interfaces = json!({"Bridge0": {"vrrp": {"group": [
+            {"group": 1_u32, "priority": 100_u32, "ip": "192.0.2.1", "advertise": 1_u32}
+        ]}}});
+
+        let found = parse(None, Some(&interfaces)).unwrap_or_default();
+
+        assert_eq!(found.groups, [("Bridge0".to_owned(), 1)]);
+    }
+
     /// A node or row of another shape is refused, never read as no object.
     #[test]
     fn another_shape_is_refused() {
@@ -255,6 +281,7 @@ mod tests {
         for interfaces in [
             json!({"Bridge0": {"vrrp": {"group": [{"group": "x"}]}}}),
             json!({"Bridge0": {"vrrp": {"group": [{"group": 1_u32, "track": [{"track": "1"}]}]}}}),
+            json!({"Bridge0": {"vrrp": {"group": [{"group": 1_u32, "tracks": []}]}}}),
         ] {
             assert!(parse(None, Some(&interfaces)).is_err(), "{interfaces}");
         }

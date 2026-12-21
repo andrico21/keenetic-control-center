@@ -40,7 +40,7 @@ pub async fn plan(
     route: &PolicyDnsRoute,
     enabled: bool,
 ) -> Result<ChangeOp> {
-    cli_token::validate(name)?;
+    cli_token::validate_short(name)?;
     for word in [
         Some(&route.group),
         route.gateway.as_ref(),
@@ -49,7 +49,7 @@ pub async fn plan(
     .into_iter()
     .flatten()
     {
-        cli_token::validate(word)?;
+        cli_token::validate_short(word)?;
     }
     if route.gateway.is_none() && route.interface.is_none() {
         return Err(DomainError::Validation {

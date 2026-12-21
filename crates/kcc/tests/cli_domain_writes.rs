@@ -107,6 +107,8 @@ mod system_options;
 mod system_security;
 #[path = "cli_domain_writes/tracking.rs"]
 mod tracking;
+#[path = "cli_domain_writes/tracking_gate.rs"]
+mod tracking_gate;
 #[path = "cli_domain_writes/tunnels.rs"]
 mod tunnels;
 #[path = "cli_domain_writes/uplinks.rs"]

@@ -47,6 +47,18 @@ async fn a_hostile_or_incomplete_route_is_refused_before_a_request() -> TestResu
             "{result:?}"
         );
     }
+    let long = "l".repeat(65);
+    let too_long = plan(
+        fixture.context(),
+        "Policy9",
+        &PolicyDnsRoute::through_interface(&long, "ISP"),
+        true,
+    )
+    .await;
+    assert!(
+        matches!(too_long, Err(DomainError::InvalidCliToken)),
+        "{too_long:?}"
+    );
     let mut no_target = PolicyDnsRoute::through_interface("list-1", "ISP");
     no_target.interface = None;
     for enabled in [true, false] {

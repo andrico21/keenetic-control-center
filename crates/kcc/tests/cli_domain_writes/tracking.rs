@@ -149,3 +149,34 @@ async fn a_tracking_object_is_added_attached_and_removed() -> Result<(), Box<dyn
     assert!(!lab.fake.running_config_text().contains("track ip-routing"));
     lab.shutdown().await
 }
+
+/// Removing an object a VRRP group has attached is a management change: it needs `--yes` and
+/// sends nothing without it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn removing_an_attached_tracking_object_needs_confirmation() -> Result<(), Box<dyn Error>> {
+    let lab = lab(&[
+        "track ip-routing 1 interface ISP",
+        "interface Bridge0 vrrp group 1 track 1 decrement 10",
+    ])
+    .await?;
+    let remove = |yes: bool| {
+        let mut args = Vec::new();
+        if yes {
+            args.push("--yes");
+        }
+        args.extend(["routes", "tracking", "ip-routing", "1", "--remove"]);
+        args
+    };
+    let before = written(&lab.fake).len();
+
+    assert_ne!(
+        run(&lab, &remove(false))?,
+        0_i32,
+        "a management change asks first"
+    );
+
+    assert_eq!(written(&lab.fake).len(), before, "nothing was sent");
+    assert_eq!(run(&lab, &remove(true))?, 0_i32);
+    assert!(!lab.fake.running_config_text().contains("track ip-routing"));
+    lab.shutdown().await
+}

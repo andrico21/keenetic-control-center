@@ -24,6 +24,22 @@ pub(crate) fn validate(value: &str) -> Result<()> {
     Ok(())
 }
 
+/// The longest a name or an identifier of a router object may be, as the Web forms bound it.
+const SHORT_WORD_CHARS: usize = 64;
+
+/// [`validate`] for a name or an identifier: one safe CLI word of at most 64 characters.
+///
+/// # Errors
+///
+/// Returns an error when an argument cannot be one such word
+/// ([`DomainError::InvalidCliToken`]).
+pub(crate) fn validate_short(value: &str) -> Result<()> {
+    if value.chars().nth(SHORT_WORD_CHARS).is_some() {
+        return Err(DomainError::InvalidCliToken);
+    }
+    validate(value)
+}
+
 /// `value` once [`validate`] accepts it as one unquoted CLI token.
 ///
 /// # Errors

@@ -13,6 +13,14 @@
 # line); `unasked` is for lines no target read answers for, which are left out and can be
 # included by the operator.
 
+# A tracking object whose id the target keeps with another kind would replace that object.
+[[rule]]
+id = "track-kind-conflict"
+match = "track * * **"
+disposition = "conflict"
+reason_key = "migration-reason-scalar-conflict"
+condition = "track-kind-differs"
+
 [[rule]]
 id = "identity-ndns-registration"
 match = "ndns registration **"

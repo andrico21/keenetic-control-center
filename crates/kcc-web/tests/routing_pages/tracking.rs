@@ -181,3 +181,25 @@ async fn a_viewer_changes_neither_routes_by_domain_list_nor_tracking() -> TestRe
     assert_eq!(commands_since(&fixture, before), Vec::<String>::new());
     Ok(())
 }
+
+#[tokio::test]
+async fn removing_an_object_a_group_has_attached_asks_first() -> TestResult {
+    let fixture = router_5_2().await?;
+    for line in [
+        "track ip-routing 1 interface ISP",
+        "interface Bridge0 vrrp group 1 track 1 decrement 10",
+    ] {
+        assert!(fixture.handle().configure(line), "{line}");
+    }
+    let admin = fixture.login("admin").await?;
+    let remove = "/ui/r/home/routing/tracking/remove?id=1";
+
+    let confirm = asks_first(&fixture, &admin, (remove, &[])).await?;
+
+    let kept = fixture.handle().running_config_text();
+    assert!(kept.contains("track ip-routing 1"), "{kept}");
+    runs_in_timer(&fixture, &admin, (&confirm, &[]), "router").await?;
+    let left = fixture.handle().running_config_text();
+    assert!(!left.contains("track ip-routing 1"), "{left}");
+    Ok(())
+}

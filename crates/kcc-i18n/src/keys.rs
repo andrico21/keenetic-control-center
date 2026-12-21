@@ -1910,6 +1910,10 @@ pub const MIGRATE_REASON_UPLINK_HELD: MessageKey = MessageKey::new("migrate-reas
 pub const MIGRATE_REASON_KEYWORD_PROFILE_HELD: MessageKey =
     MessageKey::new("migrate-reason-keyword-profile-held");
 
+/// `migrate-reason-tracking-held` in `migrate.ftl`.
+pub const MIGRATE_REASON_TRACKING_HELD: MessageKey =
+    MessageKey::new("migrate-reason-tracking-held");
+
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
 
@@ -13227,7 +13231,7 @@ pub const WEB_TRACKING_FIELD_DECREMENT: MessageKey =
     MessageKey::new("web-tracking-field-decrement");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4057] = [
+pub static ALL: [MessageKey; 4058] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13816,6 +13820,7 @@ pub static ALL: [MessageKey; 4057] = [
     MIGRATE_REASON_TUNNEL_HELD,
     MIGRATE_REASON_UPLINK_HELD,
     MIGRATE_REASON_KEYWORD_PROFILE_HELD,
+    MIGRATE_REASON_TRACKING_HELD,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,

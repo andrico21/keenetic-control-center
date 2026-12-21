@@ -35,7 +35,7 @@ const MAXIMUM: u32 = 255;
 // session. Apart from that, reads only; cancellation changes nothing on the router.
 #[inline]
 pub async fn add_ip_routing(router: &RouterCtx, id: &str, interface: &str) -> Result<ChangeOp> {
-    cli_token::validate(id)?;
+    cli_token::validate_short(id)?;
     let checked = json!({"id": id, "interface": interface});
     drop(validate(router, "track ip-routing", &checked)?);
     let listed_id = listed::read(router).await?.row(interface)?.id;
@@ -55,8 +55,8 @@ pub async fn add_ip_routing(router: &RouterCtx, id: &str, interface: &str) -> Re
 // NOT cancel-safe: see [`add_ip_routing`].
 #[inline]
 pub async fn add_list_boolean(router: &RouterCtx, id: &str, composition: &str) -> Result<ChangeOp> {
-    cli_token::validate(id)?;
-    cli_token::validate(composition)?;
+    cli_token::validate_short(id)?;
+    cli_token::validate_short(composition)?;
     let body = json!({"id": id, "composition": composition});
     let line = format!("track list-boolean {id} {composition}");
     let operation = operation(router, ("track list-boolean", &body), line, Risk::Write)?;
@@ -122,7 +122,7 @@ pub async fn attach(router: &RouterCtx, attachment: &VrrpTrack) -> Result<Change
             return Err(invalid(field));
         }
     }
-    cli_token::validate(&attachment.track)?;
+    cli_token::validate_short(&attachment.track)?;
     let checked = json!({
         "group": attachment.group,
         "track": attachment.track,

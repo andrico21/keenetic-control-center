@@ -49,3 +49,4 @@ migrate-reason-nvox-line-held = Held because the password line of this SIP line 
 migrate-reason-tunnel-held = Held because the server, password or far end of this tunnel connection is not sent: a connection is sent whole or not at all, never to be brought up with nothing to connect to.
 migrate-reason-uplink-held = Held because the password line of this Wi-Fi uplink station is not sent: a station is sent whole or not at all, never to be brought up to join the provider's network without its password.
 migrate-reason-keyword-profile-held = Held because another line of this keyword filter profile is not sent: a profile is sent whole or not at all, with its assignments.
+migrate-reason-tracking-held = Held because the tracking object this line attaches is not sent: an object and its attachment to a VRRP group are sent together or not at all.

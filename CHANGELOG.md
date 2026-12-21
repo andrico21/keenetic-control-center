@@ -61,8 +61,13 @@ All notable changes to this project are documented in this file. The format is b
   of an attached object are management changes: confirmed and run under the router's recovery timer,
   since a tracked object that goes down lowers a group's priority and can move the group's address to
   another router. The shapes of a populated `show rc track` and of an interface's `vrrp` member, and of
-  a policy's `dns-proxy` member, are assumed (the router they were captured from keeps none); the
-  migration copies these lines and renames the interface they name.
+  a policy's `dns-proxy` member, are assumed (the router they were captured from keeps none). The
+  migration copies these lines and renames the interface they name; an object that watches an
+  interface the target does not list is held together with the VRRP attachments naming it (the
+  operator can include them), and an object id the target keeps with another kind is a conflict.
+  Ids and names are at most 64 characters on every surface, a VRRP group row with a member kcc does
+  not know is refused instead of read as having no attachment, and a policy's `dns-proxy route rule`
+  member is left as it is.
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
 - **A failed ndw4 sign-in names the request that ended it.** Next to the `sign-in failed` line kcc

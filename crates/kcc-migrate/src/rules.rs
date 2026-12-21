@@ -42,6 +42,7 @@ mod pinhole;
 mod profile;
 pub mod reason;
 mod telephony;
+mod tracking;
 mod tunnel;
 mod uplink;
 
@@ -454,6 +455,7 @@ pub(crate) fn classify_settled(
     network::hold_without_password(&lines, &mut classified);
     profile::hold_incomplete(&lines, &mut classified);
     telephony::hold_without_password(&lines, &mut classified);
+    tracking::hold_attachments(&lines, &mut classified);
     tunnel::hold_without_secrets(&lines, &mut classified);
     uplink::hold_without_password(&lines, &mut classified);
     Ok(classified)
@@ -509,6 +511,8 @@ enum Condition {
     ClientUnknown,
     /// The target contains a different scalar value.
     ScalarConflict,
+    /// The target keeps a tracking object of this id with another kind.
+    TrackKindDiffers,
 }
 
 /// Loads and validates the compile-time rule asset once.
@@ -666,11 +670,13 @@ fn planned_interfaces(
 /// They are the member of a bridge membership, the segment an IPv6 subnet is bound to, the
 /// two interfaces of a PPPoE pass-through, the segment an application or keyword filter
 /// profile is assigned to, the interface of an upstream rate limit and the interface the DLNA server or
-/// `udpxy` listens on, and the interface an IPv6 pinhole names. Each must exist on the target, be created by the
+/// `udpxy` listens on, the interface an IPv6 pinhole names and the interface a tracking object watches. Each must
+/// exist on the target, be created by the
 /// migration or be mapped to one that does, or the line is held.
 fn referenced_interfaces(line: &CliLine) -> Vec<&str> {
     match expanded_words(&line.tokens).as_slice() {
         ["interface", _bridge, "include" | "inherit", member] => vec![*member],
+        ["track", "ip-routing", _id, "interface", watched] => vec![*watched],
         ["ipv6", "subnet", _name, "bind", segment] => vec![*segment],
         ["ipv6", "static", tail @ ..] => pinhole::interface(tail).into_iter().collect(),
         ["pppoe", "pass", "through", wan, lan] => vec![*wan, *lan],
@@ -887,7 +893,22 @@ fn condition_matches(
         Some(Condition::ScalarConflict) => {
             scalar_conflict(line, line, target_lines, choices.overwrite_scalars)
         }
+        Some(Condition::TrackKindDiffers) => track_kind_differs(line, target_lines),
     }
+}
+
+/// Whether `line` is a tracking object of an id the target keeps as an object of another kind.
+fn track_kind_differs(line: &CliLine, target_lines: &[CliLine]) -> bool {
+    let words = expanded_words(&line.tokens);
+    let ["track", kind, id, ..] = words.as_slice() else {
+        return false;
+    };
+    target_lines.iter().any(|target| {
+        matches!(
+            expanded_words(&target.tokens).as_slice(),
+            ["track", other, target_id, ..] if target_id == id && other != kind
+        )
+    })
 }
 
 /// The client a line names: the word after `host`, as in `ip traffic-shape host <mac> ...` and

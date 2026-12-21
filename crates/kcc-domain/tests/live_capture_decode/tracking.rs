@@ -3,7 +3,7 @@
 
 use kcc_domain::{RouterCtx, policies, routing};
 
-use crate::{capture::TestResult, decodes};
+use crate::{capture::TestResult, decodes, decodes_shown};
 
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
@@ -14,5 +14,9 @@ async fn live_routing_policy_dns_routes() -> TestResult {
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_routing_tracking() -> TestResult {
-    decodes(async |router: &RouterCtx| routing::tracking::read::tracking(router).await).await
+    decodes_shown(
+        &[("show-track-object", "track/object")],
+        async |router: &RouterCtx| routing::tracking::read::tracking(router).await,
+    )
+    .await
 }

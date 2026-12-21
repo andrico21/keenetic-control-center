@@ -145,6 +145,10 @@ pub enum Reason {
     /// is sent whole or not at all.
     #[serde(rename = "migration-reason-uplink-held")]
     UplinkHeld,
+    /// A VRRP group's attachment of a tracking object that is not sent: an object and its
+    /// attachment are sent together or not at all.
+    #[serde(rename = "migration-reason-tracking-held")]
+    TrackingHeld,
 }
 
 impl Reason {
@@ -192,6 +196,7 @@ impl Reason {
             Self::NvoxLineHeld => "migration-reason-nvox-line-held",
             Self::TunnelHeld => "migration-reason-tunnel-held",
             Self::UplinkHeld => "migration-reason-uplink-held",
+            Self::TrackingHeld => "migration-reason-tracking-held",
         }
     }
 }

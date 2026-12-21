@@ -322,6 +322,7 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         "migration-reason-nvox-line-held" => keys::MIGRATE_REASON_NVOX_LINE_HELD,
         "migration-reason-tunnel-held" => keys::MIGRATE_REASON_TUNNEL_HELD,
         "migration-reason-uplink-held" => keys::MIGRATE_REASON_UPLINK_HELD,
+        "migration-reason-tracking-held" => keys::MIGRATE_REASON_TRACKING_HELD,
         _ => keys::MIGRATE_REASON_UNSUPPORTED,
     };
     tr(locale, key, None)

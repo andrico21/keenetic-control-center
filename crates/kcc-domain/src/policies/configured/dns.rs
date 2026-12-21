@@ -14,11 +14,16 @@ use crate::{DomainError, Result, policies::dns_route::model::PolicyDnsRoute};
 /// # Errors
 ///
 /// Returns [`DomainError::InvalidResponse`] when the member has another shape, a member
-/// other than `route`, a row without a group, or a flag that is not a boolean: a route
-/// kcc cannot read must not read as absent, which would let its removal verify.
+/// other than `route` and `rule`, a row without a group, or a flag that is not a boolean: a route
+/// kcc cannot read must not read as absent, which would let its removal verify. The `rule`
+/// member (a route's `disable` and `order`, which kcc does not change) is left as it is and
+/// reads as no line.
 pub(super) fn lines(member: &Value) -> Result<Vec<Vec<String>>> {
     let fields = member.as_object().ok_or(DomainError::InvalidResponse)?;
-    if fields.keys().any(|key| key != "route") {
+    if fields
+        .keys()
+        .any(|key| !matches!(key.as_str(), "route" | "rule"))
+    {
         return Err(DomainError::InvalidResponse);
     }
     let rows = match fields.get("route") {
@@ -115,12 +120,30 @@ mod tests {
         );
     }
 
+    /// A route's `rule` member is not a line kcc changes: it neither fails the read nor reads
+    /// as a route.
+    #[test]
+    fn a_rule_member_is_left_alone() {
+        let member = json!({"rule": [{"index": "0", "disable": true}], "route": [
+            {"group": "list-1", "interface": "ISP"}
+        ]});
+
+        let read = lines(&member).ok();
+
+        assert_eq!(
+            read.map(|found| found.len()),
+            Some(1),
+            "only the route is a line"
+        );
+        assert_eq!(lines(&json!({"rule": []})).ok(), Some(Vec::new()));
+    }
+
     /// A member or a row kcc cannot read is refused, never read as absent.
     #[test]
     fn an_unreadable_member_or_row_is_refused() {
         for member in [
             json!("route"),
-            json!({"rule": []}),
+            json!({"order": []}),
             json!({"route": {"group": "list-1"}}),
             json!({"route": [{"interface": "ISP"}]}),
             json!({"route": [{"group": "list-1", "auto": "true"}]}),
