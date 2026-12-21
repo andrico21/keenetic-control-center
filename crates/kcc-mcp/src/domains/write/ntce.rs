@@ -1,16 +1,15 @@
 //! `kcc_ntce_write`: `IntelliQoS`, the upstream rate limits, the application filter profiles and
-//! their assignments.
+//! their assignments, and the keyword filter profiles and their assignments.
 //!
 //! Every value is checked by the domain planner the Web and the CLI use; this file only parses
 //! the words of an operation. An operation that adds an item has its removal beside it.
 
+mod keyword;
 mod plan;
 
 use kcc_app::workflow::WorkflowError;
-use kcc_domain::ntce::{
-    self,
-    profile_add::{ProfileAddError, ProfileSpec},
-};
+use kcc_domain::ntce::{self, profile_add::ProfileSpec};
+use kcc_i18n::bundle::MessageKey;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -39,6 +38,11 @@ pub(super) const NTCE_OPS: &[&str] = &[
     "profile_remove",
     "assign_host",
     "assign_interface",
+    "keyword_profile_add",
+    "keyword_profile_edit",
+    "keyword_profile_remove",
+    "keyword_assign_host",
+    "keyword_assign_interface",
 ];
 
 /// The operations that also remove: `remove: true` resets a priority, removes an upstream limit
@@ -48,6 +52,8 @@ const REMOVING: &[&str] = &[
     "upstream_limit",
     "assign_host",
     "assign_interface",
+    "keyword_assign_host",
+    "keyword_assign_interface",
 ];
 
 /// Arguments of `kcc_ntce_write`.
@@ -62,8 +68,8 @@ pub(super) struct NtceInput {
     /// segment.
     #[serde(default)]
     confirm: bool,
-    /// `qos` (on or off), `analyser_flag` (on or off) and `profile_add` (switch the profile on
-    /// after it is built).
+    /// `qos` (on or off), `analyser_flag` (on or off), `profile_add` and `keyword_profile_add`
+    /// (switch the profile on after it is built).
     #[serde(default)]
     enabled: Option<bool>,
     /// The analyser switch for `analyser_flag`: `memory_watcher` or `debug`.
@@ -87,18 +93,22 @@ pub(super) struct NtceInput {
     /// Lets the router size an `upstream_limit` itself.
     #[serde(default)]
     auto: Option<bool>,
-    /// The profile's name for `profile_add`, `profile_edit` and `profile_remove`.
+    /// The profile's name for `profile_add`, `profile_edit`, `profile_remove` and the
+    /// `keyword_profile_*` operations.
     #[serde(default)]
     name: Option<String>,
     /// `deny` or `permit`, for `profile_add`.
     #[serde(default)]
     kind: Option<String>,
-    /// The description for `profile_add`.
+    /// The description for `profile_add` and `keyword_profile_add`.
     #[serde(default)]
     description: Option<String>,
-    /// The schedule for `profile_add`.
+    /// The schedule for `profile_add` and `keyword_profile_add`.
     #[serde(default)]
     schedule: Option<String>,
+    /// The keyword group (`object-group`) for `keyword_profile_add`, as the router lists it.
+    #[serde(default)]
+    object_group: Option<String>,
     /// The short names of the applications of `profile_add`.
     #[serde(default)]
     applications: Option<Vec<String>>,
@@ -110,6 +120,10 @@ pub(super) struct NtceInput {
     /// or `enable`.
     #[serde(default)]
     change: Option<String>,
+    /// The change of `keyword_profile_edit`: `description`, `clear_description`, `object_group`,
+    /// `clear_object_group`, `schedule`, `clear_schedule`, `enable` or `disable`; its value is
+    /// `value`.
+    ///
     /// The value of the `profile_edit` change.
     #[serde(default)]
     value: Option<String>,
@@ -127,9 +141,11 @@ pub(super) struct NtceInput {
 }
 
 /// The failure of a profile addition: the error that stopped it, and what it left on the
-/// router.
-fn add_failure(name: &str, error: ProfileAddError) -> McpFailure {
-    let left = error.left();
+/// router (`left`, the message of the addition error).
+fn add_failure<E>(name: &str, left: Option<MessageKey>, error: E) -> McpFailure
+where
+    WorkflowError: From<E>,
+{
     let cause = map_workflow(WorkflowError::from(error));
     match left {
         Some(message) => McpFailure::Incomplete {
@@ -170,7 +186,7 @@ async fn add(server: &KccMcp, opened: &Opened, input: &NtceInput) -> Result<Valu
         (&operation, input.confirm, async |changes| {
             ntce::filter::apply_profile_add(changes, &opened.2, &spec)
                 .await
-                .map_err(|error| add_failure(name, error))
+                .map_err(|error| add_failure(name, error.left(), error))
         }),
     )
     .await?;
@@ -195,6 +211,18 @@ pub(super) async fn ntce(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
     .await?;
     if input.op == "profile_add" {
         return add(server, &opened, &input).await;
+    }
+    if input.op == "keyword_profile_add" {
+        return keyword::add(server, &opened, &input).await;
+    }
+    if input.op.starts_with("keyword_") {
+        let planning = keyword::plan(&opened.2, &input).await?;
+        return apply_cli(
+            server,
+            &opened,
+            (planning, input.confirm, ntce::keyword::change_request),
+        )
+        .await;
     }
     let planning = plan(&opened.2, &input).await?;
     apply_cli(

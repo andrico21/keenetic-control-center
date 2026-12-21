@@ -222,6 +222,8 @@ pub(crate) enum Tab {
     Qos,
     /// The application filter.
     AppFilter,
+    /// The keyword filter.
+    KeywordFilter,
     /// File sharing and media.
     Apps,
     /// Phone station settings.
@@ -234,7 +236,7 @@ pub(crate) enum Tab {
 
 impl Tab {
     /// Every tab, in bar order.
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::Interfaces,
         Self::Internet,
         Self::Wifi,
@@ -242,6 +244,7 @@ impl Tab {
         Self::Mesh,
         Self::Qos,
         Self::AppFilter,
+        Self::KeywordFilter,
         Self::Apps,
         Self::Phone,
         Self::PhoneLines,
@@ -255,6 +258,7 @@ impl Tab {
             | Self::Internet
             | Self::Qos
             | Self::AppFilter
+            | Self::KeywordFilter
             | Self::Apps
             | Self::Phone
             | Self::PhoneLines
@@ -273,6 +277,7 @@ impl Tab {
             Self::Mesh => "mesh",
             Self::Qos => "qos",
             Self::AppFilter => "filter/applications",
+            Self::KeywordFilter => "filter/keywords",
             Self::Apps => "apps",
             Self::Phone => "phone",
             Self::PhoneLines => "phone/lines",
@@ -290,6 +295,7 @@ impl Tab {
             Self::Mesh => keys::WEB_NETWORK_TAB_MESH,
             Self::Qos => keys::WEB_NTCE_QOS_TITLE,
             Self::AppFilter => keys::WEB_NTCE_FILTER_TITLE,
+            Self::KeywordFilter => keys::WEB_KEYWORD_TITLE,
             Self::Apps => keys::WEB_APPS_TITLE,
             Self::Phone => keys::WEB_NVOX_STATION_TITLE,
             Self::PhoneLines => keys::WEB_NVOX_LINES_TITLE,

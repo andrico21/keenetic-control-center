@@ -16,6 +16,7 @@ use serde_json::Value;
 use crate::{
     WebState, apps_pages,
     authz::CurrentUser,
+    keyword_pages,
     markup::Rendered,
     net_interfaces, net_internet, net_mesh,
     net_pages::{Call, Tab},
@@ -138,6 +139,7 @@ pub(crate) async fn refreshed(call: Call<'_>, domain: &RouterCtx) -> Option<Rend
         Tab::WifiAcl => net_wifi_acl::refreshed(domain, (call.user(), call.router())).await,
         Tab::Mesh => net_mesh::refreshed(call, domain).await,
         Tab::Qos | Tab::AppFilter => ntce_pages::refreshed(call, domain).await,
+        Tab::KeywordFilter => keyword_pages::refreshed(call, domain).await,
         Tab::Apps => apps_pages::refreshed(call, domain).await,
         Tab::Phone | Tab::PhoneLines | Tab::PhoneHistory => {
             phone_pages::refreshed(call, domain).await

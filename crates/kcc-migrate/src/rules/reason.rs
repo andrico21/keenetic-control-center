@@ -125,6 +125,10 @@ pub enum Reason {
     /// line of the profile is not sent: a profile is sent whole or not at all.
     #[serde(rename = "migration-reason-ntce-profile-held")]
     NtceProfileHeld,
+    /// A line of a keyword filter profile, or an assignment of it, held because another line of
+    /// the profile is not sent: a profile is sent whole or not at all.
+    #[serde(rename = "migration-reason-keyword-profile-held")]
+    KeywordProfileHeld,
     /// A share, a media directory or the torrent client's downloads folder: it names a place on
     /// a volume of the source, which the target may not have.
     #[serde(rename = "migration-reason-volume-path")]
@@ -183,6 +187,7 @@ impl Reason {
             Self::OperatorIncluded => "migration-reason-operator-included",
             Self::WifiPasswordHeld => "migration-reason-wifi-password-held",
             Self::NtceProfileHeld => "migration-reason-ntce-profile-held",
+            Self::KeywordProfileHeld => "migration-reason-keyword-profile-held",
             Self::VolumePath => "migration-reason-volume-path",
             Self::NvoxLineHeld => "migration-reason-nvox-line-held",
             Self::TunnelHeld => "migration-reason-tunnel-held",

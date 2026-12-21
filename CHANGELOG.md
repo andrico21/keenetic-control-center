@@ -28,6 +28,24 @@ All notable changes to this project are documented in this file. The format is b
   and the router reports only whether one is set. Restoring an image is not offered. A migration does not carry
   the backup password or state. The Telnet lockout-policy synopsis of every catalog line is corrected (the
   manual misspells its context marker `cconfig-telnet`, so the CLI line could not be bound).
+- **Keyword filter (`ip hotspot filter`, KeeneticOS 5.2).** The Network > Keyword filter page
+  (`/filter/keywords`, next to the application filter) lists the profiles (one keyword group, a
+  schedule and a switch each), who they are assigned to and the keyword groups the router lists, and
+  creates, changes (description, group, schedule, on or off), removes and assigns them to a client or a
+  segment: `kcc hotspot filter show|add|edit|remove|assign ...`, and the operations `keyword_profile_add`,
+  `keyword_profile_edit`, `keyword_profile_remove`, `keyword_assign_host` and `keyword_assign_interface`
+  of `kcc_ntce_write` (read with `keyword_filter` of `kcc_ntce_read`), so no tool is added. A profile is
+  built and read back, then switched on as a second change; a failure removes it again only while the
+  router lists it holding what the addition set, and the page, the command line and MCP say what is
+  left. A router without the Domain keyword filtering component (`keyword-filter`) shows a notice and
+  every change is refused before a request. Groups are named exactly as the router lists them; a profile
+  that a client or a segment uses is not removed; assigning to a segment is a management change. The
+  application filter's machinery (line read-back with the rows beside it, the segment risk, the
+  assignment commands) is shared; the commands and the profile (no kind and no rules of its own) are not.
+  The migration holds the whole group until the target has the component, holds a client's assignment
+  for an unknown client, and sends a profile whole or not at all. The shapes of `show rc ip hotspot
+  filter` and of the keyword groups are assumed from the catalog (the capture router has no such
+  component); their effect on a real router is not verified.
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
 - **A failed ndw4 sign-in names the request that ended it.** Next to the `sign-in failed` line kcc

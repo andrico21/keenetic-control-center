@@ -64,6 +64,7 @@ const fn words(tab: Tab) -> (MessageKey, MessageKey) {
         | Tab::Mesh
         | Tab::Qos
         | Tab::AppFilter
+        | Tab::KeywordFilter
         | Tab::Apps => (keys::WEB_NVOX_STATION_TITLE, keys::WEB_NVOX_STATION_TEXT),
     }
 }
@@ -124,6 +125,7 @@ async fn render(
                 | Tab::Mesh
                 | Tab::Qos
                 | Tab::AppFilter
+                | Tab::KeywordFilter
                 | Tab::Apps => Region::read(&domain, shown, &controls, tab)
                     .await
                     .map(|region| page.region = Some(region)),

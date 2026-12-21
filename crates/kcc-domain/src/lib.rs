@@ -399,10 +399,13 @@ pub enum DomainError {
     /// nothing was sent.
     #[error("the router already lists this item")]
     ItemExists,
-    /// A client or a segment is still assigned the application filter profile a removal
-    /// names; nothing was sent.
+    /// A client or a segment is still assigned the application or keyword filter profile a
+    /// removal names; nothing was sent.
     #[error("the application filter profile is still assigned")]
     FilterProfileInUse,
+    /// The router lacks the component a change needs (the keyword filter's); nothing was sent.
+    #[error("the router lacks the component this change needs")]
+    ComponentMissing,
     /// A DHCP pool still serves a static lease: no other pool holds the lease's address, so
     /// removing the pool would leave the lease outside every pool; nothing was sent.
     #[error("the DHCP pool still serves a static lease")]

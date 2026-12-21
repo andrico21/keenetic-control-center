@@ -50,7 +50,7 @@ fn assignable(held: &Configuration, name: &str) -> Result<String> {
 /// # Errors
 ///
 /// Returns [`DomainError::Validation`] with an invalid `mac` member.
-fn usable(mac: Mac) -> Result<()> {
+pub(super) fn usable(mac: Mac) -> Result<()> {
     let octets = mac.octets();
     if octets.first().is_some_and(|first| first & 1 == 1) || octets == [0; 6] {
         return Err(line::invalid("mac"));

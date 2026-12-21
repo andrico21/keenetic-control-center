@@ -26,6 +26,14 @@ const GUARD: &str = "profile_coverage";
 /// Suites that are single-profile by nature, each with a one-line reason.
 const SINGLE_PROFILE: &[(&str, &str)] = &[
     (
+        "keyword_filter",
+        "the keyword filter is a 5.2 command: its router is the 5.1 fixture answering `show version` as 5.2.2, since the fake seeds no 5.2 profile",
+    ),
+    (
+        "keyword_add",
+        "the keyword filter is a 5.2 command: its router is the 5.1 fixture answering `show version` as 5.2.2, since the fake seeds no 5.2 profile",
+    ),
+    (
         "capture_coverage",
         "it talks to no router: it checks the capture tool's item list against the descriptor registry",
     ),

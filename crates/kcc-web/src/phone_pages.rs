@@ -67,6 +67,7 @@ pub(crate) async fn refreshed(call: Call<'_>, domain: &RouterCtx) -> Option<Rend
         | Tab::Mesh
         | Tab::Qos
         | Tab::AppFilter
+        | Tab::KeywordFilter
         | Tab::Apps => None,
     }
 }

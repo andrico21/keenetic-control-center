@@ -61,6 +61,7 @@ pub(crate) async fn refreshed(call: Call<'_>, domain: &RouterCtx) -> Option<Rend
                 .out_of_band(),
         ),
         Tab::Interfaces
+        | Tab::KeywordFilter
         | Tab::Internet
         | Tab::Wifi
         | Tab::WifiAcl

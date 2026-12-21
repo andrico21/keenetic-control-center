@@ -168,6 +168,7 @@ mod firewall_ipv6_page;
 mod firewall_page;
 mod gauge;
 mod job_status;
+mod keyword_pages;
 mod markup;
 mod migrate_wizard;
 mod monitor_link;
@@ -755,6 +756,7 @@ pub fn web_router(state: WebState) -> Router {
         .merge(routing_page::wiring::routes())
         .merge(nat_page::wiring::routes())
         .merge(ntce_pages::routes())
+        .merge(keyword_pages::routes())
         .merge(apps_pages::routes())
         .merge(phone_pages::routes())
         .merge(firewall_page::wiring::routes())

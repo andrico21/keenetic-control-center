@@ -11,12 +11,14 @@
 //! words with the rows beside it. A profile is added as a build and a second change that switches
 //! it on, and a failed addition removes the profile only when it still holds what the addition
 //! set. Assigning a profile to a segment, and any upstream rate limit, are management changes:
-//! confirmed and run under the router's recovery timer.
+//! confirmed and run under the router's recovery timer. The keyword filter (`ip hotspot
+//! filter`, in [`keyword`]) is planned the same way.
 
 mod assign;
 pub mod browse;
 pub mod configured;
 pub mod filter;
+pub mod keyword;
 pub(crate) mod line;
 pub mod profile;
 pub mod profile_add;
@@ -55,6 +57,17 @@ const WRITES: &[OperationDescriptor] = &[
     descriptor::write("profile_remove", "ntce filter profile"),
     descriptor::write("assign_host", "ntce filter assign host"),
     descriptor::write("assign_interface", "ntce filter assign interface"),
+    descriptor::write("keyword_profile_add", "ip hotspot filter profile"),
+    descriptor::write(
+        "keyword_profile_edit",
+        "ip hotspot filter profile description",
+    ),
+    descriptor::write("keyword_profile_remove", "ip hotspot filter profile"),
+    descriptor::write("keyword_assign_host", "ip hotspot filter assign host"),
+    descriptor::write(
+        "keyword_assign_interface",
+        "ip hotspot filter assign interface",
+    ),
 ];
 
 /// `ntce` domain metadata. Its reads are not registry reads: they page and so cannot be

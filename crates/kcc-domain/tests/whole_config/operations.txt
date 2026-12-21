@@ -202,6 +202,11 @@ Ntce | profile_edit | replayed
 Ntce | profile_remove | replayed
 Ntce | assign_host | replayed
 Ntce | assign_interface | replayed
+Ntce | keyword_profile_add | not driven: a 5.2 command; the replayed router is the 5.1.10 capture, whose catalog has no `ip hotspot filter` and whose component list lacks the keyword filter, so the domain suites keyword_filter and keyword_add drive it on a router that reports 5.2.2
+Ntce | keyword_profile_edit | not driven: a 5.2 command; the replayed router is the 5.1.10 capture, whose catalog has no `ip hotspot filter` and whose component list lacks the keyword filter, so the domain suites keyword_filter and keyword_add drive it on a router that reports 5.2.2
+Ntce | keyword_profile_remove | not driven: a 5.2 command; the replayed router is the 5.1.10 capture, whose catalog has no `ip hotspot filter` and whose component list lacks the keyword filter, so the domain suites keyword_filter and keyword_add drive it on a router that reports 5.2.2
+Ntce | keyword_assign_host | not driven: a 5.2 command; the replayed router is the 5.1.10 capture, whose catalog has no `ip hotspot filter` and whose component list lacks the keyword filter, so the domain suites keyword_filter and keyword_add drive it on a router that reports 5.2.2
+Ntce | keyword_assign_interface | not driven: a 5.2 command; the replayed router is the 5.1.10 capture, whose catalog has no `ip hotspot filter` and whose component list lacks the keyword filter, so the domain suites keyword_filter and keyword_add drive it on a router that reports 5.2.2
 Dyndns | create | replayed
 Dyndns | remove | replayed
 Dyndns | service | replayed

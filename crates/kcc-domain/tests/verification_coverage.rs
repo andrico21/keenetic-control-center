@@ -1,5 +1,11 @@
 //! Registry-wide verification coverage through real domain planners and converters.
 
+#[expect(
+    dead_code,
+    reason = "this suite uses only the router with the keyword filter component"
+)]
+#[path = "keyword_support/router.rs"]
+mod router;
 mod support;
 
 #[path = "verification_coverage/tests/administration.rs"]
@@ -131,7 +137,7 @@ mod tests {
     };
 
     use crate::{
-        administration, entware, execution, network, options, storage_plans,
+        administration, entware, execution, network, ntce, options, storage_plans,
         support::{Fixture, PROFILES, TestResult, toggle_service},
         vpn,
     };
@@ -299,6 +305,9 @@ mod tests {
                 }
             }
             fixture.shutdown().await?;
+        }
+        for covered in ntce::keyword_checks().await? {
+            let _first: bool = never_available.remove(&covered);
         }
         assert!(
             never_available.is_empty(),

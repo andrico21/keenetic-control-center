@@ -8,6 +8,7 @@ mod dns_entries;
 mod dyndns;
 mod entware;
 mod hosts;
+mod hotspot_filter;
 mod hotspot_policy;
 mod interface;
 mod management;
@@ -124,6 +125,9 @@ pub(super) fn configuration(ast: &Ast) -> Value {
         &["ip", "hotspot"],
         hotspot_policy::project(&command_lines),
     );
+    if let Some(filter) = hotspot_filter::node(&command_lines) {
+        insert_path(&mut root, &["ip", "hotspot", "filter"], filter);
+    }
     options(&mut root, &command_lines);
     Value::Object(root)
 }

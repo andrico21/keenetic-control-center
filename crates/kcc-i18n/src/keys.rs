@@ -1668,6 +1668,38 @@ pub const DOMAINS_KEENDNS_ENTRY_UNREAD_PUBLIC: MessageKey =
 pub const DOMAINS_BACKUP_PASSWORD_REQUIRED: MessageKey =
     MessageKey::new("domains-backup-password-required");
 
+/// `domains-keyword-profile-not-created` in `domains.ftl`.
+pub const DOMAINS_KEYWORD_PROFILE_NOT_CREATED: MessageKey =
+    MessageKey::new("domains-keyword-profile-not-created");
+
+/// `domains-keyword-profile-removed` in `domains.ftl`.
+pub const DOMAINS_KEYWORD_PROFILE_REMOVED: MessageKey =
+    MessageKey::new("domains-keyword-profile-removed");
+
+/// `domains-keyword-profile-not-removed` in `domains.ftl`.
+pub const DOMAINS_KEYWORD_PROFILE_NOT_REMOVED: MessageKey =
+    MessageKey::new("domains-keyword-profile-not-removed");
+
+/// `domains-keyword-profile-not-removed-enabled` in `domains.ftl`.
+pub const DOMAINS_KEYWORD_PROFILE_NOT_REMOVED_ENABLED: MessageKey =
+    MessageKey::new("domains-keyword-profile-not-removed-enabled");
+
+/// `domains-keyword-profile-not-ours` in `domains.ftl`.
+pub const DOMAINS_KEYWORD_PROFILE_NOT_OURS: MessageKey =
+    MessageKey::new("domains-keyword-profile-not-ours");
+
+/// `domains-keyword-profile-not-ours-enabled` in `domains.ftl`.
+pub const DOMAINS_KEYWORD_PROFILE_NOT_OURS_ENABLED: MessageKey =
+    MessageKey::new("domains-keyword-profile-not-ours-enabled");
+
+/// `domains-keyword-profile-unread` in `domains.ftl`.
+pub const DOMAINS_KEYWORD_PROFILE_UNREAD: MessageKey =
+    MessageKey::new("domains-keyword-profile-unread");
+
+/// `domains-keyword-profile-unread-enabled` in `domains.ftl`.
+pub const DOMAINS_KEYWORD_PROFILE_UNREAD_ENABLED: MessageKey =
+    MessageKey::new("domains-keyword-profile-unread-enabled");
+
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
 
@@ -1873,6 +1905,10 @@ pub const MIGRATE_REASON_TUNNEL_HELD: MessageKey = MessageKey::new("migrate-reas
 
 /// `migrate-reason-uplink-held` in `migrate.ftl`.
 pub const MIGRATE_REASON_UPLINK_HELD: MessageKey = MessageKey::new("migrate-reason-uplink-held");
+
+/// `migrate-reason-keyword-profile-held` in `migrate.ftl`.
+pub const MIGRATE_REASON_KEYWORD_PROFILE_HELD: MessageKey =
+    MessageKey::new("migrate-reason-keyword-profile-held");
 
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
@@ -12997,8 +13033,99 @@ pub const WEB_SECRET_BACKUP_RULE: MessageKey = MessageKey::new("web-secret-backu
 /// `web-system-security-unread` in `web.ftl`.
 pub const WEB_SYSTEM_SECURITY_UNREAD: MessageKey = MessageKey::new("web-system-security-unread");
 
+/// `web-keyword-title` in `web.ftl`.
+pub const WEB_KEYWORD_TITLE: MessageKey = MessageKey::new("web-keyword-title");
+
+/// `web-keyword-text` in `web.ftl`.
+pub const WEB_KEYWORD_TEXT: MessageKey = MessageKey::new("web-keyword-text");
+
+/// `web-keyword-unavailable` in `web.ftl`.
+pub const WEB_KEYWORD_UNAVAILABLE: MessageKey = MessageKey::new("web-keyword-unavailable");
+
+/// `web-keyword-profiles-title` in `web.ftl`.
+pub const WEB_KEYWORD_PROFILES_TITLE: MessageKey = MessageKey::new("web-keyword-profiles-title");
+
+/// `web-keyword-profiles-none` in `web.ftl`.
+pub const WEB_KEYWORD_PROFILES_NONE: MessageKey = MessageKey::new("web-keyword-profiles-none");
+
+/// `web-keyword-profile-add` in `web.ftl`.
+pub const WEB_KEYWORD_PROFILE_ADD: MessageKey = MessageKey::new("web-keyword-profile-add");
+
+/// `web-keyword-group-label` in `web.ftl`.
+pub const WEB_KEYWORD_GROUP_LABEL: MessageKey = MessageKey::new("web-keyword-group-label");
+
+/// `web-keyword-groups-title` in `web.ftl`.
+pub const WEB_KEYWORD_GROUPS_TITLE: MessageKey = MessageKey::new("web-keyword-groups-title");
+
+/// `web-keyword-groups-none` in `web.ftl`.
+pub const WEB_KEYWORD_GROUPS_NONE: MessageKey = MessageKey::new("web-keyword-groups-none");
+
+/// `web-keyword-group-count` in `web.ftl`.
+pub const WEB_KEYWORD_GROUP_COUNT: MessageKey = MessageKey::new("web-keyword-group-count");
+
+/// `web-keyword-dialog-add-title` in `web.ftl`.
+pub const WEB_KEYWORD_DIALOG_ADD_TITLE: MessageKey =
+    MessageKey::new("web-keyword-dialog-add-title");
+
+/// `web-keyword-dialog-edit-title` in `web.ftl`.
+pub const WEB_KEYWORD_DIALOG_EDIT_TITLE: MessageKey =
+    MessageKey::new("web-keyword-dialog-edit-title");
+
+/// `web-keyword-dialog-remove-title` in `web.ftl`.
+pub const WEB_KEYWORD_DIALOG_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-keyword-dialog-remove-title");
+
+/// `web-keyword-dialog-remove-text` in `web.ftl`.
+pub const WEB_KEYWORD_DIALOG_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-keyword-dialog-remove-text");
+
+/// `web-keyword-field-group` in `web.ftl`.
+pub const WEB_KEYWORD_FIELD_GROUP: MessageKey = MessageKey::new("web-keyword-field-group");
+
+/// `web-keyword-field-group-error` in `web.ftl`.
+pub const WEB_KEYWORD_FIELD_GROUP_ERROR: MessageKey =
+    MessageKey::new("web-keyword-field-group-error");
+
+/// `web-keyword-field-enable` in `web.ftl`.
+pub const WEB_KEYWORD_FIELD_ENABLE: MessageKey = MessageKey::new("web-keyword-field-enable");
+
+/// `web-keyword-field-value-help` in `web.ftl`.
+pub const WEB_KEYWORD_FIELD_VALUE_HELP: MessageKey =
+    MessageKey::new("web-keyword-field-value-help");
+
+/// `web-keyword-change-description` in `web.ftl`.
+pub const WEB_KEYWORD_CHANGE_DESCRIPTION: MessageKey =
+    MessageKey::new("web-keyword-change-description");
+
+/// `web-keyword-change-clear-description` in `web.ftl`.
+pub const WEB_KEYWORD_CHANGE_CLEAR_DESCRIPTION: MessageKey =
+    MessageKey::new("web-keyword-change-clear-description");
+
+/// `web-keyword-change-group` in `web.ftl`.
+pub const WEB_KEYWORD_CHANGE_GROUP: MessageKey = MessageKey::new("web-keyword-change-group");
+
+/// `web-keyword-change-clear-group` in `web.ftl`.
+pub const WEB_KEYWORD_CHANGE_CLEAR_GROUP: MessageKey =
+    MessageKey::new("web-keyword-change-clear-group");
+
+/// `web-keyword-change-schedule` in `web.ftl`.
+pub const WEB_KEYWORD_CHANGE_SCHEDULE: MessageKey = MessageKey::new("web-keyword-change-schedule");
+
+/// `web-keyword-change-clear-schedule` in `web.ftl`.
+pub const WEB_KEYWORD_CHANGE_CLEAR_SCHEDULE: MessageKey =
+    MessageKey::new("web-keyword-change-clear-schedule");
+
+/// `web-keyword-change-enable` in `web.ftl`.
+pub const WEB_KEYWORD_CHANGE_ENABLE: MessageKey = MessageKey::new("web-keyword-change-enable");
+
+/// `web-keyword-change-disable` in `web.ftl`.
+pub const WEB_KEYWORD_CHANGE_DISABLE: MessageKey = MessageKey::new("web-keyword-change-disable");
+
+/// `web-keyword-error-component` in `web.ftl`.
+pub const WEB_KEYWORD_ERROR_COMPONENT: MessageKey = MessageKey::new("web-keyword-error-component");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 3989] = [
+pub static ALL: [MessageKey; 4025] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13515,6 +13642,14 @@ pub static ALL: [MessageKey; 3989] = [
     DOMAINS_KEENDNS_ENTRY_UNREAD,
     DOMAINS_KEENDNS_ENTRY_UNREAD_PUBLIC,
     DOMAINS_BACKUP_PASSWORD_REQUIRED,
+    DOMAINS_KEYWORD_PROFILE_NOT_CREATED,
+    DOMAINS_KEYWORD_PROFILE_REMOVED,
+    DOMAINS_KEYWORD_PROFILE_NOT_REMOVED,
+    DOMAINS_KEYWORD_PROFILE_NOT_REMOVED_ENABLED,
+    DOMAINS_KEYWORD_PROFILE_NOT_OURS,
+    DOMAINS_KEYWORD_PROFILE_NOT_OURS_ENABLED,
+    DOMAINS_KEYWORD_PROFILE_UNREAD,
+    DOMAINS_KEYWORD_PROFILE_UNREAD_ENABLED,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -13578,6 +13713,7 @@ pub static ALL: [MessageKey; 3989] = [
     MIGRATE_REASON_NVOX_LINE_HELD,
     MIGRATE_REASON_TUNNEL_HELD,
     MIGRATE_REASON_UPLINK_HELD,
+    MIGRATE_REASON_KEYWORD_PROFILE_HELD,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,
@@ -16988,4 +17124,31 @@ pub static ALL: [MessageKey; 3989] = [
     WEB_SECRET_BACKUP_HELP,
     WEB_SECRET_BACKUP_RULE,
     WEB_SYSTEM_SECURITY_UNREAD,
+    WEB_KEYWORD_TITLE,
+    WEB_KEYWORD_TEXT,
+    WEB_KEYWORD_UNAVAILABLE,
+    WEB_KEYWORD_PROFILES_TITLE,
+    WEB_KEYWORD_PROFILES_NONE,
+    WEB_KEYWORD_PROFILE_ADD,
+    WEB_KEYWORD_GROUP_LABEL,
+    WEB_KEYWORD_GROUPS_TITLE,
+    WEB_KEYWORD_GROUPS_NONE,
+    WEB_KEYWORD_GROUP_COUNT,
+    WEB_KEYWORD_DIALOG_ADD_TITLE,
+    WEB_KEYWORD_DIALOG_EDIT_TITLE,
+    WEB_KEYWORD_DIALOG_REMOVE_TITLE,
+    WEB_KEYWORD_DIALOG_REMOVE_TEXT,
+    WEB_KEYWORD_FIELD_GROUP,
+    WEB_KEYWORD_FIELD_GROUP_ERROR,
+    WEB_KEYWORD_FIELD_ENABLE,
+    WEB_KEYWORD_FIELD_VALUE_HELP,
+    WEB_KEYWORD_CHANGE_DESCRIPTION,
+    WEB_KEYWORD_CHANGE_CLEAR_DESCRIPTION,
+    WEB_KEYWORD_CHANGE_GROUP,
+    WEB_KEYWORD_CHANGE_CLEAR_GROUP,
+    WEB_KEYWORD_CHANGE_SCHEDULE,
+    WEB_KEYWORD_CHANGE_CLEAR_SCHEDULE,
+    WEB_KEYWORD_CHANGE_ENABLE,
+    WEB_KEYWORD_CHANGE_DISABLE,
+    WEB_KEYWORD_ERROR_COMPONENT,
 ];

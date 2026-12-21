@@ -231,6 +231,7 @@ fn classify_top_level(command: &[String]) -> Option<Shape> {
         .or_else(|| super::opkg_rules::shape(command))
         .or_else(|| super::option_rules::shape(command))
         .or_else(|| super::ntce_rules::shape(command))
+        .or_else(|| super::hotspot_filter_rules::shape(command))
         .or_else(|| super::nvox_rules::shape(command))
         .or_else(|| super::files_rules::shape(command))
 }
@@ -278,6 +279,7 @@ fn ordinary_shape(command: &[String]) -> Option<Shape> {
         || starts_with(command, &["ip", "host"])
         || starts_with(command, &["ip", "name-server"])
         || starts_with(command, &["object-group", "fqdn"])
+        || starts_with(command, &["object-group", "fqdn-keyword"])
         || starts_with(command, &["ndns"])
         || starts_with(command, &["system", "log"])
         || starts_with(command, &["components", "install"])

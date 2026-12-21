@@ -91,3 +91,11 @@ domains-keendns-entry-unread = The router could not be read after the failure, s
 domains-keendns-entry-unread-public = The router could not be read after the failure, so it is not known whether the published web application { $name } exists. If it does, it may be reachable from the Internet. Check the router and remove the entry by hand.
 
 domains-backup-password-required = Set a backup password first: the backup image is encrypted with it.
+domains-keyword-profile-not-created = The keyword filter profile { $name } was not created, or somebody else has deleted it again.
+domains-keyword-profile-removed = The keyword filter profile { $name } was created and removed again, so none is left on the router.
+domains-keyword-profile-not-removed = The keyword filter profile { $name } was created and could not be removed again. kcc did not send the command that switches it on, but somebody else may have switched it on. Remove it on the router by hand.
+domains-keyword-profile-not-removed-enabled = The keyword filter profile { $name } was created and could not be removed again. It may be switched on. Remove it on the router by hand.
+domains-keyword-profile-not-ours = The router has an keyword filter profile { $name } that this change did not create, or that was changed after it was built, so it was left alone. Look at it on the router.
+domains-keyword-profile-not-ours-enabled = The router has an keyword filter profile { $name } that this change did not create, or that was changed after it was built, so it was left alone. kcc sent the command that switches it on, so it may be switched on. Look at it on the router.
+domains-keyword-profile-unread = The router could not be read after the failure, so it is not known whether the keyword filter profile { $name } exists. If it does, kcc did not send the command that switches it on, but somebody else may have switched it on. Check the router and remove the profile by hand.
+domains-keyword-profile-unread-enabled = The router could not be read after the failure, so it is not known whether the keyword filter profile { $name } exists. If it does, it may be switched on. Check the router and remove the profile by hand.

@@ -374,6 +374,15 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
   line to switch it on, an operator decision still open), every other line of that profile and
   every assignment of it is held with its reason, and can be included by its number. `ntce stats`
   is the analyser's own state and is skipped.
+- **Keyword filter** (`ip hotspot filter`, 5.2): a target without the Domain keyword filtering
+  component (`keyword-filter`) holds every line of the group as `needs-input` (install the component);
+  with it the lines are copied. A client's assignment (`ip hotspot filter assign host <mac> <profile>`)
+  whose client neither the target nor the source registers is `needs-input`; an assignment to a segment
+  the target lacks is held like any line that names a missing interface. A profile is sent whole or not
+  at all, as the application filter's is: when a line of it is not sent, every other line of the profile
+  and every assignment of it is held, and can be included by its number. The keyword groups a profile
+  names (`object-group fqdn-keyword`) are ordinary lines copied by the default rule; that a profile's
+  group exists on the target is not checked.
 - **File sharing and media**: the options of the SMB server (`cifs automount|permissive|map-hidden`),
   WebDAV, the services (`service cifs|dlna|torrent|udpxy`) and the ports, names and disk priority of
   the media server, the torrent client and udpxy are copied. A share (`cifs share`), a DLNA

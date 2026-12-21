@@ -5,7 +5,7 @@ use kcc_app::workflow::{ChangeSet, WorkflowError};
 use kcc_domain::{
     RouterCtx,
     ntce::{
-        self,
+        self, keyword,
         profile::{ProfileEdit, ProfileKind},
         profile_add::ProfileSpec,
         qos::Flag,
@@ -13,7 +13,10 @@ use kcc_domain::{
     },
 };
 
-use crate::support::{Fixture, TestResult};
+use crate::{
+    router::with_filter,
+    support::{Fixture, TestResult},
+};
 
 /// The lines the coverage router holds before the change: a category, a profile with a kind.
 pub(super) fn seed(fixture: &Fixture) {
@@ -68,4 +71,76 @@ pub(super) async fn write(changes: &mut ChangeSet, router: &RouterCtx, op: &str)
         "ntce no-op escaped verification: {op}: {outcome:?}"
     );
     Ok(())
+}
+
+/// The keyword filter operations, which only a 5.2 catalog has.
+const KEYWORD_OPS: [&str; 5] = [
+    "keyword_profile_add",
+    "keyword_profile_edit",
+    "keyword_profile_remove",
+    "keyword_assign_host",
+    "keyword_assign_interface",
+];
+
+/// Exercises each keyword filter operation, which no seeded firmware profile's catalog has, and
+/// returns the registry names (`Ntce/<op>`) it covered: the registry guard fails for a write no
+/// catalog has.
+pub(super) async fn keyword_checks() -> TestResult<Vec<String>> {
+    let mut covered = Vec::new();
+    for name in KEYWORD_OPS {
+        keyword_check(name).await?;
+        covered.push(format!("Ntce/{name}"));
+    }
+    Ok(covered)
+}
+
+/// Exercises the keyword filter operation `op` through its real apply path against a 5.2.2 router
+/// that acknowledges every line and keeps nothing.
+async fn keyword_check(op: &str) -> TestResult {
+    let fixture =
+        with_filter(kcc_testkit::FaultInjection::default().silent_noop_path("parse")).await?;
+    for line in [
+        "object-group fqdn-keyword words-1 include casino",
+        "ip hotspot filter profile profile-1 object-group words-1",
+    ] {
+        assert!(fixture.handle().configure(line), "{line}");
+    }
+    let router = fixture.context();
+    let mut changes = fixture.changes().await?;
+    if op == "keyword_profile_add" {
+        let mut spec = keyword::add::ProfileSpec::new("profile-67".to_owned());
+        spec.object_group = Some("words-1".to_owned());
+        let outcome = keyword::apply_add(&mut changes, router, &spec).await;
+        assert!(
+            outcome.is_err(),
+            "keyword profile addition no-op escaped verification: {outcome:?}"
+        );
+        drop(changes);
+        return fixture.shutdown().await;
+    }
+    let plan = match op {
+        "keyword_profile_edit" => {
+            keyword::plan_edit(
+                router,
+                "profile-1",
+                &keyword::profile::ProfileEdit::Enabled(true),
+            )
+            .await?
+        }
+        "keyword_profile_remove" => keyword::plan_remove(router, "profile-1").await?,
+        "keyword_assign_host" => {
+            keyword::plan_assign_host(router, "02:00:00:00:67:01".parse()?, "profile-1").await?
+        }
+        "keyword_assign_interface" => {
+            keyword::plan_assign_interface(router, &"Bridge0".parse()?, "profile-1").await?
+        }
+        _ => return Err("uncovered keyword filter operation".into()),
+    };
+    let outcome = keyword::apply(&mut changes, &plan).await;
+    assert!(
+        matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+        "keyword filter no-op escaped verification: {op}: {outcome:?}"
+    );
+    drop(changes);
+    fixture.shutdown().await
 }

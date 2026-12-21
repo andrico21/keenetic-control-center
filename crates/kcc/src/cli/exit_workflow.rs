@@ -149,6 +149,7 @@ impl From<DomainError> for Failure {
             | DomainError::ItemAmbiguous
             | DomainError::ItemExists
             | DomainError::FilterProfileInUse
+            | DomainError::ComponentMissing
             | DomainError::DhcpPoolInUse
             | DomainError::ScheduleInUse
             | _ => Exit::Validation,

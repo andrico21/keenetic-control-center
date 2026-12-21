@@ -85,6 +85,7 @@ impl From<DomainError> for WorkflowError {
             | DomainError::ItemHidden
             | DomainError::ItemExists
             | DomainError::FilterProfileInUse
+            | DomainError::ComponentMissing
             | DomainError::DhcpPoolInUse
             | DomainError::ScheduleInUse
             | DomainError::InvalidFilePath

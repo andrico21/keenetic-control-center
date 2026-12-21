@@ -286,6 +286,24 @@ disposition = "needs-input"
 reason_key = "migration-reason-review-required"
 condition = "client-unknown"
 
+# The keyword filter (`ip hotspot filter`) needs the Domain keyword filtering component: a target
+# without it holds every line of the group until the component is installed. A client's
+# assignment names a client the target must know.
+[[rule]]
+id = "keyword-filter-needs-component"
+match = "ip hotspot filter **"
+disposition = "copy"
+reason_key = "migration-reason-install-component"
+requires_component = "keyword-filter"
+condition = "component-missing"
+
+[[rule]]
+id = "review-keyword-assign-host"
+match = "ip hotspot filter assign host * **"
+disposition = "needs-input"
+reason_key = "migration-reason-review-required"
+condition = "client-unknown"
+
 [[rule]]
 id = "review-cifs-share"
 match = "cifs share **"

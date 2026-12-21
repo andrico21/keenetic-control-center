@@ -14,10 +14,23 @@ use serde_json::{Map, Value, json};
 
 use super::{access_list::hex, matching};
 
-/// The `object-group` node: the configured domain lists, or `None` without any.
+/// The `object-group` node: the configured domain lists (`fqdn`) and keyword lists
+/// (`fqdn-keyword`), or `None` without any.
 pub(super) fn object_groups(lines: &[Vec<String>]) -> Option<Value> {
+    let mut kinds = Map::new();
+    for kind in ["fqdn", "fqdn-keyword"] {
+        let lists = lists(lines, kind);
+        if !lists.is_empty() {
+            drop(kinds.insert(kind.to_owned(), Value::Object(lists)));
+        }
+    }
+    (!kinds.is_empty()).then_some(Value::Object(kinds))
+}
+
+/// The lists of the object group kind `group_kind`, keyed by name.
+fn lists(lines: &[Vec<String>], group_kind: &str) -> Map<String, Value> {
     let mut lists = Map::new();
-    for words in matching(lines, &["object-group", "fqdn"]) {
+    for words in matching(lines, &["object-group", group_kind]) {
         let Some((name, rest)) = words.split_first() else {
             continue;
         };
@@ -40,7 +53,7 @@ pub(super) fn object_groups(lines: &[Vec<String>]) -> Option<Value> {
             _ => {}
         }
     }
-    (!lists.is_empty()).then(|| json!({ "fqdn": lists }))
+    lists
 }
 
 /// The `ip host` rows, or `None` without any.

@@ -664,8 +664,8 @@ fn planned_interfaces(
 /// The interfaces a flattened line points at without being a setting of them.
 ///
 /// They are the member of a bridge membership, the segment an IPv6 subnet is bound to, the
-/// two interfaces of a PPPoE pass-through, the segment an application filter profile is
-/// assigned to, the interface of an upstream rate limit and the interface the DLNA server or
+/// two interfaces of a PPPoE pass-through, the segment an application or keyword filter
+/// profile is assigned to, the interface of an upstream rate limit and the interface the DLNA server or
 /// `udpxy` listens on, and the interface an IPv6 pinhole names. Each must exist on the target, be created by the
 /// migration or be mapped to one that does, or the line is held.
 fn referenced_interfaces(line: &CliLine) -> Vec<&str> {
@@ -675,7 +675,16 @@ fn referenced_interfaces(line: &CliLine) -> Vec<&str> {
         ["ipv6", "static", tail @ ..] => pinhole::interface(tail).into_iter().collect(),
         ["pppoe", "pass", "through", wan, lan] => vec![*wan, *lan],
         ["dlna" | "udpxy", "interface", interface] => vec![*interface],
-        ["ntce", "filter", "assign", "interface", segment, _profile] => vec![*segment],
+        ["ntce", "filter", "assign", "interface", segment, _profile]
+        | [
+            "ip",
+            "hotspot",
+            "filter",
+            "assign",
+            "interface",
+            segment,
+            _profile,
+        ] => vec![*segment],
         [
             "ntce",
             "upstream",

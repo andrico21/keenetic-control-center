@@ -45,7 +45,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Ntce,
         "kcc_ntce_read",
         "network-write",
-        "Read IntelliQoS, the traffic monitor, the application tables and the application filter profiles and assignments",
+        "Read IntelliQoS, the traffic monitor, the application tables, the application filter profiles and assignments, and the keyword filter",
     ),
     (
         Area::Nvox,
@@ -175,7 +175,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Ntce,
         "kcc_ntce_write",
         "network-write",
-        "Change IntelliQoS and the upstream rate limits, or add, change or remove application filter profiles and their assignments",
+        "Change IntelliQoS and the upstream rate limits, or add, change or remove application and keyword filter profiles and their assignments",
     ),
     (
         Area::Nvox,

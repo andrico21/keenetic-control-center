@@ -706,6 +706,20 @@ injected, not observed behaviour.
   `no ntce filter assign host` without an address removes every client's assignment, as the
   catalog's optional argument says (assumed).
 
+- Keyword filter (`ip hotspot filter`, KeeneticOS 5.2; **assumed: nothing of it is captured**). The
+  run-11 capture of a 5.2.2 router lists the `keyword-filter` component but its `show ip hotspot
+  filter profile` answered nothing usable (recorded without a file), and its `show rc ip hotspot` holds
+  only `auto-register`, `host[]` and `policy[]`. The fake projects `show rc ip hotspot filter` as
+  `profile` (a map keyed by name of `{description, object-group, schedule, enable}`),
+  `assign.host[]` rows `{host, profile}` and `assign.interface[]` rows `{interface, profile}`, and
+  `show rc object-group` also answers `fqdn-keyword` lists like `fqdn` ones. Lines: a context per
+  profile (`ip hotspot filter profile <name>`, whose children `description`, `object-group`,
+  `schedule` and `enable` replace by their word; creating it again enters it) and one line per
+  assignment (`ip hotspot filter assign host|interface <key> <profile>`, replacing the row of its
+  key). The component is installed when `show version` lists `keyword-filter` under `ndw.components`.
+  The fake has no 5.2 profile: the keyword filter suites answer `show version` as 5.2.2 on the 5.1
+  fixture.
+
 - File sharing and media (**captured: KN-1811 5.1.10; assumed: everything the capture lacks**):
   `show rc cifs` answers `{cifs: {automount, permissive}}` with a flag present only while it is
   on, `show cifs` answers `{automount, enabled, map-hidden, permissive}` with four booleans,

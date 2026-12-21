@@ -8,6 +8,7 @@ use super::{
     args_dom_dns::DnsCommand,
     args_dom_dyndns::DyndnsCommand,
     args_dom_entware::EntwareCommand,
+    args_dom_hotspot::HotspotCommand,
     args_dom_jobs::{ComponentsCommand, DiagnosticsCommand},
     args_dom_lan::{ClientsCommand, DhcpCommand, SegmentsCommand},
     args_dom_link::{InterfacesCommand, MeshCommand, WanCommand, WifiCommand},
@@ -111,6 +112,9 @@ pub enum DomainCommand {
     /// `IntelliQoS`, the traffic monitor and the application filter.
     #[command(subcommand)]
     Ntce(NtceCommand),
+    /// The keyword filter: profiles that block the domains of a keyword group.
+    #[command(subcommand)]
+    Hotspot(HotspotCommand),
     /// File sharing and media: the SMB server and its shares, `WebDAV`, DLNA, the torrent client,
     /// udpxy and printers.
     #[command(subcommand)]

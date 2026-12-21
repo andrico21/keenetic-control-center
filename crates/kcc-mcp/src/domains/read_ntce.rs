@@ -1,4 +1,5 @@
-//! The `ntce` reads of `kcc_ntce_read`: the configuration, the counters and one page of a table.
+//! The `ntce` reads of `kcc_ntce_read`: the configuration, the counters, the keyword filter and one
+//! page of a table.
 
 use kcc_domain::{RouterCtx, ntce};
 use serde_json::Value;
@@ -16,6 +17,7 @@ pub(super) const OPS: &[&str] = &[
     "attributes",
     "oses",
     "hosts",
+    "keyword_filter",
 ];
 
 /// The reference table `op` names, when it is one.
@@ -45,6 +47,7 @@ pub(super) async fn read(
     match (op, table_of(op)) {
         ("configuration", _) => json(ntce::read_configuration(ctx).await),
         ("status", _) => json(ntce::read_status(ctx).await),
+        ("keyword_filter", _) => json(ntce::keyword::read_configuration(ctx).await),
         ("hosts", _) => json(ntce::read_hosts(ctx, ntce::browse::Page::hosts(start, size)).await),
         (_, Some(table)) => {
             json(ntce::read_table(ctx, table, ntce::browse::Page::new(start, size)).await)

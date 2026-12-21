@@ -482,6 +482,31 @@ on the network, routing, NAT and firewall pages alike.
   All of them need Write, and an upstream limit, a segment assignment and an edit of a profile
   that is assigned to a segment also need `confirm` when the segment may carry kcc's connection.
 
+### Network > Keyword filter
+
+KeeneticOS 5.2 can block the domains that contain the keywords of a keyword group
+(`object-group fqdn-keyword`, listed read-only on the page). The page `/filter/keywords` needs the
+router's Domain keyword filtering component (`keyword-filter`); on a router without it the page says so
+and offers nothing, and every command is refused before a request.
+
+- A **profile** names one keyword group, an optional schedule and a description, and is switched on or
+  off. Create profile builds it (description, group, schedule) and reads it back, then switches it on
+  as a second change when asked; a failure removes it again only while the router lists it holding what
+  was set, and the outcome says what is left. Edit changes one of the four; Remove deletes a profile
+  that no client or segment is assigned. A profile name and a group are one word of at most 64
+  characters, a group exactly as the router lists it.
+- An **assignment** gives a profile to a client (a MAC address) or a segment (an interface the router
+  lists); assigning to a segment, taking an assignment from one, and editing a profile that is assigned
+  to one are management changes when that segment may carry kcc's connection. A client's assignment is
+  replaced under the spelling the router has, and removed by naming the client, never all of them.
+- On the command line: `kcc hotspot filter show | add NAME [--description T] [--object-group G]
+  [--schedule S] [--enable] | edit NAME description|clear-description|object-group|
+  clear-object-group|schedule|clear-schedule|enable|disable ... | remove NAME | assign
+  host|remove-host|interface|remove-interface ...`; over MCP, `kcc_ntce_read` `keyword_filter` and
+  `kcc_ntce_write` `keyword_profile_add`, `keyword_profile_edit`, `keyword_profile_remove`,
+  `keyword_assign_host`, `keyword_assign_interface` (`remove: true` takes an assignment away). All of
+  them need Write.
+
 ### Network > Phone station, Phone lines and Call history
 
 - **Phone station** (`/phone`): the telephony service's state, the DECT base (PIN, polling), each

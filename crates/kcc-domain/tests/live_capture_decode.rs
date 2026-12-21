@@ -34,6 +34,8 @@ mod interfaces;
 mod item_removals;
 #[path = "live_capture_decode/keendns.rs"]
 mod keendns;
+#[path = "live_capture_decode/keyword.rs"]
+mod keyword;
 #[path = "live_capture_decode/monitor.rs"]
 mod monitor;
 #[path = "live_capture_decode/ntce.rs"]
