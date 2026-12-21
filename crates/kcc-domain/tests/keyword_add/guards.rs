@@ -229,3 +229,17 @@ async fn the_build_reads_back_the_neighbour_profiles_still_there() -> TestResult
     );
     Ok(())
 }
+
+/// A profile somebody deletes between the build and the switching on is not re-created bare
+/// and enabled: the switching on reads the build back, so it fails, and the addition leaves
+/// no profile behind.
+#[tokio::test]
+async fn a_profile_deleted_between_the_build_and_the_switching_on_is_not_recreated() -> TestResult {
+    let edit = "no ip hotspot filter profile profile-1";
+    for reads in [4, 5] {
+        let (outcome, kept) = meddled(&spec(true), "never-sent", edit, reads).await?;
+        assert!(outcome.is_err(), "{reads}: {outcome:?}");
+        assert_eq!(kept, Vec::<String>::new(), "{reads}");
+    }
+    Ok(())
+}

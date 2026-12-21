@@ -15,6 +15,8 @@ mod assign;
 mod ntce_support;
 #[path = "keyword_filter/profiles.rs"]
 mod profiles;
+#[path = "keyword_filter/readbacks.rs"]
+mod readbacks;
 #[path = "keyword_filter/reads.rs"]
 mod reads;
 #[path = "keyword_support/router.rs"]
