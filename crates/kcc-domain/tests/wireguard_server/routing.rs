@@ -173,3 +173,87 @@ async fn a_routing_change_is_refused_before_anything_is_sent() -> TestResult {
     }
     Ok(())
 }
+
+/// Only the real IPv4 default range reads as all traffic: halves of the address space and a
+/// range that merely starts at `0.0.0.0` read as local and custom networks.
+#[tokio::test]
+async fn only_the_real_default_range_reads_as_all_traffic() -> TestResult {
+    let fixture = router(Firmware::V5_1, FaultInjection::default()).await?;
+    for (peer, address, mask) in [
+        (key(4), "0.0.0.0", "128.0.0.0"),
+        (key(4), "128.0.0.0", "128.0.0.0"),
+        (key(5), "0.0.0.0", "255.0.0.0"),
+        (key(6), "192.0.2.0", "0.0.0.0"),
+    ] {
+        for line in [
+            format!("interface Wireguard1 wireguard peer {peer}"),
+            format!("interface Wireguard1 wireguard peer {peer} allow-ips {address} {mask}"),
+        ] {
+            assert!(fixture.handle().configure(&line), "{line}");
+        }
+    }
+    let status = vpn_servers::read_servers(fixture.context()).await?;
+    let held: Vec<(String, PeerRouting)> = status
+        .wireguard_servers
+        .iter()
+        .filter(|server| server.interface == "Wireguard1")
+        .flat_map(|server| server.peers.iter())
+        .map(|peer| (peer.public_key.clone(), peer.routing))
+        .collect();
+    assert_eq!(
+        held,
+        [
+            (key(3), PeerRouting::LocalAndCustom),
+            (key(4), PeerRouting::LocalAndCustom),
+            (key(5), PeerRouting::LocalAndCustom),
+            (key(6), PeerRouting::LocalAndCustom),
+        ]
+    );
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// The other peers of the server are neighbours that must stay: a neighbour that lost or
+/// gained the default range while the change was applied fails the read-back.
+#[tokio::test]
+async fn a_neighbour_peer_whose_routing_changed_fails_the_read_back() -> TestResult {
+    for (target, routing, during) in [
+        (
+            key(2),
+            PeerRouting::AllTraffic,
+            format!(
+                "no interface Wireguard0 wireguard peer {} allow-ips 0.0.0.0 0.0.0.0",
+                key(1)
+            ),
+        ),
+        (
+            key(1),
+            PeerRouting::LocalAndCustom,
+            format!(
+                "interface Wireguard0 wireguard peer {} allow-ips 0.0.0.0 0.0.0.0",
+                key(2)
+            ),
+        ),
+    ] {
+        let fixture = router(Firmware::V5_1, FaultInjection::default()).await?;
+        let operation = vpn_servers::plan_wireguard(
+            fixture.context(),
+            &WireGuardServerChange::PeerRouting {
+                interface: "Wireguard0".to_owned(),
+                public_key: target,
+                routing,
+            },
+        )
+        .await?;
+        let request = vpn_servers::change_request(&operation)?;
+        assert!(fixture.handle().configure(&during), "{during}");
+        let mut changes = fixture.changes().await?;
+        let outcome = changes.apply_cli(request).await;
+        assert!(
+            matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+            "{during}: {outcome:?}"
+        );
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}

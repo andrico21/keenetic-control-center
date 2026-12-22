@@ -76,6 +76,28 @@ pub(super) async fn servers(router: &RouterCtx) -> crate::Result<VpnServerStatus
     })
 }
 
+/// Whether the router binds the WireGuard interface `interface` as a server, in any letter case.
+///
+/// # Errors
+///
+/// Returns [`crate::DomainError::Rci`] when the request fails.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, one read-only batch; cancellation changes nothing on the router.
+pub(super) async fn wireguard_bound(router: &RouterCtx, interface: &str) -> crate::Result<bool> {
+    let node = rc_nodes::read(router, &[("wireguard-server", json!({}))])
+        .await?
+        .pop()
+        .flatten();
+    Ok(node
+        .as_ref()
+        .and_then(|bound| bound.get("interface"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(wireguard::bound_name)
+        .any(|name| name.eq_ignore_ascii_case(interface)))
+}
+
 /// The node with its secret-named members masked.
 ///
 /// `config.users` is keyed by user name, and a name such as `token` or `secretary` looks

@@ -26,16 +26,19 @@ async fn fixture() -> TestResult<Fixture> {
     let fake = FakeRouter::builder(Profile::default())
         .show_fixture(
             "interface",
-            json!({"Wireguard0": {"type": "Wireguard", "wireguard": {
-                "listen-port": 51_820_u16,
-                "peer": [{"public-key": peer(), "enabled": true}],
-            }}}),
+            json!({
+                "Wireguard0": {"type": "Wireguard", "wireguard": {
+                    "listen-port": 51_820_u16,
+                    "peer": [{"public-key": peer(), "enabled": true}],
+                }},
+                "Bridge0": {"id": "Bridge0", "type": "Bridge", "link": "up", "state": "up",
+                            "address": "127.0.0.1", "mask": "255.255.255.0"},
+            }),
         )
         .rc_fixture(
             "/wireguard-server",
             json!({"interface": [{"interface": "Wireguard0"}]}),
         )
-        .reached_directly()
         .build()?;
     let fixture = Fixture::with_router(fake).await?;
     for line in [
@@ -131,5 +134,75 @@ async fn a_bad_port_or_an_unlisted_server_sends_nothing() -> TestResult {
         );
     }
     assert_eq!(commands_since(&fixture, before), Vec::<String>::new());
+    Ok(())
+}
+
+/// The connection form never reaches a bound server's port: a new connection may not take the
+/// name of an existing one, so nothing is sent.
+#[tokio::test]
+async fn the_connection_form_refuses_the_name_of_a_bound_server() -> TestResult {
+    let fixture = fixture().await?;
+    let admin = fixture.login("admin").await?;
+    let before = fixture.handle().request_log().len();
+    let refused = fixture
+        .post(
+            "/ui/r/home/vpn/form/create",
+            &admin,
+            &form(&[
+                ("name", "Wireguard0"),
+                ("port", "51900"),
+                ("confirm", "yes"),
+            ]),
+        )
+        .await?;
+    assert_eq!(refused.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        commands_since(&fixture, before)
+            .into_iter()
+            .filter(|line| line.contains("listen-port"))
+            .collect::<Vec<_>>(),
+        Vec::<String>::new()
+    );
+    Ok(())
+}
+
+/// The routing form maps its two modes to the default range: all traffic adds it to the named
+/// peer, local and custom networks only removes it again.
+#[tokio::test]
+async fn the_routing_form_adds_and_removes_the_default_range() -> TestResult {
+    let fixture = fixture().await?;
+    let admin = fixture.login("admin").await?;
+    let path = "/ui/r/home/vpn/form/wireguard-routing";
+    let range = format!("wireguard peer {} allow-ips 0.0.0.0 0.0.0.0", peer());
+    for (mode, expected) in [
+        ("all_traffic", format!("interface Wireguard0 {range}")),
+        (
+            "local_and_custom",
+            format!("no interface Wireguard0 {range}"),
+        ),
+    ] {
+        let before = fixture.handle().request_log().len();
+        let response = fixture
+            .post(
+                path,
+                &admin,
+                &form(&[
+                    ("server", "Wireguard0"),
+                    ("peer", &peer()),
+                    ("routing", mode),
+                    ("confirm", "yes"),
+                ]),
+            )
+            .await?;
+        assert_eq!(response.status(), StatusCode::OK, "{mode}");
+        assert_eq!(
+            commands_since(&fixture, before)
+                .into_iter()
+                .filter(|line| line.contains("allow-ips"))
+                .collect::<Vec<_>>(),
+            [expected],
+            "{mode}"
+        );
+    }
     Ok(())
 }

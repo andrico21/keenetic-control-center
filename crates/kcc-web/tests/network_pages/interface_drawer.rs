@@ -6,13 +6,15 @@ use core::{str, time::Duration};
 use axum::http::StatusCode;
 use futures_util::StreamExt as _;
 use kcc_i18n::{keys, locale::Locale};
+use kcc_testkit::{FakeRouter, model::Profile};
+use serde_json::json;
 use tokio::time::{Instant, timeout_at};
 
 use crate::{
     interfaces::DISABLE_BRIDGE,
     support::{
         outcome::TestResult,
-        page::{header_text, said, text},
+        page::{en, header_text, said, text},
         web::Fixture,
     },
 };
@@ -106,5 +108,33 @@ async fn the_drawer_stream_sends_rates_from_counter_readings() -> TestResult {
         .get("/ui/sse/r/home/network/traffic", &viewer)
         .await?;
     assert_eq!(unknown.status(), StatusCode::NOT_FOUND, "a name is needed");
+    Ok(())
+}
+
+#[tokio::test]
+async fn the_drawer_shows_the_dsl_statistics_of_a_dsl_line_only() -> TestResult {
+    let fake = FakeRouter::builder(Profile::default())
+        .show_fixture(
+            "interface",
+            json!({
+                "Dsl0": {"id": "Dsl0", "type": "Dsl", "state": "up"},
+                "Bridge0": {"id": "Bridge0", "type": "Bridge", "state": "up"},
+            }),
+        )
+        .build()?;
+    let fixture = Fixture::with_router(fake).await?;
+    let viewer = fixture.login("viewer").await?;
+    let title = en(keys::WEB_DSL_TITLE);
+    let mut shown = Vec::new();
+    for name in ["Dsl0", "Bridge0"] {
+        let page = text(
+            fixture
+                .get(&format!("/ui/r/home/network/detail?name={name}"), &viewer)
+                .await?,
+        )
+        .await?;
+        shown.push((name, page.contains(&title)));
+    }
+    assert_eq!(shown, [("Dsl0", true), ("Bridge0", false)]);
     Ok(())
 }

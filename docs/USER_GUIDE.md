@@ -717,8 +717,8 @@ for each client peer, how the peer is routed: all traffic, or local and custom n
 Servers tab, `kcc vpn-server wireguard-listen-port <interface> <port>` and `kcc vpn-server
 wireguard-peer-routing <interface> <public-key> <all-traffic|local-and-custom>`, the operations
 `wireguard_listen_port` and `wireguard_peer_routing` of `kcc_vpn_servers_write`; the interface, the
-peer's whole public key and the port are listed first, and a value the server already has is
-refused). Changing the listen port is a management change: the remote clients reach the router on that
+peer's whole public key and the port are listed first, and a value the server already has, or a
+port another server has, is refused). Changing the listen port is a management change: the remote clients reach the router on that
 port, so the change is confirmed and runs under the recovery timer. The routing mode is derived from
 the peer's IPv4 default range (`0.0.0.0 0.0.0.0` among its allowed addresses); IPv6 ranges are not
 written by kcc. A peer's public key is shown whole; no private or preshared key is read here.

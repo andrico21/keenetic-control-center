@@ -7,7 +7,10 @@
 //!
 //! The 5.2 routing mode of a client has no command of its own in the catalog: kcc derives it from
 //! the IPv4 default range among the peer's allowed ranges. A peer with that range routes all
-//! traffic; a peer without it routes the local and custom networks only. kcc writes IPv4 ranges
+//! traffic; a peer without it routes the local and custom networks only. Only the exact default
+//! (address `0.0.0.0`, mask `0.0.0.0`) counts: a range that merely starts at `0.0.0.0` (a mask of
+//! `255.0.0.0`) and the two halves of the address space (`0.0.0.0/1` with `128.0.0.0/1`) are
+//! ordinary ranges, so such a peer reads as local and custom networks. kcc writes IPv4 ranges
 //! only (an IPv6 range is refused before a request), so IPv6 ranges are listed by the router and
 //! never touched here. That derivation is assumed, not captured.
 
@@ -60,7 +63,7 @@ pub struct WireGuardServer {
 
 /// The name of one `wireguard-server interface` row: the row is an object with `interface`, or
 /// the name itself.
-fn bound_name(row: &Value) -> Option<&str> {
+pub(super) fn bound_name(row: &Value) -> Option<&str> {
     row.get("interface").unwrap_or(row).as_str()
 }
 

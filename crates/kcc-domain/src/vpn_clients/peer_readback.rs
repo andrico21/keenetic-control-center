@@ -93,6 +93,25 @@ pub(super) fn checks(change: &VpnClientChange) -> Vec<VerificationSpec> {
     Vec::new()
 }
 
+/// The read-backs that the peer `public_key` of the interface `name` keeps its routing: with
+/// `has_default` its row still holds the range `address` `mask`, without it the row is still
+/// listed and lacks that range.
+pub(crate) fn range_kept(
+    name: &str,
+    public_key: &str,
+    (address, mask): (&str, &str),
+    has_default: bool,
+) -> Vec<VerificationSpec> {
+    let range = allowed(public_key, address, mask);
+    if has_default {
+        return vec![holding(name, range)];
+    }
+    vec![
+        holding(name, json!({"key": public_key})),
+        VerificationSpec::lacking(resource(), rows(name), range).keyed(vec!["key".to_owned()]),
+    ]
+}
+
 /// The read-back of the preshared key of the peer `public_key` of the interface `name`: the
 /// peer's row is listed and reports a key as set. The key itself is never read or compared.
 pub(super) fn preshared(name: &str, public_key: &str) -> VerificationSpec {

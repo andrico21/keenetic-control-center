@@ -117,3 +117,5 @@ mod uplinks;
 mod wifi_network_add;
 #[path = "cli_domain_writes/wifi_networks.rs"]
 mod wifi_networks;
+#[path = "cli_domain_writes/wireguard_server.rs"]
+mod wireguard_server;

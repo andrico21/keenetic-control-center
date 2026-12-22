@@ -217,6 +217,23 @@ pub async fn plan_wireguard(
     wireguard_plan::plan(router, change).await
 }
 
+/// Whether the router binds the WireGuard interface `interface` as a VPN server, in any letter
+/// case.
+///
+/// A bound server's listen port is where remote clients reach the router, so every path that
+/// writes it is a management change.
+///
+/// # Errors
+///
+/// Returns the errors of the router read; a read that fails does not say the interface is not
+/// bound.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, one read-only batch; cancellation changes nothing on the router.
+#[inline]
+pub(crate) async fn wireguard_bound(router: &RouterCtx, interface: &str) -> Result<bool> {
+    read::wireguard_bound(router, interface).await
+}
+
 /// Converts a VPN server plan to protected workflow input.
 ///
 /// # Errors

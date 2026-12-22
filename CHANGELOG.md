@@ -77,11 +77,13 @@ All notable changes to this project are documented in this file. The format is b
   `wireguard_listen_port` and `wireguard_peer_routing` of `kcc_vpn_servers_write`, a WireGuard server's UDP
   listen port and each client peer's routing (all traffic, or local and custom networks only) are read and
   changed. A listen port change is a management change (confirmation and the recovery timer), since the
-  remote clients, kcc among them, reach the router on it. The server and the peer must be listed in the
-  router's own spelling first, the mode and the port are read back with the other servers' ports and
-  (up to 32 of) the other peers, and a change to what the server already has is refused. The routing mode has no command of
+  remote clients, kcc among them, reach the router on it; that holds on every path that writes the port
+  of a bound server (also `kcc vpn wireguard-listen-port` and `kcc_vpn_clients_write`). The server and the
+  peer must be listed in the router's own spelling first, the mode and the port are read back with the
+  other servers' ports and the routing of (up to 32 of) the other peers, and a change to what the server
+  already has, or a port another server has, is refused. The routing mode has no command of
   its own in the catalog: kcc derives it from the IPv4 default range among the peer's allowed ranges
-  (assumed, not captured) and writes only that range; IPv6 ranges are never written. Public keys read whole;
+  (assumed, not captured; split halves such as `0.0.0.0/1` and `128.0.0.0/1` do not count) and writes only that range; IPv6 ranges are never written. Public keys read whole;
   no private or preshared key is read.
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.

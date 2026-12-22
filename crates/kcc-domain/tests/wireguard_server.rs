@@ -10,6 +10,8 @@
     reason = "integration tests use assertions and a boxed error result"
 )]
 
+#[path = "wireguard_server/client_port.rs"]
+mod client_port;
 #[path = "wireguard_server/helpers.rs"]
 mod helpers;
 #[path = "wireguard_server/routing.rs"]
@@ -211,9 +213,11 @@ async fn a_neighbour_port_changed_during_the_change_fails_its_read_back() -> Tes
     Ok(())
 }
 
-/// A server the router does not list in that spelling (another letter case, a connection that
-/// is no server, a hostile name), a port of 0 and the port the server has are refused before
-/// anything is sent.
+/// A port change that cannot be made is refused before anything is sent.
+///
+/// That is a server the router does not list in that spelling (another letter case, a
+/// connection that is no server, a hostile name), a port of 0, and the port the server or
+/// another server has.
 #[tokio::test]
 async fn a_port_change_is_refused_before_anything_is_sent() -> TestResult {
     for firmware in PROFILES {
@@ -224,6 +228,7 @@ async fn a_port_change_is_refused_before_anything_is_sent() -> TestResult {
             ("Wireguard0; system reboot", 51900, true),
             ("Wireguard0", 0, false),
             ("Wireguard0", 51820, false),
+            ("Wireguard0", 51821, false),
         ] {
             let outcome = vpn_servers::plan_wireguard(
                 fixture.context(),

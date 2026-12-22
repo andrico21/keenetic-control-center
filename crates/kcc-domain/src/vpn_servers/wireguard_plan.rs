@@ -2,7 +2,7 @@
 //! planner's own lines, and read back with the neighbours that must stay.
 
 use kcc_app::workflow::{PresencePredicate, VerificationSpec};
-use kcc_catalog::{Risk, ValidationIssue};
+use kcc_catalog::ValidationIssue;
 use serde_json::json;
 
 use super::{
@@ -59,21 +59,25 @@ fn line(words: &[&str], path: &str) -> VerificationSpec {
 
 /// Plans one change of a WireGuard server.
 ///
-/// A listen port change is a management change whatever the topology says: the port is where
-/// the remote clients, kcc's own connection possibly among them, reach the router.
+/// A listen port change is a management change whatever the topology says (the VPN client
+/// planner floors the port of a bound server): the port is where the remote clients, kcc's own
+/// connection possibly among them, reach the router.
 ///
 /// # Errors
 ///
 /// Returns [`DomainError::ItemAbsent`] when the router lists no such server or peer,
-/// [`DomainError::Validation`] for a port of 0, a value the server already has, and a refusal of
-/// the catalog, and the read's errors.
+/// [`DomainError::Validation`] for a port of 0, a value the server or another server already has,
+/// and a refusal of the catalog, and the read's errors.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, read requests only.
 pub(super) async fn plan(router: &RouterCtx, change: &WireGuardServerChange) -> Result<ChangeOp> {
     match change {
         WireGuardServerChange::ListenPort { interface, port } => {
             let (server, others) = listed(router, interface).await?;
-            if *port == 0 || server.listen_port == Some(*port) {
+            if *port == 0
+                || server.listen_port == Some(*port)
+                || others.iter().any(|other| other.listen_port == Some(*port))
+            {
                 return Err(invalid("port"));
             }
             let mut operation = vpn_clients::plan_change(
@@ -84,7 +88,6 @@ pub(super) async fn plan(router: &RouterCtx, change: &WireGuardServerChange) -> 
                 },
             )
             .await?;
-            operation.risk = operation.risk.max(Risk::Management);
             let port_text = port.to_string();
             operation.verify = vec![line(
                 &[
@@ -148,11 +151,12 @@ pub(super) async fn plan(router: &RouterCtx, change: &WireGuardServerChange) -> 
                     .iter()
                     .filter(|other| &other.public_key != public_key)
                     .take(MAX_NEIGHBOURS)
-                    .map(|other| {
-                        VerificationSpec::holding(
-                            peer_readback::resource(),
-                            peer_readback::rows(&server.interface),
-                            json!({"key": other.public_key}),
+                    .flat_map(|other| {
+                        peer_readback::range_kept(
+                            &server.interface,
+                            &other.public_key,
+                            DEFAULT_V4,
+                            other.routing == PeerRouting::AllTraffic,
                         )
                     }),
             );

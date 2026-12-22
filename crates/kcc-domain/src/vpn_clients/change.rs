@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use super::{VpnClientChange, peer_readback, peer_removal, read, render};
 use crate::{
     ChangeOp, DomainError, OperationDescriptor, Result, RouterCtx, descriptor, interfaces,
-    planning::validate, read_show, verification,
+    planning::validate, read_show, verification, vpn_servers,
 };
 
 /// Catalog-filtered VPN client write inventory.
@@ -144,7 +144,14 @@ pub(crate) async fn classify(router: &RouterCtx, mut operation: ChangeOp) -> Res
         .collect::<CoreResult<Vec<_>, _>>()
         .map_err(|_error| DomainError::InvalidResponse)?;
     let rendered = lines.iter().map(|line| line.as_str()).collect::<Vec<_>>();
-    let classified = interfaces::management::classify_generated(router, &rendered).await?;
+    let mut classified = interfaces::management::classify_generated(router, &rendered).await?;
+    // The port of a bound server is where remote clients reach the router: a management change
+    // on every path that writes it, whoever asks and whatever the topology says.
+    for interface in rendered.iter().filter_map(|line| listen_port_target(line)) {
+        if vpn_servers::wireguard_bound(router, interface).await? {
+            classified = classified.max(Risk::Management);
+        }
+    }
     // A management verdict keeps its recovery bracket; otherwise a destructive request stays
     // destructive.
     operation.risk = if classified == Risk::Write
@@ -158,6 +165,16 @@ pub(crate) async fn classify(router: &RouterCtx, mut operation: ChangeOp) -> Res
         classified
     };
     Ok(operation)
+}
+
+/// The interface whose WireGuard listen port the line `interface <name> wireguard listen-port
+/// <port>` sets.
+fn listen_port_target(line: &str) -> Option<&str> {
+    let words: Vec<&str> = line.split_whitespace().collect();
+    match words.as_slice() {
+        ["interface", name, "wireguard", "listen-port", _port] => Some(name),
+        _ => None,
+    }
 }
 
 /// Appends one catalog-validated non-secret mutation to an aggregate operation.

@@ -31,17 +31,28 @@ mod tests {
     /// A lab whose router has the bound WireGuard server `Wireguard0` with one client peer, and
     /// a DSL interface `Dsl0`.
     async fn lab() -> TestResult<Lab> {
+        lab_with(false).await
+    }
+
+    /// [`lab`], with an interface that owns the address kcc reached the router on when `placed`:
+    /// the topology then says that a change on the server does not cut kcc off.
+    async fn lab_with(placed: bool) -> TestResult<Lab> {
+        let mut rows = json!({
+            "Wireguard0": {"type": "Wireguard", "wireguard": {
+                "listen-port": 51_820_u16,
+                "peer": [{"public-key": peer(), "enabled": true}],
+            }},
+            "Dsl0": {"id": "Dsl0", "type": "Dsl"},
+        });
+        if let Some(members) = rows.as_object_mut().filter(|_| placed) {
+            drop(members.insert(
+                "Bridge0".to_owned(),
+                json!({"id": "Bridge0", "type": "Bridge", "link": "up", "state": "up",
+                       "address": "127.0.0.1", "mask": "255.255.255.0"}),
+            ));
+        }
         let fake = FakeRouter::builder(Profile::default())
-            .show_fixture(
-                "interface",
-                json!({
-                    "Wireguard0": {"type": "Wireguard", "wireguard": {
-                        "listen-port": 51_820_u16,
-                        "peer": [{"public-key": peer(), "enabled": true}],
-                    }},
-                    "Dsl0": {"id": "Dsl0", "type": "Dsl"},
-                }),
-            )
+            .show_fixture("interface", rows)
             .rc_fixture(
                 "/wireguard-server",
                 json!({"interface": [{"interface": "Wireguard0"}]}),
@@ -159,6 +170,35 @@ mod tests {
             )
             .await?;
         assert!(unlisted.error().is_some());
+        lab.stop().await
+    }
+
+    /// The VPN client tool changes the same listen port, so it asks for the same confirmation
+    /// where the topology places kcc away from the server, and nothing is sent without it.
+    #[tokio::test]
+    async fn the_client_tool_asks_before_changing_a_bound_servers_port() -> TestResult {
+        let lab = lab_with(true).await?;
+        let pairs = json!({"op": "wireguard_listen_port", "name": "Wireguard0", "number": 51_900_u16, "host": "lab-1"});
+        let asked = lab
+            .call("kcc_vpn_clients_write", pairs.clone(), false)
+            .await?;
+        assert_eq!(asked.error(), Some("confirm_required"), "{asked:?}");
+        assert!(
+            !lab.router("lab-1")?
+                .running_config_text()
+                .contains("listen-port 51900")
+        );
+        let mut confirmed = pairs;
+        if let Some(members) = confirmed.as_object_mut() {
+            drop(members.insert("confirm".to_owned(), json!(true)));
+        }
+        let done = lab.call("kcc_vpn_clients_write", confirmed, false).await?;
+        assert_eq!(done.error(), None, "{done:?}");
+        assert!(
+            lab.router("lab-1")?
+                .running_config_text()
+                .contains("listen-port 51900")
+        );
         lab.stop().await
     }
 }
