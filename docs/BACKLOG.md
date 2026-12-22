@@ -639,9 +639,10 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   live reads `show nvox blacklist <id>` and `show nvox whitelist <id>` are not used: their shape is
   unknown, and the configuration holds the text. The phone book has no command to add, edit or remove
   one contact in the catalog (`nvox phonebook import` reads a file the router stores and
-  `nvox phonebook delete` empties it), so none is offered. A foreign change of a list between the
-  planner's read and the setting of the whole text is caught by the change's conflict check and the
-  read-back, not by the planner. The migration leaves out a list of several numbers (and a
+  `nvox phonebook delete` empties it), so none is offered. A foreign change of a list made after kcc opens the
+  change is caught by its conflict check and read-back. One made between the planner's read and that
+  opening is not: the setting of the whole text overwrites it, and so does the second of two plans made
+  from the same read (follow-up: compare the plan's read with the router when the change opens). The migration leaves out a list of several numbers (and a
   `digit-map`) as unsupported, because the CLI line check of `kcc-migrate`'s builder refuses a `|`;
   validating a text argument as a structured request there, with the text quoted in the sent line,
   would copy them (follow-up, not done).

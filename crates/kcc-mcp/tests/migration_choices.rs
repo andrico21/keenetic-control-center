@@ -383,4 +383,49 @@ mod tests {
         assert_eq!((lab.requests("prod-1")?, lab.requests("lab-1")?), before);
         lab.stop().await
     }
+
+    /// A list line left out with `exclude` keeps its switches from the target, one number or
+    /// several.
+    #[tokio::test]
+    async fn excluding_a_call_filter_list_sends_none_of_its_switches() -> TestResult {
+        let number = |index: u32| format!("+{}", 440_000_000_u32.saturating_add(index));
+        for list in [number(1), format!("\"{}|{}\"", number(1), number(2))] {
+            let body = format!(
+                "nvox\n sip line-1\n  login user-1\n  whitelist {list}\n  enable-whitelist\n  \
+                 enable-whitelist-phonebook\n!\n"
+            );
+            let lab = Lab::start(routers(&body)?, admin()).await?;
+            let plan = planned(&lab, json!({"exclude": [1_u32]})).await?;
+            let plan_id = plan
+                .get("plan_id")
+                .and_then(Value::as_str)
+                .ok_or("no plan id")?;
+            let applied = lab
+                .call(
+                    "kcc_migration_apply",
+                    json!({"host": "lab-1", "plan_id": plan_id, "confirm": true}),
+                    false,
+                )
+                .await?;
+            assert_eq!(
+                applied.value()?.pointer("/apply/verified"),
+                Some(&json!(true))
+            );
+            let lines = sent(&lab)?;
+            assert!(
+                lines.iter().flatten().any(|text| text.contains("user-1")),
+                "the plan was applied: {}",
+                lines.len()
+            );
+            assert!(
+                !lines
+                    .iter()
+                    .flatten()
+                    .any(|text| text.contains("enable-whitelist")),
+                "a whitelist switch was sent without its numbers"
+            );
+            lab.stop().await?;
+        }
+        Ok(())
+    }
 }

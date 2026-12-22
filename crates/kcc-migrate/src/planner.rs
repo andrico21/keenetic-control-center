@@ -81,6 +81,7 @@ impl Planner {
             classification_target,
             &classification_choices,
             |item| buildability::retain_supported_item(item, &target.catalog),
+            source.left_out_lists(),
         )?;
         buildability::retain_supported(&mut classified, &target.catalog);
         for item in &mut classified {

@@ -98,15 +98,18 @@ All notable changes to this project are documented in this file. The format is b
   list never outgrows the 128 bytes the router's option takes. The router has one text for each list, so
   an entry is one line that sets the whole text, read back by its own words with the lines of the SIP line
   beside it, and the removal of the last entry is the `no` form of the option. The numbers are private:
-  kcc's own log lines, audit entries, `Debug` output and refusals carry none (a message the router itself
-  returns is not checked). The router's own phone book
+  kcc's own log lines, audit entries and refusals carry none (a message the router itself returns is not
+  checked; the `Debug` text of a configuration read or of a plan operation does hold them, and kcc logs
+  neither). The router's own phone book
   keeps its read (Call history page) and the catalog has no command to add, edit or remove one contact
   (only `phonebook import` and `phonebook delete`), so kcc offers none. The migration copies a list of
   one number (its review says the number is private) with the switches of that list; a list of several
   numbers holds a `|`, which the catalog's line check refuses (as it does in a `digit-map`), so it is left
-  out as unsupported and set by hand, and its switches are held with it, so a whitelist is never enabled
-  without its numbers. **Assumed, not verified on hardware:** that the text of a list is numbers
-  separated by `|`, and the shape of `show rc nvox` for a list.
+  out as unsupported and set by hand. The switches of a list that is not sent, because it is unsupported
+  or because you left its line out of the plan, are held with it and cannot be included by number, so the
+  migration never enables a source's whitelist without sending its numbers. **Assumed, not verified on
+  hardware:** that the text of a list is numbers separated by `|`, and the shape of `show rc nvox` for a
+  list.
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
 - **A failed ndw4 sign-in names the request that ended it.** Next to the `sign-in failed` line kcc

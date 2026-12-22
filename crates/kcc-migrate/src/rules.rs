@@ -41,8 +41,12 @@ mod network;
 mod pinhole;
 mod profile;
 pub mod reason;
+<<<<<<< HEAD
 mod telephony;
 mod tracking;
+=======
+pub(crate) mod telephony;
+>>>>>>> fb5796fd (fix(migrate): hold the call filter switches when the list line is excluded)
 mod tunnel;
 mod uplink;
 
@@ -377,12 +381,14 @@ pub fn classify(
     target: ClassificationTarget<'_>,
     choices: &ClassificationChoices<'_>,
 ) -> Result<Vec<ClassifiedItem>, RuleError> {
-    classify_settled(source, target, choices, |_item| {})
+    classify_settled(source, target, choices, |_item| {}, &BTreeSet::new())
 }
 
 /// Classifies like [`classify`], applying `settle` to every line except bridge memberships
 /// before they are decided, so a member counts as created only by lines whose settled
 /// disposition still sends them.
+///
+/// `left_out_lists` are the call filter lists left out of `source`, whose switches are held.
 ///
 /// # Errors
 ///
@@ -392,6 +398,7 @@ pub(crate) fn classify_settled(
     target: ClassificationTarget<'_>,
     choices: &ClassificationChoices<'_>,
     settle: impl Fn(&mut ClassifiedItem),
+    left_out_lists: &BTreeSet<(String, String)>,
 ) -> Result<Vec<ClassifiedItem>, RuleError> {
     let rules = embedded_rules()?;
     let lines = flatten(source);
@@ -456,7 +463,7 @@ pub(crate) fn classify_settled(
     profile::hold_incomplete(&lines, &mut classified);
     telephony::hold_without_password(&lines, &mut classified);
     tracking::hold_attachments(&lines, &mut classified);
-    telephony::hold_filter_switches(&lines, &mut classified);
+    telephony::hold_filter_switches(&lines, &mut classified, left_out_lists);
     telephony::mark_private_numbers(&lines, &mut classified);
     tunnel::hold_without_secrets(&lines, &mut classified);
     uplink::hold_without_password(&lines, &mut classified);

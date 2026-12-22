@@ -399,9 +399,11 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
   as a secret. A `blacklist` or `whitelist` of one number is copied (the numbers are private, and the
   review says so beside the line), and so are the `enable-blacklist`, `enable-whitelist` and
   `enable-whitelist-phonebook` switches of its list. A list of several numbers holds a `|`, which the
-  catalog's line check refuses (as in a `digit-map`): it is left out as unsupported and set by hand,
-  and the switches of that list are held with it (they can be included by number), because an enabled
-  whitelist without its numbers would refuse every incoming call. The DECT base, its handsets and the phone ports (`nvox dect ...`, `nvox fxs ...`)
+  catalog's line check refuses (as in a `digit-map`): it is left out as unsupported and set by hand.
+  The switches of a list that is not sent, because it is unsupported or because you left its line out
+  of the plan (CLI `--exclude`, MCP `exclude`, the Web wizard), are held with it and cannot be included
+  by number, so the migration never enables a source's whitelist without sending its numbers.
+  The DECT base, its handsets and the phone ports (`nvox dect ...`, `nvox fxs ...`)
   are hardware of the source: they are held with their reason and can be included by number. So
   are the handsets a line names (`incoming-mask`, `outgoing-mask`), but the command catalog types
   such a handset as `1`, `2` or text it cannot check, so an included mask line is still left out

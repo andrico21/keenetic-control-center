@@ -10,7 +10,10 @@ use kcc_rci::{RciError, capabilities::RouterInfo, version::FirmwareVersion};
 use md5::{Digest as _, Md5};
 use thiserror::Error;
 
-use crate::refusal::{PathKind, RefusalClass};
+use crate::{
+    refusal::{PathKind, RefusalClass},
+    rules::telephony::lists_numbered,
+};
 
 /// One item that must be supplied by an operator before migration can continue safely.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -51,6 +54,8 @@ pub struct SourceConfig {
     /// The whole-source numbers of the lines kept, when lines were left out
     /// ([`without`](Self::without)).
     numbering: Option<Numbering>,
+    /// The call filter lists left out, as SIP line and list.
+    left_out_lists: BTreeSet<(String, String)>,
 }
 
 /// How the lines of a source with lines left out are numbered in the whole source.
@@ -96,6 +101,7 @@ impl SourceConfig {
             firmware,
             needs_input,
             numbering: None,
+            left_out_lists: BTreeSet::new(),
         })
     }
 
@@ -139,18 +145,27 @@ impl SourceConfig {
     /// keeps the numbers its lines had: [`number_of`](Self::number_of) gives a line's
     /// number in the whole source, and everything the planner reports about the source
     /// (items, phases, blocked lines) is numbered that way. A number the source has no line
-    /// for names nothing.
+    /// for names nothing. A call filter list left out is remembered, so that the planner
+    /// still holds its switches.
     #[inline]
     #[must_use]
     pub fn without(&self, left_out: &BTreeSet<usize>) -> Self {
         let mut kept = Vec::new();
         let mut trimmed = self.clone();
+        trimmed
+            .left_out_lists
+            .extend(lists_numbered(&flatten(&self.ast), left_out));
         retain_lines(&mut trimmed.ast.nodes, left_out, &mut 0_usize, &mut kept);
         trimmed.numbering = Some(Numbering {
             kept: kept.iter().map(|&index| self.number_of(index)).collect(),
             whole: self.whole_len(),
         });
         trimmed
+    }
+
+    /// The call filter lists left out of this source ([`without`](Self::without)).
+    pub(crate) const fn left_out_lists(&self) -> &BTreeSet<(String, String)> {
+        &self.left_out_lists
     }
 
     /// How many lines the whole source has: this source's lines and those left out of it.

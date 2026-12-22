@@ -362,4 +362,76 @@ mod tests {
         assert_eq!(switch.disposition, Disposition::Copy, "{switch:?}");
         Ok(())
     }
+
+    /// A case's name, its whitelist line, the lines left out, and the switches held and sent.
+    type Case<'case> = (
+        &'case str,
+        &'case str,
+        &'case [usize],
+        &'case [&'case str],
+        &'case [&'case str],
+    );
+
+    /// Leaving a list line out of the source holds that list's switches, and nothing else.
+    #[tokio::test]
+    async fn a_list_left_out_of_the_source_holds_its_switches() -> Result<(), Box<dyn Error>> {
+        const WHITE: [&str; 2] = ["enable-whitelist", "enable-whitelist-phonebook"];
+        const BLACK: [&str; 1] = ["enable-blacklist"];
+        let number = |index: u32| format!("+{}", 440_000_000_u32.saturating_add(index));
+        let single = format!("whitelist {}", number(2));
+        let several = format!("whitelist \"{}|{}\"", number(2), number(3));
+        let target = inventory().await?;
+        // Lines 0 and 1 are the login and the password, the filter lines follow from 2.
+        let cases: [Case<'_>; 5] = [
+            ("one number", &single, &[2], &WHITE, &BLACK),
+            ("several numbers", &several, &[2], &WHITE, &BLACK),
+            ("blacklist", &single, &[5], &BLACK, &WHITE),
+            ("list and its switches", &single, &[2, 3, 4], &[], &BLACK),
+            (
+                "unrelated line",
+                &single,
+                &[0],
+                &[],
+                &["enable-whitelist", "enable-blacklist"],
+            ),
+        ];
+        for (name, whitelist, left_out, held, sent) in cases {
+            let source = filter_source(&[
+                whitelist.to_owned(),
+                "enable-whitelist".to_owned(),
+                "enable-whitelist-phonebook".to_owned(),
+                format!("blacklist {}", number(1)),
+                "enable-blacklist".to_owned(),
+            ])?;
+            let trimmed = source.without(&left_out.iter().copied().collect());
+
+            let items = Planner::classify(
+                &trimmed,
+                &target,
+                &MigrationMaps::default(),
+                &Choices::default(),
+            )?;
+
+            for word in held {
+                let item = line(&items, word)?;
+                assert_eq!(item.rule_id, "nvox-filter-held", "{name}: {word}");
+                assert_eq!(
+                    item.disposition,
+                    Disposition::SkipHardware,
+                    "{name}: {word}"
+                );
+                assert!(item.output.is_none(), "{name}: {word}");
+            }
+            for word in sent {
+                let item = line(&items, word)?;
+                assert_eq!(item.disposition, Disposition::Copy, "{name}: {word}");
+            }
+            let count = items
+                .iter()
+                .filter(|item| item.rule_id == "nvox-filter-held")
+                .count();
+            assert_eq!(count, held.len(), "{name}");
+        }
+        Ok(())
+    }
 }

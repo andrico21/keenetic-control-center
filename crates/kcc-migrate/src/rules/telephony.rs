@@ -74,13 +74,36 @@ fn filter_list<'text>(words: &[&'text str]) -> Option<(&'text str, &'static str,
     }
 }
 
+/// The call filter lists, as SIP line and list, whose numbers are on the lines numbered in
+/// `numbers`.
+pub(crate) fn lists_numbered(
+    lines: &[CliLine],
+    numbers: &BTreeSet<usize>,
+) -> impl Iterator<Item = (String, String)> {
+    lines
+        .iter()
+        .enumerate()
+        .filter(|(index, _line)| numbers.contains(index))
+        .filter_map(
+            |(_index, line)| match filter_list(&expanded_words(&line.tokens)) {
+                Some((id, list, true)) => Some((id.to_owned(), list.to_owned())),
+                Some(_) | None => None,
+            },
+        )
+}
+
 /// Holds the sent switches of a call filter list whose numbers are not sent.
 ///
 /// A whitelist that is enabled without its numbers would refuse every incoming call, so a list and
 /// its switches are sent together or not at all.
 ///
 /// `lines` and `items` are the flattened source and its classification, in the same order.
-pub(super) fn hold_filter_switches(lines: &[CliLine], items: &mut [ClassifiedItem]) {
+/// `left_out` names the lists whose numbers were left out of the source, so no line shows them.
+pub(super) fn hold_filter_switches(
+    lines: &[CliLine],
+    items: &mut [ClassifiedItem],
+    left_out: &BTreeSet<(String, String)>,
+) {
     let unsent: BTreeSet<(&str, &str)> = lines
         .iter()
         .zip(items.iter())
@@ -89,6 +112,11 @@ pub(super) fn hold_filter_switches(lines: &[CliLine], items: &mut [ClassifiedIte
                 Some((id, list, true)) if !sent(item) => Some((id, list)),
                 Some(_) | None => None,
             },
+        )
+        .chain(
+            left_out
+                .iter()
+                .map(|(id, list)| (id.as_str(), list.as_str())),
         )
         .collect();
     if unsent.is_empty() {
