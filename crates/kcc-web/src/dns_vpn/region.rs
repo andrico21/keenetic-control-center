@@ -63,13 +63,23 @@ impl Panel {
 
     /// Adds the setting `label` showing `value`, with Edit opening `edit` when given.
     pub(crate) fn row(
-        mut self,
+        self,
         (locale, label): (Locale, MessageKey),
         value: Option<String>,
         edit: Option<String>,
     ) -> Self {
+        self.row_text(tr(locale, label, None), value, edit)
+    }
+
+    /// Adds the setting named by the text `label`, as [`Panel::row`] does.
+    pub(crate) fn row_text(
+        mut self,
+        label: String,
+        value: Option<String>,
+        edit: Option<String>,
+    ) -> Self {
         let id = format!("{}-{}", self.id, self.rows.len());
-        self.rows.push((id, tr(locale, label, None), value, edit));
+        self.rows.push((id, label, value, edit));
         self
     }
 

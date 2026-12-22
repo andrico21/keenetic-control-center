@@ -1,6 +1,9 @@
 //! `kcc_vpn_servers_write`.
 
-use kcc_domain::vpn_servers::{self, VpnServerChange, VpnServerService, secrets as server_secrets};
+use kcc_domain::vpn_servers::{
+    self, VpnServerChange, VpnServerService, secrets as server_secrets,
+    wireguard::{PeerRouting, WireGuardServerChange},
+};
 use schemars::JsonSchema;
 use secrecy::SecretString;
 use serde::Deserialize;
@@ -26,6 +29,8 @@ pub(super) const OPS: &[&str] = &[
     "sstp_interface",
     "sstp_pool",
     "wireguard_interface",
+    "wireguard_listen_port",
+    "wireguard_peer_routing",
     "openconnect_interface",
     "openconnect_pool",
     "ipsec_virtual_ip",
@@ -44,18 +49,22 @@ pub(super) struct VpnServerInput {
     /// Confirms a management operation.
     #[serde(default)]
     confirm: bool,
-    /// Server interface, crypto map, IKE key, or user name.
+    /// Server interface, crypto map, IKE key, or user name. The WireGuard server interface of
+    /// `wireguard_listen_port` and `wireguard_peer_routing`.
     #[serde(default)]
     name: Option<String>,
     /// Flag for service and enable operations.
     #[serde(default)]
     enabled: Option<bool>,
-    /// Pool size.
+    /// Pool size, or the listen port of `wireguard_listen_port`.
     #[serde(default)]
     number: Option<u16>,
-    /// First pool address.
+    /// First pool address, or the peer's whole public key of `wireguard_peer_routing`.
     #[serde(default)]
     value: Option<String>,
+    /// Routing mode of `wireguard_peer_routing`: `all_traffic` or `local_and_custom`.
+    #[serde(default)]
+    routing: Option<String>,
     /// IKE pre-shared key or user password; never returned or logged.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
@@ -107,6 +116,31 @@ fn server_change(input: &VpnServerInput) -> Result<VpnServerChange, McpFailure> 
     })
 }
 
+/// Builds the WireGuard server change of `input`.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+fn wireguard_change(input: &VpnServerInput) -> Result<WireGuardServerChange, McpFailure> {
+    let interface = text(input.name.as_deref())?.to_owned();
+    if input.op == "wireguard_listen_port" {
+        return Ok(WireGuardServerChange::ListenPort {
+            interface,
+            port: input.number.ok_or(McpFailure::InvalidArguments)?,
+        });
+    }
+    let routing = match input.routing.as_deref() {
+        Some("all_traffic") => PeerRouting::AllTraffic,
+        Some("local_and_custom") => PeerRouting::LocalAndCustom,
+        _ => return Err(McpFailure::InvalidArguments),
+    };
+    Ok(WireGuardServerChange::PeerRouting {
+        interface,
+        public_key: text(input.value.as_deref())?.to_owned(),
+        routing,
+    })
+}
+
 /// Runs one VPN server write; credential operations use the secret-safe paths.
 ///
 /// # Errors
@@ -152,6 +186,15 @@ pub(super) async fn servers(server: &KccMcp, arguments: Value) -> Result<Value, 
                 server,
                 &opened,
                 (planned, input.confirm, server_secrets::password_request),
+            )
+            .await
+        }
+        "wireguard_listen_port" | "wireguard_peer_routing" => {
+            let planned = vpn_servers::plan_wireguard(&opened.2, &wireguard_change(&input)?).await;
+            apply_cli(
+                server,
+                &opened,
+                (planned, input.confirm, vpn_servers::change_request),
             )
             .await
         }

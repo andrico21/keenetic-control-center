@@ -1,7 +1,7 @@
 //! The VPN servers tab: the PPTP/L2TP, SSTP and OpenConnect servers, IPsec/IKEv2, the
 //! WireGuard server interfaces, and where users get their access.
 
-use kcc_domain::vpn_servers::{ServerConfigStatus, VpnServerStatus};
+use kcc_domain::vpn_servers::{ServerConfigStatus, VpnServerStatus, wireguard::PeerRouting};
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use serde_json::Value;
 
@@ -108,6 +108,86 @@ fn server_panel(
     }
 }
 
+/// The most client peers one WireGuard server lists on the page.
+const MAX_PEERS_SHOWN: usize = 50;
+
+/// `panel` with the listen port of each WireGuard server and the routing of its client peers,
+/// each with the dialog that changes it where the role may.
+fn wireguard_rows(mut panel: Panel, status: &VpnServerStatus, viewer: &Viewer) -> Panel {
+    let locale = viewer.locale();
+    let port_edit = viewer.allows("wireguard_listen_port");
+    let routing_edit = viewer.allows("wireguard_peer_routing");
+    for server in &status.wireguard_servers {
+        let port_dialog = port_edit.then(|| {
+            viewer.href(&with_query(
+                "vpn/form/wireguard-port",
+                &[("server", server.interface.as_str())],
+            ))
+        });
+        panel = panel.row_text(
+            format!(
+                "{}: {}",
+                server.interface,
+                tr(locale, keys::WEB_VPN_WIREGUARD_PORT, None)
+            ),
+            server.listen_port.map(|port| port.to_string()),
+            port_dialog,
+        );
+        for peer in server.peers.iter().take(MAX_PEERS_SHOWN) {
+            let routing = tr(
+                locale,
+                match peer.routing {
+                    PeerRouting::AllTraffic => keys::WEB_VPN_ROUTING_ALL,
+                    PeerRouting::LocalAndCustom | _ => keys::WEB_VPN_ROUTING_LOCAL,
+                },
+                None,
+            );
+            let dialog = routing_edit.then(|| {
+                viewer.href(&with_query(
+                    "vpn/form/wireguard-routing",
+                    &[
+                        ("server", server.interface.as_str()),
+                        ("peer", peer.public_key.as_str()),
+                    ],
+                ))
+            });
+            panel = panel.row_text(
+                format!(
+                    "{}: {}",
+                    server.interface,
+                    peer.name.as_deref().unwrap_or(&peer.public_key)
+                ),
+                Some(routing),
+                dialog,
+            );
+        }
+    }
+    panel
+}
+
+/// The WireGuard servers panel: the bound interfaces, each server's listen port and its client
+/// peers' routing.
+fn wireguard_panel(status: &VpnServerStatus, viewer: &Viewer) -> Panel {
+    let locale = viewer.locale();
+    let bound: Vec<String> = status
+        .wireguard_interfaces
+        .iter()
+        .filter_map(|item| shown(Some(item.get("interface").unwrap_or(item))))
+        .collect();
+    let note = if bound.is_empty() {
+        keys::WEB_VPN_WIREGUARD_NONE
+    } else {
+        keys::WEB_VPN_WIREGUARD_NOTE
+    };
+    let mut wireguard = Panel::new(locale, "vpn-wireguard", keys::WEB_VPN_SERVER_WIREGUARD)
+        .note(tr(locale, note, None))
+        .items(bound);
+    if status.wireguard_configured == Some(false) {
+        wireguard = wireguard.state(&not_configured(locale));
+    }
+    wireguard_rows(wireguard, status, viewer)
+}
+
 /// The servers tab: the PPTP/L2TP, SSTP and OpenConnect servers, IPsec/IKEv2, the
 /// WireGuard server interfaces, and how users get access.
 pub(crate) fn servers(status: &VpnServerStatus, viewer: &Viewer) -> (Region, Vec<Act>) {
@@ -180,22 +260,7 @@ pub(crate) fn servers(status: &VpnServerStatus, viewer: &Viewer) -> (Region, Vec
         let href = viewer.href("vpn/server/psk");
         ipsec = ipsec.act(Act::open(locale, keys::WEB_SECRET_SET_PSK, href));
     }
-    let bound: Vec<String> = status
-        .wireguard_interfaces
-        .iter()
-        .filter_map(|item| shown(Some(item.get("interface").unwrap_or(item))))
-        .collect();
-    let note = if bound.is_empty() {
-        keys::WEB_VPN_WIREGUARD_NONE
-    } else {
-        keys::WEB_VPN_WIREGUARD_NOTE
-    };
-    let mut wireguard = Panel::new(locale, "vpn-wireguard", keys::WEB_VPN_SERVER_WIREGUARD)
-        .note(tr(locale, note, None))
-        .items(bound);
-    if status.wireguard_configured == Some(false) {
-        wireguard = wireguard.state(&not_configured(locale));
-    }
+    let wireguard = wireguard_panel(status, viewer);
     let mut access = Panel::new(locale, "vpn-access", keys::WEB_VPN_ACCESS)
         .note(tr(locale, keys::WEB_VPN_ACCESS_NOTE, None))
         .act(Act::link(

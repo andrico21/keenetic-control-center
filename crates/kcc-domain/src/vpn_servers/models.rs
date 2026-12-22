@@ -5,6 +5,7 @@ use alloc::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::wireguard::WireGuardServer;
 use crate::lenient;
 
 /// Secret-free server configuration projection.
@@ -128,6 +129,9 @@ pub struct VpnServerStatus {
     pub openconnect: ServerConfigStatus,
     /// WireGuard server interface bindings.
     pub wireguard_interfaces: Vec<Value>,
+    /// The WireGuard servers: each bound interface the router also lists as a WireGuard
+    /// connection, with its listen port and its client peers (public keys whole, no secret).
+    pub wireguard_servers: Vec<WireGuardServer>,
     /// Whether the running configuration has the WireGuard server node: `Some(false)`
     /// when the router answered that it was not found.
     pub wireguard_configured: Option<bool>,

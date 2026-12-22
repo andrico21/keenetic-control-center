@@ -28,6 +28,11 @@ pub enum InterfacesCommand {
     },
     /// Traffic counters.
     Stats,
+    /// The xDSL line error counters of a DSL interface (KeeneticOS 5.2).
+    DslStats {
+        /// DSL interface name.
+        name: String,
+    },
     /// Bring an interface up.
     Up {
         /// Interface name.

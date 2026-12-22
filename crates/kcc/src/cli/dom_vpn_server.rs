@@ -4,11 +4,14 @@
 use kcc_app::permissions::Permission;
 use kcc_domain::{
     vpn_clients,
-    vpn_servers::{self, VpnServerChange, VpnServerService, secrets as server_secrets},
+    vpn_servers::{
+        self, VpnServerChange, VpnServerService, secrets as server_secrets,
+        wireguard::{PeerRouting, WireGuardServerChange},
+    },
 };
 
 use super::{
-    args_dom_vpn_server::{PoolServer, ServiceKind, VpnServerCommand},
+    args_dom_vpn_server::{PeerRoutingMode, PoolServer, ServiceKind, VpnServerCommand},
     context::Ctx,
     dom_net::new_secret,
     dom_wire::object,
@@ -30,6 +33,25 @@ pub(crate) async fn vpn_server(ctx: &Ctx, command: VpnServerCommand) -> Outcome 
         }
         VpnServerCommand::IkePsk { name } => return ike_psk(ctx, &name).await,
         VpnServerCommand::Password { user } => return password(ctx, &user).await,
+        VpnServerCommand::WireguardListenPort { interface, port } => {
+            return wireguard(ctx, WireGuardServerChange::ListenPort { interface, port }).await;
+        }
+        VpnServerCommand::WireguardPeerRouting {
+            interface,
+            public_key,
+            routing,
+        } => {
+            let mode = match routing {
+                PeerRoutingMode::AllTraffic => PeerRouting::AllTraffic,
+                PeerRoutingMode::LocalAndCustom => PeerRouting::LocalAndCustom,
+            };
+            let change = WireGuardServerChange::PeerRouting {
+                interface,
+                public_key,
+                routing: mode,
+            };
+            return wireguard(ctx, change).await;
+        }
         VpnServerCommand::Service { service, state } => VpnServerChange::Service {
             service: match service {
                 ServiceKind::Vpn => VpnServerService::Vpn,
@@ -66,6 +88,20 @@ pub(crate) async fn vpn_server(ctx: &Ctx, command: VpnServerCommand) -> Outcome 
     };
     let session = Session::open(ctx, Permission::Write).await?;
     let operation = vpn_servers::plan_change(session.router(), &change)?;
+    session
+        .cli(&operation, vpn_servers::change_request(&operation)?)
+        .await
+}
+
+/// Applies one change of a WireGuard server: its listen port or a client's routing mode.
+///
+/// # Errors
+///
+/// Returns the command's failure with its exit code.
+// NOT cancel-safe: changes may apply before cancellation.
+async fn wireguard(ctx: &Ctx, change: WireGuardServerChange) -> Outcome {
+    let session = Session::open(ctx, Permission::Write).await?;
+    let operation = vpn_servers::plan_wireguard(session.router(), &change).await?;
     session
         .cli(&operation, vpn_servers::change_request(&operation)?)
         .await

@@ -1,11 +1,9 @@
 //! How the VPN dialogs' values are checked before anything is sent, and the VPN client
 //! or server changes each plans.
 
-use kcc_app::workflow::CliChangeRequest;
 use kcc_domain::{
-    ChangeOp, DomainError, Result as DomainResult, RouterCtx,
-    vpn_clients::{self, VpnClientChange, WireGuardPeerStatus},
-    vpn_servers::{self, VpnServerChange},
+    vpn_clients::{VpnClientChange, WireGuardPeerStatus},
+    vpn_servers::VpnServerChange,
 };
 use kcc_i18n::{bundle::MessageKey, keys};
 
@@ -15,68 +13,12 @@ use super::{
     vpn_forms::{Server, VpnForm},
     vpn_peer_allowed::{self, Difference},
     vpn_peer_edit::{CHANGED, Edited},
-    vpn_read,
+    vpn_planned, vpn_read, vpn_wireguard,
 };
 use crate::page_kit::{form::Errors, request::Params};
 
 /// Checked VPN changes, ready to plan.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Planned {
-    /// Client changes, in order.
-    Clients(Vec<VpnClientChange>),
-    /// Server changes, in order.
-    Servers(Vec<VpnServerChange>),
-}
-
-impl Planned {
-    /// The one operation of every change, planned for the router of `ctx`, and its
-    /// protected request.
-    ///
-    /// # Errors
-    ///
-    /// Returns the catalog's findings.
-    // NOT cancel-safe: it only plans, using read-only topology requests, but it may sign in first,
-    // and a sign-in dropped mid-way can leave an orphaned router session.
-    pub(crate) async fn request(
-        &self,
-        ctx: &RouterCtx,
-    ) -> DomainResult<(ChangeOp, CliChangeRequest)> {
-        let operation = match self {
-            Self::Clients(changes) => {
-                let mut operation = None;
-                for change in changes {
-                    merge(&mut operation, vpn_clients::plan_change(ctx, change).await?);
-                }
-                operation.ok_or(DomainError::InvalidResponse)?
-            }
-            Self::Servers(changes) => {
-                let mut operation = None;
-                for change in changes {
-                    merge(&mut operation, vpn_servers::plan_change(ctx, change)?);
-                }
-                operation.ok_or(DomainError::InvalidResponse)?
-            }
-        };
-        let request = match self {
-            Self::Clients(_) => vpn_clients::change_request(&operation)?,
-            Self::Servers(_) => vpn_servers::change_request(&operation)?,
-        };
-        Ok((operation, request))
-    }
-}
-
-/// Merges one complete operation without losing its maximum risk or verification.
-fn merge(aggregate: &mut Option<ChangeOp>, mut operation: ChangeOp) {
-    if let Some(planned) = aggregate {
-        planned.requests.append(&mut operation.requests);
-        planned.commands.append(&mut operation.commands);
-        planned.verify.append(&mut operation.verify);
-        planned.risk = planned.risk.max(operation.risk);
-        planned.persists_immediately |= operation.persists_immediately;
-    } else {
-        *aggregate = Some(operation);
-    }
-}
+pub(crate) type Planned = vpn_planned::Planned;
 
 /// The changes `values` ask for in the dialog `form`, or the field errors that stop them.
 ///
@@ -127,6 +69,8 @@ pub(crate) fn check(
             }])
         }
         VpnForm::Ipsec => ipsec(values, &mut errors),
+        VpnForm::WireGuardPort => vpn_wireguard::port(values, &mut errors),
+        VpnForm::WireGuardRouting => vpn_wireguard::routing(values, &mut errors),
     };
     if errors.is_empty() {
         Ok(planned)
@@ -136,7 +80,7 @@ pub(crate) fn check(
 }
 
 /// `parsed`, or the field error `(name, error)` recorded in `errors`.
-fn required(
+pub(super) fn required(
     errors: &mut Errors,
     (name, error): (&'static str, MessageKey),
     parsed: Option<String>,
@@ -148,7 +92,7 @@ fn required(
 }
 
 /// The optional `parsed`, or the field error `(name, error)` recorded in `errors`.
-fn optional<T>(
+pub(super) fn optional<T>(
     errors: &mut Errors,
     (name, error): (&'static str, MessageKey),
     parsed: Optional<T>,

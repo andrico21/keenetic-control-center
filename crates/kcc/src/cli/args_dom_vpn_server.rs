@@ -31,6 +31,16 @@ pub enum PoolServer {
     Openconnect,
 }
 
+/// How a WireGuard server's client peer is routed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[non_exhaustive]
+pub enum PeerRoutingMode {
+    /// All of the client's traffic goes through the server.
+    AllTraffic,
+    /// Only the local and the custom networks go through the server.
+    LocalAndCustom,
+}
+
 /// VPN server commands.
 #[derive(Debug, Subcommand)]
 #[non_exhaustive]
@@ -70,6 +80,24 @@ pub enum VpnServerCommand {
         interface: String,
         /// On or off.
         state: Toggle,
+    },
+    /// Set the UDP listen port of a WireGuard server (management change: the remote clients
+    /// reach the router on it).
+    WireguardListenPort {
+        /// The WireGuard server interface, as the router lists it.
+        interface: String,
+        /// The port, 1 to 65535.
+        port: u16,
+    },
+    /// Route all traffic of a WireGuard server's client, or its local and custom networks only.
+    WireguardPeerRouting {
+        /// The WireGuard server interface, as the router lists it.
+        interface: String,
+        /// The client peer's whole public key.
+        public_key: String,
+        /// The routing mode.
+        #[arg(value_enum)]
+        routing: PeerRoutingMode,
     },
     /// Hand out virtual IPs on an IPsec crypto map.
     IpsecVirtualIp {

@@ -57,6 +57,7 @@ mod vpn_peer_edit;
 mod vpn_peer_psk;
 mod vpn_peer_remove;
 mod vpn_peers;
+mod vpn_planned;
 mod vpn_read;
 mod vpn_reveal;
 mod vpn_servers_tab;
@@ -65,6 +66,7 @@ mod vpn_tunnel_add;
 mod vpn_tunnel_form;
 mod vpn_tunnel_item;
 mod vpn_tunnels;
+mod vpn_wireguard;
 
 use axum::{
     Router,

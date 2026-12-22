@@ -3,7 +3,7 @@
 pub(crate) mod change;
 mod import;
 mod import_fields;
-mod peer_readback;
+pub(crate) mod peer_readback;
 mod peer_removal;
 mod read;
 mod render;

@@ -207,3 +207,12 @@ mod vpn_reveal;
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 #[path = "dns_vpn_pages/vpn_reveal_pairs.rs"]
 mod vpn_reveal_pairs;
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "test code is not rendered API documentation"
+)]
+#[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
+#[path = "dns_vpn_pages/vpn_wireguard_server.rs"]
+mod vpn_wireguard_server;

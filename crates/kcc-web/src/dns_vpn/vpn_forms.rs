@@ -3,7 +3,9 @@
 use kcc_domain::{vpn_clients, vpn_servers};
 use kcc_i18n::{bundle::MessageKey, keys, locale::Locale};
 
-use super::{vpn_checks, vpn_checks::Planned, vpn_peer_edit::Edited, vpn_read::said};
+use super::{
+    vpn_checks, vpn_checks::Planned, vpn_peer_edit::Edited, vpn_read::said, vpn_wireguard,
+};
 use crate::page_kit::{
     action::Operation,
     form::{Choice, Errors, FormDialog, Input},
@@ -75,6 +77,10 @@ pub(crate) enum VpnForm {
     Dns(Server),
     /// The IPsec/IKEv2 server's virtual IP settings.
     Ipsec,
+    /// A WireGuard server's listen port.
+    WireGuardPort,
+    /// How a WireGuard server's client peer is routed.
+    WireGuardRouting,
 }
 
 impl VpnForm {
@@ -89,6 +95,8 @@ impl VpnForm {
             "pool" => server().map(Self::Pool),
             "dns" => server().map(Self::Dns),
             "ipsec" => Some(Self::Ipsec),
+            "wireguard-port" => Some(Self::WireGuardPort),
+            "wireguard-routing" => Some(Self::WireGuardRouting),
             _ => None,
         }
     }
@@ -102,12 +110,16 @@ impl VpnForm {
             Self::Pool(_) => "pool",
             Self::Dns(_) => "dns",
             Self::Ipsec => "ipsec",
+            Self::WireGuardPort => "wireguard-port",
+            Self::WireGuardRouting => "wireguard-routing",
         }
     }
 
     /// The VPN write the dialog runs, with its audit action id.
     pub(crate) const fn operation(self) -> Operation {
         let (domain, name, action) = match self {
+            Self::WireGuardPort => return vpn_wireguard::PORT,
+            Self::WireGuardRouting => return vpn_wireguard::ROUTING,
             Self::Create => (&vpn_clients::DESCRIPTOR, "create", "web.vpn_create"),
             Self::Import => (&vpn_clients::DESCRIPTOR, "create", "web.vpn_import"),
             Self::Peer | Self::PeerEdit => {
@@ -142,7 +154,9 @@ impl VpnForm {
             | Self::PeerEdit
             | Self::Pool(_)
             | Self::Dns(_)
-            | Self::Ipsec => format!("/ui/r/{router}/vpn/form/{}", self.slug()),
+            | Self::Ipsec
+            | Self::WireGuardPort
+            | Self::WireGuardRouting => format!("/ui/r/{router}/vpn/form/{}", self.slug()),
         };
         let switch = || {
             vec![
@@ -153,6 +167,8 @@ impl VpnForm {
         let dialog = |title| FormDialog::new(locale, title, post_to.clone()).refusing_in_dialog();
         let text = |name, label, help| Input::text(name, label).help(help);
         let built = match self {
+            Self::WireGuardPort => vpn_wireguard::port_dialog(locale, post_to.clone()),
+            Self::WireGuardRouting => vpn_wireguard::routing_dialog(locale, post_to.clone()),
             Self::Create => dialog(keys::WEB_VPN_CREATE)
                 .intro(keys::WEB_VPN_CREATE_INTRO)
                 .with_input(text("name", keys::WEB_VPN_NAME, keys::WEB_VPN_NAME_HELP))

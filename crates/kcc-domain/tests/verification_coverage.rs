@@ -123,6 +123,14 @@ mod tracking;
     reason = "test helpers propagate planner setup failures"
 )]
 mod vpn;
+#[path = "verification_coverage/tests/wireguard.rs"]
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    reason = "async test helpers assert the real execution contract"
+)]
+mod wireguard;
 
 #[cfg(test)]
 #[expect(
@@ -147,7 +155,7 @@ mod tests {
     use crate::{
         administration, entware, execution, network, ntce, options, storage_plans,
         support::{Fixture, PROFILES, TestResult, toggle_service},
-        tracking, vpn,
+        tracking, vpn, wireguard,
     };
 
     /// Checks the converter's actual expectations without manufacturing a verification list.
@@ -293,6 +301,9 @@ mod tests {
                             network::check(fixture.context(), domain.id, operation.name).await
                         }
                         DomainId::Entware => entware::check(fixture.context(), operation.name),
+                        DomainId::VpnServers if wireguard::covers(operation.name) => {
+                            wireguard::write(firmware, operation.name).await
+                        }
                         DomainId::VpnClients | DomainId::VpnServers => {
                             assert!(fixture.handle().configure("interface PPTP67"));
                             vpn::check(fixture.context(), domain.id, operation.name).await

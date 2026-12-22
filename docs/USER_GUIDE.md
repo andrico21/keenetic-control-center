@@ -269,6 +269,9 @@ The network area has tabs:
   read only, no key shown); a
   drawer shows details and a live traffic chart. Bring up or down, set the description
   or security level. Taking down the management interface is a risky change. The drawer
+  of a DSL interface (KeeneticOS 5.2) also lists its xDSL error counters, downstream and
+  upstream (`kcc interfaces dsl-stats <name>`, the `dsl_stats` read of `kcc_interfaces_read`); a
+  router or firmware without the statistics shows that they are not available. The drawer
   of an Ethernet port also has Speed, Duplex, Flow control and Link aggregation: each
   names that one port, is read back from that port's own line and leaves every other
   port's settings as they are, and a port's setting returns to the router's default
@@ -708,6 +711,17 @@ router account uses with the PPTP/L2TP, SSTP and OpenConnect servers. A server t
 has no settings for (for IPsec/IKEv2, no crypto map; for the others, no configuration
 node) shows a Not configured pill instead of a state. A server's address pool shows two
 rows, First address and Number of addresses.
+
+A WireGuard server (an interface bound with `wireguard-server interface`) shows its listen port and,
+for each client peer, how the peer is routed: all traffic, or local and custom networks only (the
+Servers tab, `kcc vpn-server wireguard-listen-port <interface> <port>` and `kcc vpn-server
+wireguard-peer-routing <interface> <public-key> <all-traffic|local-and-custom>`, the operations
+`wireguard_listen_port` and `wireguard_peer_routing` of `kcc_vpn_servers_write`; the interface, the
+peer's whole public key and the port are listed first, and a value the server already has is
+refused). Changing the listen port is a management change: the remote clients reach the router on that
+port, so the change is confirmed and runs under the recovery timer. The routing mode is derived from
+the peer's IPv4 default range (`0.0.0.0 0.0.0.0` among its allowed addresses); IPv6 ranges are not
+written by kcc. A peer's public key is shown whole; no private or preshared key is read here.
 
 ### Tunnel connections
 

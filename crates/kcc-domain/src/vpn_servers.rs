@@ -5,6 +5,8 @@ mod read;
 mod render;
 pub mod secrets;
 mod verification;
+pub mod wireguard;
+mod wireguard_plan;
 
 use kcc_app::{
     permissions::Permission,
@@ -118,6 +120,16 @@ const WRITES: &[OperationDescriptor] = &[
     descriptor::write("sstp_interface", "sstp-server interface"),
     descriptor::write("sstp_pool", "sstp-server pool-range"),
     descriptor::write("wireguard_interface", "wireguard-server interface"),
+    descriptor::operation(
+        "wireguard_listen_port",
+        "interface wireguard listen-port",
+        Risk::Management,
+        Permission::Write,
+    ),
+    descriptor::write(
+        "wireguard_peer_routing",
+        "interface wireguard peer allow-ips",
+    ),
     descriptor::write("openconnect_interface", "oc-server interface"),
     descriptor::write("openconnect_pool", "oc-server pool-range"),
     descriptor::write("ipsec_virtual_ip", "crypto map virtual-ip enable"),
@@ -186,6 +198,23 @@ pub fn plan_change(router: &RouterCtx, change: &VpnServerChange) -> Result<Chang
     let mut operation = ChangeOp::new(Vec::new(), verify, Risk::Write, Permission::Write, false);
     operation.push(ValidatedCli::new(line, validated)?);
     Ok(operation)
+}
+
+/// Plans one change of a WireGuard server: the listen port or a client peer's routing mode.
+///
+/// # Errors
+///
+/// Returns [`DomainError::ItemAbsent`] when the router lists no such server or peer,
+/// [`DomainError::Validation`] for a port of 0, a value the server already has and a refusal of
+/// the catalog, and the errors of the router reads.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read requests only.
+#[inline]
+pub async fn plan_wireguard(
+    router: &RouterCtx,
+    change: &wireguard::WireGuardServerChange,
+) -> Result<ChangeOp> {
+    wireguard_plan::plan(router, change).await
 }
 
 /// Converts a VPN server plan to protected workflow input.

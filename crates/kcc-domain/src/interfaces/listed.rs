@@ -12,7 +12,7 @@ use kcc_rci::ObjectName;
 
 use crate::{
     DomainError, Result, RouterCtx,
-    interfaces::{self, Interface},
+    interfaces::{self, Interface, dsl},
 };
 
 /// The interfaces the router lists, read once.
@@ -30,6 +30,11 @@ impl Row {
     /// Whether the interface is a bridge, which is a segment.
     pub(crate) fn is_bridge(&self) -> bool {
         self.kind.as_deref() == Some("Bridge")
+    }
+
+    /// Whether the interface is a DSL line (`Dsl`, `Adsl` or `Vdsl`, in any letter case).
+    pub(crate) fn is_dsl(&self) -> bool {
+        self.kind.as_deref().is_some_and(dsl::is_dsl_kind)
     }
 }
 

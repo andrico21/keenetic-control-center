@@ -303,7 +303,9 @@ pub(crate) async fn submit(
         | VpnForm::PeerEdit
         | VpnForm::Pool(_)
         | VpnForm::Dns(_)
-        | VpnForm::Ipsec => Ok(false),
+        | VpnForm::Ipsec
+        | VpnForm::WireGuardPort
+        | VpnForm::WireGuardRouting => Ok(false),
     };
     let (checked, unread) = match taken {
         Ok(true) => (Err(vec![("name", keys::WEB_VPN_ERROR_NAME_TAKEN)]), None),
@@ -319,7 +321,11 @@ pub(crate) async fn submit(
     let spot = match form {
         VpnForm::Peer | VpnForm::PeerEdit => Spot::Peers(values.text("tunnel").trim().to_owned()),
         VpnForm::Create | VpnForm::Import => Spot::Connections,
-        VpnForm::Pool(_) | VpnForm::Dns(_) | VpnForm::Ipsec => Spot::Servers,
+        VpnForm::Pool(_)
+        | VpnForm::Dns(_)
+        | VpnForm::Ipsec
+        | VpnForm::WireGuardPort
+        | VpnForm::WireGuardRouting => Spot::Servers,
     };
     let dialog = form.dialog(&router, locale, &values);
     let resubmit = Resubmit::new(

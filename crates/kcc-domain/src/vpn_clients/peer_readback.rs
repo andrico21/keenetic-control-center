@@ -13,12 +13,12 @@ use super::VpnClientChange;
 use crate::pointer;
 
 /// The resource every peer read-back reads: the router's `interface` configuration node.
-pub(super) fn resource() -> Vec<String> {
+pub(crate) fn resource() -> Vec<String> {
     ["show", "rc", "interface"].map(str::to_owned).to_vec()
 }
 
 /// The pointer, below that node, of the peer rows of the interface `name`.
-pub(super) fn rows(name: &str) -> String {
+pub(crate) fn rows(name: &str) -> String {
     format!("/{}/wireguard/peer", pointer::escape(name))
 }
 

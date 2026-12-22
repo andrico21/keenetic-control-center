@@ -109,6 +109,9 @@ async fn interface_read(
         )),
         ("get", Keys::Hidden) => json(interfaces::read_interface(ctx, &name(input)?).await),
         ("statistics", Keys::Shown | Keys::Hidden) => json(interfaces::read_statistics(ctx).await),
+        ("dsl_stats", Keys::Shown | Keys::Hidden) => {
+            json(interfaces::dsl::read_stats(ctx, name(input)?.as_str()).await)
+        }
         (_, Keys::Shown | Keys::Hidden) => json(interfaces::read_traffic_history(ctx).await),
     }
 }

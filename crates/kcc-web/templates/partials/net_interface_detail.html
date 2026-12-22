@@ -28,6 +28,20 @@
     </dl>
     {%- endif %}
   </section>
+  {%- if let Some(line) = dsl %}
+  <section class="drawer__section" aria-labelledby="dsl-title">
+    <h3 class="drawer__title" id="dsl-title">{{ line.title }}</h3>
+    {%- if line.counters.is_empty() %}
+    <p class="panel__note">{{ line.unavailable }}</p>
+    {%- else %}
+    <dl class="facts">
+      {%- for counter in line.counters %}
+      <div class="facts__row"><dt>{{ counter.label }}</dt><dd>{{ counter.value }}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+  </section>
+  {%- endif %}
   <section class="drawer__section traffic" aria-labelledby="traffic-title" hx-ext="sse" sse-connect="{{ stream }}">
     <div class="panel__head">
       <h3 class="drawer__title" id="traffic-title">{{ t(keys::WEB_NETWORK_TRAFFIC) }}</h3>

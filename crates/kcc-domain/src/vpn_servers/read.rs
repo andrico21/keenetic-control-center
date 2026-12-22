@@ -10,8 +10,11 @@ use alloc::collections::BTreeMap;
 use kcc_config::mask::mask_json;
 use serde_json::{Value, json};
 
-use super::models::{ServerConfigStatus, ServiceStatus, VpnServerStatus};
-use crate::{RouterCtx, decode, lenient, rc_nodes};
+use super::{
+    models::{ServerConfigStatus, ServiceStatus, VpnServerStatus},
+    wireguard,
+};
+use crate::{RouterCtx, decode, lenient, rc_nodes, vpn_clients};
 
 /// What a masked secret-named member reads.
 const MASK: &str = "<redacted>";
@@ -46,17 +49,27 @@ pub(super) async fn servers(router: &RouterCtx) -> crate::Result<VpnServerStatus
     let wireguard = next();
     let crypto = next();
     let service = next();
+    let wireguard_interfaces = wireguard
+        .as_ref()
+        .and_then(|node| node.get("interface"))
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let wireguard_servers = if wireguard_interfaces.is_empty() {
+        Vec::new()
+    } else {
+        wireguard::servers(
+            &wireguard_interfaces,
+            &vpn_clients::read_clients(router).await?,
+        )
+    };
     Ok(VpnServerStatus {
         vpn,
         sstp,
         openconnect,
         wireguard_configured: Some(wireguard.is_some()),
-        wireguard_interfaces: wireguard
-            .as_ref()
-            .and_then(|node| node.get("interface"))
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default(),
+        wireguard_interfaces,
+        wireguard_servers,
         ipsec_configured: Some(crypto.is_some()),
         ipsec_virtual_ip: virtual_ips(crypto.as_ref()),
         services: services(service.as_ref()),

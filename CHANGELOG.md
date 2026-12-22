@@ -68,6 +68,21 @@ All notable changes to this project are documented in this file. The format is b
   Ids and names are at most 64 characters on every surface, a VRRP group row with a member kcc does
   not know is refused instead of read as having no attachment, and a policy's `dns-proxy route rule`
   member is left as it is.
+- **KeeneticOS 5.2: xDSL line statistics and the WireGuard server's listen port and client routing.**
+  `kcc interfaces dsl-stats <name>`, the `dsl_stats` read of `kcc_interfaces_read` and the interface
+  drawer of the Web UI show the forward-error-correction, CRC, HEC, errored-seconds, severely-errored-seconds
+  and unavailable-seconds counters of a DSL interface, downstream and upstream. The read is asked for a listed
+  DSL interface only; a router or firmware without it answers "not available" and nothing else breaks.
+  On the VPN servers page, `kcc vpn-server wireguard-listen-port|wireguard-peer-routing` and the operations
+  `wireguard_listen_port` and `wireguard_peer_routing` of `kcc_vpn_servers_write`, a WireGuard server's UDP
+  listen port and each client peer's routing (all traffic, or local and custom networks only) are read and
+  changed. A listen port change is a management change (confirmation and the recovery timer), since the
+  remote clients, kcc among them, reach the router on it. The server and the peer must be listed in the
+  router's own spelling first, the mode and the port are read back with the other servers' ports and
+  (up to 32 of) the other peers, and a change to what the server already has is refused. The routing mode has no command of
+  its own in the catalog: kcc derives it from the IPv4 default range among the peer's allowed ranges
+  (assumed, not captured) and writes only that range; IPv6 ranges are never written. Public keys read whole;
+  no private or preshared key is read.
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
 - **A failed ndw4 sign-in names the request that ended it.** Next to the `sign-in failed` line kcc

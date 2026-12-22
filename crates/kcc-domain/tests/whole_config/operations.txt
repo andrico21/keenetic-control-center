@@ -154,6 +154,8 @@ VpnClients | tunnel_remove | replayed
 VpnClients | tunnel_switch | replayed
 VpnServers | ike_psk | replayed
 VpnServers | password | replayed
+VpnServers | wireguard_listen_port | not driven: the replayed configuration binds no WireGuard server to `wireguard-server`, so the planner refuses every named server as unlisted before a request; the plans, their read-backs and refusals run against a router with a bound server in tests/wireguard_server.rs and tests/verification_coverage.rs
+VpnServers | wireguard_peer_routing | not driven: the replayed configuration binds no WireGuard server to `wireguard-server`, so the planner refuses every named server as unlisted before a request; the plans, their read-backs and refusals run against a router with a bound server in tests/wireguard_server.rs and tests/verification_coverage.rs
 Wan | create | replayed
 Wan | delete | replayed
 Wan | address_static | replayed

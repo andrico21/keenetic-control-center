@@ -20,6 +20,8 @@ use crate::{
 
 /// Bridge members and WireGuard status, as the Network page's columns read them.
 pub mod columns;
+/// The xDSL line statistics of KeeneticOS 5.2.
+pub mod dsl;
 /// Interface change execution and its read-back.
 pub mod guard;
 pub(crate) mod listed;

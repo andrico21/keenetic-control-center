@@ -12,7 +12,10 @@ use axum::{
     response::Response,
 };
 use fluent_bundle::FluentArgs;
-use kcc_domain::interfaces::{self, Interface, InterfaceStatistics};
+use kcc_domain::{
+    RouterCtx,
+    interfaces::{self, Interface, InterfaceStatistics, dsl, dsl::Outcome},
+};
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     format, keys,
@@ -57,6 +60,8 @@ struct Drawer {
     counters: Vec<Counter>,
     /// Enable or Disable, when the role may run it.
     toggle: Option<Toggle>,
+    /// The xDSL line statistics, for a DSL interface.
+    dsl: Option<Dsl>,
     /// The traffic stream.
     stream: String,
     /// The chart's accessible name.
@@ -73,6 +78,16 @@ struct Counter {
     label: String,
     /// The formatted value.
     value: String,
+}
+
+/// The xDSL line statistics of a DSL interface.
+struct Dsl {
+    /// The localized title.
+    title: String,
+    /// The counters of both directions; empty when the router has no statistics.
+    counters: Vec<Counter>,
+    /// The localized words that say the statistics are not available.
+    unavailable: String,
 }
 
 /// Enable or Disable.
@@ -112,6 +127,7 @@ impl About<'_> {
             facts: Vec::new(),
             counters: Vec::new(),
             toggle: None,
+            dsl: None,
             stream: with_query(
                 &format!("/ui/sse/r/{}/network/traffic", self.router),
                 &[("name", self.name.as_str())],
@@ -221,6 +237,46 @@ impl About<'_> {
         })
     }
 
+    /// The xDSL statistics of the DSL interface the drawer shows: the counters of both
+    /// directions, or the words that they are not available when the router has none or the
+    /// read fails.
+    async fn dsl(&self, domain: &RouterCtx) -> Dsl {
+        let counters = match dsl::read_stats(domain, self.name.as_str()).await {
+            Ok(Outcome::Available(stats)) => [
+                (keys::WEB_DSL_DOWNSTREAM, &stats.downstream),
+                (keys::WEB_DSL_UPSTREAM, &stats.upstream),
+            ]
+            .into_iter()
+            .flat_map(|(direction, side)| {
+                [
+                    (keys::WEB_DSL_FEC, side.fec),
+                    (keys::WEB_DSL_CRC, side.crc),
+                    (keys::WEB_DSL_HEC, side.hec),
+                    (keys::WEB_DSL_ES, side.es),
+                    (keys::WEB_DSL_SES, side.ses),
+                    (keys::WEB_DSL_UAS, side.uas),
+                ]
+                .into_iter()
+                .filter_map(move |(counter, value)| Some((direction, counter, value?)))
+            })
+            .map(|(direction, counter, value)| Counter {
+                label: format!("{}: {}", self.text(direction), self.text(counter)),
+                value: format::integer(self.locale, value),
+            })
+            .collect(),
+            Ok(Outcome::NotAvailable | _) => Vec::new(),
+            Err(error) => {
+                tracing::warn!(%error, "interface drawer: xDSL statistics read failed");
+                Vec::new()
+            }
+        };
+        Dsl {
+            title: self.text(keys::WEB_DSL_TITLE),
+            counters,
+            unavailable: self.text(keys::WEB_DSL_UNAVAILABLE),
+        }
+    }
+
     /// The byte and packet counters of `stats`.
     fn counters(&self, stats: &InterfaceStatistics) -> Vec<Counter> {
         [
@@ -286,6 +342,9 @@ pub(crate) async fn drawer(
             drawer.toggle = about.toggle(&line, &controls);
             if let Some(stats) = statistics(&domain, &name).await {
                 drawer.counters = about.counters(&stats);
+            }
+            if interface.kind.as_deref().is_some_and(dsl::is_dsl_kind) {
+                drawer.dsl = Some(about.dsl(&domain).await);
             }
         }
         Err(error) => drawer.problem = Some(error.problem(Family::Changes)),

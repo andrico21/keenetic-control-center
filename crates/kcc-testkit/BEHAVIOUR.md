@@ -883,3 +883,24 @@ acknowledge parser lines without applying them (`silent_noop_path("parse")`) ski
 - `track ip-routing <id> interface <name>` and `track list-boolean <id> <composition>` are keyed by kind and id: an addition replaces the line of the same kind and id, `no track <kind> <id>` removes it. Removing an object does not remove the attachments that name it (whether a router does is unknown). `show rc track` answers a map keyed by id of `{"ip-routing": {"interface"}}` or `{"list-boolean": {"composition"}}`, and no `track` node while there is none; `show track object` answers a map keyed by id of `{id, type, state}`, the state always `up`.
 - `interface <name> vrrp group <g> [track <id> decrement <n> | <setting> ...]` is kept in the interface's context: the group's own line, one line per setting and one per tracked object (a second line for the same object replaces its decrement); `no ... vrrp group <g>` removes every line of the group, `no ... track <id>` the one object. `show rc interface` gets a `vrrp.group` list of `{group, track: [{track, decrement}]}` rows (numbers as JSON numbers).
 - `ip policy <name> dns-proxy route object-group <group> [<gateway>] [<interface>] [auto] [reject]` is kept in the policy's context and keyed like the global `dns-proxy route` (the list and the interface): an addition replaces the route of the same key, a removal naming an interface removes that route only. `show rc ip policy` gets a `dns-proxy.route` list with the rows of the global `dns-proxy.route` (`group`, `gateway`, `interface`, `auto`, `reject`, `comment`, `index`).
+
+## KeeneticOS 5.2: xDSL statistics and the WireGuard server (**assumed**)
+
+- `show interface <name> dsl stats` (5.2): **assumed**. The owner's router has no DSL port, the run-11
+  capture holds no such read, and the catalog lists the command (source: release notes) with only its
+  interface argument. The shape kcc decodes is the brief's `{"ds": {fec, crc, hec, es, ses, uas}, "us":
+  {..}}`, each counter a number or its decimal text. The fake serves it from a show fixture
+  (`show_fixture("interface/dsl/stats", ..)` keyed by interface name, as the fake keys every named
+  show answer); it projects none by itself, and no model of the fake has a DSL port. The fake's
+  profiles speak the 4.3, 5.0 and 5.1 catalogs, which lack the command (a read the catalog does not
+  have is refused before a request); the 5.2 tests build a context with the 5.2 catalog over the 5.1 fake.
+- WireGuard server listen port and peer routing (5.2): the capture's `show rc interface` WireGuard rows
+  are **captured** (`wireguard.listen-port.port`, `wireguard.peer[]` with `key`, `comment`, `endpoint`,
+  `keepalive-interval`, `preshared-key` and `allow-ips` rows `{address, mask}`; the IPv4 default range is
+  `0.0.0.0 0.0.0.0`). `show rc wireguard-server` is **assumed**: the router did not answer (the
+  component is absent), so `interface: [{interface: <name>}]` is the shape the existing server read
+  already uses. The 5.2 "routing mode" has no catalog command: kcc derives all traffic from the IPv4
+  default range among a peer's allowed ranges and writes it with the catalog's `allow-ips`; this
+  derivation is **assumed**. The fake keeps no tunnel status: a test hands the `show interface` rows
+  (`wireguard.listen-port` as a number, `wireguard.peer[]`) to `show_fixture("interface", ..)` and
+  configures the lines; the listen port and the allowed ranges read back from the running configuration.

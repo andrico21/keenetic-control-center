@@ -37,6 +37,7 @@ pub(crate) async fn interfaces(ctx: &Ctx, command: InterfacesCommand) -> Outcome
     let permission = match command {
         InterfacesCommand::List
         | InterfacesCommand::Show { name: _ }
+        | InterfacesCommand::DslStats { name: _ }
         | InterfacesCommand::Stats => Permission::Read,
         InterfacesCommand::Up { name: _ }
         | InterfacesCommand::Down { name: _ }
@@ -55,6 +56,9 @@ pub(crate) async fn interfaces(ctx: &Ctx, command: InterfacesCommand) -> Outcome
         }
         InterfacesCommand::Stats => {
             return session.show(&interfaces::read_statistics(router).await?);
+        }
+        InterfacesCommand::DslStats { name } => {
+            return session.show(&interfaces::dsl::read_stats(router, &name).await?);
         }
         InterfacesCommand::Show { name } if session.may_reveal() => {
             let shown = interfaces::read_interface_revealed(router, &object(&name)?).await?;

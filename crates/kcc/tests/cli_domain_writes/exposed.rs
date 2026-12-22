@@ -288,6 +288,16 @@ pub(crate) const EXPOSED: &[Exposure] = &[
         "wireguard_interface",
         "vpn-server wireguard-interface",
     ),
+    on(
+        VpnServers,
+        "wireguard_listen_port",
+        "vpn-server wireguard-listen-port",
+    ),
+    on(
+        VpnServers,
+        "wireguard_peer_routing",
+        "vpn-server wireguard-peer-routing",
+    ),
     on(VpnServers, "openconnect_interface", "vpn-server interface"),
     on(VpnServers, "openconnect_pool", "vpn-server pool"),
     on(
