@@ -321,6 +321,7 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         "migration-reason-keyword-profile-held" => keys::MIGRATE_REASON_KEYWORD_PROFILE_HELD,
         "migration-reason-volume-path" => keys::MIGRATE_REASON_VOLUME_PATH,
         "migration-reason-nvox-line-held" => keys::MIGRATE_REASON_NVOX_LINE_HELD,
+        "migration-reason-nvox-filter-held" => keys::MIGRATE_REASON_NVOX_FILTER_HELD,
         "migration-reason-tunnel-held" => keys::MIGRATE_REASON_TUNNEL_HELD,
         "migration-reason-uplink-held" => keys::MIGRATE_REASON_UPLINK_HELD,
         "migration-reason-tracking-held" => keys::MIGRATE_REASON_TRACKING_HELD,

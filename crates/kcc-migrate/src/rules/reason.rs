@@ -140,6 +140,10 @@ pub enum Reason {
     /// without its password.
     #[serde(rename = "migration-reason-nvox-line-held")]
     NvoxLineHeld,
+    /// A switch of a call filter list held because the numbers of the list are not sent: a list
+    /// is enabled only with its numbers.
+    #[serde(rename = "migration-reason-nvox-filter-held")]
+    NvoxFilterHeld,
     /// A line of a tunnel connection held because its server, password or far end is not sent: a
     /// connection is sent whole or not at all.
     #[serde(rename = "migration-reason-tunnel-held")]
@@ -198,6 +202,7 @@ impl Reason {
             Self::KeywordProfileHeld => "migration-reason-keyword-profile-held",
             Self::VolumePath => "migration-reason-volume-path",
             Self::NvoxLineHeld => "migration-reason-nvox-line-held",
+            Self::NvoxFilterHeld => "migration-reason-nvox-filter-held",
             Self::TunnelHeld => "migration-reason-tunnel-held",
             Self::UplinkHeld => "migration-reason-uplink-held",
             Self::TrackingHeld => "migration-reason-tracking-held",

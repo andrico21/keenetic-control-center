@@ -101,10 +101,11 @@ All notable changes to this project are documented in this file. The format is b
   kcc's own log lines, audit entries, `Debug` output and refusals carry none (a message the router itself
   returns is not checked). The router's own phone book
   keeps its read (Call history page) and the catalog has no command to add, edit or remove one contact
-  (only `phonebook import` and `phonebook delete`), so kcc offers none. The migration copies the three
-  switches and a list of one number (its review says the number is private); a list of several numbers
-  holds a `|`, which the catalog's line check refuses (as it does in a `digit-map`), so it is left out as
-  unsupported and set by hand. **Assumed, not verified on hardware:** that the text of a list is numbers
+  (only `phonebook import` and `phonebook delete`), so kcc offers none. The migration copies a list of
+  one number (its review says the number is private) with the switches of that list; a list of several
+  numbers holds a `|`, which the catalog's line check refuses (as it does in a `digit-map`), so it is left
+  out as unsupported and set by hand, and its switches are held with it, so a whitelist is never enabled
+  without its numbers. **Assumed, not verified on hardware:** that the text of a list is numbers
   separated by `|`, and the shape of `show rc nvox` for a list.
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.

@@ -283,4 +283,83 @@ mod tests {
         assert_eq!(list.reason.key(), "migration-reason-nvox-line-held");
         Ok(())
     }
+
+    /// A source SIP line with a password and the given lines of its call filter.
+    fn filter_source(filter: &[String]) -> Result<SourceConfig, Box<dyn Error>> {
+        let stored = payload(&password())?;
+        let mut lines = vec![
+            "! $$$ Model: Keenetic Giga".to_owned(),
+            "! $$$ Version: 5.1.3".to_owned(),
+            "nvox".to_owned(),
+            " sip line-1".to_owned(),
+            "  login user-1".to_owned(),
+            format!("  password ns3 {stored}"),
+        ];
+        lines.extend(filter.iter().map(|line| format!("  {line}")));
+        lines.extend(["!".to_owned(), String::new()]);
+        Ok(SourceConfig::from_bytes(lines.join("\n").as_bytes())?)
+    }
+
+    /// The switches of a list whose numbers are not sent are held with it.
+    ///
+    /// A whitelist that is enabled without its numbers would refuse every incoming call, so the
+    /// group is held whole, with a reason of its own, and a group that can be built is copied whole.
+    #[tokio::test]
+    async fn the_switches_of_a_list_that_is_not_sent_are_held_with_it() -> Result<(), Box<dyn Error>>
+    {
+        let number = |index: u32| format!("+{}", 440_000_000_u32.saturating_add(index));
+        let source = filter_source(&[
+            format!("whitelist \"{}|{}\"", number(2), number(3)),
+            "enable-whitelist".to_owned(),
+            "enable-whitelist-phonebook".to_owned(),
+            format!("blacklist {}", number(1)),
+            "enable-blacklist".to_owned(),
+        ])?;
+        let target = inventory().await?;
+
+        let items = Planner::classify(
+            &source,
+            &target,
+            &MigrationMaps::default(),
+            &Choices::default(),
+        )?;
+
+        let several = line(&items, "whitelist +")?;
+        assert_eq!(several.disposition, Disposition::Unsupported, "{several:?}");
+        for word in ["enable-whitelist", "enable-whitelist-phonebook"] {
+            let held = line(&items, word)?;
+            assert_eq!(held.disposition, Disposition::SkipHardware, "{word}");
+            assert_eq!(held.rule_id, "nvox-filter-held", "{word}");
+            assert_eq!(held.reason.key(), "migration-reason-nvox-filter-held");
+            assert!(held.output.is_none(), "nothing is sent for {word}");
+        }
+        let sent = line(&items, "enable-blacklist")?;
+        assert_eq!(sent.disposition, Disposition::Copy, "{sent:?}");
+        let list = line(&items, "blacklist +")?;
+        assert_eq!(list.disposition, Disposition::Copy, "{list:?}");
+        Ok(())
+    }
+
+    /// The numbers of a whitelist are private, as those of a blacklist are.
+    #[tokio::test]
+    async fn a_whitelist_names_its_numbers_private() -> Result<(), Box<dyn Error>> {
+        let number = format!("+{}", 440_000_007_u32);
+        let source =
+            filter_source(&[format!("whitelist {number}"), "enable-whitelist".to_owned()])?;
+
+        let items = Planner::classify(
+            &source,
+            &inventory().await?,
+            &MigrationMaps::default(),
+            &Choices::default(),
+        )?;
+
+        let list = line(&items, "whitelist +")?;
+        assert_eq!(list.disposition, Disposition::Copy, "{list:?}");
+        assert_eq!(list.rule_id, "copy-nvox-call-filter");
+        assert_eq!(list.reason.key(), "migration-reason-private-numbers");
+        let switch = line(&items, "enable-whitelist")?;
+        assert_eq!(switch.disposition, Disposition::Copy, "{switch:?}");
+        Ok(())
+    }
 }

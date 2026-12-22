@@ -56,6 +56,12 @@ mod tests {
         for index in [1, 2] {
             assert!(page.contains(&number(index)), "{page}");
         }
+        for index in [1, 2] {
+            assert!(
+                page.contains(&format!("number={}", encoded(&number(index)))),
+                "a row's buttons name its number: {page}"
+            );
+        }
         for route in ["filter-add", "filter-edit", "filter-remove"] {
             assert!(
                 page.contains(&format!("/ui/r/home/nvox/{route}?key=blacklist")),
@@ -111,26 +117,30 @@ mod tests {
             )
             .await?;
         let edited_to = held_plain()?;
-        let first = fixture
+        let more = fixture
             .post(
-                &format!(
-                    "/ui/r/home/nvox/filter-remove?{base}&number={}",
-                    encoded(&number(1))
-                ),
+                &format!("/ui/r/home/nvox/filter-add?{base}"),
                 &admin,
-                &form(&[("confirm", "yes")]),
+                &form(&[("value", &number(4)), ("confirm", "yes")]),
             )
             .await?;
-        let sole = fixture
-            .post(
-                &format!(
-                    "/ui/r/home/nvox/filter-remove?{base}&number={}",
-                    encoded(&number(3))
-                ),
-                &admin,
-                &form(&[("confirm", "yes")]),
-            )
-            .await?;
+        let remove = async |index: u32| {
+            fixture
+                .post(
+                    &format!(
+                        "/ui/r/home/nvox/filter-remove?{base}&number={}",
+                        encoded(&number(index))
+                    ),
+                    &admin,
+                    &form(&[("confirm", "yes")]),
+                )
+                .await
+        };
+        let middle = remove(3).await?;
+        let after_middle = held_plain()?;
+        let last = remove(4).await?;
+        let after_last = held_plain()?;
+        let sole = remove(1).await?;
 
         assert_eq!(dialog.status(), StatusCode::OK);
         assert_eq!(added.status(), StatusCode::OK);
@@ -155,10 +165,35 @@ mod tests {
                 number(3)
             )]
         );
-        assert_eq!(edited.status(), StatusCode::OK);
-        assert_eq!(first.status(), StatusCode::OK);
-        assert_eq!(sole.status(), StatusCode::OK);
+        let kept =
+            |numbers: &[String]| vec![format!("nvox sip line-1 blacklist {}", numbers.join("|"))];
+        assert_eq!(after_middle, kept(&[number(1), number(4)]));
+        assert_eq!(after_last, kept(&[number(1)]));
+        for step in [&edited, &more, &middle, &last, &sole] {
+            assert_eq!(step.status(), StatusCode::OK);
+        }
         assert_eq!(held()?, Vec::<String>::new());
+        Ok(())
+    }
+
+    /// The dialog of an edit and of a removal posts to an address that names the number it is for.
+    #[tokio::test]
+    async fn a_dialog_posts_to_an_address_that_names_its_number() -> TestResult {
+        let fixture = fixture().await?;
+        let admin = fixture.login("admin").await?;
+        for route in ["filter-edit", "filter-remove"] {
+            let path = format!(
+                "/ui/r/home/nvox/{route}?key=blacklist&item=line-1&page=lines&number={}",
+                encoded(&number(1))
+            );
+
+            let body = text(fixture.get(&path, &admin).await?).await?;
+
+            assert!(
+                body.contains(&format!("number={}", encoded(&number(1)))),
+                "{route}: {body}"
+            );
+        }
         Ok(())
     }
 

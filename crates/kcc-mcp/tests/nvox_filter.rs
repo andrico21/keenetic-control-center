@@ -41,7 +41,16 @@ mod tests {
     /// lists on the way, and no number is in the audit log or in a reply of a write.
     #[tokio::test]
     async fn a_number_is_added_edited_and_removed_and_goes_nowhere_else() -> TestResult {
-        let lab = lab(admin(), &["nvox sip line-1 login user-1"], true).await?;
+        let lab = lab(
+            admin(),
+            &[
+                "nvox sip line-1 login user-1",
+                "nvox sip line-1 enable-blacklist",
+                "nvox sip line-1 enable-whitelist-phonebook",
+            ],
+            true,
+        )
+        .await?;
         let list = async || -> TestResult<Value> {
             let reply = lab
                 .call(
@@ -66,11 +75,15 @@ mod tests {
         let second = step("filter_add", vec![number(2)]).await?;
         let listed = list().await?;
         let edited = step("filter_edit", vec![number(2), number(3)]).await?;
-        let removed = step("filter_remove", vec![number(1)]).await?;
-        let sole = step("filter_remove", vec![number(3)]).await?;
+        let third = step("filter_add", vec![number(4)]).await?;
+        let middle = step("filter_remove", vec![number(3)]).await?;
+        let after_middle = running(&lab, "nvox sip line-1 blacklist")?;
+        let at_end = step("filter_remove", vec![number(4)]).await?;
+        let after_last = running(&lab, "nvox sip line-1 blacklist")?;
+        let sole = step("filter_remove", vec![number(1)]).await?;
         let emptied = list().await?;
 
-        let replies = [&first, &second, &edited, &removed, &sole];
+        let replies = [&first, &second, &edited, &third, &middle, &at_end, &sole];
         for reply in replies {
             assert_eq!(
                 reply.value()?.get("applied"),
@@ -83,9 +96,35 @@ mod tests {
             .cloned()
             .ok_or("the list")?;
         assert_eq!(numbers, json!([number(1), number(2)]), "{listed}");
+        let held =
+            |entries: &[String]| vec![format!("nvox sip line-1 blacklist {}", entries.join("|"))];
+        assert_eq!(
+            after_middle
+                .iter()
+                .map(|line| line.replace('"', ""))
+                .collect::<Vec<_>>(),
+            held(&[number(1), number(4)])
+        );
+        assert_eq!(
+            after_last
+                .iter()
+                .map(|line| line.replace('"', ""))
+                .collect::<Vec<_>>(),
+            held(&[number(1)])
+        );
         assert_eq!(
             running(&lab, "nvox sip line-1 blacklist")?,
             Vec::<String>::new()
+        );
+        assert_eq!(
+            [
+                "/value/0/blacklist/enabled",
+                "/value/0/whitelist/enabled",
+                "/value/0/whitelist_phonebook",
+            ]
+            .map(|at| listed.pointer(at).cloned()),
+            [Some(json!(true)), Some(json!(false)), Some(json!(true))],
+            "{listed}"
         );
         assert_eq!(
             emptied.pointer("/value/0/blacklist/numbers"),
@@ -94,7 +133,7 @@ mod tests {
         );
         let audit = fs::read_to_string(lab.state_dir().join(AUDIT_FILE_NAME))?;
         for sink in [audit, format!("{replies:?}")] {
-            for index in 1..=3 {
+            for index in 1..=4 {
                 assert!(!sink.contains(&number(index)), "a number is in a sink");
             }
         }

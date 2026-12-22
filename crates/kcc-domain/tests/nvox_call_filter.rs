@@ -223,3 +223,77 @@ async fn an_edit_replaces_one_entry_in_place() -> TestResult {
     );
     fixture.shutdown().await
 }
+
+/// A removal takes the entry it names wherever it stands in the list: the middle one and the
+/// last one leave the others, in their order.
+#[tokio::test]
+async fn a_removal_takes_the_named_entry_from_the_middle_and_from_the_end() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = blocking(
+            firmware,
+            FaultInjection::default(),
+            &[number(1), number(2), number(3)],
+        )
+        .await?;
+        let mut changes = fixture.changes().await?;
+        for (gone, kept) in [(2, [number(1), number(3)].to_vec()), (3, vec![number(1)])] {
+            let plan = nvox::plan_filter_entry(
+                fixture.context(),
+                "line-1",
+                FilterList::Blacklist,
+                &EntryChange::Remove(parsed(&number(gone))?),
+            )
+            .await?;
+            run(&mut changes, &plan).await?;
+            assert_eq!(
+                router_lines(&fixture, "nvox sip line-1 blacklist")?,
+                [line_of(FilterList::Blacklist, &kept)],
+                "{firmware:?} without {gone}"
+            );
+        }
+        drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// The switches of a line are read as the line's own: each list is enabled by its own option, and
+/// the whitelist's phone book switch is a third one.
+#[tokio::test]
+async fn each_switch_is_read_from_its_own_option() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = blocking(firmware, FaultInjection::default(), &[]).await?;
+        seed(
+            &fixture,
+            &[
+                "nvox sip line-1 enable-blacklist",
+                "nvox sip line-1 enable-whitelist-phonebook",
+                "nvox sip line-2 enable-whitelist",
+            ],
+        );
+
+        let filters = nvox::read_call_filters(fixture.context()).await?;
+
+        let switches = |id: &str| {
+            filters.iter().find(|line| line.line == id).map(|line| {
+                (
+                    line.blacklist.enabled,
+                    line.whitelist.enabled,
+                    line.whitelist_phonebook,
+                )
+            })
+        };
+        assert_eq!(
+            switches("line-1"),
+            Some((true, false, true)),
+            "{firmware:?}"
+        );
+        assert_eq!(
+            switches("line-2"),
+            Some((false, true, false)),
+            "{firmware:?}"
+        );
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
