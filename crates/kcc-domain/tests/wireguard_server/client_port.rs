@@ -49,3 +49,46 @@ async fn an_import_setting_a_bound_servers_port_is_a_management_change() -> Test
     fixture.shutdown().await?;
     Ok(())
 }
+
+/// The listen port of a bound server is a management change even when the interface name is
+/// lowercase: the case-insensitive matching proves it works.
+#[tokio::test]
+async fn lowercase_interface_name_on_a_bound_server_is_a_management_change() -> TestResult {
+    let fixture = placed_router(Firmware::V5_1, FaultInjection::default(), true).await?;
+    let operation = vpn_clients::plan_change(
+        fixture.context(),
+        &VpnClientChange::WireGuardListenPort {
+            name: "wireguard0".to_owned(),
+            port: 51900,
+        },
+    )
+    .await?;
+    assert_eq!(operation.risk, Risk::Management);
+    fixture.shutdown().await?;
+    Ok(())
+}
+
+/// When `show rc wireguard-server` fails, planning a listen-port change propagates the error.
+#[tokio::test]
+async fn listen_port_change_fails_when_wireguard_server_read_fails() -> TestResult {
+    let fixture = placed_router(
+        Firmware::V5_1,
+        FaultInjection::default().fail_read_matching("wireguard-server", 100),
+        true,
+    )
+    .await?;
+    let outcome = vpn_clients::plan_change(
+        fixture.context(),
+        &VpnClientChange::WireGuardListenPort {
+            name: "Wireguard0".to_owned(),
+            port: 51900,
+        },
+    )
+    .await;
+    assert!(
+        outcome.is_err(),
+        "Expected error when wireguard-server read fails"
+    );
+    fixture.shutdown().await?;
+    Ok(())
+}
