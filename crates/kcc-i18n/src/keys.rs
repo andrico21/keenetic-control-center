@@ -1914,6 +1914,14 @@ pub const MIGRATE_REASON_KEYWORD_PROFILE_HELD: MessageKey =
 pub const MIGRATE_REASON_TRACKING_HELD: MessageKey =
     MessageKey::new("migrate-reason-tracking-held");
 
+/// `migrate-reason-nvox-filter-held` in `migrate.ftl`.
+pub const MIGRATE_REASON_NVOX_FILTER_HELD: MessageKey =
+    MessageKey::new("migrate-reason-nvox-filter-held");
+
+/// `migrate-reason-private-numbers` in `migrate.ftl`.
+pub const MIGRATE_REASON_PRIVATE_NUMBERS: MessageKey =
+    MessageKey::new("migrate-reason-private-numbers");
+
 /// `web-nav-dashboard` in `web.ftl`.
 pub const WEB_NAV_DASHBOARD: MessageKey = MessageKey::new("web-nav-dashboard");
 
@@ -13230,8 +13238,109 @@ pub const WEB_TRACKING_FIELD_GROUP: MessageKey = MessageKey::new("web-tracking-f
 pub const WEB_TRACKING_FIELD_DECREMENT: MessageKey =
     MessageKey::new("web-tracking-field-decrement");
 
+/// `web-dsl-title` in `web.ftl`.
+pub const WEB_DSL_TITLE: MessageKey = MessageKey::new("web-dsl-title");
+
+/// `web-dsl-downstream` in `web.ftl`.
+pub const WEB_DSL_DOWNSTREAM: MessageKey = MessageKey::new("web-dsl-downstream");
+
+/// `web-dsl-upstream` in `web.ftl`.
+pub const WEB_DSL_UPSTREAM: MessageKey = MessageKey::new("web-dsl-upstream");
+
+/// `web-dsl-fec` in `web.ftl`.
+pub const WEB_DSL_FEC: MessageKey = MessageKey::new("web-dsl-fec");
+
+/// `web-dsl-crc` in `web.ftl`.
+pub const WEB_DSL_CRC: MessageKey = MessageKey::new("web-dsl-crc");
+
+/// `web-dsl-hec` in `web.ftl`.
+pub const WEB_DSL_HEC: MessageKey = MessageKey::new("web-dsl-hec");
+
+/// `web-dsl-es` in `web.ftl`.
+pub const WEB_DSL_ES: MessageKey = MessageKey::new("web-dsl-es");
+
+/// `web-dsl-ses` in `web.ftl`.
+pub const WEB_DSL_SES: MessageKey = MessageKey::new("web-dsl-ses");
+
+/// `web-dsl-uas` in `web.ftl`.
+pub const WEB_DSL_UAS: MessageKey = MessageKey::new("web-dsl-uas");
+
+/// `web-dsl-unavailable` in `web.ftl`.
+pub const WEB_DSL_UNAVAILABLE: MessageKey = MessageKey::new("web-dsl-unavailable");
+
+/// `web-vpn-wireguard-port` in `web.ftl`.
+pub const WEB_VPN_WIREGUARD_PORT: MessageKey = MessageKey::new("web-vpn-wireguard-port");
+
+/// `web-vpn-wireguard-port-title` in `web.ftl`.
+pub const WEB_VPN_WIREGUARD_PORT_TITLE: MessageKey =
+    MessageKey::new("web-vpn-wireguard-port-title");
+
+/// `web-vpn-wireguard-port-help` in `web.ftl`.
+pub const WEB_VPN_WIREGUARD_PORT_HELP: MessageKey = MessageKey::new("web-vpn-wireguard-port-help");
+
+/// `web-vpn-wireguard-routing` in `web.ftl`.
+pub const WEB_VPN_WIREGUARD_ROUTING: MessageKey = MessageKey::new("web-vpn-wireguard-routing");
+
+/// `web-vpn-routing-all` in `web.ftl`.
+pub const WEB_VPN_ROUTING_ALL: MessageKey = MessageKey::new("web-vpn-routing-all");
+
+/// `web-vpn-routing-local` in `web.ftl`.
+pub const WEB_VPN_ROUTING_LOCAL: MessageKey = MessageKey::new("web-vpn-routing-local");
+
+/// `web-vpn-routing-title` in `web.ftl`.
+pub const WEB_VPN_ROUTING_TITLE: MessageKey = MessageKey::new("web-vpn-routing-title");
+
+/// `web-nvox-filter-title` in `web.ftl`.
+pub const WEB_NVOX_FILTER_TITLE: MessageKey = MessageKey::new("web-nvox-filter-title");
+
+/// `web-nvox-filter-text` in `web.ftl`.
+pub const WEB_NVOX_FILTER_TEXT: MessageKey = MessageKey::new("web-nvox-filter-text");
+
+/// `web-nvox-filter-blacklist` in `web.ftl`.
+pub const WEB_NVOX_FILTER_BLACKLIST: MessageKey = MessageKey::new("web-nvox-filter-blacklist");
+
+/// `web-nvox-filter-whitelist` in `web.ftl`.
+pub const WEB_NVOX_FILTER_WHITELIST: MessageKey = MessageKey::new("web-nvox-filter-whitelist");
+
+/// `web-nvox-filter-none` in `web.ftl`.
+pub const WEB_NVOX_FILTER_NONE: MessageKey = MessageKey::new("web-nvox-filter-none");
+
+/// `web-nvox-filter-unavailable` in `web.ftl`.
+pub const WEB_NVOX_FILTER_UNAVAILABLE: MessageKey = MessageKey::new("web-nvox-filter-unavailable");
+
+/// `web-nvox-filter-add` in `web.ftl`.
+pub const WEB_NVOX_FILTER_ADD: MessageKey = MessageKey::new("web-nvox-filter-add");
+
+/// `web-nvox-filter-edit` in `web.ftl`.
+pub const WEB_NVOX_FILTER_EDIT: MessageKey = MessageKey::new("web-nvox-filter-edit");
+
+/// `web-nvox-dialog-filter-add-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_FILTER_ADD_TITLE: MessageKey =
+    MessageKey::new("web-nvox-dialog-filter-add-title");
+
+/// `web-nvox-dialog-filter-edit-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_FILTER_EDIT_TITLE: MessageKey =
+    MessageKey::new("web-nvox-dialog-filter-edit-title");
+
+/// `web-nvox-dialog-filter-remove-title` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_FILTER_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-nvox-dialog-filter-remove-title");
+
+/// `web-nvox-dialog-filter-remove-text` in `web.ftl`.
+pub const WEB_NVOX_DIALOG_FILTER_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-nvox-dialog-filter-remove-text");
+
+/// `web-nvox-field-number` in `web.ftl`.
+pub const WEB_NVOX_FIELD_NUMBER: MessageKey = MessageKey::new("web-nvox-field-number");
+
+/// `web-nvox-field-number-error` in `web.ftl`.
+pub const WEB_NVOX_FIELD_NUMBER_ERROR: MessageKey = MessageKey::new("web-nvox-field-number-error");
+
+/// `web-nvox-filter-unreadable` in `web.ftl`.
+pub const WEB_NVOX_FILTER_UNREADABLE: MessageKey = MessageKey::new("web-nvox-filter-unreadable");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4058] = [
+pub static ALL: [MessageKey; 4092] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13821,6 +13930,8 @@ pub static ALL: [MessageKey; 4058] = [
     MIGRATE_REASON_UPLINK_HELD,
     MIGRATE_REASON_KEYWORD_PROFILE_HELD,
     MIGRATE_REASON_TRACKING_HELD,
+    MIGRATE_REASON_NVOX_FILTER_HELD,
+    MIGRATE_REASON_PRIVATE_NUMBERS,
     WEB_NAV_DASHBOARD,
     WEB_NAV_WIFI,
     WEB_NAV_CLIENTS,
@@ -17290,4 +17401,36 @@ pub static ALL: [MessageKey; 4058] = [
     WEB_TRACKING_ATTACH_TEXT,
     WEB_TRACKING_FIELD_GROUP,
     WEB_TRACKING_FIELD_DECREMENT,
+    WEB_DSL_TITLE,
+    WEB_DSL_DOWNSTREAM,
+    WEB_DSL_UPSTREAM,
+    WEB_DSL_FEC,
+    WEB_DSL_CRC,
+    WEB_DSL_HEC,
+    WEB_DSL_ES,
+    WEB_DSL_SES,
+    WEB_DSL_UAS,
+    WEB_DSL_UNAVAILABLE,
+    WEB_VPN_WIREGUARD_PORT,
+    WEB_VPN_WIREGUARD_PORT_TITLE,
+    WEB_VPN_WIREGUARD_PORT_HELP,
+    WEB_VPN_WIREGUARD_ROUTING,
+    WEB_VPN_ROUTING_ALL,
+    WEB_VPN_ROUTING_LOCAL,
+    WEB_VPN_ROUTING_TITLE,
+    WEB_NVOX_FILTER_TITLE,
+    WEB_NVOX_FILTER_TEXT,
+    WEB_NVOX_FILTER_BLACKLIST,
+    WEB_NVOX_FILTER_WHITELIST,
+    WEB_NVOX_FILTER_NONE,
+    WEB_NVOX_FILTER_UNAVAILABLE,
+    WEB_NVOX_FILTER_ADD,
+    WEB_NVOX_FILTER_EDIT,
+    WEB_NVOX_DIALOG_FILTER_ADD_TITLE,
+    WEB_NVOX_DIALOG_FILTER_EDIT_TITLE,
+    WEB_NVOX_DIALOG_FILTER_REMOVE_TITLE,
+    WEB_NVOX_DIALOG_FILTER_REMOVE_TEXT,
+    WEB_NVOX_FIELD_NUMBER,
+    WEB_NVOX_FIELD_NUMBER_ERROR,
+    WEB_NVOX_FILTER_UNREADABLE,
 ];

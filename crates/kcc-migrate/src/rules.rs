@@ -41,12 +41,8 @@ mod network;
 mod pinhole;
 mod profile;
 pub mod reason;
-<<<<<<< HEAD
-mod telephony;
-mod tracking;
-=======
 pub(crate) mod telephony;
->>>>>>> fb5796fd (fix(migrate): hold the call filter switches when the list line is excluded)
+mod tracking;
 mod tunnel;
 mod uplink;
 
