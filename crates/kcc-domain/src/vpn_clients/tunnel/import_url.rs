@@ -36,10 +36,10 @@ fn http_authority(text: &str) -> Option<&str> {
 ///
 /// It is at most [`MAX_BYTES`] bytes of URL characters with an `http` or `https` scheme, no user
 /// information, a port from 1 to 65535 when it names one, and a host that is not `localhost` or
-/// a name below it and not an address of the router's own network: loopback, unspecified,
-/// link-local, private, carrier-grade shared, unique-local, multicast, in any spelling a URL
-/// parser reads as that address (decimal, octal, hexadecimal, short and IPv4-mapped forms,
-/// one trailing dot). A name is never resolved, so one that points at such an address is taken.
+/// a name below it and not an address of the router itself or unspecified: loopback, unspecified,
+/// broadcast, multicast, in any spelling a URL parser reads as that address (decimal, octal,
+/// hexadecimal, short and IPv4-mapped forms, one trailing dot). A name is never resolved, so one
+/// that points at such an address is taken.
 pub(super) fn is_valid(text: &str) -> bool {
     (1..=MAX_BYTES).contains(&text.len())
         && text
@@ -160,45 +160,48 @@ mod tests {
         }
     }
 
-    /// An address of the router's own network is refused, in decimal and IPv4-mapped form too.
-    ///
-    /// Link-local (the metadata address included), private, carrier-grade, unique-local,
-    /// broadcast and multicast addresses are all such addresses.
+    /// An address that is loopback, unspecified, broadcast or multicast is refused, in every spelling.
+    /// Private, link-local, carrier-grade, unique-local and other LAN ranges are accepted.
     #[test]
-    fn a_host_in_a_range_only_the_routers_network_reaches_is_refused() {
-        let v4 = [
-            [169, 254, 169, 254],
-            [169, 254, 0, 1],
-            [10, 0, 0, 1],
-            [172, 16, 0, 1],
-            [172, 31, 255, 254],
-            [192, 168, 0, 1],
-            [100, 64, 0, 1],
-            [100, 127, 255, 254],
-            [0, 1, 2, 3],
-            [255, 255, 255, 255],
-            [224, 0, 0, 1],
+    fn private_and_lan_addresses_are_accepted_but_loopback_is_refused() {
+        // Private LAN addresses that are now accepted.
+        let accepted = [
+            "192.168.1.1",
+            "10.0.0.1",
+            "172.16.0.1",
+            "172.31.255.254",
+            "100.64.0.1",
+            "100.127.255.254",
+            "169.254.0.1",
+            "[fe80::1]",
+            "[fc00::1]",
+            "[fdff::1]",
         ];
-        let mut hosts = Vec::new();
-        for octets in v4 {
-            let address = Ipv4Addr::from(octets);
-            hosts.push(address.to_string());
-            hosts.push(u32::from(address).to_string());
-            hosts.push(format!("[{}]", address.to_ipv6_mapped()));
-        }
-        for text in [
-            "fe80::1",
-            "febf::1",
-            "fc00::1",
-            "fdff::1",
-            "ff02::1",
-            "64:ff9b::7f00:1",
-        ] {
-            hosts.push(format!("[{text}]"));
-        }
-        for host in hosts {
+        for host in accepted {
             let url = format!("https://{host}/p?t=a");
-            assert!(!is_valid(&url), "{url}");
+            assert!(
+                is_valid(&url),
+                "private LAN address should be accepted: {url}"
+            );
+        }
+
+        // Loopback, unspecified, broadcast and multicast are still refused.
+        let refused = [
+            "127.0.0.1",
+            "2130706433",
+            "[::1]",
+            "[::]",
+            "0.0.0.0",
+            "[ff02::1]",
+            "255.255.255.255",
+            "224.0.0.1",
+        ];
+        for host in refused {
+            let url = format!("https://{host}/p");
+            assert!(
+                !is_valid(&url),
+                "loopback/unspecified/broadcast/multicast should be refused: {url}"
+            );
         }
     }
 

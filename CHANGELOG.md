@@ -125,14 +125,13 @@ All notable changes to this project are documented in this file. The format is b
   argument (`--password-file`, `KCC_PASSWORD` or a prompt), never shown again by the page, and in no plan,
   log line, audit entry, error, tool result or page. Only an `http` or `https` address of at most 256
   URL characters, with no user name or password, a port from 1 to 65535 and a host the router would fetch
-  from the internet, is sent; anything else is refused first. Refused hosts are `localhost` and names below
-  it, the router's own address as kcc reaches it, and every loopback, unspecified, link-local (169.254.0.0/16,
-  the metadata address included, and fe80::/10), private (RFC 1918), carrier-grade shared (100.64.0.0/10),
-  unique-local (fc00::/7), multicast and broadcast address, in any spelling a URL parser reads as such an
-  address (decimal, octal, hexadecimal, short and IPv4-mapped forms, one trailing dot). kcc resolves no name:
-  a name that points at such an address (`127.0.0.1.nip.io`) is not refused, and neither is a router
-  reached by a name that the URL spells differently. Refusing the private ranges is the safe default; an
-  owner who imports from a server on the router's own network relaxes it in `import_host.rs`. The connection is imported down, read back, and brought up as a second change
+   from the internet, is sent; anything else is refused first. Refused hosts are `localhost` and names below
+   it, the router's own address as kcc reaches it, and every loopback, unspecified, broadcast and multicast
+   address, in any spelling a URL parser reads as such an address (decimal, octal, hexadecimal, short and
+   IPv4-mapped forms, one trailing dot). Private addresses (RFC 1918, link-local, carrier-grade, unique-local
+   and other LAN ranges) are accepted. kcc resolves no name: a name that points at a loopback or unspecified
+   address (`127.0.0.1.nip.io`) is not refused, and neither is a router reached by a name that the URL
+   spells differently. The connection is imported down, read back, and brought up as a second change
   when asked; a failed import that made the connection removes it, but only while it still holds what
   the import left. An import over a connection that exists replaces its keys and peers: it is a
   destructive change, never removed on failure, and the message says it may have been replaced. The import is

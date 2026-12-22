@@ -99,28 +99,19 @@ fn is_internal(address: IpAddr) -> bool {
     }
 }
 
-/// Whether `address` is this host, a private, link-local, carrier-grade or special-use address.
+/// Whether `address` is this host, loopback, unspecified, broadcast or multicast.
 fn is_internal_v4(address: Ipv4Addr) -> bool {
-    let [first, second, ..] = address.octets();
-    first == 0
-        || address.is_loopback()
-        || address.is_private()
-        || address.is_link_local()
-        || address.is_broadcast()
-        || address.is_multicast()
-        || (first == 100 && (64..128).contains(&second))
+    let [first, ..] = address.octets();
+    first == 0 || address.is_loopback() || address.is_broadcast() || address.is_multicast()
 }
 
-/// Whether `address` is link-local, unique-local, multicast, or one of the `::/96` addresses
-/// (unspecified, loopback and the deprecated IPv4-compatible forms), or a NAT64 address whose
+/// Whether `address` is multicast, unspecified, loopback, or a NAT64 address whose
 /// IPv4 part is internal.
 fn is_internal_v6(address: Ipv6Addr) -> bool {
     let segments = address.segments();
     let [first, second, third, fourth, fifth, sixth, ..] = segments;
     let prefix = [first, second, third, fourth, fifth, sixth];
     address.is_multicast()
-        || first & 0xffc0 == 0xfe80
-        || first & 0xfe00 == 0xfc00
         || prefix == [0; 6]
         || (prefix == [0x64, 0xff9b, 0, 0, 0, 0] && is_internal_v4(embedded_v4(&segments)))
 }
