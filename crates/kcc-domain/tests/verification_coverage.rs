@@ -215,12 +215,9 @@ mod tests {
         Ok(fixtures)
     }
 
-    /// Every available state-changing registry operation reaches its real planner or executor.
-    ///
-    /// C-25: a registry write that no profile's catalog has fails instead of being skipped.
-    #[tokio::test]
-    async fn registry_writes_require_verification_or_documented_action() -> TestResult {
-        let mut never_available: BTreeSet<String> = registry()
+    /// The `Domain/operation` key of every state-changing registry write.
+    fn state_changing_writes() -> BTreeSet<String> {
+        registry()
             .iter()
             .flat_map(|domain| {
                 domain
@@ -229,7 +226,21 @@ mod tests {
                     .filter(|operation| operation.risk != Risk::Read)
                     .map(|operation| format!("{:?}/{}", domain.id, operation.name))
             })
-            .collect();
+            .collect()
+    }
+
+    /// Whether the write has its own check after the per-profile loop: the keyword filter and the
+    /// VRRP tracking writes only a 5.2 catalog has.
+    fn checked_apart(domain: DomainId, name: &str) -> bool {
+        tracking::covers(domain, name) || (domain == DomainId::Ntce && ntce::covers(name))
+    }
+
+    /// Every available state-changing registry operation reaches its real planner or executor.
+    ///
+    /// C-25: a registry write that no profile's catalog has fails instead of being skipped.
+    #[tokio::test]
+    async fn registry_writes_require_verification_or_documented_action() -> TestResult {
+        let mut never_available = state_changing_writes();
         let fixtures = guard_fixtures().await?;
         let last = fixtures.len().saturating_sub(1);
         for (round, (firmware, fixture)) in fixtures.into_iter().enumerate() {
@@ -240,6 +251,7 @@ mod tests {
                     if operation.risk == Risk::Read
                         || !operation.available(&fixture.context().catalog)
                         || (round == last && !never_available.contains(&key))
+                        || checked_apart(domain.id, operation.name)
                     {
                         continue;
                     }

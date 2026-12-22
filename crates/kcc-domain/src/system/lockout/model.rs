@@ -89,7 +89,7 @@ impl Policy {
     ///
     /// # Errors
     ///
-    /// Returns [`DomainError::Validation`] for a number that is 0.
+    /// Returns [`crate::DomainError::Validation`] for a number that is 0.
     #[inline]
     pub fn new(threshold: u32, duration: u32, observation_window: u32) -> Result<Self> {
         if threshold == 0 {

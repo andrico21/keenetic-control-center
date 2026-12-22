@@ -82,6 +82,12 @@ const KEYWORD_OPS: [&str; 5] = [
     "keyword_assign_interface",
 ];
 
+/// Whether `keyword_checks` exercises the `Ntce` write `op`, so the per-profile loop leaves it
+/// alone.
+pub(super) fn covers(op: &str) -> bool {
+    KEYWORD_OPS.contains(&op)
+}
+
 /// Exercises each keyword filter operation, which no seeded firmware profile's catalog has, and
 /// returns the registry names (`Ntce/<op>`) it covered: the registry guard fails for a write no
 /// catalog has.

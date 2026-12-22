@@ -6,9 +6,9 @@
 //! [`crate::DomainError::ComponentMissing`]. A group is read, never written: the keyword groups
 //! are `object-group fqdn-keyword` and `object-group fqdn` lists.
 //!
-//! The application filter beside it shares the line machinery of [`super::line`] (one
+//! The application filter beside it shares the line machinery of `super::line` (one
 //! catalog-validated line, a text read-back of the row with the rows beside it, the quoted
-//! description), the management risk of an assignment to a segment ([`super::assign`]), the
+//! description), the management risk of an assignment to a segment (`super::assign`), the
 //! schedule check, the refusal of a profile still assigned ([`crate::DomainError::FilterProfileInUse`])
 //! and the compensation protocol of a profile addition. Its commands are other words
 //! (`ip hotspot filter ...`, not `ntce filter ...`) and its profile has no kind and no rules of

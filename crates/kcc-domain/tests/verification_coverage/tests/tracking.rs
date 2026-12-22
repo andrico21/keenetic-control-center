@@ -26,6 +26,11 @@ pub(super) const ONLY_ON_5_2: &[(DomainId, &str)] = &[
     (DomainId::Routing, "vrrp_track"),
 ];
 
+/// Whether `check_all` plans the write, so the per-profile loop leaves it alone.
+pub(super) fn covers(domain: DomainId, op: &str) -> bool {
+    ONLY_ON_5_2.contains(&(domain, op))
+}
+
 /// The configuration the 5.2-only writes act on: a policy, a domain list, a tracking object and
 /// a VRRP group.
 pub(super) const SEED: [&str; 4] = [
