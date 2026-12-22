@@ -54,6 +54,18 @@ mod tests {
             ),
             ("line_remove", json!({"item": "line-1"})),
             ("history_clear", json!({})),
+            (
+                "filter_add",
+                json!({"option": "blacklist", "item": "line-1", "values": ["+1"]}),
+            ),
+            (
+                "filter_edit",
+                json!({"option": "blacklist", "item": "line-1", "values": ["+1", "+2"]}),
+            ),
+            (
+                "filter_remove",
+                json!({"option": "blacklist", "item": "line-1", "values": ["+1"]}),
+            ),
         ] {
             let reply = write(&lab, op, arguments, true).await?;
             assert_eq!(reply.error(), Some("forbidden"), "{op}: {reply:?}");

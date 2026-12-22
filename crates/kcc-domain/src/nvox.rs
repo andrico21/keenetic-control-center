@@ -17,6 +17,7 @@
 //! are read a bounded page at a time and the history is cleared as a destructive change.
 
 pub mod arg;
+pub mod call_filter;
 pub mod configured;
 mod history;
 mod line;
@@ -37,6 +38,7 @@ use kcc_app::{
 use kcc_catalog::Risk;
 
 use self::{
+    call_filter::{EntryChange, FilterList, LineFilter},
     configured::Configuration,
     live::Live,
     rows::{Page, Rows},
@@ -57,6 +59,9 @@ const WRITES: &[OperationDescriptor] = &[
     descriptor::write("option", "nvox"),
     descriptor::write("line_add", "nvox sip"),
     descriptor::write("line_remove", "nvox sip"),
+    descriptor::write("filter_add", "nvox sip"),
+    descriptor::write("filter_remove", "nvox sip"),
+    descriptor::write("filter_edit", "nvox sip"),
     descriptor::operation(
         "history_clear",
         "nvox call-history clear",
@@ -139,6 +144,37 @@ pub async fn plan_option(
     change: &Change,
 ) -> Result<ChangeOp> {
     setting::plan(router, key, item, change).await
+}
+
+/// Reads the incoming call filter of every SIP line.
+///
+/// # Errors
+///
+/// As [`read_configuration`].
+// NOT cancel-safe: see [`read_configuration`].
+#[inline]
+pub async fn read_call_filters(router: &RouterCtx) -> Result<Vec<LineFilter>> {
+    call_filter::read(router).await
+}
+
+/// Plans `change` of one number of the list `list` of the SIP line `line`: the line that sets the
+/// whole list, or the `no` form when the last number goes.
+///
+/// # Errors
+///
+/// Returns [`crate::DomainError::ItemAbsent`] for a line the router does not list with that exact
+/// spelling and a number the list does not hold, [`crate::DomainError::ItemExists`] for a number
+/// it holds, [`crate::DomainError::Validation`] for a list that would outgrow its option or a
+/// command the router lacks, and the read's errors.
+// NOT cancel-safe: see [`read_configuration`].
+#[inline]
+pub async fn plan_filter_entry(
+    router: &RouterCtx,
+    line: &str,
+    list: FilterList,
+    change: &EntryChange,
+) -> Result<ChangeOp> {
+    call_filter::plan::plan(router, line, list, change).await
 }
 
 /// Plans adding the SIP line `spec` describes: the lines of both changes.

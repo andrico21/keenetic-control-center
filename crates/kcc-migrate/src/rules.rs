@@ -456,6 +456,7 @@ pub(crate) fn classify_settled(
     profile::hold_incomplete(&lines, &mut classified);
     telephony::hold_without_password(&lines, &mut classified);
     tracking::hold_attachments(&lines, &mut classified);
+    telephony::mark_private_numbers(&lines, &mut classified);
     tunnel::hold_without_secrets(&lines, &mut classified);
     uplink::hold_without_password(&lines, &mut classified);
     Ok(classified)

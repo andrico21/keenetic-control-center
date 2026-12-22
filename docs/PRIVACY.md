@@ -190,6 +190,10 @@ forwards these results to its model provider, whose retention policy then applie
   holds at most 100 rows, and nothing of a row is written to a log. `configuration` returns the
   SIP lines with their account names and domains and the handsets with their names; a SIP password
   and the DECT PIN are only ever reported as set. Clearing the history is a destructive change.
+- `kcc_nvox_read` with `call_filter` (and `kcc nvox filters` and the Phone lines page) returns the
+  numbers each SIP line blocks or admits. They are private phone numbers: a role with `Read` sees
+  them, a list holds at most 64, and kcc writes no number to a log, an audit entry, a refusal or a
+  `Debug` (a message the router itself returns is not checked); the Web dialogs carry a number in the address of the dialog, which kcc does not log.
 - Limit exposure with a narrow role and router scope for the API key, and fewer
   toolsets.
 

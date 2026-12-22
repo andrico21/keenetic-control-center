@@ -65,6 +65,36 @@ pub enum NvoxCommand {
     },
     /// Clear the call history: every call is deleted (a destructive change).
     ClearHistory,
+    /// Show the incoming call filter of every SIP line: its switches and the numbers of its blocked
+    /// and allowed lists (private: nothing of them is logged).
+    Filters,
+    /// Add a number to the blocked or the allowed list of a SIP line.
+    FilterAdd(FilterArguments),
+    /// Replace a number of a list with another, in its place.
+    FilterEdit {
+        /// The list's word, `blacklist` or `whitelist`.
+        list: String,
+        /// The SIP line, exactly as the router lists it.
+        line: String,
+        /// The number to replace.
+        from: String,
+        /// Its replacement.
+        to: String,
+    },
+    /// Remove a number from a list; the last number takes the list away.
+    FilterRemove(FilterArguments),
+}
+
+/// The arguments of `nvox filter-add` and `nvox filter-remove`.
+#[derive(Debug, clap::Args)]
+#[non_exhaustive]
+pub struct FilterArguments {
+    /// The list's word, `blacklist` or `whitelist`.
+    pub list: String,
+    /// The SIP line, exactly as the router lists it.
+    pub line: String,
+    /// The number: digits with an optional leading `+`, at most 32 characters.
+    pub number: String,
 }
 
 /// The arguments of `nvox line-add`.

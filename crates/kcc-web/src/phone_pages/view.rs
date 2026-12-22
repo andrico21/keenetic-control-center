@@ -11,7 +11,10 @@ use kcc_domain::nvox::{
 };
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 
-use super::op::Op;
+use super::{
+    filter::{FilterView, filter_view},
+    op::Op,
+};
 use crate::page_kit::{gate::Controls, request::with_query};
 
 /// One button of a row: where its dialog is and what it says.
@@ -66,6 +69,8 @@ pub(super) struct Panel {
     pub(super) remove: Option<String>,
     /// The groups of options.
     pub(super) groups: Vec<GroupView>,
+    /// The incoming call filter, for a SIP line.
+    pub(super) filter: Option<FilterView>,
 }
 
 /// A live table the router reports: its members as columns.
@@ -207,10 +212,14 @@ pub(super) fn panel(
             })
         })
         .flatten();
+    let filter = item
+        .filter(|_| scope == Scope::Sip)
+        .map(|found| filter_view(context, (controls, catalog), found));
     Panel {
         title: tr(locale, scope.heading(), Some(&args)),
         remove,
         groups,
+        filter,
     }
 }
 

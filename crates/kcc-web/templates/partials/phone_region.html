@@ -31,6 +31,25 @@
       {%- endfor %}
     </dl>
     {%- endfor %}
+    {%- if let Some(filter) = panel.filter %}
+    <h3 class="panel__subtitle">{{ filter.title }}</h3>
+    <p class="muted">{{ filter.note }}</p>
+    {%- for list in filter.lists %}
+    <dl class="facts">
+      <div class="facts__row"><dt>{{ list.title }}</dt>
+        <dd>
+          {%- if !list.note.is_empty() %}<span class="muted">{{ list.note }}</span>
+          {%- else if list.numbers.is_empty() %}<span class="muted">{{ t(keys::WEB_NVOX_FILTER_NONE) }}</span>{% endif %}
+          {%- for entry in list.numbers %}
+          <div><span class="mono">{{ entry.number }}</span>
+            {%- for action in entry.actions %} <button class="button button--ghost" type="button" hx-get="{{ action.href }}" hx-target="#dialog-content">{{ action.label }}</button>{% endfor %}</div>
+          {%- endfor %}
+          {%- if let Some(action) = list.add %}
+          <button class="button button--secondary" type="button" hx-get="{{ action.href }}" hx-target="#dialog-content">{{ action.label }}</button>
+          {%- endif %}</dd></div>
+    </dl>
+    {%- endfor %}
+    {%- endif %}
   </section>
   {%- endfor %}
   {%- for table in live %}

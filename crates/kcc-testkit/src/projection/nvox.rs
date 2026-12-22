@@ -7,7 +7,8 @@
 //! the handset's `ipui` beside its options; `fxs.port.<id>` is a map; the DECT base keeps `pin`
 //! and the SIP line its `password` as text. Assumed, because nothing captured has it: the
 //! `profile` of a handset, the rows of `cadence-rule`, the options of a phone port beyond the
-//! captured ones and the member names of an option the capture did not set.
+//! captured ones, the member names of an option the capture did not set and the incoming call
+//! filter: `blacklist` and `whitelist` hold the text of their list under `map`, like `digit-map`.
 //!
 //! The node is absent (the router's "not found") while no line configures anything under `nvox`.
 
@@ -18,6 +19,7 @@ use super::matching;
 /// The options whose value is an object holding it under the argument's name, with that name.
 const NESTED: &[(&str, &str)] = &[
     ("audio-protocol", "protocol"),
+    ("blacklist", "map"),
     ("digit-map", "map"),
     ("display-name", "name"),
     ("dtmf-mode", "mode"),
@@ -58,6 +60,7 @@ const NESTED: &[(&str, &str)] = &[
     ("selection-id", "sel-id"),
     ("volume-rx", "volume"),
     ("volume-tx", "volume"),
+    ("whitelist", "map"),
 ];
 
 /// The options with several arguments, and the names of those.
@@ -73,9 +76,12 @@ const PAIRS: &[(&str, &[&str])] = &[
 
 /// The value of the option `option` with the arguments `args`.
 fn value(parent: &str, option: &str, args: &[String]) -> Value {
+    // A router prints a word as typed: a number with a leading zero stays text.
     let number = |text: &String| {
         text.parse::<u64>()
-            .map_or_else(|_| json!(text), Value::from)
+            .ok()
+            .filter(|parsed| parsed.to_string() == *text)
+            .map_or_else(|| json!(text), Value::from)
     };
     if let Some((_, names)) = PAIRS.iter().find(|(word, _)| *word == option) {
         let given: Vec<&String> = args.iter().filter(|word| *word != "through").collect();

@@ -237,6 +237,9 @@ Nvox | option | replayed
 Nvox | line_add | replayed
 Nvox | line_remove | replayed
 Nvox | history_clear | replayed
+Nvox | filter_add | replayed
+Nvox | filter_remove | replayed
+Nvox | filter_edit | replayed
 Monitor | rule | replayed
 Monitor | start | replayed
 Monitor | reset | replayed

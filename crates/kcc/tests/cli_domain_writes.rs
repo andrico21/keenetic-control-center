@@ -71,6 +71,8 @@ mod ntce_commands;
 mod ntce_gate;
 #[path = "cli_domain_writes/nvox_commands.rs"]
 mod nvox_commands;
+#[path = "cli_domain_writes/nvox_filter.rs"]
+mod nvox_filter;
 #[path = "cli_domain_writes/own_accounts.rs"]
 mod own_accounts;
 #[path = "cli_domain_writes/peer_ambiguity.rs"]

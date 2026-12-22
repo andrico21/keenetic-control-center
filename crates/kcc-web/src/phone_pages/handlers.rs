@@ -23,6 +23,7 @@ use kcc_i18n::{
 use secrecy::SecretString;
 
 use super::{
+    filter_form,
     form::{self, Chosen},
     op::{Op, tab_of},
     wrap::{Listed, Noted},
@@ -84,8 +85,30 @@ fn words(op: Op, locale: Locale, params: &Params) -> Option<Words> {
             tr(locale, keys::WEB_NVOX_DIALOG_HISTORY_CLEAR_TEXT, None),
             confirm,
         ),
-        Op::LineAdd => return None,
+        Op::FilterRemove => {
+            let mut args = FluentArgs::new();
+            args.set(
+                "option",
+                tr(locale, filter_form::list(params)?.label(), None),
+            );
+            Words::new(
+                tr(
+                    locale,
+                    keys::WEB_NVOX_DIALOG_FILTER_REMOVE_TITLE,
+                    Some(&args),
+                ),
+                tr(locale, keys::WEB_NVOX_DIALOG_FILTER_REMOVE_TEXT, None),
+                remove,
+            )
+        }
+        Op::LineAdd | Op::FilterAdd | Op::FilterEdit => return None,
     })
+}
+
+/// Whether `op` is a filter change whose request names no list the router's words know.
+fn filter_without_list(op: Op, params: &Params) -> bool {
+    matches!(op, Op::FilterAdd | Op::FilterEdit | Op::FilterRemove)
+        && filter_form::list(params).is_none()
 }
 
 /// `GET /ui/r/{router}/nvox/{op}`: the dialog of a change, naming what it changes in the query.
@@ -105,6 +128,9 @@ pub(super) async fn dialog(
     let op = Op::from_slug(&slug).ok_or_else(missing)?;
     let params = Params::new(query, Vec::new());
     if matches!(op, Op::Set | Op::Reset) && form::option(&params).is_none() {
+        return Err(missing());
+    }
+    if filter_without_list(op, &params) {
         return Err(missing());
     }
     let action = op.operation().open(&state, &user, &router).await?;
@@ -184,6 +210,9 @@ pub(super) async fn change(
     let typed = entry(&mut pairs);
     let params = Params::new(query, pairs);
     if matches!(op, Op::Set | Op::Reset) && form::option(&params).is_none() {
+        return Err(missing());
+    }
+    if filter_without_list(op, &params) {
         return Err(missing());
     }
     let action = op.operation().open(&state, &user, &router).await?;

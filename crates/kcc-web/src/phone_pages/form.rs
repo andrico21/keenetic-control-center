@@ -13,6 +13,7 @@ use kcc_domain::{
     nvox::{
         self,
         arg::Arg,
+        call_filter::{EntryChange, FilterList},
         setting::Change,
         sip_add::LineSpec,
         spec::{Spec, find},
@@ -21,7 +22,7 @@ use kcc_domain::{
 use kcc_i18n::{bundle::MessageKey, keys, locale::Locale};
 use secrecy::SecretString;
 
-use super::op::Op;
+use super::{filter_form, op::Op};
 use crate::{
     page_kit::{
         form::{Choice, FormDialog, Input},
@@ -52,6 +53,8 @@ pub(super) enum Chosen {
         /// What to do with it.
         change: Change,
     },
+    /// The change of one number of a list of a SIP line's call filter: the line, the list, the change.
+    Filter(String, FilterList, EntryChange),
     /// The removal of a SIP line.
     LineRemove(String),
     /// The clear of the call history.
@@ -63,20 +66,19 @@ pub(super) fn option(params: &Params) -> Option<&'static Spec> {
     find(params.text("key"))
 }
 
-/// Whether the dialog of `op` asks for values: a change of an option that takes some, and the
-/// addition of a line.
+/// Whether the dialog of `op` asks for values: an option that takes some, a line, a number.
 pub(super) fn is_form(op: Op, params: &Params) -> bool {
     match op {
         Op::Set => option(params).is_some_and(|spec| !spec.is_switch()),
-        Op::LineAdd => true,
-        Op::Reset | Op::LineRemove | Op::HistoryClear => false,
+        Op::LineAdd | Op::FilterAdd | Op::FilterEdit => true,
+        Op::Reset | Op::LineRemove | Op::HistoryClear | Op::FilterRemove => false,
     }
 }
 
 /// The address a dialog of `op` posts to: its own route, with the option, item and page the
 /// request names carried along.
 fn post_to(op: Op, router: &str, params: &Params) -> String {
-    let named: Vec<(&str, &str)> = ["key", "item", "page"]
+    let named: Vec<(&str, &str)> = ["key", "item", "page", "number"]
         .into_iter()
         .filter(|name| !params.text(name).is_empty())
         .map(|name| (name, params.text(name)))
@@ -85,7 +87,7 @@ fn post_to(op: Op, router: &str, params: &Params) -> String {
 }
 
 /// The text field `name` labelled `label`, holding what was typed.
-fn field(name: &'static str, label: MessageKey, params: &Params) -> Input {
+pub(super) fn field(name: &'static str, label: MessageKey, params: &Params) -> Input {
     Input::new(name, label, params.text(name).to_owned())
 }
 
@@ -119,7 +121,8 @@ pub(super) fn build(
     let new = |title: MessageKey| FormDialog::new(locale, title, post_to(op, router, params));
     match op {
         Op::LineAdd => line_add(new(keys::WEB_NVOX_DIALOG_LINE_ADD_TITLE), params, catalog),
-        Op::Set | Op::Reset | Op::LineRemove | Op::HistoryClear => {
+        Op::FilterAdd | Op::FilterEdit => filter_form::dialog(new, op, params),
+        Op::Set | Op::Reset | Op::LineRemove | Op::HistoryClear | Op::FilterRemove => {
             let mut dialog = new(keys::WEB_NVOX_DIALOG_SET_TITLE);
             if let Some(spec) = option(params) {
                 let values = spec
@@ -232,6 +235,7 @@ pub(super) fn check(
         }
         Op::LineRemove => Ok(Chosen::LineRemove(params.text("item").to_owned())),
         Op::HistoryClear => Ok(Chosen::HistoryClear),
+        Op::FilterAdd | Op::FilterEdit | Op::FilterRemove => filter_form::check(op, params),
         Op::LineAdd => Err(Invalid::at("id", keys::WEB_NVOX_FIELD_ID_ERROR)),
     }
 }
@@ -280,6 +284,9 @@ impl Chosen {
         match self {
             Self::Option { key, item, change } => {
                 nvox::plan_option(domain, &key, item.as_deref(), &change).await
+            }
+            Self::Filter(line, list, change) => {
+                nvox::plan_filter_entry(domain, &line, list, &change).await
             }
             Self::LineRemove(id) => nvox::plan_line_remove(domain, &id).await,
             Self::HistoryClear => nvox::plan_history_clear(domain),

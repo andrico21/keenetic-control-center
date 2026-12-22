@@ -282,6 +282,7 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
         | "preset-add"
         | "preset-already-present"
         | "preset-wireguard-key-kept" => keys::MIGRATE_REASON_COPY,
+        "migration-reason-private-numbers" => keys::MIGRATE_REASON_PRIVATE_NUMBERS,
         "migration-reason-remap-reference"
         | "migration-reason-password-realm"
         | "preset-wireguard-regenerate" => keys::MIGRATE_REASON_REMAP,

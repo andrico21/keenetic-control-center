@@ -5,6 +5,7 @@ use kcc_domain::{
     ChangeOp, DomainError,
     nvox::{
         self,
+        call_filter::{EntryChange, FilterList, Number},
         rows::Page,
         setting::Change,
         sip_add::{LineAddError, LineSpec},
@@ -13,7 +14,7 @@ use kcc_domain::{
 };
 
 use super::{
-    args_dom_nvox::{LineArguments, NvoxCommand},
+    args_dom_nvox::{FilterArguments, LineArguments, NvoxCommand},
     change::{Gate, applied},
     context::Ctx,
     dom_net::new_secret,
@@ -27,6 +28,7 @@ const fn permission(command: &NvoxCommand) -> Permission {
     match command {
         NvoxCommand::Show
         | NvoxCommand::Status
+        | NvoxCommand::Filters
         | NvoxCommand::Options
         | NvoxCommand::Calls {
             offset: _,
@@ -42,6 +44,14 @@ const fn permission(command: &NvoxCommand) -> Permission {
             values: _,
         }
         | NvoxCommand::Reset { key: _, item: _ }
+        | NvoxCommand::FilterAdd(_)
+        | NvoxCommand::FilterRemove(_)
+        | NvoxCommand::FilterEdit {
+            list: _,
+            line: _,
+            from: _,
+            to: _,
+        }
         | NvoxCommand::LineAdd(_)
         | NvoxCommand::LineRemove { id: _ } => Permission::Write,
         NvoxCommand::ClearHistory => Permission::Destructive,
@@ -75,6 +85,30 @@ fn change(ctx: &Ctx, key: &str, values: Vec<String>) -> Outcome<Change> {
         return Ok(Change::SetSecret(new_secret(ctx, key)?));
     }
     Ok(Change::Set(values))
+}
+
+/// The list a filter command names.
+///
+/// # Errors
+///
+/// Returns the failure of a word that is neither `blacklist` nor `whitelist`.
+fn list_of(word: &str) -> Outcome<FilterList> {
+    FilterList::from_word(word).ok_or_else(|| DomainError::InvalidResponse.into())
+}
+
+/// The plan of a filter command: the list, the line and the change of one number.
+///
+/// # Errors
+///
+/// Returns the failure of an unknown list, a number outside the grammar or the planner.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+async fn filter_plan(
+    router: &kcc_domain::RouterCtx,
+    (list, line): (&str, &str),
+    change: impl FnOnce() -> kcc_domain::Result<EntryChange>,
+) -> Outcome<ChangeOp> {
+    Ok(nvox::plan_filter_entry(router, line, list_of(list)?, &change()?).await?)
 }
 
 /// The line the arguments of `nvox line-add` describe, its password read like a credential.
@@ -143,6 +177,33 @@ pub(crate) async fn nvox(ctx: &Ctx, command: NvoxCommand) -> Outcome {
         }
         NvoxCommand::LineRemove { id } => nvox::plan_line_remove(router, &id).await?,
         NvoxCommand::ClearHistory => nvox::plan_history_clear(router)?,
+        NvoxCommand::Filters => return session.show(&nvox::read_call_filters(router).await?),
+        NvoxCommand::FilterAdd(FilterArguments { list, line, number }) => {
+            filter_plan(router, (&list, &line), || {
+                Ok(EntryChange::Add(Number::parse(&number)?))
+            })
+            .await?
+        }
+        NvoxCommand::FilterRemove(FilterArguments { list, line, number }) => {
+            filter_plan(router, (&list, &line), || {
+                Ok(EntryChange::Remove(Number::parse(&number)?))
+            })
+            .await?
+        }
+        NvoxCommand::FilterEdit {
+            list,
+            line,
+            from,
+            to,
+        } => {
+            filter_plan(router, (&list, &line), || {
+                Ok(EntryChange::Replace {
+                    from: Number::parse(&from)?,
+                    to: Number::parse(&to)?,
+                })
+            })
+            .await?
+        }
     };
     session
         .change(Gate::of(&operation), async |changes, _context| {

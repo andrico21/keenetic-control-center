@@ -529,17 +529,26 @@ and offers nothing, and every command is refused before a request.
   you tick the box. A failed addition removes the line again only if the router still lists it
   holding what kcc set, and the outcome says what is left. Remove takes a line away with
   everything it holds. A password is shown as Set or Not set and is changed by typing a new one.
+  Each SIP line panel also has an **Incoming call filter**: the blocked and the allowed numbers of
+  the line, each with Edit and Remove, and Add a number. A number is digits with an optional leading
+  `+`, at most 32 characters; the list must still fit the 128 bytes the router's option takes. The
+  numbers are private (nothing of them is logged). The switches that make a list count
+  (`enable-blacklist`, `enable-whitelist`, `enable-whitelist-phonebook`) are rows of the Dial rules
+  group. The router's phone book is read on the Call history page; the router's commands cannot add,
+  edit or remove one contact, so kcc does not.
 - **Call history** (`/phone/history`): the router's calls and its phone book, 25 rows at a time,
   with the members the router gives for each row. They are private: nothing of them is logged.
   Clear the call history deletes every call, needs the Destructive permission and the router's
   name typed, and cannot be undone.
 - On the command line: `kcc nvox show | status | options | calls [--offset N] [--limit N] |
   contacts ... | set <key> [--item I] <values...> | reset <key> [--item I] | line-add <id> --login L
-  --domain D [--name N] [--proxy P] [--transport T] [--enable] | line-remove <id> | clear-history`;
+  --domain D [--name N] [--proxy P] [--transport T] [--enable] | line-remove <id> | clear-history |
+  filters | filter-add <blacklist|whitelist> <line> <number> | filter-edit <list> <line> <from> <to> |
+  filter-remove <list> <line> <number>`;
   a credential is read from `--password-file`, `KCC_PASSWORD` or a hidden prompt, never from the
   command line. Over MCP, `kcc_nvox_read` (`configuration`, `options`, `status`, `calls`,
-  `contacts`, with `cursor` and `limit`) and `kcc_nvox_write` (`option`, `line_add`,
-  `line_remove`, `history_clear`; `reset: true` returns an option to its default; `secret` carries
+  `contacts`, `call_filter`, with `cursor` and `limit`) and `kcc_nvox_write` (`option`, `line_add`,
+  `line_remove`, `history_clear`, `filter_add`, `filter_edit`, `filter_remove`; `reset: true` returns an option to its default; `secret` carries
   a credential and is never returned). All of them need Write; the DECT PIN also needs `confirm`,
   and `history_clear` needs Destructive and `confirm`.
 

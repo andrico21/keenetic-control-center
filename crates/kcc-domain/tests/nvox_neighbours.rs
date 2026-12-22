@@ -30,6 +30,7 @@ use std::process;
 use kcc_app::workflow::WorkflowError;
 use kcc_domain::nvox::{
     self,
+    call_filter::{EntryChange, FilterList, Number},
     setting::Change,
     sip_add::{LineAddError, LineSpec},
 };
@@ -176,6 +177,42 @@ async fn a_neighbour_dropped_while_a_line_is_added_fails_the_addition() -> TestR
     assert!(
         matches!(&outcome, Err(LineAddError::Removed { source: _ })),
         "{outcome:?}"
+    );
+    Ok(())
+}
+
+/// An entry added to a list reads back the other lines of the SIP line too: one dropped by
+/// somebody else while the list is read back fails the change, and the control run succeeds.
+#[tokio::test]
+async fn a_neighbour_dropped_while_a_filter_entry_is_added_fails_it() -> TestResult {
+    let number = |index: u32| format!("+{}", 440_000_000_u32.saturating_add(index));
+    let add = async |meddling: &[&str]| {
+        let fixture = router().await?;
+        seed(
+            &fixture,
+            &[&format!("nvox sip line-1 blacklist {}", number(1))],
+        );
+        let entry = EntryChange::Add(Number::parse(&number(2))?);
+        let plan =
+            nvox::plan_filter_entry(fixture.context(), "line-1", FilterList::Blacklist, &entry)
+                .await?;
+        let mut changes = fixture.changes().await?;
+        let outcome = while_meddling(&fixture, FIRST_READ_BACK, meddling, async {
+            nvox::apply(&mut changes, &plan).await.map(drop)
+        })
+        .await?;
+        drop(changes);
+        fixture.shutdown().await?;
+        TestResult::Ok(outcome)
+    };
+
+    let quiet = add(&[]).await?;
+    let dropped = add(&["no nvox sip line-1 domain"]).await?;
+
+    assert!(quiet.is_ok(), "{quiet:?}");
+    assert!(
+        matches!(dropped, Err(WorkflowError::VerificationFailed { field: _ })),
+        "{dropped:?}"
     );
     Ok(())
 }

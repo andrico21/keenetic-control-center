@@ -96,6 +96,7 @@ Wi-Fi access list address | op:Wifi/acl_address | op:Wifi/acl_address | r/wifi/a
 SMB share | op:Applications/share | op:Applications/share | r/apps/share-add | r/apps/share-remove | apps share add | apps share remove | kcc_apps_write:share | kcc_apps_write:share+remove
 DLNA directory | op:Applications/directory | op:Applications/directory | r/apps/directory-add | r/apps/directory-remove | apps directory add | apps directory remove | kcc_apps_write:directory | kcc_apps_write:directory+remove
 SIP line | op:Nvox/line_add | op:Nvox/line_remove | r/nvox/line-add | r/nvox/line-remove | nvox line-add | nvox line-remove | kcc_nvox_write:line_add | kcc_nvox_write:line_remove
+Call filter number | op:Nvox/filter_add | op:Nvox/filter_remove | r/nvox/filter-add | r/nvox/filter-remove | nvox filter-add | nvox filter-remove | kcc_nvox_write:filter_add | kcc_nvox_write:filter_remove
 Packet capture rule | op:Monitor/rule | op:Monitor/reset | r/system/capture/rule | r/system/capture/reset | monitor set | monitor reset | kcc_monitor_write:rule | kcc_monitor_write:reset
 File manager directory | op:Storage/mkdir | op:Storage/rmdir | r/system/storage/files/mkdir | r/system/storage/files/rmdir | storage mkdir | storage rmdir | kcc_storage_write:mkdir | kcc_storage_write:rmdir
 File manager copy | op:Storage/copy | op:Storage/erase | r/system/storage/files/copy | r/system/storage/files/erase | storage copy | storage erase | kcc_storage_write:copy | kcc_storage_write:erase

@@ -1,4 +1,5 @@
-//! `kcc_nvox_write`: the options of the telephony node, SIP lines and the call history.
+//! `kcc_nvox_write`: the options of the telephony node, SIP lines, the incoming call filter and the
+//! call history.
 //!
 //! Every value is checked by the domain planner the Web and the CLI use; this file only parses the
 //! words of an operation. Adding a SIP line has its removal beside it.
@@ -29,8 +30,18 @@ use crate::{
     },
 };
 
+mod filter;
+
 /// `nvox` write operations.
-pub(super) const NVOX_OPS: &[&str] = &["option", "line_add", "line_remove", "history_clear"];
+pub(super) const NVOX_OPS: &[&str] = &[
+    "option",
+    "line_add",
+    "line_remove",
+    "history_clear",
+    "filter_add",
+    "filter_remove",
+    "filter_edit",
+];
 
 /// The operations that also remove: `reset: true` returns an option to its default.
 const REMOVING: &[&str] = &["option"];
@@ -46,15 +57,18 @@ pub(super) struct NvoxInput {
     /// Confirms a management change (the DECT PIN) or a destructive one (`history_clear`).
     #[serde(default)]
     confirm: bool,
-    /// The option's key for `option`, as the member `option` of `kcc_nvox_read` op `options`.
+    /// The option's key for `option`, as the member `option` of `kcc_nvox_read` op `options`; the
+    /// list (`blacklist` or `whitelist`) for `filter_add`, `filter_remove` and `filter_edit`.
     #[serde(default)]
     option: Option<String>,
     /// The item an option belongs to (a SIP line id, a phone port id or a handset's `ipui`), the
-    /// new line's id for `line_add`, and the line `line_remove` removes; exactly as the router
-    /// lists it.
+    /// new line's id for `line_add`, the line `line_remove` removes and the line of a filter
+    /// operation; exactly as the router lists it.
     #[serde(default)]
     item: Option<String>,
     /// The values of an option, one for each argument that takes one; none switches a switch on.
+    /// One number for `filter_add` and `filter_remove`; the old and the new number for
+    /// `filter_edit`.
     #[serde(default)]
     values: Option<Vec<String>>,
     /// The credential of an option that is one (a SIP password, the DECT PIN) and the new line's
@@ -172,6 +186,10 @@ async fn plan(
         }
         "line_remove" => nvox::plan_line_remove(ctx, text(input.item.as_deref())?).await,
         "history_clear" => nvox::plan_history_clear(ctx),
+        op if filter::OPS.contains(&op) => {
+            let named = (input.option.as_deref(), input.item.as_deref());
+            filter::plan(ctx, op, (named.0, named.1, input.values.take())).await?
+        }
         _ => return Err(McpFailure::InvalidArguments),
     })
 }

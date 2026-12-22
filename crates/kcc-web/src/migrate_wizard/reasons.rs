@@ -129,6 +129,7 @@ pub(super) fn reason(
         (None, Reason::DefaultCopy | Reason::CopySecret | Reason::NonCriticalDescription) => {
             keys::MIGRATE_REASON_COPY
         }
+        (None, Reason::PrivateNumbersCopy) => keys::MIGRATE_REASON_PRIVATE_NUMBERS,
         (None, Reason::RemapReference) => keys::MIGRATE_REASON_REMAP,
         (
             None,

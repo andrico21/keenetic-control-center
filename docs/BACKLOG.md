@@ -629,6 +629,22 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   handset as `1`, `2` or text) and `forward-if-busy` (the catalog's synopsis has no number), the
   four `nvox sip-common qos` commands (the manual's synopsis names no parent form), and the call
   history's `delete-call`, `dump` and `filter`.
+- Incoming call filter (KeeneticOS 5.2.2), unverified on hardware: the owner's router holds no call
+  filter, so (1) that the text of `nvox sip <id> blacklist|whitelist <map>` is numbers separated by
+  `|` (kcc's entries are that reading; a text the router writes otherwise, such as a digit map with
+  wildcards, shows as one entry that kcc can remove but whose parts it cannot), (2) the member names of
+  the list in `show rc nvox` (the fake projects the text under `map`, like `digit-map`), (3) that the
+  router accepts a number with a leading `+` and keeps a number with a leading zero as typed, and
+  (4) that `no nvox sip <id> blacklist` takes the whole list away (the catalog says `no` exists). The
+  live reads `show nvox blacklist <id>` and `show nvox whitelist <id>` are not used: their shape is
+  unknown, and the configuration holds the text. The phone book has no command to add, edit or remove
+  one contact in the catalog (`nvox phonebook import` reads a file the router stores and
+  `nvox phonebook delete` empties it), so none is offered. A foreign change of a list between the
+  planner's read and the setting of the whole text is caught by the change's conflict check and the
+  read-back, not by the planner. The migration leaves out a list of several numbers (and a
+  `digit-map`) as unsupported, because the CLI line check of `kcc-migrate`'s builder refuses a `|`;
+  validating a text argument as a structured request there, with the text quoted in the sent line,
+  would copy them (follow-up, not done).
 - Follow-ups: `kcc-app`'s secret-template grammar and `kcc-catalog`'s CLI grammar each keep a copy
   of the rule that reads a manual's context markers (`config-*`, the command's own first word and
   `<first word>-<context>`); one owner would stop them drifting. `ntce/line.rs::around` and the

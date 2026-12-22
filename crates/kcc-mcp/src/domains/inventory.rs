@@ -51,7 +51,7 @@ pub(crate) const READ_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Nvox,
         "kcc_nvox_read",
         "network-write",
-        "Read the telephony configuration (DECT base, handsets, SIP lines, phone ports), the options this router offers, the service state, and a page of the call history or the phone book",
+        "Read the telephony configuration (DECT base, handsets, SIP lines, phone ports), the options this router offers, the service state, the incoming call filter of each SIP line, and a page of the call history or the phone book",
     ),
     (
         Area::Mesh,
@@ -181,7 +181,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Nvox,
         "kcc_nvox_write",
         "network-write",
-        "Change telephony options (SIP lines, DECT base, phone ports, forwarding, dial rules, call history), add or remove a SIP line, or clear the call history",
+        "Change telephony options (SIP lines, DECT base, phone ports, forwarding, dial rules, call history), add or remove a SIP line, add, edit or remove a number of a SIP line's incoming call filter, or clear the call history",
     ),
     (
         Area::Mesh,

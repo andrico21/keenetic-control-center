@@ -86,6 +86,9 @@ mod tests {
             "/ui/r/home/nvox/line-add",
             "/ui/r/home/nvox/line-remove?item=line-1",
             "/ui/r/home/nvox/history-clear",
+            "/ui/r/home/nvox/filter-add?key=blacklist&item=line-1&page=lines",
+            "/ui/r/home/nvox/filter-edit?key=blacklist&item=line-1&number=%2B1&page=lines",
+            "/ui/r/home/nvox/filter-remove?key=blacklist&item=line-1&number=%2B1&page=lines",
         ] {
             let dialog = fixture.get(path, &viewer).await?;
             let posted = fixture

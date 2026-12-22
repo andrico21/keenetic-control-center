@@ -16,6 +16,8 @@
 //!   history needs `Destructive` and the router's name typed; the DECT PIN is a management
 //!   change).
 
+mod filter;
+mod filter_form;
 mod form;
 mod handlers;
 mod history;

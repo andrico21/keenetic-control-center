@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+<<<<<<< HEAD
 - **Brute-force lockout policies and the router's configuration backup.** The Security page
   (`/system/security`) shows, for the web interface, SSH, Telnet, FTP and the VPN server, the policy (failed
   sign-ins, lockout minutes, observation minutes) and, on KeeneticOS 5.2, how many sources are blocked now;
@@ -85,6 +86,26 @@ All notable changes to this project are documented in this file. The format is b
   its own in the catalog: kcc derives it from the IPv4 default range among the peer's allowed ranges
   (assumed, not captured; split halves such as `0.0.0.0/1` and `128.0.0.0/1` do not count) and writes only that range; IPv6 ranges are never written. Public keys read whole;
   no private or preshared key is read.
+- **Incoming call filter of a SIP line (KeeneticOS 5.2.2).** The Phone lines page shows, for each SIP
+  line, the numbers it blocks and the numbers it admits (the options `blacklist` and `whitelist`, with
+  their switches `enable-blacklist`, `enable-whitelist` and `enable-whitelist-phonebook` in the Dial rules
+  group) and adds, edits and removes one number at a time: `kcc nvox filters|filter-add|filter-edit|
+  filter-remove`, the read `call_filter` of `kcc_nvox_read` and the operations `filter_add`, `filter_edit`
+  and `filter_remove` of `kcc_nvox_write` (the member `option` names the list, `item` the line, `values`
+  the number or, for an edit, the old and the new). A number is digits with an optional leading `+`, at
+  most 32 characters, checked in the domain before anything is sent; the line must be listed with that
+  exact spelling, an entry that is there is not added again, one that is not there is not removed, and a
+  list never outgrows the 128 bytes the router's option takes. The router has one text for each list, so
+  an entry is one line that sets the whole text, read back by its own words with the lines of the SIP line
+  beside it, and the removal of the last entry is the `no` form of the option. The numbers are private:
+  kcc's own log lines, audit entries, `Debug` output and refusals carry none (a message the router itself
+  returns is not checked). The router's own phone book
+  keeps its read (Call history page) and the catalog has no command to add, edit or remove one contact
+  (only `phonebook import` and `phonebook delete`), so kcc offers none. The migration copies the three
+  switches and a list of one number (its review says the number is private); a list of several numbers
+  holds a `|`, which the catalog's line check refuses (as it does in a `digit-map`), so it is left out as
+  unsupported and set by hand. **Assumed, not verified on hardware:** that the text of a list is numbers
+  separated by `|`, and the shape of `show rc nvox` for a list.
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
 - **A failed ndw4 sign-in names the request that ended it.** Next to the `sign-in failed` line kcc

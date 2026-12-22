@@ -767,6 +767,14 @@ injected, not observed behaviour.
   configures anything under `nvox`. Assumed about a real router: that a SIP line created with a
   `disable` line does not register, that `no nvox sip <id> disable` enables it, and that
   `count` and `offset` page the call history and the phone book.
+- Incoming call filter (**assumed throughout: the owner's router holds none**): `nvox sip <id>
+  blacklist <map>` and `whitelist <map>` are one text each, replaced by a later line of the same
+  option and taken away by their `no` form (the catalog has it); `show rc nvox` projects the text under
+  `sip.<id>.blacklist.map` and `.whitelist.map`, like `digit-map`, and a text that is only digits is
+  kept as typed when it has a leading zero. kcc reads the text as numbers separated by `|`. The three
+  switches `enable-blacklist`, `enable-whitelist` and `enable-whitelist-phonebook` are booleans.
+  `show nvox blacklist <id>` and `whitelist <id>` are not served; the phone book keeps no
+  per-contact command in the catalog.
 - Tunnel connections (**assumed throughout: no capture of a router with one exists**): an interface
   named by a kind's prefix and digits (`PPTP`, `L2TP`, `SSTP`, `OpenVPN`, `IPIP`, `Gre`, `EoIP`,
   `IPv6in4`) is projected with `type` set to the prefix, `peer` (a string) for a PPP connection,

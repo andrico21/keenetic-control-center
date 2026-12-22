@@ -83,6 +83,7 @@ mcp | kcc_apps_write:setting | VALUE: sets one value of an application (a port, 
 mcp | kcc_apps_write:switch | VALUE: switches one option of an application or a printer on or off: one flag, cleared by the same operation
 registry | Nvox/option | VALUE: sets, switches or returns one telephony option of a SIP line, a phone port, a handset or the router: a value set on an item that exists, returned by the same operation
 registry | Nvox/history_clear | ACTION: deletes the router's call history, which no user later wants back
+registry | Nvox/filter_edit | REMOVED-BY Nvox/filter_remove: replaces one number of a list with another in its place; the list keeps its size, and the removal takes the number away
 registry | Monitor/start | REMOVED-BY Monitor/reset: starting a capture is the second change after its rule; the reset of the interface stops it and drops the rule and the data
 registry | Monitor/cable_test | ACTION: tests an Ethernet port's cable and leaves nothing on the router that a user later wants gone
 registry | Wifi/uplink_wps | ACTION: starts a WPS exchange on a station and creates nothing a user later wants gone

@@ -51,3 +51,26 @@ pub(super) fn hold_without_password(lines: &[CliLine], items: &mut [ClassifiedIt
         }
     }
 }
+
+/// The rule id of a call filter line whose review says it copies private numbers.
+const FILTER_RULE: &str = "copy-nvox-call-filter";
+
+/// Marks every sent `blacklist` and `whitelist` line of a SIP line as private numbers.
+///
+/// The review then says what the line copies. The line is classified as any other, and left out
+/// when the target's catalog has no such command.
+///
+/// `lines` and `items` are the flattened source and its classification, in the same order.
+pub(super) fn mark_private_numbers(lines: &[CliLine], items: &mut [ClassifiedItem]) {
+    for (line, item) in lines.iter().zip(items.iter_mut()) {
+        if matches!(
+            expanded_words(&line.tokens).as_slice(),
+            ["nvox", "sip", _, "blacklist" | "whitelist", ..]
+        ) && matches!(item.reason, Reason::DefaultCopy)
+            && sent(item)
+        {
+            FILTER_RULE.clone_into(&mut item.rule_id);
+            item.reason = Reason::PrivateNumbersCopy;
+        }
+    }
+}

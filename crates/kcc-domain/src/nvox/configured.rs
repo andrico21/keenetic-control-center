@@ -81,6 +81,11 @@ pub struct Item {
     pub id: String,
     /// The options the router reports for it.
     pub settings: Settings,
+    /// The keys of the options the router sets to a value kcc cannot keep (a text over the bound of
+    /// a read, or a member of another kind): they are not in `settings`, and a change that would
+    /// replace them is refused.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unread: Vec<String>,
 }
 
 impl Item {
@@ -196,6 +201,14 @@ fn items(list: Option<&Value>, scope: Scope) -> Vec<Item> {
                 .filter(|spec| spec.scope == scope)
                 .filter_map(|spec| Some((spec.key(), held(node, spec)?)))
                 .collect(),
+            unread: specs::all()
+                .filter(|spec| spec.scope == scope)
+                .filter(|spec| {
+                    held(node, spec).is_none()
+                        && leaf(node, spec).is_some_and(|found| !found.is_null())
+                })
+                .map(Spec::key)
+                .collect(),
             id,
         })
         .collect()
@@ -226,12 +239,16 @@ fn values(row: &Value, spec: &Spec) -> Option<Vec<String>> {
     }
 }
 
+/// The member of `node`, the node of the spec's scope (or of one item), that holds the option.
+fn leaf<'node>(node: &'node Value, spec: &Spec) -> Option<&'node Value> {
+    spec.words
+        .iter()
+        .try_fold(node, |current, word| current.get(*word))
+}
+
 /// What the option `spec` is set to in `node`, the node of the spec's scope (or of one item).
 fn held(node: &Value, spec: &Spec) -> Option<Held> {
-    let leaf = spec
-        .words
-        .iter()
-        .try_fold(node, |current, word| current.get(*word))?;
+    let leaf = leaf(node, spec)?;
     if spec.is_secret() {
         return (!leaf.is_null()).then_some(Held::Flag(true));
     }

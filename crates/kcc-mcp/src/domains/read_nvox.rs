@@ -1,5 +1,7 @@
-//! The telephony reads of `kcc_nvox_read`: the configuration, the table of options this router
-//! offers, the service's state, and one page of the call history or the phone book.
+//! The telephony reads of `kcc_nvox_read`.
+//!
+//! They are the configuration, the table of options this router offers, the service's state, the
+//! incoming call filter of each SIP line, and one page of the call history or the phone book.
 
 use kcc_domain::{
     RouterCtx,
@@ -11,7 +13,14 @@ use super::read::json;
 use crate::McpFailure;
 
 /// The operations of `kcc_nvox_read`.
-pub(super) const OPS: &[&str] = &["configuration", "options", "status", "calls", "contacts"];
+pub(super) const OPS: &[&str] = &[
+    "configuration",
+    "options",
+    "status",
+    "calls",
+    "contacts",
+    "call_filter",
+];
 
 /// The telephony reads.
 ///
@@ -41,6 +50,7 @@ pub(super) async fn read(
         "status" => json(nvox::read_live(ctx).await),
         "calls" => json(nvox::read_calls(ctx, page).await),
         "contacts" => json(nvox::read_contacts(ctx, page).await),
+        "call_filter" => json(nvox::read_call_filters(ctx).await),
         _ => Err(McpFailure::InvalidArguments),
     }
 }

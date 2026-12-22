@@ -225,4 +225,62 @@ mod tests {
         }
         Ok(())
     }
+    /// The incoming call filter of a SIP line is copied.
+    ///
+    /// The review names the numbers of its two lists as private; a list whose line is held keeps
+    /// the reason of the hold.
+    #[tokio::test]
+    async fn a_call_filter_is_copied_and_the_review_names_its_numbers_private()
+    -> Result<(), Box<dyn Error>> {
+        let number = |index: u32| format!("+{}", 440_000_000_u32.saturating_add(index));
+        let stored = payload(&password())?;
+        let text = [
+            "! $$$ Model: Keenetic Giga".to_owned(),
+            "! $$$ Version: 5.1.3".to_owned(),
+            "nvox".to_owned(),
+            " sip line-1".to_owned(),
+            "  login user-1".to_owned(),
+            format!("  password ns3 {stored}"),
+            format!("  blacklist {}", number(1)),
+            format!("  whitelist \"{}|{}\"", number(2), number(3)),
+            "  enable-blacklist".to_owned(),
+            "!".to_owned(),
+            String::new(),
+        ]
+        .join("\n");
+        let source = SourceConfig::from_bytes(text.as_bytes())?;
+        let mut target = inventory().await?;
+
+        let items = Planner::classify(
+            &source,
+            &target,
+            &MigrationMaps::default(),
+            &Choices::default(),
+        )?;
+
+        let single = line(&items, "blacklist +")?;
+        assert_eq!(single.disposition, Disposition::Copy, "{single:?}");
+        assert_eq!(single.rule_id, "copy-nvox-call-filter");
+        assert_eq!(single.reason.key(), "migration-reason-private-numbers");
+        // The catalog's line check refuses a `|` (a pipe), as it does in a `digit-map`: a list of
+        // several numbers is left out as unsupported, never dropped silently.
+        let several = line(&items, "whitelist +")?;
+        assert_eq!(several.disposition, Disposition::Unsupported, "{several:?}");
+        assert_eq!(several.reason.key(), "migration-reason-unsupported-command");
+        let switch = line(&items, "enable-blacklist")?;
+        assert_eq!(switch.rule_id, "default-copy", "{switch:?}");
+
+        let other = payload(&format!("{}-other", password()))?;
+        target.running_config = parse(&format!("nvox\n sip line-1\n  password ns3 {other}\n!\n"))?;
+        let held = Planner::classify(
+            &source,
+            &target,
+            &MigrationMaps::default(),
+            &Choices::default(),
+        )?;
+        let list = line(&held, "blacklist +")?;
+        assert_eq!(list.rule_id, "nvox-line-held", "{list:?}");
+        assert_eq!(list.reason.key(), "migration-reason-nvox-line-held");
+        Ok(())
+    }
 }

@@ -7,7 +7,12 @@ use std::process;
 
 use kcc_domain::{
     DomainId,
-    nvox::{self, setting::Change, sip_add::LineSpec},
+    nvox::{
+        self,
+        call_filter::{EntryChange, FilterList, Number},
+        setting::Change,
+        sip_add::LineSpec,
+    },
 };
 use secrecy::SecretString;
 use serde_json::Value;
@@ -76,6 +81,9 @@ pub(crate) async fn replay(fixture: &Fixture, rc: &Value, out: &mut Outcomes) ->
         "option",
         applied_plan(fixture, secret).await?,
     ));
+    if let Some(id) = &first {
+        filter_entries(fixture, id, out).await?;
+    }
     for id in keys(rc, "/nvox/sip") {
         let removal = nvox::plan_line_remove(router, &id).await;
         out.push(Replayed::new(
@@ -103,6 +111,36 @@ pub(crate) async fn replay(fixture: &Fixture, rc: &Value, out: &mut Outcomes) ->
         "history_clear",
         applied_plan(fixture, clear).await?,
     ));
+    Ok(())
+}
+
+/// A number added to, edited in and removed from a blocked list of the line `line`, built at run
+/// time. The replay router applies nothing, so it lists no number to edit or remove.
+async fn filter_entries(fixture: &Fixture, line: &str, out: &mut Outcomes) -> TestResult {
+    let number = |index: u32| format!("+{}", 700_000_000_u32.saturating_add(index));
+    let router = fixture.context();
+    let list = FilterList::Blacklist;
+    for (op, change) in [
+        ("filter_add", EntryChange::Add(Number::parse(&number(3))?)),
+        (
+            "filter_edit",
+            EntryChange::Replace {
+                from: Number::parse(&number(2))?,
+                to: Number::parse(&number(4))?,
+            },
+        ),
+        (
+            "filter_remove",
+            EntryChange::Remove(Number::parse(&number(1))?),
+        ),
+    ] {
+        let plan = nvox::plan_filter_entry(router, line, list, &change).await;
+        out.push(Replayed::new(
+            DomainId::Nvox,
+            op,
+            applied_plan(fixture, plan).await?,
+        ));
+    }
     Ok(())
 }
 

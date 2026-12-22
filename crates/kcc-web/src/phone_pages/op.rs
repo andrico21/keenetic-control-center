@@ -18,16 +18,25 @@ pub(super) enum Op {
     LineRemove,
     /// Clear the call history.
     HistoryClear,
+    /// Add a number to a list of a SIP line's incoming call filter.
+    FilterAdd,
+    /// Replace a number of a list.
+    FilterEdit,
+    /// Remove a number from a list.
+    FilterRemove,
 }
 
 impl Op {
     /// Every change.
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 8] = [
         Self::Set,
         Self::Reset,
         Self::LineAdd,
         Self::LineRemove,
         Self::HistoryClear,
+        Self::FilterAdd,
+        Self::FilterEdit,
+        Self::FilterRemove,
     ];
 
     /// The route segment.
@@ -38,6 +47,9 @@ impl Op {
             Self::LineAdd => "line-add",
             Self::LineRemove => "line-remove",
             Self::HistoryClear => "history-clear",
+            Self::FilterAdd => "filter-add",
+            Self::FilterEdit => "filter-edit",
+            Self::FilterRemove => "filter-remove",
         }
     }
 
@@ -55,6 +67,9 @@ impl Op {
             Self::LineAdd => Operation::write(NVOX, "line_add", "web.nvox_line_add"),
             Self::LineRemove => Operation::write(NVOX, "line_remove", "web.nvox_line_remove"),
             Self::HistoryClear => Operation::write(NVOX, "history_clear", "web.nvox_history_clear"),
+            Self::FilterAdd => Operation::write(NVOX, "filter_add", "web.nvox_filter_add"),
+            Self::FilterEdit => Operation::write(NVOX, "filter_edit", "web.nvox_filter_edit"),
+            Self::FilterRemove => Operation::write(NVOX, "filter_remove", "web.nvox_filter_remove"),
         }
     }
 }

@@ -23,6 +23,9 @@ pub enum Reason {
     /// A setting holding a secret, copied as it is.
     #[serde(rename = "migration-reason-copy-secret")]
     CopySecret,
+    /// A SIP line's incoming call filter: private phone numbers, copied as they are.
+    #[serde(rename = "migration-reason-private-numbers")]
+    PrivateNumbersCopy,
     /// A description that changes no behaviour, copied as it is.
     #[serde(rename = "migration-reason-non-critical-description")]
     NonCriticalDescription,
@@ -158,6 +161,7 @@ impl Reason {
     pub const fn key(self) -> &'static str {
         match self {
             Self::DefaultCopy => "migration-reason-default-copy",
+            Self::PrivateNumbersCopy => "migration-reason-private-numbers",
             Self::CopySecret => "migration-reason-copy-secret",
             Self::NonCriticalDescription => "migration-reason-non-critical-description",
             Self::RemapReference => "migration-reason-remap-reference",
