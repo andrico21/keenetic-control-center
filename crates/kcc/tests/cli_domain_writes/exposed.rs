@@ -328,6 +328,7 @@ pub(crate) const EXPOSED: &[Exposure] = &[
     on(Wan, "priority", "wan priority"),
     on(Wan, "mtu", "wan mtu"),
     on(Wan, "default_route", "wan default-route"),
+    on(Wan, "host_uniq", "wan host-uniq"),
     on(Wifi, "ssid", "wifi set-ssid"),
     on(Wifi, "wpa_psk", "wifi set-psk"),
     on(Wifi, "encryption_enable", "wifi encryption"),

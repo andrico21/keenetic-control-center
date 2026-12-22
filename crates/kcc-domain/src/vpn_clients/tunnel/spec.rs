@@ -5,7 +5,7 @@ use core::net::{IpAddr, Ipv4Addr};
 use kcc_catalog::ValidationIssue;
 use secrecy::{ExposeSecret, SecretString};
 
-use super::TunnelKind;
+use super::{TunnelKind, import_url};
 use crate::{DomainError, Result};
 
 /// The most digits the number of an interface name may have.
@@ -35,6 +35,8 @@ pub enum TunnelField {
     Description,
     /// The server (PPP kinds) or the far end of the tunnel.
     Peer,
+    /// The URL the profile of an OpenVPN or WireGuard connection is imported from.
+    Url,
     /// The login of a PPP connection.
     Login,
     /// The password of a PPP connection.
@@ -61,6 +63,7 @@ impl TunnelField {
             Self::Id => "id",
             Self::Description => "description",
             Self::Peer => "peer",
+            Self::Url => "url",
             Self::Login => "login",
             Self::Password => "password",
             Self::Source => "source",
@@ -89,7 +92,9 @@ pub struct TunnelSpec {
     pub id: String,
     /// The description.
     pub description: Option<String>,
-    /// The server of a PPP connection, or the far end of an IP tunnel.
+    /// The server of a PPP connection, the far end of an IP tunnel, or the URL the router
+    /// fetches the profile of an OpenVPN or WireGuard connection from: a URL can carry a token,
+    /// so it is never shown.
     pub peer: SecretString,
     /// The login of a PPP connection.
     pub login: Option<String>,
@@ -132,6 +137,8 @@ impl TunnelSpec {
     #[must_use]
     pub fn invalid_fields(&self) -> Vec<TunnelField> {
         let ppp = self.kind.is_ppp();
+        let imports = self.kind.imports();
+        let ip_tunnel = !ppp && !imports;
         let eoip = self.kind == TunnelKind::Eoip;
         let password = self.password.as_ref().map(ExposeSecret::expose_secret);
         let (address, mask) = self
@@ -139,13 +146,21 @@ impl TunnelSpec {
             .as_ref()
             .map_or((None, None), |(address, mask)| (Some(address), Some(mask)));
         [
-            (TunnelField::Kind, self.kind.can_add()),
             (TunnelField::Id, self.kind.names(&self.id)),
             (
                 TunnelField::Description,
-                self.description.as_deref().is_none_or(is_text),
+                self.description
+                    .as_deref()
+                    .is_none_or(|text| !imports && is_text(text)),
             ),
-            (TunnelField::Peer, peer_is_valid(self, ppp)),
+            (
+                if imports {
+                    TunnelField::Url
+                } else {
+                    TunnelField::Peer
+                },
+                peer_is_valid(self, ppp),
+            ),
             (
                 TunnelField::Login,
                 self.login
@@ -160,15 +175,15 @@ impl TunnelSpec {
                 TunnelField::Source,
                 self.source
                     .as_deref()
-                    .is_none_or(|source| !ppp && (is_address(source) || is_name(source))),
+                    .is_none_or(|source| ip_tunnel && (is_address(source) || is_name(source))),
             ),
             (
                 TunnelField::Address,
-                address.is_none_or(|text| !ppp && is_address(text)),
+                address.is_none_or(|text| ip_tunnel && is_address(text)),
             ),
             (
                 TunnelField::Mask,
-                mask.is_none_or(|text| !ppp && is_mask(text)),
+                mask.is_none_or(|text| ip_tunnel && is_mask(text)),
             ),
             (
                 TunnelField::EoipId,
@@ -210,10 +225,12 @@ impl TunnelSpec {
 }
 
 /// Whether the peer of `spec` is one its kind takes: a host name or address for a PPP
-/// connection, an IP address for a tunnel.
+/// connection, an IP address for a tunnel, a URL the router may fetch for an import.
 fn peer_is_valid(spec: &TunnelSpec, ppp: bool) -> bool {
     let peer = spec.peer.expose_secret();
-    if ppp {
+    if spec.kind.imports() {
+        import_url::is_valid(peer)
+    } else if ppp {
         (1..=PEER_BYTES).contains(&peer.len())
             && peer.bytes().all(|byte| {
                 byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b':' | b'_')

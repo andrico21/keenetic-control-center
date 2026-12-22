@@ -6,10 +6,12 @@
 //! whether each is set, a plan holds them in protected storage and reads them back only as
 //! stored and different from what was there.
 //!
-//! OpenVPN connections are listed, brought up and down and removed like the others, but not
-//! added: the catalog has no command for the profile an OpenVPN connection is made from.
+//! An OpenVPN or WireGuard connection is added by importing a profile: the router fetches the
+//! URL and makes the interface from it, so kcc never holds the profile's keys or peers. The URL
+//! is as secret as the server of a PPP connection, since it can carry a token.
 
 pub mod add;
+mod import_url;
 mod item;
 mod lines;
 mod plan;
@@ -43,6 +45,9 @@ pub enum TunnelKind {
     /// An OpenVPN client connection.
     #[serde(rename = "openvpn")]
     OpenVpn,
+    /// A WireGuard connection.
+    #[serde(rename = "wireguard")]
+    WireGuard,
     /// An IP-in-IP tunnel.
     Ipip,
     /// A GRE tunnel.
@@ -56,11 +61,12 @@ pub enum TunnelKind {
 
 impl TunnelKind {
     /// Every kind.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Pptp,
         Self::L2tp,
         Self::Sstp,
         Self::OpenVpn,
+        Self::WireGuard,
         Self::Ipip,
         Self::Gre,
         Self::Eoip,
@@ -76,6 +82,7 @@ impl TunnelKind {
             Self::L2tp => "L2TP",
             Self::Sstp => "SSTP",
             Self::OpenVpn => "OpenVPN",
+            Self::WireGuard => "Wireguard",
             Self::Ipip => "IPIP",
             Self::Gre => "Gre",
             Self::Eoip => "EoIP",
@@ -92,6 +99,7 @@ impl TunnelKind {
             Self::L2tp => "l2tp",
             Self::Sstp => "sstp",
             Self::OpenVpn => "openvpn",
+            Self::WireGuard => "wireguard",
             Self::Ipip => "ipip",
             Self::Gre => "gre",
             Self::Eoip => "eoip",
@@ -115,11 +123,12 @@ impl TunnelKind {
         matches!(self, Self::Pptp | Self::L2tp | Self::Sstp)
     }
 
-    /// Whether kcc can add a connection of the kind.
+    /// Whether a connection of the kind is added by importing the profile the router fetches
+    /// from a URL, which is also the only thing it takes to add one.
     #[inline]
     #[must_use]
-    pub const fn can_add(self) -> bool {
-        !matches!(self, Self::OpenVpn)
+    pub const fn imports(self) -> bool {
+        matches!(self, Self::OpenVpn | Self::WireGuard)
     }
 
     /// Whether `name` is an interface name of the kind: its prefix and a number.
@@ -188,6 +197,10 @@ pub enum TunnelSwitch {
 
 /// Reads the tunnel connections of the router in name order.
 ///
+/// A WireGuard connection is not listed here: [`crate::vpn_clients::read_clients`] lists it with its
+/// peers. It is a kind of this module for what kcc adds, removes and switches, and the addition
+/// reads it back among the rows of every kind.
+///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
@@ -196,7 +209,11 @@ pub enum TunnelSwitch {
 // session. Apart from that, read requests; cancellation changes nothing on the router.
 #[inline]
 pub async fn read(router: &RouterCtx) -> Result<Vec<Tunnel>> {
-    read::tunnels(router).await
+    let rows = read::tunnels(router).await?;
+    Ok(rows
+        .into_iter()
+        .filter(|row| row.kind != TunnelKind::WireGuard)
+        .collect())
 }
 
 /// Plans a new connection: its lines and its read-backs, as the one operation

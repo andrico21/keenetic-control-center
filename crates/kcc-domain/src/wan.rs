@@ -20,6 +20,8 @@ use crate::{
     pointer, read_show,
 };
 
+/// The PPPoE Host-Uniq tag of a connection.
+pub mod host_uniq;
 /// Tolerant, secret-free WAN response models.
 pub mod models;
 mod render;
@@ -50,7 +52,10 @@ impl StaticAddress {
 }
 
 /// WAN read inventory.
-const READS: &[OperationDescriptor] = &[descriptor::read("connections", "show interface")];
+const READS: &[OperationDescriptor] = &[
+    descriptor::read("connections", "show interface"),
+    descriptor::read("host_uniq", "show rc"),
+];
 
 /// WAN write inventory.
 const WRITES: &[OperationDescriptor] = &[
@@ -64,6 +69,7 @@ const WRITES: &[OperationDescriptor] = &[
     descriptor::write("priority", "interface ip global"),
     descriptor::write("mtu", "interface ip mtu"),
     descriptor::write("default_route", "interface ipcp default-route"),
+    descriptor::write("host_uniq", "interface pppoe host-uniq"),
 ];
 
 /// WAN domain metadata.

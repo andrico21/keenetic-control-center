@@ -109,6 +109,28 @@ All notable changes to this project are documented in this file. The format is b
   migration never enables a source's whitelist without sending its numbers. **Assumed, not verified on
   hardware:** that the text of a list is numbers separated by `|`, and the shape of `show rc nvox` for a
   list.
+- **PPPoE Host-Uniq (KeeneticOS 5.2).** The Host-Uniq tag a PPPoE connection sends can be read, set and
+  cleared: the Host-Uniq row of a connection's settings on the Internet page, `kcc wan host-uniq-list`,
+  `host-uniq <name> <hex>` and `host-uniq-clear <name>`, and the `host_uniq` operation of
+  `kcc_wan_write` (`remove` clears it) and of `kcc_wan_read`. The tag is an even number of 2 to 64
+  hexadecimal digits, checked once before anything is sent and sent in lower case; the connection must be
+  listed as a PPPoE connection under exactly that name, and the other connections' tags are read back
+  beside it. A wrong tag can stop the session, so the change on the connection kcc reaches the router
+  through is a management change (confirmation and the fail-safe timer). The migration copies the line
+  with the interface. The line's shape is assumed: no capture holds it.
+- **OpenVPN and WireGuard import (KeeneticOS 5.2).** The router fetches a profile from a URL and makes the
+  connection from it: Add tunnel on the VPN page (kinds OpenVPN and WireGuard), `kcc vpn import
+  <openvpn|wireguard> <name> [--up]` and the kinds `openvpn` and `wireguard` of `tunnel_add` in
+  `kcc_vpn_clients_write`. The address is a secret (it can carry a token): it is never a command-line
+  argument (`--password-file`, `KCC_PASSWORD` or a prompt), never shown again by the page, and in no plan,
+  log line, audit entry, error, tool result or page. Only an `http` or `https` address of at most 256
+  URL characters, with no user name or password and not pointing at the router itself, is sent; anything
+  else is refused first. The connection is imported down, read back, and brought up as a second change
+  when asked; a failed import that made the connection removes it, but only while it still holds what
+  the import left. An import over a connection that exists replaces its keys and peers: it is a
+  destructive change, never removed on failure, and the message says it may have been replaced. The import is
+  an action and is not migrated; the interface it made is. The command's shape and behaviour are assumed:
+  no capture holds it.
 - **`kcc-capture --auth-mode <auto|ndw2|ndw4>`** pins the sign-in scheme of a capture (default `auto`,
   as before), so a capture can use ndw2 on a router whose ndw4 offer kcc does not use.
 - **A failed ndw4 sign-in names the request that ended it.** Next to the `sign-in failed` line kcc

@@ -63,11 +63,24 @@ pub(super) fn request(name: &ObjectName, operation: &ChangeOp) -> Result<CliChan
             format!("no interface {name} ipcp default-route")
         }
         "interface ipcp default-route" => format!("interface {name} ipcp default-route"),
+        "interface pppoe host-uniq" if value.get("no") == Some(&Value::Bool(true)) => {
+            format!("no interface {name} pppoe host-uniq")
+        }
+        "interface pppoe host-uniq" => format!(
+            "interface {name} pppoe host-uniq {}",
+            string_field(value, "host-uniq")?
+        ),
         _ => return Err(DomainError::InvalidResponse),
+    };
+    // The tag's read-back also holds the tags of the other connections: the plan built it.
+    let verify = if validated.path == "interface pppoe host-uniq" {
+        operation.verify.clone()
+    } else {
+        verification::specs(name, validated)?
     };
     Ok(CliChangeRequest::new(
         vec![ValidatedCli::new(line, validated.clone())?],
-        verification::specs(name, validated)?,
+        verify,
         operation.permission,
         json!({"operation":validated.path,"interface":name.as_str()}),
     ))

@@ -286,7 +286,14 @@ The network area has tabs:
   connections. A PPP connection's (PPPoE, L2TP, PPTP) password is set from its settings
   (Edit beside Password). On the connection kcc reaches the router through these are
   risky changes; the password dialog then explains the fail-safe timer and its Apply
-  confirms it.
+  confirms it. On a router with KeeneticOS 5.2 a PPPoE connection's settings also show its
+  Host-Uniq tag (the identifier it sends in PPPoE discovery frames, which some providers match the
+  session by), with an Edit to set it (an even number of 2 to 64 hexadecimal digits, sent in lower
+  case) or, with a blank value, to clear it: `kcc wan host-uniq-list`, `kcc wan host-uniq <name>
+  <hex>`, `kcc wan host-uniq-clear <name>` and `kcc_wan_write` op `host_uniq` (`remove` clears it)
+  with `kcc_wan_read` op `host_uniq` do the same. A wrong tag can stop the session, so on the
+  connection kcc reaches the router through it is a risky change; the connection must be listed
+  as a PPPoE connection under exactly that name.
 - **Wi-Fi** (`/wifi`): radios, Wi-Fi networks, access points and connected devices; turn an
   access point on or off, hide the SSID, edit settings. The Wi-Fi password is set from an
   access point's settings (Edit beside Wi-Fi password): 8 to 63 characters, checked before
@@ -732,6 +739,31 @@ port, so the change is confirmed and runs under the recovery timer. The routing 
 the peer's IPv4 default range (`0.0.0.0 0.0.0.0` among its allowed addresses); IPv6 ranges are not
 written by kcc. A peer's public key is shown whole; no private or preshared key is read here.
 
+### Importing an OpenVPN or WireGuard connection (KeeneticOS 5.2)
+
+A router on KeeneticOS 5.2 makes an OpenVPN or WireGuard connection from a profile it fetches
+itself. Add tunnel on the Tunnels tab (kinds OpenVPN and WireGuard, with the profile address in
+the Profile address field), `kcc vpn import <openvpn|wireguard> <name> [--up]` and
+`kcc_vpn_clients_write` op `tunnel_add` (kind `openvpn` or `wireguard`, the address in `peer`) take
+the interface name (`OpenVPN0`, `Wireguard1`: the kind's prefix and a number), the address and
+whether to bring the connection up. The address can carry an access token, so kcc treats all of
+it as a secret: the Web field never shows it again, the command line reads it from
+`--password-file`, `KCC_PASSWORD` or a hidden prompt and never from an argument (a process list
+would show it), and it is in no plan, log line, audit entry, error, tool result or page. It must be an `http` or `https` address of at most 256 characters, made of
+URL characters only, with no user name or password, and its host cannot be `localhost` or a
+loopback address; anything else is refused before a request. The connection is imported down, read back, and
+brought up only when you ask, as a second change. A name the router already lists, spelled exactly
+as the router spells it and of the same kind, is imported over: its keys and peers are replaced, so
+the import is a destructive change (the router's name typed in the Web, `--confirm-destructive` on the
+command line, `confirm` over MCP) and a management change where the connection may carry kcc's own. A
+failed import that made the connection removes it again, but only while the router lists it
+holding what the import left; one that went over a connection that existed before is never removed,
+and the message says it may have been replaced. kcc does not read what the router fetched: the
+keys and peers it holds are shown as the VPN list shows any WireGuard connection (a private key
+only as set, the public keys whole). The router's own answer to the import is the only
+evidence that the profile was read: when the connection existed before, the read-back shows only
+that it is still there. The import command is not migrated: the interface it made is.
+
 ### Tunnel connections
 
 The Tunnels tab (`/ui/r/<router>/vpn/tunnels`, `kcc vpn tunnel-list`, `kcc_vpn_clients_read` op
@@ -757,8 +789,7 @@ connections list, `kcc vpn list`, `kcc_vpn_clients_read` op `interfaces` and a r
 `show interface` or `show rc interface` show a PPP server as set, or as `<redacted>`. A KN-1811 on 5.1
 does not have the `tunnel` commands (they need the IPIP, GRE or EoIP component), so adding an IP
 tunnel there is refused before any request. A PPTP or L2TP connection is also listed as a connection on the Internet page (its kinds include PPTP and
-L2TP); it is added and removed on the Tunnels tab. OpenVPN connections are listed, brought up and down and
-removed, but not added: the catalog has no command for the profile they are made from. Bringing a
+L2TP); it is added and removed on the Tunnels tab. Bringing a
 connection up or down and removing it (`tunnel-enable`, `tunnel-remove`, `tunnel_switch`,
 `tunnel_remove`) name it exactly as the router lists it, so another letter case or a number the
 router does not list is refused with nothing sent. Removing a connection is classified as

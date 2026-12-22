@@ -348,3 +348,4 @@ cli-dyndns-missing = Укажите { $field } или --clear, чтобы убр
 cli-wifi-acl-address-invalid = Это не MAC-адрес клиента: шесть шестнадцатеричных пар через двоеточие, не многоадресный адрес. Ничего не отправлено.
 cli-prompt-transfer-code = Код передачи:
 cli-keendns-transfer-code = Код передачи (показан один раз, kcc копию не хранит): { $value }
+cli-prompt-import-url = Адрес профиля для { $name }:

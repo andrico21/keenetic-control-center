@@ -22,7 +22,11 @@ use super::{
     read,
     spec::TunnelSpec,
 };
-use crate::{ChangeOp, DomainError, Result, RouterCtx, interfaces, verification};
+use crate::{
+    ChangeOp, DomainError, Result, RouterCtx, interfaces,
+    verification::{self, config_spec},
+    vpn_clients::change,
+};
 
 /// What an addition sends: the build, and the enabling when it asks for one.
 #[expect(
@@ -34,6 +38,9 @@ pub(super) struct Planned {
     pub(super) build: ChangeOp,
     /// The line that brings it up, read back against everything the build set.
     pub(super) enable: Option<ChangeOp>,
+    /// Whether the build imports over a connection the router already has: nothing of it is
+    /// kcc's to remove again.
+    pub(super) overwrites: bool,
 }
 
 /// The finding that names `field`.
@@ -64,6 +71,35 @@ fn folded(name: &str) -> String {
         text.push(character.to_ascii_lowercase());
     }
     text
+}
+
+/// Whether the import `spec` asks for goes over a connection the router already lists.
+///
+/// An import makes the interface of its name from the profile and replaces what is there, so
+/// it may go over a connection of the same kind spelled exactly as the router spells it, and no
+/// other: a name that differs in letter case or leading zeros, or a connection of another kind,
+/// would be replaced under a verdict meant for something else.
+///
+/// # Errors
+///
+/// Returns [`DomainError::ItemExists`] when the router lists an interface of the name that the
+/// import may not replace.
+fn goes_over(spec: &TunnelSpec, listed: &[&String], rows: &[Tunnel]) -> Result<bool> {
+    let clashes = listed.iter().any(|name| same_name(name, &spec.id));
+    if !clashes {
+        return Ok(false);
+    }
+    let same_kind = rows
+        .iter()
+        .any(|row| row.id == spec.id && row.kind == spec.kind);
+    let others = listed
+        .iter()
+        .any(|name| same_name(name, &spec.id) && **name != spec.id);
+    if spec.kind.imports() && same_kind && !others {
+        Ok(true)
+    } else {
+        Err(DomainError::ItemExists)
+    }
 }
 
 /// The request of `operation`, one step of adding the connection `id`.
@@ -97,9 +133,8 @@ pub(super) async fn build(
 ) -> Result<Planned> {
     spec.checked()?;
     let listed = interfaces::read_interfaces(router).await?;
-    if listed.keys().any(|name| same_name(name, &spec.id)) {
-        return Err(DomainError::ItemExists);
-    }
+    let names = listed.keys().collect::<Vec<_>>();
+    let overwrites = goes_over(spec, &names, rows)?;
     let through = spec.via.iter().map(|via| (via, "via")).chain(
         spec.source
             .iter()
@@ -112,10 +147,10 @@ pub(super) async fn build(
         }
     }
     let all = lines(router, spec)?;
-    let (plain_lines, secrets): (Vec<_>, Vec<_>) = all
+    let (secrets, plain_lines): (Vec<_>, Vec<_>) = all
         .iter()
         .cloned()
-        .partition(|(_, prefix)| prefix.is_none());
+        .partition(|(command, _)| command.validated().has_secrets());
     let mut verify = verification::complete(CliChangeRequest::new(
         plain_lines
             .into_iter()
@@ -132,6 +167,15 @@ pub(super) async fn build(
             .filter_map(|(_, prefix)| prefix)
             .map(VerificationSpec::replaced),
     );
+    if spec.kind.imports() {
+        // The action leaves no line of its own to read back: the interface it makes is read as
+        // listed and, when it is new, as down.
+        verify.push(config_spec(
+            vec![json!("interface"), json!(spec.id)],
+            2,
+            true,
+        ));
+    }
     verify.extend(neighbours(rows, &spec.id));
     let enable = if spec.enabled {
         let mut enabling = ChangeOp::new(
@@ -156,6 +200,11 @@ pub(super) async fn build(
     } else {
         None
     };
+    if spec.kind.imports() && !overwrites {
+        // Down is read back for the build only: the enabling that follows brings it up.
+        let up = vec![json!("interface"), json!(spec.id), json!("up")];
+        verify.push(config_spec(up, 3, false));
+    }
     let mut building = ChangeOp::new(Vec::new(), verify, Risk::Write, Permission::Write, false);
     for (command, _) in all {
         building.push(command);
@@ -163,6 +212,7 @@ pub(super) async fn build(
     Ok(Planned {
         build: building,
         enable,
+        overwrites,
     })
 }
 
@@ -171,7 +221,9 @@ pub(super) async fn build(
 /// A connection that does not exist yet carries nothing kcc is connected through, so the
 /// addition is a write; the one line that can overlap a segment, an address of the tunnel's own
 /// interface, makes it a management change, since the router cannot tell which segment kcc
-/// reaches it through once two interfaces share a network.
+/// reaches it through once two interfaces share a network. An import over a connection the
+/// router already has replaces its keys and peers: it is destructive, and a management change
+/// where the connection may carry kcc's own.
 ///
 /// # Errors
 ///
@@ -201,5 +253,17 @@ pub(super) async fn whole(router: &RouterCtx, spec: &TunnelSpec) -> Result<Chang
         }
         whole.verify.extend(enabling.verify);
     }
-    Ok(whole)
+    if !planned.overwrites {
+        return Ok(whole);
+    }
+    let classified = change::classify(router, whole).await?;
+    let floored = if classified.risk == Risk::Write {
+        Risk::Destructive
+    } else {
+        classified.risk
+    };
+    Ok(ChangeOp {
+        risk: floored,
+        ..classified
+    })
 }

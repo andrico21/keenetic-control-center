@@ -348,3 +348,4 @@ cli-dyndns-missing = Geben Sie { $field } an oder --clear, um die Option zu entf
 cli-wifi-acl-address-invalid = Das ist keine Client-MAC-Adresse: sechs hexadezimale Paare, durch Doppelpunkte getrennt, keine Multicast-Adresse. Es wurde nichts gesendet.
 cli-prompt-transfer-code = Übertragungscode:
 cli-keendns-transfer-code = Übertragungscode (wird einmal angezeigt, kcc behält keine Kopie): { $value }
+cli-prompt-import-url = Profiladresse für { $name }:

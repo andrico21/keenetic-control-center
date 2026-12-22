@@ -6,15 +6,17 @@ use kcc_domain::vpn_clients::{
     self,
     tunnel::{self, TunnelKind, TunnelSwitch, add::TunnelAddError, spec::TunnelSpec},
 };
+use kcc_i18n::keys;
 use secrecy::SecretString;
 
 use super::{
-    args_dom_tunnel::{TunnelCommand, TunnelKindChoice},
+    args_dom_tunnel::{ImportKindChoice, TunnelCommand, TunnelKindChoice},
     change::{Gate, applied},
     context::Ctx,
     dom_net::new_secret,
     domains::Session,
     exit::{Failure, Outcome},
+    secret::read_new_secret,
 };
 
 impl TunnelKindChoice {
@@ -30,6 +32,51 @@ impl TunnelKindChoice {
             Self::Ipv6in4 => TunnelKind::Ipv6In4,
         }
     }
+}
+
+impl ImportKindChoice {
+    /// The domain's kind.
+    const fn kind(self) -> TunnelKind {
+        match self {
+            Self::Openvpn => TunnelKind::OpenVpn,
+            Self::Wireguard => TunnelKind::WireGuard,
+        }
+    }
+}
+
+/// The profile URL of the connection `name` from the usual secret sources: never an argument,
+/// since a process list shows arguments.
+///
+/// # Errors
+///
+/// Returns a usage failure when no source is available or the two typed entries differ.
+fn profile_url(ctx: &Ctx, name: &str) -> Outcome<SecretString> {
+    let out = ctx.out();
+    read_new_secret(
+        ctx.globals().password_file(),
+        (
+            &out.tr(keys::CLI_PROMPT_IMPORT_URL, &[("name", name)]),
+            &out.tr(keys::CLI_SECRET_REPEAT_PROMPT, &[]),
+        ),
+    )
+}
+
+/// Adds the connection `spec` describes through the session, built and verified first.
+///
+/// # Errors
+///
+/// Returns the command's failure with its exit code.
+// NOT cancel-safe: changes may apply before cancellation.
+async fn add(session: &Session<'_>, spec: TunnelSpec) -> Outcome {
+    let operation = tunnel::plan_add(session.router(), &spec).await?;
+    session
+        .change(Gate::of(&operation), async |changes, context| {
+            let result = tunnel::apply_add(changes, context, &spec)
+                .await
+                .map_err(|error| add_failure(&spec.id, error))?;
+            Ok(applied(result.unsaved))
+        })
+        .await
 }
 
 /// The failure of a connection addition: the error that stopped it, under its exit code, and
@@ -82,15 +129,13 @@ pub(crate) async fn tunnel(ctx: &Ctx, command: TunnelCommand) -> Outcome {
             spec.address = address.zip(mask);
             spec.eoip_id = eoip_id;
             spec.enabled = up;
-            let operation = tunnel::plan_add(session.router(), &spec).await?;
-            session
-                .change(Gate::of(&operation), async |changes, context| {
-                    let result = tunnel::apply_add(changes, context, &spec)
-                        .await
-                        .map_err(|error| add_failure(&name, error))?;
-                    Ok(applied(result.unsaved))
-                })
-                .await
+            add(&session, spec).await
+        }
+        TunnelCommand::Import { kind, name, up } => {
+            let session = Session::open(ctx, Permission::Write).await?;
+            let mut spec = TunnelSpec::new(kind.kind(), name.clone(), profile_url(ctx, &name)?);
+            spec.enabled = up;
+            add(&session, spec).await
         }
         TunnelCommand::Remove { name } => {
             let session = Session::open(ctx, Permission::Write).await?;

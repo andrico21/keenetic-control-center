@@ -8,6 +8,10 @@
 //! and nothing changed on the router after the compensation took its state; a connection that
 //! holds another value is left alone.
 //!
+//! An import over a connection the router already has is never undone by a removal: the
+//! connection was not made by the addition, and what it held before is gone. A failure says so
+//! and leaves the connection as the router holds it.
+//!
 //! Three windows stay open, because RCI has no create-if-absent and no conditional delete: a
 //! connection somebody else creates under the name between the build's own conflict check and
 //! the router running the build is overwritten by it, and removed with it when a line of the
@@ -45,6 +49,26 @@ pub enum TunnelAddError {
         /// Why the change failed.
         #[source]
         source: Box<WorkflowError>,
+    },
+    /// An import over a connection the router already had was refused before anything was
+    /// sent: the connection is as it was.
+    #[error("the connection was not changed")]
+    NotChanged {
+        /// Why the change failed.
+        #[source]
+        source: Box<WorkflowError>,
+    },
+    /// An import over a connection the router already had failed after it may have been sent:
+    /// the connection may be replaced in part or whole, and nothing was removed, since the
+    /// connection was not made by the import.
+    #[error("the connection existed before and may have been overwritten")]
+    Overwritten {
+        /// Why the change failed.
+        #[source]
+        source: Box<WorkflowError>,
+        /// Whether the failed change was the enabling and may have been sent: the connection
+        /// may be up.
+        may_be_up: bool,
     },
     /// A change failed after the router had created the connection, and the connection was
     /// removed again.
@@ -97,6 +121,15 @@ impl TunnelAddError {
     pub const fn left(&self) -> Option<MessageKey> {
         match self {
             Self::NotCreated { source: _ } => Some(keys::DOMAINS_TUNNEL_NOT_CREATED),
+            Self::NotChanged { source: _ } => Some(keys::DOMAINS_TUNNEL_NOT_CHANGED),
+            Self::Overwritten {
+                source: _,
+                may_be_up,
+            } => Some(if *may_be_up {
+                keys::DOMAINS_TUNNEL_OVERWRITTEN_UP
+            } else {
+                keys::DOMAINS_TUNNEL_OVERWRITTEN
+            }),
             Self::Removed { source: _ } => Some(keys::DOMAINS_TUNNEL_REMOVED),
             Self::NotRemoved {
                 source: _,
@@ -128,6 +161,16 @@ impl TunnelAddError {
     }
 }
 
+/// How a change refused before it sent a line ended: no connection of ours, or the one the
+/// import would have replaced, untouched.
+const fn refused_first(overwrites: bool, source: Box<WorkflowError>) -> TunnelAddError {
+    if overwrites {
+        TunnelAddError::NotChanged { source }
+    } else {
+        TunnelAddError::NotCreated { source }
+    }
+}
+
 /// Adds the connection `spec` describes.
 ///
 /// # Errors
@@ -155,17 +198,19 @@ pub(super) async fn run(
     changes
         .prepare(Permission::Write)
         .await
-        .map_err(|source| TunnelAddError::NotCreated {
-            source: Box::new(source),
-        })?;
+        .map_err(|source| refused_first(planned.overwrites, Box::new(source)))?;
     let built = match changes.apply_cli(building).await {
         Ok(result) => result,
         Err(source) => {
             // The change prepares again before it sends: somebody else's change since the first
             // check is a conflict raised before a line went out, whatever the router holds now.
             if raised_before_the_send(&source) {
-                return Err(TunnelAddError::NotCreated {
+                return Err(refused_first(planned.overwrites, Box::new(source)));
+            }
+            if planned.overwrites {
+                return Err(TunnelAddError::Overwritten {
                     source: Box::new(source),
+                    may_be_up: false,
                 });
             }
             let built = stamp::take(router, &spec.id).await.ok();
@@ -178,7 +223,12 @@ pub(super) async fn run(
     let stamp = stamp::take(router, &spec.id).await.ok();
     match changes.apply_cli(enabling).await {
         Ok(result) => Ok(result),
-        // The build was sent: whatever stopped the enabling, the connection is there to undo.
+        // The build was sent: whatever stopped the enabling, the connection is there to undo,
+        // unless it was there before the build.
+        Err(source) if planned.overwrites => Err(TunnelAddError::Overwritten {
+            may_be_up: !raised_before_the_send(&source),
+            source: Box::new(source),
+        }),
         Err(source) => Err(undo::run(changes, router, (spec, true, source), stamp).await),
     }
 }
@@ -191,6 +241,11 @@ impl From<TunnelAddError> for WorkflowError {
         match error {
             TunnelAddError::Domain(domain) => domain.into(),
             TunnelAddError::NotCreated { source }
+            | TunnelAddError::NotChanged { source }
+            | TunnelAddError::Overwritten {
+                source,
+                may_be_up: _,
+            }
             | TunnelAddError::Removed { source }
             | TunnelAddError::NotRemoved {
                 source,

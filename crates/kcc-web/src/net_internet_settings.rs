@@ -8,7 +8,7 @@ use axum::{
     extract::{Path, Query, State},
     response::Response,
 };
-use kcc_domain::wan;
+use kcc_domain::wan::{self, host_uniq};
 use kcc_i18n::keys;
 
 use crate::{
@@ -51,10 +51,27 @@ pub(crate) async fn settings(
     let controls = Controls::new(user.role(), &router)
         .with_operations(wan::DESCRIPTOR.write_ops, Some(facts.catalog()));
     let subject = Subject::new(&router, &name, user.locale());
+    let mut shown = settings_facts(subject, &link, &controls);
+    if link.kind() == Some(Kind::Pppoe) && controls.allows("host_uniq") {
+        let tag = host_uniq::read(&domain)
+            .await
+            .map_err(|error| unusable(user.locale(), &domain_problem(&error)))?
+            .into_iter()
+            .find(|row| row.id == name.as_str())
+            .and_then(|row| row.host_uniq);
+        shown.push(
+            Fact::new(
+                "wan-host-uniq",
+                subject.text(keys::WEB_INTERNET_HOST_UNIQ),
+                tag,
+            )
+            .editable(Some(subject.url("internet/host-uniq", &[]))),
+        );
+    }
     let mut dialog = SettingsDialog::new(
         fragment_shell(user.locale()),
         subject.title(keys::WEB_INTERNET_SETTINGS_TITLE),
-        settings_facts(subject, &link, &controls),
+        shown,
     );
     if link.kind().is_some_and(Kind::ppp) && controls.allows("default_route") {
         let (wanted, label) = if link.default_route() == Some(true) {

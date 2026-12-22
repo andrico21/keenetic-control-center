@@ -165,6 +165,7 @@ pub(super) fn classify(command: &[String]) -> Option<Shape> {
                 INTERFACE_RULES,
                 super::wifi_rules::RADIO_RULES,
                 super::tunnel_rules::TUNNEL_RULES,
+                super::import_rules::PPPOE_RULES,
             ],
         ),
         (&["mws", "wlan"], 3, &[super::wifi_rules::WLAN_RULES]),

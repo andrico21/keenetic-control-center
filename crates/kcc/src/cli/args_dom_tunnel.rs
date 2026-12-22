@@ -28,6 +28,16 @@ pub enum TunnelKindChoice {
     Ipv6in4,
 }
 
+/// The kinds of connection kcc imports from a profile the router fetches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[non_exhaustive]
+pub enum ImportKindChoice {
+    /// An OpenVPN connection.
+    Openvpn,
+    /// A WireGuard connection.
+    Wireguard,
+}
+
 /// Tunnel connection commands.
 #[derive(Debug, Subcommand)]
 #[non_exhaustive]
@@ -70,6 +80,23 @@ pub enum TunnelCommand {
         #[arg(long)]
         eoip_id: Option<u16>,
         /// Bring the connection up once it is built and verified.
+        #[arg(long)]
+        up: bool,
+    },
+    /// Import an OpenVPN or WireGuard connection (KeeneticOS 5.2): the ROUTER fetches the
+    /// profile from a URL and makes the interface from it. The URL can carry an access token, so
+    /// it is never an argument: it comes from `--password-file`, `KCC_PASSWORD` or a hidden
+    /// prompt. The connection is imported down and read back before `--up` brings it up; an
+    /// import over an existing connection of that name replaces its keys and peers and needs
+    /// `--confirm-destructive`.
+    #[command(name = "import")]
+    Import {
+        /// The kind of connection.
+        #[arg(value_enum)]
+        kind: ImportKindChoice,
+        /// The interface name: `OpenVPN` or `Wireguard` and a number, e.g. `Wireguard1`.
+        name: String,
+        /// Bring the connection up once it is imported and verified.
         #[arg(long)]
         up: bool,
     },

@@ -243,6 +243,13 @@ mod tests {
         tracking::covers(domain, name) || (domain == DomainId::Ntce && ntce::covers(name))
     }
 
+    /// The registry writes of the KeeneticOS 5.2 catalog alone, each with the suite that reaches its
+    /// planner on a router that reports 5.2: `PROFILES` has no 5.2 line to run them on.
+    const ONLY_IN_5_2: &[(&str, &str)] = &[(
+        "Wan/host_uniq",
+        "wan_host_uniq sets and clears the tag and reads it back on a fake that reports 5.2.2",
+    )];
+
     /// Every available state-changing registry operation reaches its real planner or executor.
     ///
     /// C-25: a registry write that no profile's catalog has fails instead of being skipped.
@@ -341,6 +348,9 @@ mod tests {
             let _first: bool = never_available.remove(&covered);
         }
         tracking::check_all(&mut never_available).await?;
+        for (operation, _reason) in ONLY_IN_5_2 {
+            let _first: bool = never_available.remove(*operation);
+        }
         assert!(
             never_available.is_empty(),
             "registry writes no catalog has: {never_available:?}"

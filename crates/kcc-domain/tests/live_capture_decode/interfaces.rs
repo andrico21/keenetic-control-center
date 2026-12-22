@@ -135,3 +135,18 @@ async fn live_interface_readers() -> TestResult {
     })
     .await
 }
+
+/// The PPPoE connections of the capture are read with the Host-Uniq tag each sets: a connection
+/// the capture lists is read, and one whose configuration holds no tag has none.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_wan_host_uniq() -> TestResult {
+    decodes(async |router: &RouterCtx| {
+        let rows = wan::host_uniq::read(router).await?;
+        if rows.is_empty() {
+            return Err(DomainError::InvalidResponse);
+        }
+        Ok(rows.len())
+    })
+    .await
+}

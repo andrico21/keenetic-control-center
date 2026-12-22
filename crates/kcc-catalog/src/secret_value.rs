@@ -273,6 +273,7 @@ pub(crate) fn secret_path(path: &str) -> bool {
                 | ["wpa", "psk"]
                 | ["interface", "peer"]
                 | ["tunnel", "destination"]
+                | ["openvpn" | "wireguard", "import"]
         )
     }) || words
         .windows(3)

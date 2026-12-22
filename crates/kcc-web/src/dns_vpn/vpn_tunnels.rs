@@ -53,6 +53,7 @@ const fn kind_label(kind: TunnelKind) -> MessageKey {
         TunnelKind::L2tp => keys::WEB_VPN_TUNNEL_KIND_L2TP,
         TunnelKind::Sstp => keys::WEB_VPN_TUNNEL_KIND_SSTP,
         TunnelKind::OpenVpn => keys::WEB_VPN_TUNNEL_KIND_OPENVPN,
+        TunnelKind::WireGuard => keys::WEB_VPN_TUNNEL_KIND_WIREGUARD,
         TunnelKind::Ipip => keys::WEB_VPN_TUNNEL_KIND_IPIP,
         TunnelKind::Gre => keys::WEB_VPN_TUNNEL_KIND_GRE,
         TunnelKind::Eoip => keys::WEB_VPN_TUNNEL_KIND_EOIP,

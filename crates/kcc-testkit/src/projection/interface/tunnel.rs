@@ -9,8 +9,16 @@ use super::super::insert_path;
 
 /// The interface types of the tunnel kinds, each the prefix of the interface names of its
 /// kind.
-const KINDS: [&str; 8] = [
-    "PPTP", "L2TP", "SSTP", "OpenVPN", "IPIP", "Gre", "EoIP", "IPv6in4",
+const KINDS: [&str; 9] = [
+    "PPTP",
+    "L2TP",
+    "SSTP",
+    "OpenVPN",
+    "Wireguard",
+    "IPIP",
+    "Gre",
+    "EoIP",
+    "IPv6in4",
 ];
 
 /// Adds the type of the tunnel interface `name` and the fields of one of its lines.

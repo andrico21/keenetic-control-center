@@ -86,6 +86,13 @@ MCP client is written anywhere.
   interface reads, because you need it to configure the other end of the tunnel. The new
   public key that a migration or preset apply regenerates is listed in that run's report
   for the same reason.
+- The address the router fetches an OpenVPN or WireGuard profile from (KeeneticOS 5.2): it can carry
+  an access token, so all of it is a secret. kcc takes it in a write-only field of the Add tunnel
+  dialog, from `--password-file`, `KCC_PASSWORD` or a hidden prompt of `kcc vpn import` (never an
+  argument, so it is in no shell history or process list), or in `peer` of `kcc_vpn_clients_write`,
+  holds it in protected storage, and sends it to the router once. It is in no plan, error (a router's
+  answer that names it is scrubbed), log line, audit entry, tool result or page, and the router does not
+  keep it: what it imported is the interface's own configuration.
 - The server of a PPTP, L2TP or SSTP connection and the far end of an IPIP, GRE, EoIP or
   IPv6-in-IPv4 tunnel, which a router prints in clear and kcc treats as private endpoints. The
   Tunnels tab and `kcc vpn tunnel-list` show only whether each is set, the connections tab,

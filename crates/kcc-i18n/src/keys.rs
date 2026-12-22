@@ -1077,6 +1077,9 @@ pub const CLI_PROMPT_TRANSFER_CODE: MessageKey = MessageKey::new("cli-prompt-tra
 /// `cli-keendns-transfer-code` in `cli.ftl`.
 pub const CLI_KEENDNS_TRANSFER_CODE: MessageKey = MessageKey::new("cli-keendns-transfer-code");
 
+/// `cli-prompt-import-url` in `cli.ftl`.
+pub const CLI_PROMPT_IMPORT_URL: MessageKey = MessageKey::new("cli-prompt-import-url");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -1699,6 +1702,16 @@ pub const DOMAINS_KEYWORD_PROFILE_UNREAD: MessageKey =
 /// `domains-keyword-profile-unread-enabled` in `domains.ftl`.
 pub const DOMAINS_KEYWORD_PROFILE_UNREAD_ENABLED: MessageKey =
     MessageKey::new("domains-keyword-profile-unread-enabled");
+
+/// `domains-tunnel-not-changed` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_NOT_CHANGED: MessageKey = MessageKey::new("domains-tunnel-not-changed");
+
+/// `domains-tunnel-overwritten` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_OVERWRITTEN: MessageKey = MessageKey::new("domains-tunnel-overwritten");
+
+/// `domains-tunnel-overwritten-up` in `domains.ftl`.
+pub const DOMAINS_TUNNEL_OVERWRITTEN_UP: MessageKey =
+    MessageKey::new("domains-tunnel-overwritten-up");
 
 /// `errors-forbidden` in `errors.ftl`.
 pub const ERRORS_FORBIDDEN: MessageKey = MessageKey::new("errors-forbidden");
@@ -13339,8 +13352,35 @@ pub const WEB_NVOX_FIELD_NUMBER_ERROR: MessageKey = MessageKey::new("web-nvox-fi
 /// `web-nvox-filter-unreadable` in `web.ftl`.
 pub const WEB_NVOX_FILTER_UNREADABLE: MessageKey = MessageKey::new("web-nvox-filter-unreadable");
 
+/// `web-vpn-tunnel-kind-wireguard` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_KIND_WIREGUARD: MessageKey =
+    MessageKey::new("web-vpn-tunnel-kind-wireguard");
+
+/// `web-vpn-tunnel-url` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_URL: MessageKey = MessageKey::new("web-vpn-tunnel-url");
+
+/// `web-vpn-tunnel-url-help` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_URL_HELP: MessageKey = MessageKey::new("web-vpn-tunnel-url-help");
+
+/// `web-vpn-tunnel-url-error` in `web.ftl`.
+pub const WEB_VPN_TUNNEL_URL_ERROR: MessageKey = MessageKey::new("web-vpn-tunnel-url-error");
+
+/// `web-internet-host-uniq-title` in `web.ftl`.
+pub const WEB_INTERNET_HOST_UNIQ_TITLE: MessageKey =
+    MessageKey::new("web-internet-host-uniq-title");
+
+/// `web-internet-host-uniq` in `web.ftl`.
+pub const WEB_INTERNET_HOST_UNIQ: MessageKey = MessageKey::new("web-internet-host-uniq");
+
+/// `web-internet-host-uniq-help` in `web.ftl`.
+pub const WEB_INTERNET_HOST_UNIQ_HELP: MessageKey = MessageKey::new("web-internet-host-uniq-help");
+
+/// `web-internet-host-uniq-error` in `web.ftl`.
+pub const WEB_INTERNET_HOST_UNIQ_ERROR: MessageKey =
+    MessageKey::new("web-internet-host-uniq-error");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4092] = [
+pub static ALL: [MessageKey; 4104] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13683,6 +13723,7 @@ pub static ALL: [MessageKey; 4092] = [
     CLI_WIFI_ACL_ADDRESS_INVALID,
     CLI_PROMPT_TRANSFER_CODE,
     CLI_KEENDNS_TRANSFER_CODE,
+    CLI_PROMPT_IMPORT_URL,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,
@@ -13865,6 +13906,9 @@ pub static ALL: [MessageKey; 4092] = [
     DOMAINS_KEYWORD_PROFILE_NOT_OURS_ENABLED,
     DOMAINS_KEYWORD_PROFILE_UNREAD,
     DOMAINS_KEYWORD_PROFILE_UNREAD_ENABLED,
+    DOMAINS_TUNNEL_NOT_CHANGED,
+    DOMAINS_TUNNEL_OVERWRITTEN,
+    DOMAINS_TUNNEL_OVERWRITTEN_UP,
     ERRORS_FORBIDDEN,
     ERRORS_AUTH_FAILED,
     ERRORS_ROUTER_AUTH,
@@ -17433,4 +17477,12 @@ pub static ALL: [MessageKey; 4092] = [
     WEB_NVOX_FIELD_NUMBER,
     WEB_NVOX_FIELD_NUMBER_ERROR,
     WEB_NVOX_FILTER_UNREADABLE,
+    WEB_VPN_TUNNEL_KIND_WIREGUARD,
+    WEB_VPN_TUNNEL_URL,
+    WEB_VPN_TUNNEL_URL_HELP,
+    WEB_VPN_TUNNEL_URL_ERROR,
+    WEB_INTERNET_HOST_UNIQ_TITLE,
+    WEB_INTERNET_HOST_UNIQ,
+    WEB_INTERNET_HOST_UNIQ_HELP,
+    WEB_INTERNET_HOST_UNIQ_ERROR,
 ];

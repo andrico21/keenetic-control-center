@@ -348,3 +348,4 @@ cli-dyndns-missing = { $field } көрсетіңіз немесе парамет
 cli-wifi-acl-address-invalid = Бұл клиенттің MAC мекенжайы емес: қос нүктемен бөлінген алты он алтылық жұп, көп адресті емес. Ештеңе жіберілмеді.
 cli-prompt-transfer-code = Тасымалдау коды:
 cli-keendns-transfer-code = Тасымалдау коды (бір рет көрсетіледі, kcc көшірмесін сақтамайды): { $value }
+cli-prompt-import-url = { $name } үшін профиль мекенжайы:

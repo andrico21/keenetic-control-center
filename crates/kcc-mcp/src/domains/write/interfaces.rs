@@ -51,6 +51,7 @@ pub(super) const WAN_OPS: &[&str] = &[
     "priority",
     "mtu",
     "default_route",
+    "host_uniq",
 ];
 
 /// An interface security zone.
@@ -118,6 +119,10 @@ pub(super) struct WanInput {
     /// Enables `default_route`.
     #[serde(default)]
     enabled: Option<bool>,
+    /// `host_uniq`: clears the connection's Host-Uniq tag instead of setting the hexadecimal
+    /// digits of `value`. Every other operation refuses it.
+    #[serde(default)]
+    remove: bool,
     /// PPP password for `password`; never returned or logged.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
@@ -256,6 +261,14 @@ async fn plan_wan(
         "connect_via" => wan::plan_connect_via(ctx, name, &object(input.value.as_deref())?).await,
         "priority" => wan::plan_priority(ctx, name, needed(input.number)?).await,
         "mtu" => wan::plan_mtu(ctx, name, needed(input.number)?).await,
+        "host_uniq" => {
+            let tag = if input.remove {
+                None
+            } else {
+                Some(text(input.value.as_deref())?)
+            };
+            wan::host_uniq::plan(ctx, name.as_str(), tag).await
+        }
         _ => wan::plan_default_route(ctx, name, needed(input.enabled)?).await,
     })
 }
@@ -270,6 +283,7 @@ async fn plan_wan(
 pub(super) async fn wan(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
     let input: WanInput = parse(arguments)?;
     check_op(WAN_OPS, &input.op)?;
+    check_remove(&["host_uniq"], &input.op, input.remove)?;
     let opened: Opened = open(
         server,
         Area::Wan,

@@ -191,6 +191,13 @@ impl Fixture {
         Self::spawn_router(builder.build()?, None).await
     }
 
+    /// Starts one configured fake-router builder as a router that is not reached directly: no
+    /// interface holds the address kcc reached it on, so every interface change is a
+    /// management change.
+    pub(crate) async fn spawn_unreached_builder(builder: FakeRouterBuilder) -> TestResult<Self> {
+        Self::spawn_router(builder.build()?, None).await
+    }
+
     /// Starts `model` on its 5.1 seed firmware.
     pub(crate) async fn spawn_model(model: Model) -> TestResult<Self> {
         Self::spawn_builder(FakeRouter::builder(Profile::latest(model)), None).await

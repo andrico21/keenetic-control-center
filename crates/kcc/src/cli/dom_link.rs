@@ -6,7 +6,7 @@ use kcc_domain::{
     DomainError,
     interfaces::{self, SecurityLevel},
     mesh::{self, RebootError},
-    wan::{self, StaticAddress},
+    wan::{self, StaticAddress, host_uniq},
 };
 use kcc_i18n::keys;
 use serde_json::json;
@@ -114,8 +114,10 @@ pub(crate) async fn interfaces(ctx: &Ctx, command: InterfacesCommand) -> Outcome
 // NOT cancel-safe: changes may apply before cancellation.
 pub(crate) async fn wan(ctx: &Ctx, command: WanCommand) -> Outcome {
     let permission = match command {
-        WanCommand::List => Permission::Read,
-        WanCommand::Identity {
+        WanCommand::List | WanCommand::HostUniqList => Permission::Read,
+        WanCommand::HostUniq { name: _, value: _ }
+        | WanCommand::HostUniqClear { name: _ }
+        | WanCommand::Identity {
             name: _,
             identity: _,
         }
@@ -137,6 +139,15 @@ pub(crate) async fn wan(ctx: &Ctx, command: WanCommand) -> Outcome {
     let router = session.router();
     let (name, operation) = match command {
         WanCommand::List => return session.show(&wan::read_connections(router).await?),
+        WanCommand::HostUniqList => return session.show(&host_uniq::read(router).await?),
+        WanCommand::HostUniq { name, value } => {
+            let operation = host_uniq::plan(router, &name, Some(&value)).await?;
+            (object(&name)?, operation)
+        }
+        WanCommand::HostUniqClear { name } => {
+            let operation = host_uniq::plan(router, &name, None).await?;
+            (object(&name)?, operation)
+        }
         WanCommand::Identity { name, identity } => {
             let object_name = object(&name)?;
             let operation = wan::plan_identity(router, &object_name, &identity).await?;

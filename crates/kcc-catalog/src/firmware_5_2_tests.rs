@@ -205,3 +205,25 @@ fn the_backup_password_is_redacted() -> Result<(), Box<dyn Error>> {
     }
     Ok(())
 }
+
+/// The address of a profile import can carry a token, so the catalog holds it as a secret: the
+/// validated request shows it redacted and scrubs it from what a router echoes.
+#[test]
+fn the_url_of_a_profile_import_is_a_secret() -> Result<(), Box<dyn Error>> {
+    let catalog = catalog_of("5.02.C.2.0-1")?;
+    for path in ["interface openvpn import", "interface wireguard import"] {
+        let url = format!("https://example.com/p?token=planted-{}", path.len());
+        let request = catalog
+            .validate(path, HttpMethod::Post, &json!({"url": url}))
+            .map_err(|issues| format!("{path}: {issues:?}"))?;
+        assert_eq!(*request.value(), json!({"url": "<redacted>"}), "{path}");
+        assert_eq!(
+            request
+                .protected_value()
+                .scrub_text(&format!("could not fetch {url}")),
+            "could not fetch <redacted>",
+            "{path}"
+        );
+    }
+    Ok(())
+}

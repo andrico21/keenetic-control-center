@@ -63,6 +63,9 @@ pub(crate) fn apply(ast: &mut Ast, line: &str) -> bool {
     {
         return true;
     }
+    if super::import_rules::apply(ast, positive_words, negated) {
+        return true;
+    }
     let Some(shape) = classify(positive_words) else {
         return false;
     };

@@ -56,13 +56,13 @@ fn ppp_cases() -> Vec<Case> {
             TunnelField::Id,
         ),
         (
-            "an OpenVPN profile",
+            "an OpenVPN profile that is a host name, not an address",
             {
                 let mut spec = pptp("OpenVPN0");
                 spec.kind = TunnelKind::OpenVpn;
                 spec
             },
-            TunnelField::Kind,
+            TunnelField::Url,
         ),
         (
             "a server that is a second command",

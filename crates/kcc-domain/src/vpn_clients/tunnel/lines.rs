@@ -77,6 +77,11 @@ fn secret(
 /// The lines of the build of `spec`, in the order they are sent, each with the prefix its
 /// credential is read back under when it is one.
 ///
+/// An imported connection is one line, the action that has the router fetch the profile: the
+/// router makes the interface from it, so a refused import leaves nothing behind that a second
+/// line would have named. The line holds a URL no router stores, so it has no credential
+/// prefix.
+///
 /// # Errors
 ///
 /// As [`plain`].
@@ -85,6 +90,11 @@ pub(super) fn lines(
     spec: &TunnelSpec,
 ) -> Result<Vec<(ValidatedCli, Option<String>)>> {
     let id = spec.id.as_str();
+    if spec.kind.imports() {
+        let path = format!("interface {} import", spec.kind.word());
+        let (import, _stored) = secret(router, id, (path.as_str(), "url"), spec.peer.clone())?;
+        return Ok(vec![(import, None)]);
+    }
     let mut lines = vec![(
         plain(router, id, "interface", &json!({"name": id}), "")?,
         None,

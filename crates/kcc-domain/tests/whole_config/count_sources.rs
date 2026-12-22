@@ -20,7 +20,8 @@ pub(crate) enum Expected {
     Connections,
     /// The Wi-Fi radios of the tree: `WifiMaster` interfaces without a slash.
     Radios,
-    /// The tunnel connections of the tree: interfaces named by a kind's prefix and a number.
+    /// The tunnel connections of the tree: interfaces named by a kind's prefix and a number,
+    /// WireGuard connections excepted (their own read lists them).
     Tunnels,
     /// The Wi-Fi uplink stations of `show interface`: the rows of type `WifiStation`.
     Stations,
@@ -232,7 +233,11 @@ pub(crate) fn expected(replay: &Replay, rc: &Value, expected: Expected) -> usize
             .map_or(0, |members| {
                 members
                     .keys()
-                    .filter(|name| TunnelKind::ALL.iter().any(|kind| kind.names(name)))
+                    .filter(|name| {
+                        TunnelKind::ALL
+                            .iter()
+                            .any(|kind| *kind != TunnelKind::WireGuard && kind.names(name))
+                    })
                     .count()
             }),
         Expected::Interfaces(prefix) => {

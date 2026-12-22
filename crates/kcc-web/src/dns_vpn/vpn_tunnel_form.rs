@@ -13,14 +13,16 @@ use crate::{
         request::Params,
         submit::Invalid,
     },
-    secret_pages::dialog::{REPEAT, SECRET},
+    secret_pages::dialog::{REPEAT, SECRET, take},
 };
 
 /// The kinds the dialog offers, each with its label.
-const KINDS: [(TunnelKind, MessageKey); 7] = [
+const KINDS: [(TunnelKind, MessageKey); 9] = [
     (TunnelKind::Pptp, keys::WEB_VPN_TUNNEL_KIND_PPTP),
     (TunnelKind::L2tp, keys::WEB_VPN_TUNNEL_KIND_L2TP),
     (TunnelKind::Sstp, keys::WEB_VPN_TUNNEL_KIND_SSTP),
+    (TunnelKind::OpenVpn, keys::WEB_VPN_TUNNEL_KIND_OPENVPN),
+    (TunnelKind::WireGuard, keys::WEB_VPN_TUNNEL_KIND_WIREGUARD),
     (TunnelKind::Ipip, keys::WEB_VPN_TUNNEL_KIND_IPIP),
     (TunnelKind::Gre, keys::WEB_VPN_TUNNEL_KIND_GRE),
     (TunnelKind::Eoip, keys::WEB_VPN_TUNNEL_KIND_EOIP),
@@ -34,6 +36,7 @@ const fn finding(field: TunnelField) -> (&'static str, MessageKey) {
         TunnelField::Id => ("name", keys::WEB_VPN_TUNNEL_NAME_ERROR),
         TunnelField::Description => ("description", keys::WEB_VPN_TUNNEL_DESCRIPTION_ERROR),
         TunnelField::Peer => ("peer", keys::WEB_VPN_TUNNEL_PEER_ERROR),
+        TunnelField::Url => ("url", keys::WEB_VPN_TUNNEL_URL_ERROR),
         TunnelField::Login => ("login", keys::WEB_VPN_TUNNEL_LOGIN_ERROR),
         TunnelField::Password => (SECRET, keys::WEB_VPN_TUNNEL_PASSWORD_RULE),
         TunnelField::Source => ("source", keys::WEB_VPN_TUNNEL_SOURCE_ERROR),
@@ -42,6 +45,20 @@ const fn finding(field: TunnelField) -> (&'static str, MessageKey) {
         TunnelField::EoipId => ("eoip_id", keys::WEB_VPN_TUNNEL_EOIP_ERROR),
         TunnelField::Via => ("via", keys::WEB_VPN_TUNNEL_VIA_ERROR),
     }
+}
+
+/// The server, far end or profile URL the dialog's `pairs` carry for the kind they choose.
+///
+/// It is the URL field for an OpenVPN or WireGuard connection and the peer field for any other.
+/// Both are taken out of `pairs`, so neither reaches the page again.
+pub(super) fn chosen_peer(pairs: &mut Vec<(String, String)>) -> SecretString {
+    let imports = pairs
+        .iter()
+        .find(|(field, _)| field == "kind")
+        .and_then(|(_, word)| TunnelKind::from_word(word))
+        .is_some_and(TunnelKind::imports);
+    let (peer, url) = (take(pairs, "peer"), take(pairs, "url"));
+    SecretString::from(if imports { url } else { peer })
 }
 
 /// The text of `params` for `name`, or none when it is blank.
@@ -91,8 +108,15 @@ fn ppp_inputs(params: &Params, router: &str, locale: Locale, names: &[String]) -
     )
     .with_input(
         Input::secret("peer", keys::WEB_VPN_TUNNEL_PEER)
+            .optional()
             .rule(keys::WEB_VPN_TUNNEL_PEER_ERROR)
             .help(keys::WEB_VPN_TUNNEL_PEER_HELP),
+    )
+    .with_input(
+        Input::secret("url", keys::WEB_VPN_TUNNEL_URL)
+            .optional()
+            .rule(keys::WEB_VPN_TUNNEL_URL_ERROR)
+            .help(keys::WEB_VPN_TUNNEL_URL_HELP),
     )
     .with_input(
         Input::new(

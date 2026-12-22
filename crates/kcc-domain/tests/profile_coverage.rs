@@ -109,6 +109,18 @@ const SINGLE_PROFILE: &[(&str, &str)] = &[
         "wifi_network_undo",
         "the outcomes of a failed `mws wlan` addition exist only where the catalog has the command (5.1); 4.3 refuses the plan before any request, which wifi_network_add pins on every profile",
     ),
+    (
+        "wan_host_uniq",
+        "the PPPoE Host-Uniq command exists only in the 5.2 catalog, so it runs on a fake that reports 5.2.2; its refusal on a router that reports 5.1 is one of its own tests",
+    ),
+    (
+        "tunnel_import_failures",
+        "the failures of an OpenVPN or WireGuard import exist only in the 5.2 catalog, so it runs on a fake that reports 5.2.2",
+    ),
+    (
+        "tunnel_import",
+        "an OpenVPN or WireGuard import exists only in the 5.2 catalog, so it runs on a fake that reports 5.2.2; its refusal on a router that reports 5.1 is one of its own tests",
+    ),
 ];
 
 /// Firmware lines the fake router models for the fixture's model but `PROFILES` leaves

@@ -462,7 +462,7 @@ async fn live_diagnostics_ping() -> TestResult {
 }
 
 /// The capture's `show interface` and `show rc interface` decode as tunnel connections: the
-/// owner's router has none, so the read answers an empty list instead of failing on any row of the
+/// read lists the WireGuard and OpenVPN rows the capture has and does not fail on any row of the
 /// other interfaces.
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]

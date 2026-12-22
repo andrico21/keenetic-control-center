@@ -97,11 +97,16 @@ pub(super) struct VpnInput {
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     secret: Option<SecretString>,
-    /// `tunnel_add`: the kind: `pptp`, `l2tp`, `sstp`, `ipip`, `gre`, `eoip` or `ipv6in4`.
+    /// `tunnel_add`: the kind: `pptp`, `l2tp`, `sstp`, `openvpn`, `wireguard`, `ipip`, `gre`,
+    /// `eoip` or `ipv6in4`. `openvpn` and `wireguard` import the profile at the URL in `peer`
+    /// (KeeneticOS 5.2): the router fetches it and makes the interface; every other field but
+    /// `name` and `enabled` is refused, and an import over a connection that exists replaces
+    /// its keys and peers, so it needs `confirm`.
     #[serde(default)]
     kind: Option<String>,
-    /// `tunnel_add`: the server of a PPTP, L2TP or SSTP connection, or the far end of an IP
-    /// tunnel; never returned or logged.
+    /// `tunnel_add`: the server of a PPTP, L2TP or SSTP connection, the far end of an IP
+    /// tunnel, or the http or https URL of an `openvpn` or `wireguard` profile; never returned
+    /// or logged.
     #[serde(default)]
     #[schemars(with = "Option<String>")]
     peer: Option<SecretString>,

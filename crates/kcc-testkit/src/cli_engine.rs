@@ -7,6 +7,7 @@ pub(crate) mod engine;
 mod files_rules;
 mod filter_rules;
 mod hotspot_filter_rules;
+mod import_rules;
 mod mesh_rules;
 mod monitor_rules;
 mod ndns_rules;

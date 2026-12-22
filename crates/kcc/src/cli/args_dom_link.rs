@@ -135,6 +135,22 @@ pub enum WanCommand {
         /// Underlying interface.
         via: String,
     },
+    /// List the PPPoE connections with the Host-Uniq tag each sets (KeeneticOS 5.2).
+    HostUniqList,
+    /// Set the Host-Uniq tag a PPPoE connection sends (KeeneticOS 5.2): an even number of
+    /// hexadecimal digits, 2 to 64. A wrong value can stop the session, so it is a management
+    /// change when the connection carries kcc's own.
+    HostUniq {
+        /// Connection name, spelled as `wan host-uniq-list` shows it.
+        name: String,
+        /// The tag, in hexadecimal digits.
+        value: String,
+    },
+    /// Clear the Host-Uniq tag of a PPPoE connection (KeeneticOS 5.2).
+    HostUniqClear {
+        /// Connection name.
+        name: String,
+    },
 }
 
 /// Wi-Fi encryption modes.

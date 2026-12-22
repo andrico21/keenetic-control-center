@@ -30,6 +30,9 @@ pub(super) fn extend(fields: &mut Map<String, Value>, command: &[String]) {
         [connect, via, value] if connect == "connect" && via == "via" => {
             insert_path(fields, &["connect", "via"], json!(value));
         }
+        [pppoe, host_uniq, value] if pppoe == "pppoe" && host_uniq == "host-uniq" => {
+            insert_path(fields, &["pppoe", "host-uniq"], json!(value));
+        }
         [ipcp, field] if ipcp == "ipcp" && field == "default-route" => {
             insert_path(fields, &["ipcp", "default-route"], json!(true));
         }

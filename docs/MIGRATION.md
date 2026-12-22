@@ -600,3 +600,9 @@ connection is held with its reason, so a connection never arrives without its se
 and is never brought up to nowhere. The target needs the matching component (PPTP, L2TP, SSTP,
 OpenVPN, IPIP, GRE or EoIP); the component identifiers have not been verified on a router, so a
 target that lacks one refuses the lines itself instead of the plan waiting for an installation.
+
+A profile import (`interface <name> openvpn|wireguard import <url>`, KeeneticOS 5.2) is an action
+the router runs once, so it is left out of a migration with the reason "an action of the source"; the
+interface it made is an ordinary interface of the source's configuration and migrates as one, its
+WireGuard keys through the secret handling. The `pppoe host-uniq` line of a PPPoE connection is an
+ordinary line of its interface and is copied with it.

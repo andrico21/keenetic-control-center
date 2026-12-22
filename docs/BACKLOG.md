@@ -752,8 +752,20 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
 - An IP tunnel is refused where the catalog's probe lacks its commands (the KN-1811 on 5.1); on
   4.3, whose catalog carries no probe, the router's own refusal of a line is what stops it, and the
   addition then removes the connection it made.
-- OpenVPN connections cannot be added: the catalog has no command for the profile (`.ovpn`) a
-  connection is made from.
+- OpenVPN and WireGuard connections are added by importing a profile (`interface <name> openvpn|wireguard
+  import <url>`, 5.2 only). No capture holds the command, so what a router does with it is assumed
+  and unverified on hardware: that it makes the interface down (the read-back fails, and the interface is
+  removed again, on a router that brings it up), what it answers for an address it cannot fetch or
+  a profile it cannot read (the answer's text is scrubbed of the address, but a router that fails the
+  import without an error status is read back as a missing interface), whether it replaces every key
+  and peer of an interface of that name, and whether it fetches synchronously (a stamp taken before the
+  profile lands would make a failed import look foreign and leave the connection in place). An import over an existing
+  connection is read back only as "the interface is still listed": the router echoes nothing of
+  what it imported.
+- The PPPoE Host-Uniq tag (`interface <name> pppoe host-uniq <hex>`, 5.2 only) is assumed to read back
+  as `interface.<name>.pppoe.host-uniq` in `show rc interface`: no capture holds it. Verify on hardware
+  that the tag is stored as typed (kcc sends lower case), that a wrong tag stops the session, and
+  that `no interface <name> pppoe host-uniq` clears it.
 - The component identifiers of the tunnel kinds are unverified, so a migration does not wait for a
   component on the target.
 - A connection's own settings beyond the ones the addition takes (`ipcp default-route`, `ip global`,

@@ -912,3 +912,21 @@ acknowledge parser lines without applying them (`silent_noop_path("parse")`) ski
   derivation is **assumed**. The fake keeps no tunnel status: a test hands the `show interface` rows
   (`wireguard.listen-port` as a number, `wireguard.peer[]`) to `show_fixture("interface", ..)` and
   configures the lines; the listen port and the allowed ranges read back from the running configuration.
+
+## PPPoE Host-Uniq and profile imports (KeeneticOS 5.2; **assumed**)
+
+No capture holds either line: the run-11 capture of a KN-1811-class router on 5.2.2 has the PPPoE,
+Wireguard and OpenVPN rows of `show rc interface`, but no `host-uniq` member and no import. Both
+shapes are **assumed**, from the 5.2 catalog's own words.
+
+- `interface <name> pppoe host-uniq <hex>` is a configuration line (a later value replaces the earlier
+  one; `no interface <name> pppoe host-uniq` removes it) and `show rc interface` carries it as the
+  string member `interface.<name>.pppoe.host-uniq`, absent while none is set. The fake does not check
+  the digits: kcc does.
+- `interface <name> openvpn import <url>` and `interface <name> wireguard import <url>` are actions: the
+  router makes `interface <name>` anew from the profile, down, replacing every line of an interface of
+  that name. The fake keeps nothing of the URL. An imported OpenVPN interface has no configuration line
+  but its context (it is typed by its name, `OpenVPN<n>`); an imported WireGuard one holds
+  `wireguard listen-port 51820`, which types it `Wireguard`. A refused import is injected with
+  `fail_parse_matching("import", n)`, whose message (`parse_failure_message`) a test may make name the
+  URL, as a router that echoes it would.

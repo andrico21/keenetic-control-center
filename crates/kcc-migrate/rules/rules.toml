@@ -378,6 +378,14 @@ match = "easyconfig pppoe **"
 disposition = "skip-identity"
 reason_key = "migration-reason-source-action"
 
+# The import of an OpenVPN or WireGuard profile is a command the router runs once: the interface
+# it made is an ordinary interface of the source's configuration, and that is what migrates.
+[[rule]]
+id = "action-profile-import"
+match = "interface * * import **"
+disposition = "skip-identity"
+reason_key = "migration-reason-source-action"
+
 [[rule]]
 id = "realm-bound-password-hash"
 match = "user * password md5 **"

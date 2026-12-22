@@ -187,6 +187,7 @@ mod net_internet_address;
 mod net_internet_create;
 mod net_internet_delete;
 mod net_internet_edit;
+mod net_internet_host_uniq;
 mod net_internet_order;
 mod net_internet_settings;
 mod net_mesh;

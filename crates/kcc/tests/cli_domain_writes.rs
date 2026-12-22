@@ -79,6 +79,8 @@ mod own_accounts;
 mod peer_ambiguity;
 #[path = "cli_domain_writes/peer_management.rs"]
 mod peer_management;
+#[path = "cli_domain_writes/profile_import.rs"]
+mod profile_import;
 #[path = "cli_domain_writes/routes_nat.rs"]
 mod routes_nat;
 #[path = "cli_domain_writes/secrets.rs"]

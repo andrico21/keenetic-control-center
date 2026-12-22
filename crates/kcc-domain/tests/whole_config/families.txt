@@ -19,7 +19,7 @@ interface Bridge | Segments | web network segments; mcp segments.read_segments, 
 interface GigabitEthernet | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface GigabitEthernet/Vlan | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level
 interface GigabitEthernet/port | Interfaces | web network interfaces; mcp interfaces.list | up down description security_level speed duplex flowcontrol link_group
-interface PPPoE | Wan | web internet; mcp wan.connections | create delete identity password connect_via priority mtu default_route
+interface PPPoE | Wan | web internet; mcp wan.connections, wan.host_uniq | create delete identity password connect_via priority mtu default_route host_uniq
 interface PPTP | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
 interface L2TP | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch
 interface SSTP | VpnClients | web vpn; mcp vpn_clients.tunnels | tunnel_add tunnel_remove tunnel_switch

@@ -5,9 +5,13 @@
 //! The VPN domain builds the connection down, verifies it, brings it up when asked, and removes
 //! it again when a change fails.
 //!
-//! The server or far end and the password are typed into write-only fields: they never show a
-//! value, travel only in the form body into a `SecretString` and reach the router through the
-//! domain's plan.
+//! An OpenVPN or WireGuard connection is made by the router itself from the profile at the
+//! address typed in the URL field; an import over a connection of that name asks for the
+//! confirmation of a destructive change.
+//!
+//! The server or far end, the profile URL and the password are typed into write-only fields:
+//! they never show a value, travel only in the form body into a `SecretString` and reach the
+//! router through the domain's plan.
 
 use core::slice;
 
@@ -26,12 +30,11 @@ use kcc_domain::{
     },
 };
 use kcc_i18n::{bundle::tr_named, keys, locale::Locale};
-use secrecy::SecretString;
 
 use super::{
     screen::read_back,
     vpn_pages::{Spot, region},
-    vpn_tunnel_form::{form, spec},
+    vpn_tunnel_form::{chosen_peer, form, spec},
 };
 use crate::{
     WebState,
@@ -50,7 +53,7 @@ use crate::{
             work::{Report, Stopped},
         },
     },
-    secret_pages::dialog::{Entry, REPEAT, SECRET, entry, take},
+    secret_pages::dialog::{Entry, REPEAT, SECRET, entry},
 };
 
 /// Adding a connection, audited as `web.vpn_tunnel_add`.
@@ -125,7 +128,7 @@ pub(crate) async fn add(
         Entry::Mismatch => Err(Invalid::at(REPEAT, keys::WEB_SECRET_MISMATCH)),
         Entry::Keep => Err(Invalid::at(SECRET, keys::WEB_VPN_TUNNEL_PASSWORD_RULE)),
     };
-    let peer = SecretString::from(take(&mut pairs, "peer"));
+    let peer = chosen_peer(&mut pairs);
     let params = Params::new(Vec::new(), pairs);
     let action = ADD.open(&state, &user, &router).await?;
     let locale = action.locale();

@@ -227,6 +227,7 @@ pub(super) async fn network_read(
         (Area::Nat, _) => nat_read(ctx, input.op(), start).await,
         (Area::Firewall, _) => firewall_read(ctx, input.op()).await,
         (Area::Interfaces, _) => interface_read(ctx, input, keys).await,
+        (Area::Wan, "host_uniq") => json(wan::host_uniq::read(ctx).await),
         (Area::Wan, _) => json(wan::read_connections(ctx).await),
         (Area::Wifi, "access_point") => json(wifi::read_access_point(ctx, &name(input)?).await),
         (Area::Wifi, "radios") => json(wifi::read_radios(ctx).await),
