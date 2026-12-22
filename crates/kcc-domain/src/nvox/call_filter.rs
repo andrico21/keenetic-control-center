@@ -112,7 +112,7 @@ impl Number {
     ///
     /// # Errors
     ///
-    /// Returns [`DomainError::Validation`] for an empty text, a longer one, or any character but
+    /// Returns [`crate::DomainError::Validation`] for an empty text, a longer one, or any character but
     /// digits and a leading `+`; the refusal names the field, never the text.
     #[inline]
     pub fn parse(text: &str) -> Result<Self> {
