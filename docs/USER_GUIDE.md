@@ -750,8 +750,12 @@ whether to bring the connection up. The address can carry an access token, so kc
 it as a secret: the Web field never shows it again, the command line reads it from
 `--password-file`, `KCC_PASSWORD` or a hidden prompt and never from an argument (a process list
 would show it), and it is in no plan, log line, audit entry, error, tool result or page. It must be an `http` or `https` address of at most 256 characters, made of
-URL characters only, with no user name or password, and its host cannot be `localhost` or a
-loopback address; anything else is refused before a request. The connection is imported down, read back, and
+URL characters only, with no user name or password, and with a port from 1 to 65535 when it names one. The router fetches
+from its own network, so the host cannot be `localhost` or a name below it, the router's own address, or a
+loopback, unspecified, link-local (including 169.254.169.254), private (RFC 1918), carrier-grade (100.64.0.0/10),
+unique-local or multicast address, however it is spelled (`2130706433`, `0x7f.1`, `[::ffff:127.0.0.1]`, a
+trailing dot). kcc resolves no name, so a name that points at such an address is not recognized;
+anything refused is refused before a request. The connection is imported down, read back, and
 brought up only when you ask, as a second change. A name the router already lists, spelled exactly
 as the router spells it and of the same kind, is imported over: its keys and peers are replaced, so
 the import is a destructive change (the router's name typed in the Web, `--confirm-destructive` on the

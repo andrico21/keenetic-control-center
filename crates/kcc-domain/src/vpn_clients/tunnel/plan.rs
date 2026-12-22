@@ -13,14 +13,15 @@ use kcc_app::{
     workflow::{CliChangeRequest, VerificationSpec},
 };
 use kcc_catalog::{Risk, ValidationIssue};
+use secrecy::ExposeSecret as _;
 use serde_json::json;
 
 use super::{
-    Tunnel,
+    Tunnel, import_url,
     item::neighbours,
     lines::{lines, plain},
     read,
-    spec::TunnelSpec,
+    spec::{TunnelField, TunnelSpec},
 };
 use crate::{
     ChangeOp, DomainError, Result, RouterCtx, interfaces,
@@ -132,6 +133,15 @@ pub(super) async fn build(
     rows: &[Tunnel],
 ) -> Result<Planned> {
     spec.checked()?;
+    if spec.kind.imports()
+        && router
+            .client
+            .router_url()
+            .host()
+            .is_some_and(|host| import_url::names_the_router(spec.peer.expose_secret(), &host))
+    {
+        return Err(invalid(TunnelField::Url.name()));
+    }
     let listed = interfaces::read_interfaces(router).await?;
     let names = listed.keys().collect::<Vec<_>>();
     let overwrites = goes_over(spec, &names, rows)?;

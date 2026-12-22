@@ -6,7 +6,10 @@
 //! configuration text (migration reports, `show running-config` for a read-only role,
 //! backup views). A command in one list and not in the other leaks. An argument counts as a
 //! credential when it is typed `Password` or its name is one `kcc-config` masks in a router
-//! answer, so a credential the catalog left a plain `String` is caught too.
+//! answer, so a credential the catalog left a plain `String` is caught too. The one argument of a
+//! command that `secret_path` protects by where it stands (a profile import's URL, a connection's
+//! server) counts too, so that a path the catalog protects and the registry does not know cannot
+//! appear again.
 #![expect(
     clippy::missing_errors_doc,
     clippy::missing_panics_doc,
@@ -26,8 +29,9 @@ use serde_json::Value;
 
 use super::{Catalog, parity_value};
 use crate::{
-    Argument, ArgumentKind,
+    Argument, ArgumentKind, Command,
     cli_grammar::{Synopsis, command_forms},
+    secret_value::secret_path,
 };
 
 /// Arguments named like a credential that hold a public value, by command path and name.
@@ -41,9 +45,11 @@ const PUBLIC_ARGUMENTS: [(&str, &str); 4] = [
     ("nextdns assign", "token"),
 ];
 
-/// Whether `argument` of the command `path` holds a credential.
-fn is_credential(path: &str, argument: &Argument) -> bool {
+/// Whether `argument` of `command` holds a credential.
+fn is_credential(command: &Command, argument: &Argument) -> bool {
+    let path = command.path.as_str();
     argument.kind == ArgumentKind::Password
+        || (command.arguments.len() == 1 && !path.starts_with("show ") && secret_path(path))
         || (is_secret_name(&argument.name)
             && !PUBLIC_ARGUMENTS
                 .iter()
@@ -65,8 +71,9 @@ fn credential_lines(catalog: &Catalog, path: &str, secret: &str) -> Vec<String> 
                 match node {
                     Synopsis::Keyword(word) => words.push(word.clone()),
                     Synopsis::Argument(name) => {
-                        let argument = catalog.lookup(owner)?.arguments.get(name)?;
-                        if is_credential(owner, argument) {
+                        let command = catalog.lookup(owner)?;
+                        let argument = command.arguments.get(name)?;
+                        if is_credential(command, argument) {
                             spelled = true;
                             words.push(secret.to_owned());
                         } else {
@@ -105,7 +112,7 @@ fn every_credential_argument_of_the_catalog_is_in_the_redaction_registry()
             command
                 .arguments
                 .values()
-                .any(|argument| is_credential(&command.path, argument))
+                .any(|argument| is_credential(command, argument))
         }) {
             let secret = format!("planted-{line}-{covered}");
             let lines = credential_lines(&catalog, &command.path, &secret);

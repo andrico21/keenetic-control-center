@@ -101,6 +101,7 @@ fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
             "obfs-key" | "preshared-key",
             rest @ ..,
         ]
+        | ["openvpn" | "wireguard", "import", rest @ ..]
         | ["iapp", "key", rest @ ..]
         | [
             "system",
@@ -125,7 +126,13 @@ fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
         | ["snmp", "community", rest @ ..]
         | ["web-api" | "kabinet", "password", rest @ ..]
         | ["ip", "http", "proxy", _, "password", rest @ ..]
-        | ["user", _, "password", "md5" | "nt" | "plain", rest @ ..]
+        | [
+            "user",
+            _,
+            "password",
+            "md5" | "nt" | "plain" | "validate",
+            rest @ ..,
+        ]
         | [
             "chilli",
             "radiussecret" | "uamsecret" | "macpasswd",
@@ -156,21 +163,6 @@ fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
                 .into_iter()
                 .collect()
         }
-        // The `WireGuard` ASC values are positional: `jc` to `i5` are sixteen words and the header
-        // protection key is the seventeenth.
-        ["wireguard", "asc", rest @ ..] if rest.len() > ASC_KEY_POSITION => {
-            vec![offset.saturating_add(2).saturating_add(ASC_KEY_POSITION)]
-        }
-        // The third word of a `copy` is the password of a backup archive; the catalog's two
-        // `Filename` arguments are all a plain copy has.
-        ["copy", _, _, _password, ..] => vec![offset.saturating_add(3)],
-        // The access modes of a booking are words with letters outside the hexadecimal
-        // digits; a transfer code is hexadecimal.
-        ["ndns", "book-name", _, _, code, ..]
-            if !code.is_empty() && code.bytes().all(|byte| byte.is_ascii_hexdigit()) =>
-        {
-            vec![offset.saturating_add(4)]
-        }
         ["nextdns", "authenticate", _, rest @ ..] => {
             let password = secret_after_kind(argument_index(offset, command, rest), rest);
             password
@@ -179,7 +171,31 @@ fn secret_word_indexes(words: &[&str]) -> Vec<usize> {
                 .filter(|index| *index < words.len())
                 .collect()
         }
-        _ => Vec::new(),
+        _ => positional_secret_index(offset, command)
+            .into_iter()
+            .collect(),
+    }
+}
+
+/// The secret word of a command that holds it at a fixed place and not after a keyword.
+fn positional_secret_index(offset: usize, command: &[&str]) -> Option<usize> {
+    match command {
+        // The `WireGuard` ASC values are positional: `jc` to `i5` are sixteen words and the header
+        // protection key is the seventeenth.
+        ["wireguard", "asc", rest @ ..] if rest.len() > ASC_KEY_POSITION => {
+            Some(offset.saturating_add(2).saturating_add(ASC_KEY_POSITION))
+        }
+        // The third word of a `copy` is the password of a backup archive; the catalog's two
+        // `Filename` arguments are all a plain copy has.
+        ["copy", _, _, _password, ..] => Some(offset.saturating_add(3)),
+        // The access modes of a booking are words with letters outside the hexadecimal
+        // digits; a transfer code is hexadecimal.
+        ["ndns", "book-name", _, _, code, ..]
+            if !code.is_empty() && code.bytes().all(|byte| byte.is_ascii_hexdigit()) =>
+        {
+            Some(offset.saturating_add(4))
+        }
+        _ => None,
     }
 }
 

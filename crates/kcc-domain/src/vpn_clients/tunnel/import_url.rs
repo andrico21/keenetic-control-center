@@ -5,7 +5,7 @@
 //! information, and only the characters a URL is made of, so that nothing in it can end the
 //! line or start another command.
 
-use core::net::IpAddr;
+use super::import_host;
 
 /// The longest URL, in bytes: the bound the catalog puts on a protected argument.
 const MAX_BYTES: usize = 256;
@@ -13,19 +13,6 @@ const MAX_BYTES: usize = 256;
 /// The punctuation a URL may hold besides letters and digits: no quote, backslash, semicolon,
 /// pipe, backtick, brace or angle bracket.
 const PUNCTUATION: &[u8] = b"-._~:/?#[]@!$&()*+,=%";
-
-/// What follows the scheme of a URL, up to the end of its authority.
-fn authority(rest: &str) -> &str {
-    rest.split(['/', '?', '#']).next().unwrap_or(rest)
-}
-
-/// The host of an authority, without its port and the brackets of an IPv6 address.
-fn host(authority: &str) -> &str {
-    authority.strip_prefix('[').map_or_else(
-        || authority.split(':').next().unwrap_or(authority),
-        |bracketed| bracketed.split(']').next().unwrap_or(bracketed),
-    )
-}
 
 /// Whether every `%` of `text` starts a percent-escape of two hexadecimal digits.
 fn escapes_complete(text: &str) -> bool {
@@ -38,33 +25,35 @@ fn escapes_complete(text: &str) -> bool {
     })
 }
 
+/// The authority of an `http` or `https` URL, with the scheme taken off.
+fn http_authority(text: &str) -> Option<&str> {
+    let (scheme, rest) = text.split_once("://")?;
+    (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
+        .then(|| import_host::authority(rest))
+}
+
 /// Whether `text` is a URL the router may be asked to fetch.
 ///
 /// It is at most [`MAX_BYTES`] bytes of URL characters with an `http` or `https` scheme, no user
-/// information, and a host that is neither `localhost` nor a loopback or unspecified address.
+/// information, a port from 1 to 65535 when it names one, and a host that is not `localhost` or
+/// a name below it and not an address of the router's own network: loopback, unspecified,
+/// link-local, private, carrier-grade shared, unique-local, multicast, in any spelling a URL
+/// parser reads as that address (decimal, octal, hexadecimal, short and IPv4-mapped forms,
+/// one trailing dot). A name is never resolved, so one that points at such an address is taken.
 pub(super) fn is_valid(text: &str) -> bool {
-    if !(1..=MAX_BYTES).contains(&text.len())
-        || !text
+    (1..=MAX_BYTES).contains(&text.len())
+        && text
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || PUNCTUATION.contains(&byte))
-        || !escapes_complete(text)
-    {
-        return false;
-    }
-    let Some((scheme, rest)) = text.split_once("://") else {
-        return false;
-    };
-    if !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) {
-        return false;
-    }
-    let owner = authority(rest);
-    let name = host(owner);
-    !owner.contains('@')
-        && !name.is_empty()
-        && !name.eq_ignore_ascii_case("localhost")
-        && !name
-            .parse::<IpAddr>()
-            .is_ok_and(|address| address.is_loopback() || address.is_unspecified())
+        && escapes_complete(text)
+        && http_authority(text)
+            .is_some_and(|owner| !owner.contains('@') && import_host::is_fetchable(owner))
+}
+
+/// Whether the host of the URL `text` is `router_host`, the host of the router's own address,
+/// in any spelling a URL parser reads as the same host.
+pub(super) fn names_the_router(text: &str, router_host: &str) -> bool {
+    http_authority(text).is_some_and(|owner| import_host::is_router(owner, router_host))
 }
 
 #[cfg(test)]
@@ -73,7 +62,9 @@ pub(super) fn is_valid(text: &str) -> bool {
     reason = "a test fails by panicking; its docs are not rendered"
 )]
 mod tests {
-    use super::is_valid;
+    use core::net::Ipv4Addr;
+
+    use super::{is_valid, names_the_router};
 
     #[test]
     fn urls_the_router_may_fetch_are_accepted() {
@@ -116,5 +107,149 @@ mod tests {
         assert!(!is_valid(&long));
         let longest = format!("https://example.com/{}", "a".repeat(236));
         assert!(is_valid(&longest));
+    }
+
+    /// Every way to spell the router itself, or an address only a network of its own can reach,
+    /// the router would fetch from instead of the internet.
+    #[test]
+    fn a_host_that_is_the_router_or_its_own_network_is_refused_in_every_spelling() {
+        let spelled = [
+            "2130706433",
+            "0x7f.1",
+            "127.1",
+            "127.1:79",
+            "017700000001",
+            "0x7f000001",
+            "0",
+            "0000.0",
+            "127.0.0.1.",
+            "127.000.000.001",
+            "0177.0.0.1",
+            "[::ffff:127.0.0.1]",
+            "[::ffff:7f00:1]",
+            "[0:0:0:0:0:0:0:1]",
+            "[::]",
+            "[::127.0.0.1]",
+            "localhost.",
+            "LOCALHOST",
+            "x.localhost",
+            "x.localhost.",
+            "localhost%2e",
+            "local%68ost",
+            "127.0.0.1:99999",
+            "127.0.0.1:0",
+            "127.0.0.1:abc",
+            "127.0.0.1:",
+            "example.com:99999",
+            "example.com:abc",
+            "example.com:",
+            "example.com:80:80",
+            "[2001:db8::1]x",
+            "[2001:db8::1]:",
+            "[2001:db8::1]:70000",
+            "1.2.3.4.5",
+            "0x7f.0x",
+            "256.1.1.1",
+            "1.2.3.256",
+            "4294967296",
+            "09.1.1.1",
+        ];
+        for host in spelled {
+            let url = format!("https://{host}/p");
+            assert!(!is_valid(&url), "{url}");
+        }
+    }
+
+    /// An address of the router's own network is refused, in decimal and IPv4-mapped form too.
+    ///
+    /// Link-local (the metadata address included), private, carrier-grade, unique-local,
+    /// broadcast and multicast addresses are all such addresses.
+    #[test]
+    fn a_host_in_a_range_only_the_routers_network_reaches_is_refused() {
+        let v4 = [
+            [169, 254, 169, 254],
+            [169, 254, 0, 1],
+            [10, 0, 0, 1],
+            [172, 16, 0, 1],
+            [172, 31, 255, 254],
+            [192, 168, 0, 1],
+            [100, 64, 0, 1],
+            [100, 127, 255, 254],
+            [0, 1, 2, 3],
+            [255, 255, 255, 255],
+            [224, 0, 0, 1],
+        ];
+        let mut hosts = Vec::new();
+        for octets in v4 {
+            let address = Ipv4Addr::from(octets);
+            hosts.push(address.to_string());
+            hosts.push(u32::from(address).to_string());
+            hosts.push(format!("[{}]", address.to_ipv6_mapped()));
+        }
+        for text in [
+            "fe80::1",
+            "febf::1",
+            "fc00::1",
+            "fdff::1",
+            "ff02::1",
+            "64:ff9b::7f00:1",
+        ] {
+            hosts.push(format!("[{text}]"));
+        }
+        for host in hosts {
+            let url = format!("https://{host}/p?t=a");
+            assert!(!is_valid(&url), "{url}");
+        }
+    }
+
+    /// The edges of those ranges, and a name kcc does not resolve, are taken.
+    #[test]
+    fn a_public_address_next_to_a_refused_range_is_accepted() {
+        let neighbours = [
+            Ipv4Addr::new(100, 63, 255, 255),
+            Ipv4Addr::new(100, 128, 0, 1),
+            Ipv4Addr::new(172, 15, 255, 255),
+            Ipv4Addr::new(172, 32, 0, 1),
+            Ipv4Addr::new(169, 253, 0, 1),
+            Ipv4Addr::new(169, 255, 0, 1),
+            Ipv4Addr::new(198, 51, 100, 7),
+        ];
+        for address in neighbours {
+            let url = format!("https://{address}:8443/p");
+            assert!(is_valid(&url), "{url}");
+        }
+        assert!(is_valid("https://127.0.0.1.example.com/p"));
+        assert!(is_valid("https://localhost.example.com/p"));
+        assert!(is_valid("https://example.com:65535/p"));
+    }
+
+    /// The host of the router's own profile is refused whatever its spelling, and another host
+    /// is not.
+    #[test]
+    fn the_host_of_the_router_profile_is_refused() {
+        let router = Ipv4Addr::new(198, 51, 100, 7);
+        for host in [
+            router.to_string(),
+            u32::from(router).to_string(),
+            "0xc6.0x33.0x64.0x7".to_owned(),
+            "198.51.100.7.".to_owned(),
+            "[::ffff:198.51.100.7]".to_owned(),
+        ] {
+            let url = format!("https://{host}:8443/p");
+            assert!(names_the_router(&url, &router.to_string()), "{url}");
+        }
+        assert!(names_the_router(
+            "https://Router.Example.com./p",
+            "router.example.com"
+        ));
+        assert!(names_the_router("https://[2001:db8::7]/p", "[2001:db8::7]"));
+        assert!(!names_the_router(
+            "https://198.51.100.8/p",
+            &router.to_string()
+        ));
+        assert!(!names_the_router(
+            "https://other.example.com/p",
+            "router.example.com"
+        ));
     }
 }

@@ -762,6 +762,12 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   profile lands would make a failed import look foreign and leave the connection in place). An import over an existing
   connection is read back only as "the interface is still listed": the router echoes nothing of
   what it imported.
+- The address of an import is checked as text: kcc resolves no name, so a name that points at the router or
+  at a private address (a wildcard DNS name such as `127.0.0.1.nip.io`) is not refused, and the router's
+  own address is compared only when the router is reached by the host the URL spells. The comparison with
+  the router's own host cannot be exercised by the loopback fake router (its address is refused as
+  loopback first), so only its comparison function is tested. Whether a router can fetch from an address
+  of its own network is not known; refusing the private ranges is a safe default the owner may relax.
 - The PPPoE Host-Uniq tag (`interface <name> pppoe host-uniq <hex>`, 5.2 only) is assumed to read back
   as `interface.<name>.pppoe.host-uniq` in `show rc interface`: no capture holds it. Verify on hardware
   that the tag is stored as typed (kcc sends lower case), that a wrong tag stops the session, and

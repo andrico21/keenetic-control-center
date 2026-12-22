@@ -175,9 +175,15 @@ async fn an_import_over_an_existing_connection_never_removes_it() -> TestResult 
 
 /// A foreign edit of the imported connection between the import and the enabling is never
 /// removed with it: the compensation proves the connection still holds what the import left.
+///
+/// A description is a field the compensation reads back by itself; a security level is not, so
+/// only the stamp of the connection tells that edit.
 #[tokio::test]
 async fn a_foreign_edit_of_an_imported_connection_is_never_removed() -> TestResult {
-    for nth in 1..=5 {
+    for (edit, nth) in ["description host-9", "security-level private"]
+        .into_iter()
+        .flat_map(|edit| (1..=5).map(move |nth| (edit, nth)))
+    {
         let slow = FaultInjection::default().latency(Duration::from_millis(60));
         let fixture = Fixture::spawn_builder(router(slow), None).await?;
         let mut changes = fixture.changes().await?;
@@ -194,7 +200,7 @@ async fn a_foreign_edit_of_an_imported_connection_is_never_removed() -> TestResu
             )
             .await?;
             assert!(
-                handle.configure("interface OpenVPN0 description host-9"),
+                handle.configure(&format!("interface OpenVPN0 {edit}")),
                 "foreign edit"
             );
             TestResult::Ok(())
@@ -214,9 +220,12 @@ async fn a_foreign_edit_of_an_imported_connection_is_never_removed() -> TestResu
             received
                 .iter()
                 .all(|line| !line.starts_with("no interface")),
-            "request {nth}: {received:?}"
+            "{edit}, request {nth}: {received:?}"
         );
-        assert!(kept, "request {nth}: the connection is gone: {outcome:?}");
+        assert!(
+            kept,
+            "{edit}, request {nth}: the connection is gone: {outcome:?}"
+        );
     }
     Ok(())
 }

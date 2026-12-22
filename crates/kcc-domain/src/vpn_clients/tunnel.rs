@@ -11,6 +11,7 @@
 //! is as secret as the server of a PPP connection, since it can carry a token.
 
 pub mod add;
+mod import_host;
 mod import_url;
 mod item;
 mod lines;
