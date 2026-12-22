@@ -555,3 +555,28 @@ Capture run 11 failed at sign-in (auth_unsupported, kcc-rci session.rs). The rou
 
 ## 2026-12-19 Run 11 attempt 4 (capture-52f, value-free diagnostic)
 Self-check refusal now says: 3 hits, where=key, path=$.mws.wlan.<data> (rci-root.json, show-rc-mws.json) and $.<data> (show-mws-wlan.json), firmware_key=no exempt_reason=not_a_catalog_word. I.e. a DATA key of the `mws wlan` map (the owner's WLAN id) is spelled like an interface description (4 letters): the self-check is RIGHT, the anonymizer has no aliasing rule for keys of the mws wlan map. Fix: add that name-keyed map to the anonymizer (worker capkey). Capture deleted by design.
+
+## [2026-12-20] W52C findings outside the unit
+- `KCC_LIVE_CAPTURE_DIR=run11` on `whole_config` (kcc-domain): besides W52C's own rows, the replay on the 5.2.2 capture reports refusals not in `refusals.txt` (Dhcp/static_lease StaticLeaseOutsidePool, Wifi/uplink_connect ItemExists, Wifi/uplink_forget Validation) and listed refusals that no longer happen (Dhcp/pool, Monitor/reset): the committed rows describe the 5.1.10 capture only. Not fixed here (other units' rows).
+- The fake's default fixture lists `Policy0` in `show ip policy` but not in `show rc ip policy`; a planner that requires the policy in the running configuration (W52C's `dns_route`) refuses it with ItemAbsent. A real router lists its policies in both.
+- `kcc-testkit::capture::items()` has no item for `show track object` / `show rc track`; they come from `capture-paths/waves-5-2.txt` (adding them to `items()` makes `path_lists` fail with NameTaken), so `capture_coverage` needed an exemption that checks the 5.2 file names the path.
+
+## [2026-12-20] W52B found outside the unit
+- `crates/kcc-domain/tests/verification_coverage.rs` and `profile_coverage.rs` assume every registry write is in a seeded firmware profile's catalog (4.3, 5.0, 5.1): the 5.2-only writes (W52A backup/lockout, W52C VRRP tracking, this unit) each need their own 5.2 pass. W52B added one (`ntce::keyword_check`) and two SINGLE_PROFILE rows; the three units will conflict in these shared files (keep all).
+- The fake router has no 5.2 firmware profile: `Firmware` stops at 5.1; suites answer `show version` as 5.2.2 (`keyword_support/router.rs`). A real `Firmware::V5_2` profile would let the `PROFILES` guards cover 5.2 everywhere.
+
+## [2026-12-21] W52A found, not fixed
+- Other `cconfig-*`-style misspelled context markers may exist in `catalog/*/*.json` (grammar cannot read them); scan `Group` keywords starting `cconfig`.
+- `kcc-testkit/src/{lib,server}.rs` are over 300 lines already (900/1650); W52A only added a seam and hooks.
+
+## [2026-12-22] W52E findings outside the unit
+- `crates/kcc-web/src/dns_vpn/vpn_checks.rs` was 319 lines at the base (over the 300 limit); W52E moved `Planned` out (263 lines now). `vpn_clients.rs` is 426 lines (not touched beyond a visibility change).
+- `listen-port` has a `no` form in the catalog (`prefix_no: true`); the VPN server surfaces offer no "return to the router's default port" yet (follow-up).
+
+## [2026-12-22] W52F follow-ups (value-free)
+- `Catalog::validate_cli` refuses `|` in any text argument, so kcc-migrate's builder leaves every `nvox sip <id> digit-map|blacklist|whitelist` with several alternatives as Unsupported; fix idea: validate a text argument as a structured request in `kcc-migrate/src/apply/command.rs` and quote it in the sent line.
+- A mutant that clears only `ChangeOp.verify` survives in the nvox planners because `line::request` re-derives the read-back (`verification::complete`): two owners of one rule.
+- kcc-cargo slots starve a worker for 30+ minutes when two other workers run whole-crate kcc-web tests; fmt checks also wait for a slot.
+
+## [2026-12-22] W52D: found outside the diff
+- `kcc-cargo xtask <cmd>`: the xtask runs a nested `kcc-cargo` while the outer one holds a slot; with both slots busy the inner can wait long (a slot deadlock is possible if two xtasks hold both slots).

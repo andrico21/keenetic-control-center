@@ -979,3 +979,26 @@ TLS: every rustls user on aws-lc-rs with X25519MLKEM768 preferred (one installer
 
 ## 2026-12-19 5.2 landing via ci/cat
 Landed: KeeneticOS 5.2 command catalog (manuals + release notes + router part from the owner's NC-1812 5.2.2 help crawl), sign-in on 5.2.2 (realm optional in a typed ndw4 challenge; untyped ndw4 header with ndw2 falls back with one WARN; explicit modes never fall back; kcc-capture --auth-mode), ndw4 failure diagnostics, capture self-check refinements (short generic names data-only; value-free placement in a refusal), anonymizer aliasing of mws wlan map keys, wizard end-before-active race fix, WireGuard-public-key member names not masked. Follow-ups (test gaps, no product defect): generator re-merge accumulation test (R43 x3), router show-command kind-flip guard (R43 c10), capture key decoding mutants M18/M25/M26/M19 (R42), ids of 1-3 chars are not learned by the capture anonymizer (accepted limitation), ndw4 exchange still rejected by the real router (cause unknown; use ndw2 / --auth-mode ndw2 until diagnosed), `help`-only hidden/absent_on of 5.2 need exact-path probes, 5 hidden 5.1 reads not captured.
+
+## [2026-12-20] W52B keyword filter decisions
+- Home: `kcc-domain::ntce::keyword` (not a new DomainId and not a new MCP tool): the Ntce write descriptors carry `keyword_*` ops (tool cap 82 kept), the Web page `/filter/keywords` and the CLI `kcc hotspot filter` call the one domain planner. Brief said keyword groups are `object-group fqdn`; the 5.2 catalog also has `object-group fqdn-keyword`: the read lists both, a profile may name either (read-only).
+- Class: add/edit/remove/assign host are Write; assign to a segment, its removal and an edit of a profile assigned to a segment take the segment's management risk (confirmation + recovery timer), failing closed for a name the router no longer lists. Keyword filtering blocks names, not addresses, so it cannot cut kcc off like a rate limit, but the application filter's rule is kept for parity until a router proves otherwise.
+- A router without the component: `DomainError::ComponentMissing` before any request (all surfaces), a notice on the page.
+- Migration: component rule (`keyword-filter-needs-component`, needs-input), client-unknown rule, interface reference, profile held whole per family (`keyword-profile-held`).
+
+## [2026-12-22] W52F incoming call filter: decisions
+- The catalog (5.2) has one text option per list (`nvox sip <id> blacklist|whitelist <map>`), no per-entry command and no per-contact phonebook command (only `phonebook import|delete`). kcc models an entry as one number of the `|`-separated text (ASSUMED reading) and writes the whole text as one catalog-validated line through the existing option planner (`setting::plan`), so exact-case line, neighbour read-back and the `no` form for the last entry are reused, not copied. No phonebook add/edit/remove is offered (nothing to send without inventing a shape).
+- Numbers are private: not a `[[secret]]` in overlay.toml (that would hide the list from kcc itself and need a catalog regeneration); instead no Debug/log/error/audit carries them (audit holds catalog paths only), pinned by tests.
+- A list text over the decoder's 256-char bound is recorded in `Item.unread` and never rewritten from a truncated read.
+
+## [2026-12-22] W52E decisions
+- The 5.2 peer routing mode has no catalog command: derived from the IPv4 default range (`0.0.0.0 0.0.0.0`) among a peer's allow-ips (assumed), written with `allow-ips` / `no allow-ips`. IPv6 ranges are never written by kcc (the VPN client planner refuses them), so the mode ignores `::/0`.
+- Listen port: Management floor always (the port is where remote clients, kcc possibly among them, connect). Peer routing: the VPN client planner's own verdict (Write where the topology places kcc elsewhere, Management where it cannot).
+- DSL stats: listed interface, DSL type (Dsl/Adsl/Vdsl, case-blind, assumed), `Outcome::NotAvailable` for a catalog without the read, an error status or an empty reply; transport and decode errors propagate.
+
+## [2026-12-22] W52D decisions
+- Profile import = new kinds (OpenVPN, WireGuard) of the tunnel-connection framework; the URL is a catalog secret (`secret_path` pairs), every URL, <= 256 bytes; one-line build, down read-back, `up` as the second change; an overwrite is Destructive and never compensated (`NotChanged`/`Overwritten`). `tunnel::read` omits WireGuard.
+- Host-Uniq = `wan::host_uniq`: 2..=64 hex digits, lower case, exact PPPoE row, clear of an unset tag refused, neighbours read back, class from `detect_management`.
+
+## 2026-12-22 Owner: import-by-URL must not block private addresses
+"I see no reason to block private addresses - it is definitely an overengineering". Refuse only the router itself (loopback, unspecified, own host). Lesson: do not add defensive restrictions beyond the ask.

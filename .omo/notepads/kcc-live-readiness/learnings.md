@@ -1298,3 +1298,67 @@ Reference only: no code is copied and no dependency is added. Local copy of its 
 
 ## 2026-12-19 Capture run 11 (KeeneticOS 5.2.2, NC-1812) landed locally
 Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 items. Present: show-system-backup-status, show-track-object, show-ip-http-lockout-policy, show-rc-track, show-version, show-identification; missing (router refused or not listed): show-ip-hotspot-filter-profile, show-vpn-server-lockout-policy (check the manifest). Router: Netcraze NC-1812, release 5.02.C.2.0-1; show version has ndw/ndw3/ndw4 members. Sign-in: Auto fixed on branch (typed ndw4 without realm), ndw4 exchange still rejected by the router (cause unknown; diagnostics in the stack), ndw2 works and is used with --auth-mode ndw2. The self-check refused for an mws wlan id spelled like an interface description: fixed by aliasing mws wlan map keys (anonymizer).
+
+## [2026-12-20] W52B keyword filter (ip hotspot filter) progress
+- The keyword filter lives in `kcc-domain::ntce::keyword` (sibling of the application filter): it reuses `ntce::line` (`one`, `bound`, `around`, `labelled`), `ntce::assign::{segment_risk, usable}`, `ntce::profile::scheduled`, `DomainError::FilterProfileInUse` and the compensation protocol (`adopt_current_state`, `raised_before_the_send`); its commands, profile type and add error are its own. MCP ops are in `kcc_ntce_write` (no new tool), the Web page is `/filter/keywords` (`keyword_pages`), the CLI is `kcc hotspot filter`.
+- The fake router seeds no 5.2 profile: suites answer `show version` as 5.2.2 on the 5.1 fixture (`keyword_support/router.rs`); the component is installed when `ndw.components` lists `keyword-filter`.
+- Nothing of `ip hotspot filter` is captured (run 11 has the component, `show ip hotspot filter profile` answered nothing usable, `show rc ip hotspot` has no `filter`): shapes are assumed (BEHAVIOUR.md).
+- The catalog has `object-group fqdn-keyword` (include only); the brief named `object-group fqdn`: the read lists both, a profile may name either.
+- A profile compensation proves ownership with `ProfileSpec::describes(listed, enabling)`: a profile switched on is ours only when our own switching on was sent.
+
+## [2026-12-20] W52C (VRRP tracking + policy routes by domain list) progress
+- A 5.2-only command cannot run on the fake's three firmware lines: tests report 5.2 through a `show version` fixture (title `5.2.2`, release `5.02.C.2.0-1`), which selects the 5.2 catalog (`kcc-domain/tests/policies_dns_route/fixture.rs`).
+- Guards a 5.2-only registry write trips (all fixed in W52C, W52A/W52B will meet the same): `verification_coverage` (writes no PROFILES catalog has: added `ONLY_ON_5_2` + a 5.2 fixture), `whole_config` `firmware_5_2` (ends differently on 5.2 by design: `ONLY_ON_5_2`), `refusals.txt` rows (committed only: Validation; capture only: ItemAbsent), `not_tables.txt`, `capture_coverage` (`show track object` is an item of `capture-paths/waves-5-2.txt`, not of the fixed list: adding it to `items()` makes `path_lists` fail with NameTaken).
+- Fake `track`/`vrrp`/policy `dns-proxy route` shapes are assumed (run 11 holds empty `show rc track` and `show track object`); `BEHAVIOUR.md` says so.
+- The per-test shell keeps exported variables: `unset KCC_LIVE_CAPTURE_DIR` after a capture run, `RUSTUP_TOOLCHAIN=1.100.0` must be re-exported after `cargo +nightly fmt`.
+
+## [2026-12-20] W52C done (uncommitted in /home/andrico/kcc-wt/w52c)
+- Claim: `.omo/evidence/claim-task-w52c-kcc-live-readiness.md` (mutant table 26 rows, gates, lessons 1-13).
+- Lessons: a number-keyed port needs a test on `vlan_ports` or the "typed spelling vs row id" mutant survives; a Web management action's `Resubmit` must carry the action's own query (else the confirm re-posts blank); a 5.2-only registry write needs `ONLY_ON_5_2` entries in `verification_coverage` and `whole_config/firmware_5_2` and `refusals.txt` rows (committed only: Validation; capture only: ItemAbsent).
+
+## [2026-12-21] W52A (lockout policies + system backup) lessons
+- The `risk` of a write has TWO owners on MCP/Web: the registry descriptor (dialog/permission) and the planner's `ChangeOp.risk` (confirm). A mutant of only one survives; pin both together.
+- A catalog correction needs a mutant to be believed: I first "fixed" the FTP, SSH and Telnet lockout synopses; mutants showed only Telnet (`cconfig-telnet`, a typo in the manual) was unreadable. Revert what the tests do not need.
+- The `Backup status.password-set` member is masked by every kcc answer (a member named for a password): the domain serializes it as `protected`.
+- `PARENTHESISED_CONTEXT` in `kcc-app/src/workflow_cli/grammar.rs` must list a secret command whose manual form opens with a `(system)` group, else the secret template cannot be bound (`InvalidCliToken`).
+- A fake-router `silent_noop_path("parse")` must also stop the new typed commands (`system backup reset|commit`).
+- Whole-crate gates cost 45-60 min each under the shared build slots; edit-then-gate order: finish ALL edits (file split, clippy findings) before the whole-crate round.
+
+- R44 (verifier of W52C, 2026-12-21): never share one CARGO_TARGET_DIR between different source trees (scratch, base, pristine): path-dep artifacts collide and a later build can reuse a stale rlib (symptom: "cannot find `tracking` in `routing`" / the fake refusing a command the new fake supports) until a source is touched. Order runs so the tree under test builds last, or use one target per tree.
+- R44: a live decode test that reads a `show` item must serve it (`decodes_shown(&[(item, path)], ..)`); `decodes(..)` alone makes the fake answer "does not have this resource" and the test is red on the very capture it targets. Run the new `live_*` tests against the capture before claiming "N passed".
+- R44: a runtime-switch mutation harness (one compile, a switch file read by the mutated code) gave 30 mutants in ~25 minutes of runs; static registry risks (descriptor Management) make plan-level risk mutants survive at the Web/MCP level by design: judge surviving mutants per surface against the domain suite.
+
+## [2026-12-22] W52D progress (host-uniq and profile import)
+- The 5.2 import fits the tunnel-connection framework (`vpn_clients::tunnel`): OpenVPN and WireGuard became kinds that are added by an import line, with the URL carried as the spec's protected `peer`. The secret registry (`secret_path` in kcc-catalog) gained the `openvpn|wireguard import` pairs, so the catalog itself redacts the URL.
+- The domain tests of 5.2-only commands run on a fake that reports 5.2.2 (`FakeRouter::builder(..).firmware("5.2.2", "5.02.C.2.0-1")`); `PROFILES` has no 5.2 line on this base, so such suites go into `SINGLE_PROFILE` of `profile_coverage.rs` with a reason.
+
+## [2026-12-22] W52F gotchas
+- `cargo test -p <crate>` stops at the first failing test binary: use `--no-fail-fast` for the whole-crate count.
+- The fake router's flatten keeps a quoted text word as typed; compare router lines quote-insensitively when a text option is the subject.
+- whole_config replays restore the router after each applied plan: plant a list before EVERY replayed plan.
+
+## [2026-12-22] W52E progress (xDSL stats read, WireGuard server listen port and peer routing)
+- A read that takes a name and is not a registry descriptor read (`show interface dsl stats`, like `wps status` and `channels`) must NOT be a `descriptor::read`: `capture_coverage::every_descriptor_read_has_a_capture_item` fails for it. Use `show_args::read(router, path, json!({"name": id}))` after the listed-first row.
+- The fake profiles speak 4.3, 5.0 and 5.1 catalogs only. A 5.2-only command is tested with `RouterCtx::new(Arc::clone(&fixture.context().client), Catalog::for_firmware_and_model("5.2.2".parse()?, Some("KN-1811"))?)` over the 5.1 fake.
+- A planner that reuses `vpn_clients::plan_change` inherits its topology verdict: with an `interface` show fixture that lists no interface owning the loopback address the plan fails CLOSED (Management). Add a `Bridge0` row with the loopback address to get a Write verdict.
+- `verification_coverage` needs an arm per new registry write; a domain whose planner needs a listed server gets its own fixture module (`verification_coverage/tests/wireguard.rs`) dispatched from the test, like applications.
+- `operations.txt` and `item_exceptions.txt` rows are mandatory for a new registry write (an `allow-ips` style list add counts as an add: VALUE exception when the same op removes it in the other mode).
+- Clippy in this repo: `module_name_repetitions` (no `DslStats` in `dsl`), `rest_pattern_accessible_field`, `chunks_exact_to_as_chunks`, `tuple_array_conversions`, `default_numeric_fallback` in `json!` literals (suffix them), `too_many_lines` on `registry_writes_require_verification_or_documented_action` (keep an arm to three lines).
+- Parallel tool calls in one message run concurrently: a polling loop only waits when it is the only call of the message.
+- A mutant under `warnings = "deny"` must keep every item used (unused import / mut / fn = build error, not a kill).
+- `FilterList`-style `#[non_exhaustive]` enums cannot be matched from another crate without a wildcard: give the domain an accessor instead.
+- W52D lessons: (1) a fake without a 5.2 profile needs `.firmware("5.2.2","5.02.C.2.0-1")` for 5.2-only commands and each such suite goes into `SINGLE_PROFILE`; (2) Cargo shares artifact hashes between a worktree and the main checkout inside one target dir, so a build from the wrong cwd overwrites the worktree's artifacts: always `cd` in driver scripts, then touch the sources; (3) the kit's Destructive confirmation needs the destructive permission AND `confirm_name` = the router id; (4) a Tunnels-tab listing that grows a kind trips the real-config page guards: keep new kinds out of the listing when another page lists them.
+
+## [r48] W52E verifier lessons
+- Run-time R48_MUT switches plus running the built test binaries directly (CARGO_MANIFEST_DIR set) makes ~18 mutants cost one compile.
+- A registry/client-surface op that edits the same router line as a new Management op must carry the same floor (listen-port bypass).
+
+## R49 (W52F call filter) lessons for verifiers/workers (2026-12-22)
+- Removal tests must remove a MIDDLE and a LAST entry of three, not the first/sole: a planner that removes `next[0]` survived every suite.
+- Authorization tests are per surface: a CLI test that a viewer is refused each new command (exit 10, 0 lines) is needed; Web/MCP gate tests do not cover it.
+- A switch read-out (`enabled`) needs one assertion with the switch ON and the neighbour OFF.
+- A migration group must stand or fall together also for LIST values that the builder refuses (`|`): the enable-switch copies while the list is Unsupported.
+- One compile with an `R49_MUT` env switch works for lib crates; a CLI child needs the var added to the test Env's env_clear whitelist (scratch only).
+- Whole-text options are lost-update prone between plan and open of the change set; the "conflict check" only covers after the change set is open.
+
+- W52D fix round: a URL host rule must parse the host as a URL parser does (WHATWG IPv4 numbers, mapped IPv6, trailing dot, percent escapes) before any loopback or range test; refusing a text spelling is not refusing an address. A mutant that deletes the only use of a binding does not compile under `-D unused`: mutate a value, not a use. A drift guard between two redaction lists (catalog `secret_path` and kcc-config masker) found a second unmasked path at once: build such guards from the catalog, not from a copied list.
