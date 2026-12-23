@@ -189,3 +189,42 @@ impl Failure {
 pub(crate) fn set_cookie_count(headers: &HeaderMap) -> usize {
     headers.get_all(SET_COOKIE).iter().count()
 }
+
+#[cfg(test)]
+mod tests {
+    use reqwest::StatusCode;
+
+    use super::{Failure, Fault, Stage};
+
+    /// Only a first-phase 401 without data is a refused login (not 2xx/3xx/4xx/5xx, not later phases).
+    #[test]
+    #[expect(
+        clippy::missing_panics_doc,
+        reason = "test functions document their claim via #[test], not docstring panic semantics"
+    )]
+    fn only_a_first_phase_401_without_data_is_a_refused_login() {
+        let make_failure = |stage, status| Failure {
+            stage,
+            status: Some(status),
+            set_cookies: 0,
+            fault: Fault::NoData,
+        };
+        assert!(make_failure(Stage::Challenge, StatusCode::UNAUTHORIZED).login_refused());
+        for status in [
+            StatusCode::OK,
+            StatusCode::FORBIDDEN,
+            StatusCode::TOO_MANY_REQUESTS,
+        ] {
+            assert!(
+                !make_failure(Stage::Challenge, status).login_refused(),
+                "non-401 at Challenge should not be login_refused"
+            );
+        }
+        for stage in [Stage::Proof, Stage::Confirmation, Stage::SessionCheck] {
+            assert!(
+                !make_failure(stage, StatusCode::UNAUTHORIZED).login_refused(),
+                "401 at {stage:?} should not be login_refused"
+            );
+        }
+    }
+}
