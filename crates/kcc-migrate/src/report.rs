@@ -276,55 +276,55 @@ fn report_safe_line(line: &str) -> String {
 /// Resolves embedded policy reason ids to compile-time checked Fluent keys.
 fn localized_reason(reason_key: &str, locale: Locale) -> String {
     let key = match reason_key {
-        "migrate-reason-default-copy"
-        | "migrate-reason-copy-secret"
-        | "migrate-reason-non-critical-description"
+        "migration-reason-default-copy"
+        | "migration-reason-copy-secret"
+        | "migration-reason-non-critical-description"
         | "preset-add"
         | "preset-already-present"
         | "preset-wireguard-key-kept" => keys::MIGRATE_REASON_COPY,
-        "migrate-reason-private-numbers" => keys::MIGRATE_REASON_PRIVATE_NUMBERS,
-        "migrate-reason-remap-reference"
-        | "migrate-reason-password-realm"
+        "migration-reason-private-numbers" => keys::MIGRATE_REASON_PRIVATE_NUMBERS,
+        "migration-reason-remap-reference"
+        | "migration-reason-password-realm"
         | "preset-wireguard-regenerate" => keys::MIGRATE_REASON_REMAP,
-        "migrate-reason-hardware-led"
-        | "migrate-reason-hardware-entware"
-        | "migrate-reason-hardware-button"
-        | "migrate-reason-hardware-usb"
-        | "migrate-reason-hardware-radio"
-        | "migrate-reason-hardware-interface"
-        | "migrate-reason-hardware-telephony"
-        | "migrate-reason-hardware-printer"
-        | "migrate-reason-bound-mws-member" => keys::MIGRATE_REASON_SKIP_HARDWARE,
-        "migrate-reason-diagnostic-capture" => keys::MIGRATE_REASON_SKIP_DIAGNOSTICS,
-        "migrate-reason-identity-ndns"
-        | "migrate-reason-identity-cloud"
-        | "migrate-reason-identity-certificate"
-        | "migrate-reason-identity-mws"
-        | "migrate-reason-preflight-agreement"
-        | "migrate-reason-kernel-tunable"
-        | "migrate-reason-identity-mac" => keys::MIGRATE_REASON_SKIP_IDENTITY,
-        "migrate-reason-source-action" => keys::MIGRATE_REASON_SKIP_ACTION,
-        "migrate-reason-install-component"
-        | "migrate-reason-scalar-conflict"
-        | "migrate-reason-management-reconnect"
-        | "migrate-reason-review-required"
+        "migration-reason-hardware-led"
+        | "migration-reason-hardware-entware"
+        | "migration-reason-hardware-button"
+        | "migration-reason-hardware-usb"
+        | "migration-reason-hardware-radio"
+        | "migration-reason-hardware-interface"
+        | "migration-reason-hardware-telephony"
+        | "migration-reason-hardware-printer"
+        | "migration-reason-bound-mws-member" => keys::MIGRATE_REASON_SKIP_HARDWARE,
+        "migration-reason-diagnostic-capture" => keys::MIGRATE_REASON_SKIP_DIAGNOSTICS,
+        "migration-reason-identity-ndns"
+        | "migration-reason-identity-cloud"
+        | "migration-reason-identity-certificate"
+        | "migration-reason-identity-mws"
+        | "migration-reason-preflight-agreement"
+        | "migration-reason-kernel-tunable"
+        | "migration-reason-identity-mac" => keys::MIGRATE_REASON_SKIP_IDENTITY,
+        "migration-reason-source-action" => keys::MIGRATE_REASON_SKIP_ACTION,
+        "migration-reason-install-component"
+        | "migration-reason-scalar-conflict"
+        | "migration-reason-management-reconnect"
+        | "migration-reason-review-required"
         | "preset-needs-input" => keys::MIGRATE_REASON_NEEDS_INPUT,
-        "migrate-reason-operator-prune" | "preset-mirror-remove" => keys::MIGRATE_REASON_PRUNE,
-        "migrate-reason-hardware-on-target" => keys::MIGRATE_REASON_HARDWARE_ON_TARGET,
-        "migrate-reason-hardware-on-target-by-name" => {
+        "migration-reason-operator-prune" | "preset-mirror-remove" => keys::MIGRATE_REASON_PRUNE,
+        "migration-reason-hardware-on-target" => keys::MIGRATE_REASON_HARDWARE_ON_TARGET,
+        "migration-reason-hardware-on-target-by-name" => {
             keys::MIGRATE_REASON_HARDWARE_ON_TARGET_BY_NAME
         }
-        "migrate-reason-hardware-missing-on-target" => keys::MIGRATE_REASON_HARDWARE_MISSING,
-        "migrate-reason-operator-included" => keys::MIGRATE_REASON_INCLUDED,
-        "migrate-reason-wifi-password-held" => keys::MIGRATE_REASON_WIFI_PASSWORD_HELD,
-        "migrate-reason-ntce-profile-held" => keys::MIGRATE_REASON_NTCE_PROFILE_HELD,
-        "migrate-reason-keyword-profile-held" => keys::MIGRATE_REASON_KEYWORD_PROFILE_HELD,
-        "migrate-reason-volume-path" => keys::MIGRATE_REASON_VOLUME_PATH,
-        "migrate-reason-nvox-line-held" => keys::MIGRATE_REASON_NVOX_LINE_HELD,
-        "migrate-reason-nvox-filter-held" => keys::MIGRATE_REASON_NVOX_FILTER_HELD,
-        "migrate-reason-tunnel-held" => keys::MIGRATE_REASON_TUNNEL_HELD,
-        "migrate-reason-uplink-held" => keys::MIGRATE_REASON_UPLINK_HELD,
-        "migrate-reason-tracking-held" => keys::MIGRATE_REASON_TRACKING_HELD,
+        "migration-reason-hardware-missing-on-target" => keys::MIGRATE_REASON_HARDWARE_MISSING,
+        "migration-reason-operator-included" => keys::MIGRATE_REASON_INCLUDED,
+        "migration-reason-wifi-password-held" => keys::MIGRATE_REASON_WIFI_PASSWORD_HELD,
+        "migration-reason-ntce-profile-held" => keys::MIGRATE_REASON_NTCE_PROFILE_HELD,
+        "migration-reason-keyword-profile-held" => keys::MIGRATE_REASON_KEYWORD_PROFILE_HELD,
+        "migration-reason-volume-path" => keys::MIGRATE_REASON_VOLUME_PATH,
+        "migration-reason-nvox-line-held" => keys::MIGRATE_REASON_NVOX_LINE_HELD,
+        "migration-reason-nvox-filter-held" => keys::MIGRATE_REASON_NVOX_FILTER_HELD,
+        "migration-reason-tunnel-held" => keys::MIGRATE_REASON_TUNNEL_HELD,
+        "migration-reason-uplink-held" => keys::MIGRATE_REASON_UPLINK_HELD,
+        "migration-reason-tracking-held" => keys::MIGRATE_REASON_TRACKING_HELD,
         _ => keys::MIGRATE_REASON_UNSUPPORTED,
     };
     tr(locale, key, None)
@@ -333,10 +333,10 @@ fn localized_reason(reason_key: &str, locale: Locale) -> String {
 /// Resolves an evidence key to its text; an unknown key reads as itself.
 fn localized_evidence(key: &str, locale: Locale) -> String {
     let message = match key {
-        "migrate-evidence-matches" => keys::MIGRATE_EVIDENCE_MATCHES,
-        "migrate-evidence-differs" => keys::MIGRATE_EVIDENCE_DIFFERS,
-        "migrate-evidence-target-lacks" => keys::MIGRATE_EVIDENCE_TARGET_LACKS,
-        "migrate-evidence-not-asked" => keys::MIGRATE_EVIDENCE_NOT_ASKED,
+        "migration-evidence-matches" => keys::MIGRATE_EVIDENCE_MATCHES,
+        "migration-evidence-differs" => keys::MIGRATE_EVIDENCE_DIFFERS,
+        "migration-evidence-target-lacks" => keys::MIGRATE_EVIDENCE_TARGET_LACKS,
+        "migration-evidence-not-asked" => keys::MIGRATE_EVIDENCE_NOT_ASKED,
         _ => return key.to_owned(),
     };
     tr(locale, message, None)

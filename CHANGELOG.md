@@ -8,7 +8,6 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
-<<<<<<< HEAD
 - **Brute-force lockout policies and the router's configuration backup.** The Security page
   (`/system/security`) shows, for the web interface, SSH, Telnet, FTP and the VPN server, the policy (failed
   sign-ins, lockout minutes, observation minutes) and, on KeeneticOS 5.2, how many sources are blocked now;
