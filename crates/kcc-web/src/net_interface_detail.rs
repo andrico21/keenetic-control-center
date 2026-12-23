@@ -240,6 +240,7 @@ impl About<'_> {
     /// The xDSL statistics of the DSL interface the drawer shows: the counters of both
     /// directions, or the words that they are not available when the router has none or the
     /// read fails.
+    // NOT cancel-safe: may sign in first; a sign-in dropped mid-way can orphan a router session.
     async fn dsl(&self, domain: &RouterCtx) -> Dsl {
         let counters = match dsl::read_stats(domain, self.name.as_str()).await {
             Ok(Outcome::Available(stats)) => [
