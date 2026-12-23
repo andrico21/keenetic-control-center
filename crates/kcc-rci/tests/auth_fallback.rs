@@ -1,6 +1,7 @@
 //! Sign-in against the router shapes of KeeneticOS 5.2.2 and its neighbours: a realm-less ndw4
 //! offer beside ndw2 signs in with ndw4; an ndw4 header without an endpoint is passed over for
 //! ndw2 (once-warned) in automatic mode only; a failed ndw4 exchange never continues with ndw2.
+//! A first ndw4 phase that refuses the login is `auth_login_refused`'s.
 
 #![expect(
     clippy::missing_errors_doc,
@@ -13,104 +14,28 @@
     reason = "this integration-test crate contains only tests"
 )]
 
+#[path = "support/sign_in.rs"]
+mod sign_in;
+
 extern crate alloc;
 
 use alloc::sync::Arc;
-use core::{error::Error, net::SocketAddr, sync::atomic::Ordering, time::Duration};
-use std::sync::{Mutex, PoisonError};
+use core::{error::Error, sync::atomic::Ordering};
 
-use kcc_rci::{
-    AuthError, OutboundPolicy, RciError,
-    auth::Credentials,
-    auth_options::{Mode, Options},
-    observe::{LoginScheme, RciObserver, RequestOutcome},
-    session::Manager,
-};
+use kcc_rci::{AuthError, RciError, auth_options::Mode, observe::LoginScheme};
 use kcc_testkit::{
-    auth_fixture::{self, Counts, Ndw4Header, Options as Fixture},
-    log_capture::{self, Captured},
-    outbound::connect_manager_with_options,
+    auth_fixture::{Ndw4Header, Options as Fixture},
+    log_capture,
 };
 use reqwest::StatusCode;
-use secrecy::SecretString;
 use serde_json::json;
+use sign_in::{LOG_ID, Schemes, Spawned, fixture, manager, passed_over};
 
 /// Fallible integration-test result.
 type TestResult = Result<(), Box<dyn Error + Send + Sync>>;
 
-/// A running fixture: its address, handle and traffic counters.
-type Spawned = Result<(SocketAddr, kcc_testkit::Handle, Arc<Counts>), Box<dyn Error + Send + Sync>>;
-
 /// A named way the fake router fails the ndw4 exchange.
 type Fault = (&'static str, fn(&mut Fixture));
-
-/// The log identity of the manager under test.
-const LOG_ID: &str = "router-52";
-
-/// The scheme of every login exchange the manager reported.
-#[derive(Debug, Default)]
-struct Schemes(Mutex<Vec<Option<LoginScheme>>>);
-
-impl RciObserver for Schemes {
-    fn request(&self, _outcome: RequestOutcome, _elapsed: Duration) {}
-
-    fn authentication(&self, scheme: Option<LoginScheme>, _success: bool) {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(scheme);
-    }
-}
-
-impl Schemes {
-    /// The schemes reported so far.
-    fn seen(&self) -> Vec<Option<LoginScheme>> {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
-    }
-}
-
-/// A manager for the fixture at `address` that signs in with `mode`, reporting to `schemes`.
-async fn manager(
-    address: SocketAddr,
-    mode: Mode,
-    schemes: &Arc<Schemes>,
-) -> Result<Manager, Box<dyn Error + Send + Sync>> {
-    let mut options = Options::default();
-    options.mode = mode;
-    let shared: Arc<Schemes> = Arc::clone(schemes);
-    let observer: Arc<dyn RciObserver> = shared;
-    let credentials = Credentials::new("admin".to_owned(), SecretString::from("admin".to_owned()));
-    Ok(connect_manager_with_options(
-        (
-            format!("http://{address}").parse()?,
-            &OutboundPolicy::default().with_loopback(true),
-        ),
-        Some(credentials),
-        options,
-    )
-    .await?
-    .with_observer(Some(observer))
-    .with_log_id(LOG_ID.to_owned()))
-}
-
-/// The log lines that say an ndw4 offer was passed over for ndw2.
-fn passed_over(logs: &Captured) -> Vec<String> {
-    logs.lines_at("WARN")
-        .into_iter()
-        .filter(|line| line.contains("scheme=x-ndw4-interactive"))
-        .collect()
-}
-
-/// A fixture advertising its ndw4 offer in `shape`, with the faults `configure` sets.
-async fn fixture(shape: Ndw4Header, configure: impl FnOnce(&mut Fixture)) -> Spawned {
-    let mut options = Fixture::default();
-    options.ndw4_header = shape;
-    configure(&mut options);
-    Ok(auth_fixture::spawn(options).await?)
-}
 
 /// A fixture without faults.
 async fn clean(shape: Ndw4Header) -> Spawned {

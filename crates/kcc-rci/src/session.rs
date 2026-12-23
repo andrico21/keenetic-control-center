@@ -1,6 +1,7 @@
 //! Reactive HTTP session management for authenticated router requests.
 
 pub(crate) mod journal;
+mod ndw2;
 #[cfg(test)]
 mod refresh_tests;
 pub(crate) mod send;
@@ -26,12 +27,11 @@ use reqwest::{
 use secrecy::{ExposeSecret as _, SecretString};
 use serde::Serialize;
 use tokio::sync::Mutex;
-use zeroize::Zeroizing;
 
-use self::journal::Journal;
+use self::journal::{Journal, PassOver};
 use crate::{
     AuthError, LocalCause, RciError, RouterUrl, TransportCause,
-    auth::{Credentials, WwwAuthenticate, ndw2_response},
+    auth::{Credentials, WwwAuthenticate},
     auth_digest,
     auth_ndw4::{Cache, Exchange},
     auth_options::{ARGON2_ITERATIONS, ARGON2_MEMORY_KIB, Mode, Options},
@@ -172,7 +172,8 @@ pub struct Manager {
     bootstrap_enabled: bool,
     /// Whether an unauthenticated probe confirmed factory setup.
     bootstrap_active: AtomicBool,
-    /// One key set bound to this manager's immutable router and credentials.
+    /// What the router taught this manager's ndw4 sign-in (keys, a refused login), bound to its
+    /// immutable router and credentials and shared with its background sessions.
     ndw4_cache: Arc<Cache>,
     /// Per-router digest nonce state.
     digest: auth_digest::State,
@@ -551,11 +552,7 @@ impl Manager {
     /// Returns typed authentication, transport, or HTTP status failures.
     // NOT cancel-safe: see `authenticate`.
     async fn exchange(&self) -> Result<LoginScheme, RciError> {
-        let challenge_response = send::send(
-            self.client.get(self.url("/auth")),
-            &self.journal.label(&Method::GET, "/auth"),
-        )
-        .await?;
+        let challenge_response = self.get_auth().await?;
         if challenge_response.status().is_success() {
             if self.bootstrap_enabled && challenge_response.status() == StatusCode::OK {
                 self.bootstrap_active.store(true, Ordering::Release);
@@ -577,71 +574,62 @@ impl Manager {
                 status: challenge_response.status().as_u16(),
             });
         }
-        let headers = challenge_response
-            .headers()
-            .get_all(header::WWW_AUTHENTICATE)
-            .iter()
-            .filter_map(|value| value.to_str().ok())
-            .collect::<Vec<_>>()
-            .join(", ");
-        let authenticate = WwwAuthenticate::parse(&headers)
-            .ok()
-            .ok_or(RciError::Auth(AuthError::Unsupported))?;
-        let challenge = match select(&authenticate, self.options.mode).map_err(RciError::Auth)? {
-            Choice::Ndw4(challenge) => {
-                let session = self
-                    .ndw4_exchange()
-                    .authenticate(challenge, &challenge_response)
-                    .await?;
-                *lock(&self.session) = Some(session);
-                return Ok(LoginScheme::Ndw4);
+        let authenticate = offered(&challenge_response)?;
+        let choice = select(
+            &authenticate,
+            self.options.mode,
+            self.ndw4_cache.login_refused(),
+        )
+        .map_err(RciError::Auth)?;
+        let ndw2_signed_in = match choice {
+            Choice::Ndw4 {
+                challenge,
+                ndw2_if_login_refused,
+            } => {
+                let exchange = self.ndw4_exchange();
+                match exchange.authenticate(challenge, &challenge_response).await {
+                    Ok(session) => {
+                        *lock(&self.session) = Some(session);
+                        return Ok(LoginScheme::Ndw4);
+                    }
+                    Err(failure) if ndw2_if_login_refused && failure.login_refused() => {
+                        self.journal.ndw4_passed_over(PassOver::LoginRefused);
+                        self.ndw4_cache.set_login_refused(true);
+                        ndw2::sign_in_on_a_fresh_challenge(self).await
+                    }
+                    Err(failure) => return Err(exchange.failed(failure, &challenge_response)),
+                }
             }
             Choice::Ndw2 {
                 challenge,
                 ndw4_untyped,
             } => {
                 if ndw4_untyped {
-                    self.journal.ndw4_passed_over();
+                    self.journal.ndw4_passed_over(PassOver::NoEndpoint);
                 }
-                challenge
+                ndw2::sign_in(self, challenge, challenge_response.headers()).await
             }
         };
-        let pending = parse_set_cookie(
-            challenge_response.headers(),
-            Some(&challenge.session_cookie),
-        )?
-        .ok_or(RciError::Auth(AuthError::Rejected))?;
-        if pending.cookie_value.expose_secret() != challenge.session_id {
-            return Err(RciError::Auth(AuthError::Rejected));
+        // A password set again on the router gives the account its ndw4 form and takes ndw2 away:
+        // after ndw2 refuses it, the next sign-in asks ndw4 again.
+        if matches!(ndw2_signed_in, Err(RciError::Auth(AuthError::Rejected))) {
+            self.ndw4_cache.set_login_refused(false);
         }
+        ndw2_signed_in
+    }
 
-        let response_hash =
-            ndw2_response(&self.credentials, &challenge.realm, &challenge.challenge);
-        let body = Zeroizing::new(
-            serde_json::to_string(&LoginBody {
-                login: &self.credentials.login,
-                password: &response_hash,
-            })
-            .map_err(|_error| RciError::Transport(TransportCause::Local(LocalCause::Serialize)))?,
-        );
-        let request = self
-            .client
-            .post(self.url("/auth"))
-            .header(header::COOKIE, pending.header_value()?)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(body.to_string());
-        let login_response =
-            send::send(request, &self.journal.label(&Method::POST, "/auth")).await?;
-        if login_response.status() == StatusCode::UNAUTHORIZED {
-            return Err(RciError::Auth(AuthError::Rejected));
-        }
-        if !login_response.status().is_success() {
-            return Err(RciError::Http {
-                status: login_response.status().as_u16(),
-            });
-        }
-        *lock(&self.session) = Some(pending.into());
-        Ok(LoginScheme::Ndw2)
+    /// Asks the router for its sign-in challenge with an unauthenticated `GET /auth`.
+    ///
+    /// # Errors
+    ///
+    /// Returns the request's transport failure.
+    // cancel-safe: the request changes nothing a later sign-in depends on.
+    async fn get_auth(&self) -> Result<Response, RciError> {
+        send::send(
+            self.client.get(self.url("/auth")),
+            &self.journal.label(&Method::GET, "/auth"),
+        )
+        .await
     }
 
     /// The ndw4 exchange bound to this manager's transport, identity, Argon2 caps and keys.
@@ -738,15 +726,6 @@ impl Manager {
     }
 }
 
-/// Borrowed ndw2 login payload.
-#[derive(Serialize)]
-struct LoginBody<'value> {
-    /// Account login.
-    login: &'value str,
-    /// Zeroizing response digest.
-    password: &'value str,
-}
-
 /// Parsed cookie fields before installation.
 pub(crate) struct ParsedCookie {
     /// Router-selected cookie name.
@@ -792,6 +771,24 @@ impl From<ParsedCookie> for Session {
             expires_at,
         }
     }
+}
+
+/// The challenges that every `WWW-Authenticate` header of `response` advertises, as one list.
+///
+/// # Errors
+///
+/// [`AuthError::Unsupported`] when they cannot be parsed.
+fn offered(response: &Response) -> Result<WwwAuthenticate, RciError> {
+    let headers = response
+        .headers()
+        .get_all(header::WWW_AUTHENTICATE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .collect::<Vec<_>>()
+        .join(", ");
+    WwwAuthenticate::parse(&headers)
+        .ok()
+        .ok_or(RciError::Auth(AuthError::Unsupported))
 }
 
 /// Parses the matching `Set-Cookie` header and its `Max-Age`.

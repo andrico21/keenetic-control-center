@@ -149,7 +149,15 @@ never its value.
   when ndw2 is advertised, with one warning per client (a router has up to three). That weakens nothing an attacker lacks: the
   header is passed over before anything derived from the password is sent, and whoever can alter the
   unauthenticated `GET /auth` answer (plain HTTP on the LAN) can delete the ndw4 header and so already
-  forces ndw2. The rule that holds is that an ndw4 exchange that has started and fails (a rejected
+  forces ndw2. The same holds when the router refuses the login at the first ndw4 step (401 without
+  `X-NDM-Data`; KeeneticOS 5.2 answers so for an account whose password predates 5.2): only the login
+  and a client nonce were sent, so automatic selection signs in with ndw2 on a fresh challenge, as the
+  router's own web interface does, with one warning per client; whoever can alter that unauthenticated
+  answer can as well delete the ndw4 header. The client remembers that refusal in memory and signs in
+  with ndw2 directly until ndw2 refuses the password, so one forged answer keeps that client on ndw2
+  for its life instead of for one sign-in; that is still no more than an attacker who alters every
+  `GET /auth` answer achieves. The rule that holds is that an ndw4 exchange that fails
+  otherwise (an error the router names in its first answer, a rejected
   proof, a forged server signature, a cost over the local ceiling) never continues with ndw2, and
   `auth = "ndw4"` refuses ndw2 altogether; use it, or HTTPS with a pinned certificate, where ndw2's
   weaker hash on the wire matters. The ndw4 endpoint is only ever a path on the router's own origin:

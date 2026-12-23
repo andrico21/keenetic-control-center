@@ -1,7 +1,10 @@
 //! Three-phase ndw4 mutual authentication over header-carried replies.
 
 use alloc::sync::Arc;
-use core::fmt;
+use core::{
+    fmt,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use reqwest::{Client, Method, Response, StatusCode, header};
@@ -19,9 +22,27 @@ use crate::{
     session::{Session, journal::Journal, parse_set_cookie, send::send},
 };
 
-/// One cached parameter set; its manager binds the router, login, and password.
+/// What the router taught the ndw4 sign-in of one router, login and password: a manager binds
+/// them, and its background sessions share it.
 #[derive(Debug, Default)]
-pub(crate) struct Cache(Mutex<Option<(Parameters, Arc<Keys>)>>);
+pub(crate) struct Cache {
+    /// The keys of one parameter set.
+    keys: Mutex<Option<(Parameters, Arc<Keys>)>>,
+    /// Whether the router refused the login at the first phase.
+    login_refused: AtomicBool,
+}
+
+impl Cache {
+    /// Whether the router refused the login at the first phase, so automatic selection skips ndw4.
+    pub(crate) fn login_refused(&self) -> bool {
+        self.login_refused.load(Ordering::Relaxed)
+    }
+
+    /// Records whether the router refuses the login at the first phase.
+    pub(crate) fn set_login_refused(&self, refused: bool) {
+        self.login_refused.store(refused, Ordering::Relaxed);
+    }
+}
 
 /// Borrowed transport and identity for an exchange.
 pub(crate) struct Exchange<'session> {
@@ -95,31 +116,26 @@ fn verified_signature(keys: &Keys, message: &str, answer: &Response) -> Result<S
 }
 
 impl Exchange<'_> {
-    /// Authenticates, verifying the server before sending the final confirmation.
-    ///
-    /// A failed exchange is logged once as the step that failed, its status and its class.
+    /// Logs `failure` of the exchange that `initial` challenged once, as the step that failed, its
+    /// status and its class, and returns the error the sign-in ends with.
+    pub(crate) fn failed(&self, failure: Failure, initial: &Response) -> RciError {
+        self.journal
+            .ndw4_failed(&failure, set_cookie_count(initial.headers()));
+        failure.into_error()
+    }
+
+    /// Authenticates: runs the three phases, verifying the server before sending the final
+    /// confirmation, and the session check.
     ///
     /// # Errors
-    /// Returns typed rejection, cost, signature, or transport errors.
+    /// Returns the step that ended the exchange and why; the caller passes it to [`Self::failed`]
+    /// unless it signs in otherwise after a refused login ([`Failure::login_refused`]).
     // NOT cancel-safe: cancellation may leave a remote handshake; no local session is published until verified.
     pub(crate) async fn authenticate(
         &self,
         challenge: &Ndw4Challenge,
         initial: &Response,
-    ) -> Result<Session, RciError> {
-        self.run(challenge, initial).await.map_err(|failure| {
-            self.journal
-                .ndw4_failed(&failure, set_cookie_count(initial.headers()));
-            failure.into_error()
-        })
-    }
-
-    /// Runs the three phases and the session check.
-    ///
-    /// # Errors
-    /// Returns the request that ended the exchange and why.
-    // NOT cancel-safe: see `authenticate`.
-    async fn run(&self, challenge: &Ndw4Challenge, initial: &Response) -> Result<Session, Failure> {
+    ) -> Result<Session, Failure> {
         if !stays_on_origin(self.origin, &challenge.endpoint) {
             return Err(Failure::unanswered(
                 Stage::Challenge,
@@ -247,7 +263,7 @@ impl Exchange<'_> {
     /// Returns the derivation's error.
     // cancel-safe: the cache is replaced only after a derivation completed.
     async fn keys(&self, parameters: Parameters) -> Result<Arc<Keys>, RciError> {
-        let mut cached = self.cache.0.lock().await;
+        let mut cached = self.cache.keys.lock().await;
         let keys = match cached.as_ref() {
             Some((held, keys)) if *held == parameters => Arc::clone(keys),
             Some(_) | None => {

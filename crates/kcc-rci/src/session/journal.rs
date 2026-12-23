@@ -27,7 +27,7 @@ pub(crate) struct Journal {
     id: String,
     /// Warnings already logged, so identical ones within a minute collapse.
     collapse: Mutex<Deduper>,
-    /// Whether the router's unusable ndw4 offer has been logged.
+    /// Whether a pass-over of the router's ndw4 offer has been logged.
     ndw4_logged: AtomicBool,
 }
 
@@ -109,6 +109,25 @@ impl fmt::Display for Cause<'_> {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.class)
+    }
+}
+
+/// Why ndw2 signs in although the router advertises ndw4.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum PassOver {
+    /// The ndw4 header names no endpoint.
+    NoEndpoint,
+    /// The router refused the login at ndw4's first phase.
+    LoginRefused,
+}
+
+impl PassOver {
+    /// `no_endpoint` or `login_refused`.
+    const fn label(self) -> &'static str {
+        match self {
+            Self::NoEndpoint => "no_endpoint",
+            Self::LoginRefused => "login_refused",
+        }
     }
 }
 
@@ -237,15 +256,15 @@ impl Journal {
         }
     }
 
-    /// Logs, once per client, that the router advertises ndw4 without an endpoint and that ndw2
-    /// signs in instead: the scheme and the reason class, never a value of the header.
-    pub(crate) fn ndw4_passed_over(&self) {
+    /// Logs, once per client, that ndw2 signs in although the router advertises ndw4, and why:
+    /// the scheme and the reason class, never a value of the header or an answer.
+    pub(crate) fn ndw4_passed_over(&self, reason: PassOver) {
         if !self.ndw4_logged.swap(true, Ordering::Relaxed) {
             tracing::warn!(
                 router = %self.id,
                 scheme = %NDW4_SCHEME,
-                reason = "no_endpoint",
-                "ndw4 offer not usable, signing in with ndw2"
+                reason = reason.label(),
+                "ndw4 not used, signing in with ndw2"
             );
         }
     }

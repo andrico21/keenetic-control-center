@@ -158,6 +158,15 @@ impl Failure {
         }
     }
 
+    /// Whether the router refused the login at the first phase: a 401 without `X-NDM-Data`, which
+    /// KeeneticOS 5.2 answers for an account it holds no ndw4 form of (a password set before 5.2).
+    /// Only the login and the client nonce were sent, nothing derived from the password.
+    pub(crate) fn login_refused(&self) -> bool {
+        self.stage == Stage::Challenge
+            && self.status == Some(StatusCode::UNAUTHORIZED)
+            && matches!(self.fault, Fault::NoData)
+    }
+
     /// The class of the answer's status, such as `4xx`.
     pub(crate) fn status_class(&self) -> Option<&'static str> {
         self.status.map(|status| match status.as_u16() {

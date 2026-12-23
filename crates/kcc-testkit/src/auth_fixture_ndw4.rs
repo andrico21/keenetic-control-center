@@ -8,7 +8,7 @@ use argon2::{Algorithm, Argon2, Params, Version};
 use axum::{
     body::Bytes,
     extract::State,
-    http::{HeaderMap, StatusCode},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse as _, Response},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -21,6 +21,7 @@ use zeroize::Zeroizing;
 
 use crate::{
     auth_fixture::{HANG_FOR, Hang, Ndw4Header, Shared},
+    ndw4_account::Ndw4Account,
     ndw4_finish::Ndw4Finish,
     server::lock,
 };
@@ -28,19 +29,24 @@ use crate::{
 /// Fixture salt, independent of each fresh challenge nonce.
 const SALT: [u8; 16] = [7_u8; 16];
 
-/// The `WWW-Authenticate` header lines of an unauthenticated `/auth`, as a router sends them: the
-/// complete ndw2 challenge and the ndw4 offer in `shape`, each in a header of its own.
-pub(crate) const fn advertisement(shape: Ndw4Header) -> [&'static str; 2] {
-    [
+/// The 401 sign-in challenge of an unauthenticated `/auth`, as a router sends it: the complete
+/// ndw2 challenge and the ndw4 offer in `shape`, each in a `WWW-Authenticate` header of its own.
+pub(crate) fn challenged(shape: Ndw4Header) -> Response {
+    let ndw4 = match shape {
+        Ndw4Header::Documented => "x-ndw4-interactive realm=\"fixture\" endpoint=\"/auth/ndw4\"",
+        Ndw4Header::Keenetic52 => "x-ndw4-interactive endpoint=\"/auth\" data=\"e30=\"",
+        Ndw4Header::Unusable => "x-ndw4-interactive realm=\"fixture\"",
+    };
+    let mut response = StatusCode::UNAUTHORIZED.into_response();
+    for line in [
         "x-ndw2-interactive realm=\"fixture\" challenge=\"challenge\" session_id=\"session\" session_cookie=\"AUTHFIXTURE\"",
-        match shape {
-            Ndw4Header::Documented => {
-                "x-ndw4-interactive realm=\"fixture\" endpoint=\"/auth/ndw4\""
-            }
-            Ndw4Header::Keenetic52 => "x-ndw4-interactive endpoint=\"/auth\" data=\"e30=\"",
-            Ndw4Header::Unusable => "x-ndw4-interactive realm=\"fixture\"",
-        },
-    ]
+        ndw4,
+    ] {
+        let _: bool = response
+            .headers_mut()
+            .append(header::WWW_AUTHENTICATE, HeaderValue::from_static(line));
+    }
+    response
 }
 
 /// Server-side salted password storage.
@@ -216,6 +222,11 @@ pub(crate) async fn phase(
         }
         drop(state);
         return reply(&json!({"error":"proof"}), StatusCode::UNAUTHORIZED);
+    }
+    if shared.options.ndw4_account == Ndw4Account::Legacy {
+        let _: usize = shared.counts.refused_logins.fetch_add(1, Ordering::SeqCst);
+        shared.spent.store(true, Ordering::SeqCst);
+        return challenged(shared.options.ndw4_header);
     }
     if !STANDARD.decode(nonce).is_ok_and(|bytes| bytes.len() == 16) {
         return reply(&json!({"error":"nonce"}), StatusCode::UNAUTHORIZED);

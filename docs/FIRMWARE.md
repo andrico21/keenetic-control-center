@@ -48,9 +48,12 @@ prints.
 - **Sign-in.** kcc picks the scheme the router advertises: `x-ndw2-interactive` on
   the lines up to 5.1, `x-ndw4-interactive` (Argon2-based) when the router offers it with an
   endpoint (its realm is optional), or HTTP digest. A 5.2.2 router offers both schemes, its ndw4
-  offer without a realm: automatic selection prefers ndw4 and runs its exchange, and `auth = "ndw2"`
-  pins ndw2 while the router still accepts it. ndw4 is tested only against the simulator and has not
-  been completed on hardware yet; see [Confirmed on hardware](#confirmed-on-hardware). The vendor has
+  offer without a realm: automatic selection prefers ndw4 and runs its exchange. When the router
+  refuses the login at the exchange's first step (it holds no ndw4 form of an account whose password
+  was set before 5.2), automatic selection signs in with ndw2 on a fresh challenge, as the router's
+  own web interface does. `auth = "ndw2"` pins ndw2 while the router still accepts it. ndw4 is tested
+  only against the simulator and has not been completed on hardware yet; see
+  [Confirmed on hardware](#confirmed-on-hardware). The vendor has
   said ndw2 is to be removed from the firmware (a Keenetic forum Q&A with the NDMS team), so ndw4
   against a real router is on the [backlog](BACKLOG.md).
 - **Migration direction.** Configuration moves only onto the same or a newer line.
@@ -75,18 +78,22 @@ and the Diagnostics tools (ping and traceroute). A read-only capture of the same
 (see [CONTRIBUTING.md](../CONTRIBUTING.md#fixtures)) is the source of the committed
 real-shape fixtures that the simulator and the decoders are tested against.
 
-One 5.2 fact was read from a real router (a KN-1811 on 5.2.2, an unauthenticated
-`GET /auth` only; header names and value lengths, never values): sign-in offers both
+One 5.2 fact was read from a real router (a Netcraze Ultra NC-1812 on 5.2.2, unauthenticated
+`GET /auth` and the first ndw4 step only; header names, counts and value lengths, never values): sign-in offers both
 schemes in two `WWW-Authenticate` headers. `x-ndw2-interactive` carries `realm`, `challenge`,
 `session_id` and `session_cookie` and works. `x-ndw4-interactive` carries only `endpoint` and
 `data`; it has no `realm`. The answer also has `X-NDM-Realm`, `X-NDM-Challenge`, `X-NDM-Data`,
-`X-NDM-Product` and a `Set-Cookie`. kcc's first ndw4 code assumed a realm and refused this
-shape; it now needs only the endpoint. An ndw4 sign-in against that router is unverified until a
-live check of `auth = "auto"` (or `auth = "ndw4"`) on a test device has run; the 5.2 tier stays
-`documentation-based` because nothing else of 5.2 was exercised. One attempt on that router ran the
-whole exchange and ended `Rejected` (the error does not say which request the router refused); a
-failed ndw4 sign-in now also logs one WARN `ndw4 exchange failed` naming the request (`phase`
-`1`, `2`, `3` or `check`), the answer's status and a failure class, never a value.
+`X-NDM-Product` and one `Set-Cookie`, the ndw2 session cookie. kcc's first ndw4 code assumed a realm and refused this
+shape; it now needs only the endpoint. For the account kcc signs in with, the router answers the
+first ndw4 step (`login` and the client nonce, nothing derived from the password) with 401, its
+challenge headers and no `X-NDM-Data`: it holds no ndw4 form of that account, whose password was set
+before 5.2 (on 5.1.10 the router stored only its md5 and nt hashes). Its own web interface then signs
+in with ndw2, and so does automatic selection now; `auth = "ndw4"` refuses such an account
+(`Rejected`, and the WARN `ndw4 exchange failed` says `phase=1 status=401 kind=no_data`). Public
+reports say an account created on 5.2 has the ndw4 form and no ndw2 one. A complete ndw4 exchange
+on hardware is still unverified; the 5.2 tier stays `documentation-based` because nothing else of
+5.2 was exercised. A failed ndw4 sign-in logs one WARN `ndw4 exchange failed` naming the request
+(`phase` `1`, `2`, `3` or `check`), the answer's status and a failure class, never a value.
 
 This is not a statement about other models or lines: 5.0, 4.3 and 5.2 and every model other
 than KN-1811 are still known only from the manuals and the simulator, and the

@@ -411,8 +411,10 @@ one. A router without a name is read by 1.0.0 as before.
 
 `auth` selects the sign-in scheme of the router: `auto` takes ndw4 when the router
 offers it with an endpoint (a realm is optional: KeeneticOS 5.2.2 sends none) and ndw2 otherwise
-(an ndw4 header without an endpoint is passed over for ndw2 with one warning per client, a router has up to three; an ndw4
-exchange that fails never continues with ndw2), `ndw2` and `ndw4` force one scheme and never fall
+(an ndw4 header without an endpoint, or a first ndw4 step that refuses the login, as KeeneticOS 5.2
+does for an account whose password predates 5.2, is passed over for ndw2 with one warning per client,
+a router has up to three; a client remembers such a refusal in memory and asks ndw4 again only after
+ndw2 refuses the password; an ndw4 exchange that fails otherwise never continues with ndw2), `ndw2` and `ndw4` force one scheme and never fall
 back to the other (pin `ndw2` to stay on it while the router offers it, `ndw4` to refuse it), `digest` signs every
 request with HTTP Digest (KeenDNS HTTP proxy), and `token` sends the contents of
 `token_file` in the `X-NDMA-TKN` header. A profile sets exactly one of `password_file`

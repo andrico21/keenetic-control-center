@@ -32,6 +32,7 @@ use crate::{
     Handle, auth_fixture_digest,
     auth_fixture_ndw4::{self, Handshake, Salted},
     ndw2,
+    ndw4_account::Ndw4Account,
     ndw4_finish::Ndw4Finish,
     server::lock,
 };
@@ -118,6 +119,8 @@ pub struct Options {
     pub ndw4_header: Ndw4Header,
     /// How the ndw4 exchange ends after the signature proof.
     pub ndw4_finish: Ndw4Finish,
+    /// Whether the account has an ndw4 sign-in.
+    pub ndw4_account: Ndw4Account,
 }
 
 impl Default for Options {
@@ -137,6 +140,7 @@ impl Default for Options {
             hang: Hang::Never,
             ndw4_header: Ndw4Header::Documented,
             ndw4_finish: Ndw4Finish::Accept,
+            ndw4_account: Ndw4Account::Enrolled,
         }
     }
 }
@@ -153,6 +157,8 @@ pub struct Counts {
     pub phase_three: AtomicUsize,
     /// Proof POSTs (zero when the cost guard rejects phase one).
     pub phase_two: AtomicUsize,
+    /// First ndw4 phases refused because the account has no ndw4 sign-in.
+    pub refused_logins: AtomicUsize,
     /// Token-bearing requests.
     pub token_requests: AtomicUsize,
     /// Successfully digest-authenticated requests.
@@ -179,6 +185,8 @@ pub(crate) struct Shared {
     pub digest_hold: Option<Barrier>,
     /// Whether the one-shot session end of `expire_with_cookie` happened.
     pub expired: AtomicBool,
+    /// Whether a refused ndw4 login spent the challenge's session until the next `GET /auth`.
+    pub spent: AtomicBool,
 }
 
 impl fmt::Debug for Shared {
@@ -191,6 +199,7 @@ impl fmt::Debug for Shared {
             digest_seen: _,
             digest_hold: _,
             expired: _,
+            spent: _,
         } = self;
         f.debug_struct("AuthFixture")
             .field("counts", counts)
@@ -227,6 +236,7 @@ pub async fn spawn(options: Options) -> io::Result<(SocketAddr, Handle, Arc<Coun
         digest_seen: Mutex::new(BTreeSet::new()),
         digest_hold,
         expired: AtomicBool::new(false),
+        spent: AtomicBool::new(false),
     });
     let app = Router::new()
         .route("/auth", get(auth_get).post(auth_post).delete(auth_delete))
@@ -272,24 +282,19 @@ async fn auth_get(State(shared): State<Arc<Shared>>, headers: HeaderMap) -> Resp
     {
         return StatusCode::OK.into_response();
     }
-    let mut response = (
-        StatusCode::UNAUTHORIZED,
-        [(
-            header::SET_COOKIE,
-            "AUTHFIXTURE=session; Path=/; Max-Age=300",
-        )],
-    )
-        .into_response();
-    for line in auth_fixture_ndw4::advertisement(shared.options.ndw4_header) {
-        let _: bool = response
-            .headers_mut()
-            .append(header::WWW_AUTHENTICATE, HeaderValue::from_static(line));
-    }
+    shared.spent.store(false, Ordering::SeqCst);
+    let mut response = auth_fixture_ndw4::challenged(shared.options.ndw4_header);
+    let _: bool = response.headers_mut().append(
+        header::SET_COOKIE,
+        HeaderValue::from_static("AUTHFIXTURE=session; Path=/; Max-Age=300"),
+    );
     response
 }
 
-/// Supports explicit ndw2 selection and records attempted downgrades; an ndw4 phase posted to
-/// `/auth` (the `Keenetic52` endpoint) is handed to the ndw4 fixture.
+/// Supports explicit ndw2 selection and records attempted downgrades.
+///
+/// An ndw4 phase posted to `/auth` (the `Keenetic52` endpoint) is handed to the ndw4 fixture. A
+/// password POST on the session a refused ndw4 login spent is refused.
 // cancel-safe: state changes occur without suspension; an ndw4 phase waits only before it changes
 // any state.
 async fn auth_post(State(shared): State<Arc<Shared>>, headers: HeaderMap, body: Bytes) -> Response {
@@ -297,14 +302,18 @@ async fn auth_post(State(shared): State<Arc<Shared>>, headers: HeaderMap, body: 
         return auth_fixture_ndw4::phase(State(shared), headers, body).await;
     }
     let _: usize = shared.counts.ndw2_posts.fetch_add(1, Ordering::SeqCst);
-    let accepted = serde_json::from_slice::<Value>(&body).is_ok_and(|value| {
-        value.get("login").and_then(Value::as_str) == Some("admin")
-            && value.get("password").and_then(Value::as_str)
-                == Some(
-                    ndw2::response_from_ha1("challenge", &ndw2::ha1("admin", "fixture", "admin"))
+    let accepted = !shared.spent.load(Ordering::SeqCst)
+        && serde_json::from_slice::<Value>(&body).is_ok_and(|value| {
+            value.get("login").and_then(Value::as_str) == Some("admin")
+                && value.get("password").and_then(Value::as_str)
+                    == Some(
+                        ndw2::response_from_ha1(
+                            "challenge",
+                            &ndw2::ha1("admin", "fixture", "admin"),
+                        )
                         .as_str(),
-                )
-    });
+                    )
+        });
     if accepted {
         *lock(&shared.handshake) = Some(Handshake::authenticated());
         StatusCode::OK.into_response()

@@ -1136,6 +1136,23 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **Automatic sign-in to a KeeneticOS 5.2 router works for an account whose password predates 5.2.**
+  Such a router holds no ndw4 form of that account and answers the first ndw4 step (the login and a
+  client nonce, nothing derived from the password) with 401 and no `X-NDM-Data`. kcc took that for a
+  failed exchange and ended `Rejected`, although the router's own web interface then signs in with
+  ndw2 and ndw2 works. Automatic selection now does the same: after that answer, and only that one, it
+  asks `GET /auth` for a fresh challenge and signs in with ndw2, logging one WARN per client
+  (`reason="login_refused"`, never a value). An ndw4 exchange that fails at any other point still never
+  continues with ndw2, and `auth = "ndw4"` still refuses such an account (`Rejected`; its WARN says
+  `phase=1 status=401 kind=no_data`). Found on a Netcraze Ultra NC-1812 on 5.2.2. The router seems to
+  count that refused first step toward its brute-force guard (after one sign-in it listed one source in
+  quarantine), so a client remembers the refusal in memory, shared with its background sessions, and
+  signs in with ndw2 directly from then on instead of at every sign-in or session expiry. When ndw2
+  then refuses the password, the client forgets it and asks ndw4 again at its next sign-in, so a
+  password set again on the router (which gives the account its ndw4 form) is picked up. Each client
+  (the primary one, the read-only polling one, a detection run) learns it once, and a restart forgets
+  it; `auth = "ndw2"` avoids the refused step altogether.
+
 - **`kcc-capture` aliases the ids of the mesh Wi-Fi networks (`mws wlan <id>`).** On a 5.2.2 router
   the self-check still deleted the capture: the id the owner gave a mesh network is spelled like an
   interface description, and the anonymizer had no rule for the keys of `mws.wlan` (in
