@@ -20,6 +20,7 @@ mod tests {
     use axum::http::StatusCode;
     use kcc_i18n::keys;
     use kcc_testkit::{FakeRouter, model::Profile};
+    use serde_json::json;
 
     use crate::support::{
         asked::{asks_first, commands_since, runs_in_timer},
@@ -50,6 +51,57 @@ mod tests {
             .iter()
             .filter(|line| line.contains(word))
             .count()
+    }
+
+    /// The router's own page shows four brute-force counters and the state of the protection
+    /// against connection floods; so does this one, with the numbers the router answers.
+    #[tokio::test]
+    async fn the_page_shows_every_counter_and_the_connection_protection_state() -> TestResult {
+        let fixture = Fixture::with_router(
+            FakeRouter::builder(Profile::default())
+                .firmware("5.2.2", "5.02.C.2.0-0")
+                .show_fixture(
+                    "ip/http/lockout-policy",
+                    json!({"current-blocked": 7101_u16, "current-quarantine": 7102_u16,
+                        "total-blocked": 7103_u16, "total-blocked-per-hour": 7104_u16}),
+                )
+                .show_fixture(
+                    "ip/conntrack/lockout",
+                    json!({"active": true, "enabled": true, "max-size": 7200_u16, "time-left": 7201_u16,
+                        "usage": {"public-count": 7202_u16, "private-count": 7203_u16,
+                            "total-count": 7204_u16}}),
+                )
+                .reached_directly()
+                .build()?,
+        )
+        .await?;
+        let admin = fixture.login("admin").await?;
+        let page = text(fixture.get("/ui/r/home/system/security", &admin).await?).await?;
+        let tight: String = page.split_whitespace().collect();
+        assert!(
+            tight.contains("<td>7101</td><td>7104</td><td>7102</td><td>7103</td>"),
+            "blocked now, per hour, tracked, in total, in that order"
+        );
+        for (label, value) in [
+            (keys::WEB_SYSTEM_SECURITY_TIME_LEFT, "7201"),
+            (keys::WEB_SYSTEM_SECURITY_PUBLIC, "7202"),
+            (keys::WEB_SYSTEM_SECURITY_PRIVATE, "7203"),
+            (keys::WEB_SYSTEM_SECURITY_TOTAL, "7204"),
+            (keys::WEB_SYSTEM_SECURITY_TABLE_SIZE, "7200"),
+        ] {
+            let row = page
+                .split(&format!(">{}</dt>", en(label)))
+                .nth(1)
+                .and_then(|rest| rest.split("</dd>").next())
+                .unwrap_or_default();
+            assert!(row.ends_with(value), "the {value} row shows {row}");
+        }
+        assert!(page.contains("id=\"security-connections\""));
+        assert!(
+            page.contains("href=\"/ui/r/home/system/general\""),
+            "the settings are changed on the general page"
+        );
+        Ok(())
     }
 
     #[tokio::test]

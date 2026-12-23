@@ -828,13 +828,16 @@ connection, and so is adding a tunnel with an address of its own interface.
   `kcc_system_read` do the same.
 - **Security** (`/system/security`): the brute-force lockout policy of the web interface, SSH, Telnet, FTP
   and the VPN server (failed sign-ins, lockout minutes, observation minutes, and on KeeneticOS 5.2 the sources
-  blocked now), with Edit and Reset (the router's own default policy: 5 failed sign-ins, 15 minutes, 3 minutes;
+  blocked now, blocked per hour, tracked now and blocked in total), with Edit and Reset (the router's own default policy: 5 failed sign-ins, 15 minutes, 3 minutes;
   Reset never switches the protection off, and no kcc surface does), and on KeeneticOS 5.2 the router's configuration backup. A policy decides
   who may keep trying to sign in, so each change, a Reset included, asks first and runs under the recovery
   timer; set all three numbers together, within the ranges of the router's CLI manual (web interface, SSH and Telnet
   4 to 20 failed sign-ins, FTP 3 to 20, VPN server 2 to 20; lockout 1 to 60 minutes, VPN server 1 to 120;
   observation window 1 to 10 minutes, VPN server 1 to 20), and mind that a low threshold or a long lockout can
-  lock you out. The backup panel shows whether a backup password is set (the
+  lock you out. The connection limits panel shows the router's protection against connection floods (on or off,
+  whether it is blocking now, the connections from outside, from the home network and in total where the router
+  counts them, and the table size); its settings are on the General page (`kcc system conntrack`). The router's
+  own Security Log view is not offered. The backup panel shows whether a backup password is set (the
   password itself is never shown), sets it while none is (Clear it first to change it), writes the encrypted
   backup image to a new file on a USB or other user volume (the file holds the whole device configuration:
   keep it private), and, while a restored configuration waits, discards it or applies it (the router restarts,

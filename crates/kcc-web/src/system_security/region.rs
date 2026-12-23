@@ -1,6 +1,7 @@
-//! What the security page shows: each login service's lockout policy and counters, and the
-//! configuration backup's password marker and restore state, with the actions the role may
-//! run.
+//! What the security page shows, with the actions the role may run.
+//!
+//! That is each login service's lockout policy and counters, the connection limits, and the
+//! configuration backup's password marker and restore state.
 //!
 //! The backup password is shown only as set or not set: the router reports no more, and kcc
 //! would show no more.
@@ -19,6 +20,7 @@ use kcc_i18n::{
     locale::Locale,
 };
 
+use super::connections::Connections;
 use crate::{
     page::{Localize as _, Shell},
     page_kit::{context::fragment_shell, gate::Controls, request::with_query},
@@ -31,8 +33,8 @@ pub(crate) struct Row {
     service: String,
     /// The threshold, the duration and the observation window, localized.
     cells: [String; 3],
-    /// The sources blocked now, localized.
-    blocked: String,
+    /// The sources blocked now, blocked per hour, tracked and blocked in total, localized.
+    counters: [String; 4],
     /// The Edit dialog's address, when the role may change the policy.
     edit: Option<String>,
     /// The Reset confirmation's address, when a policy is configured and the role may change it.
@@ -66,6 +68,8 @@ pub(crate) struct Region {
     shell: Shell,
     /// The lockout rows; empty on firmware that has no lockout policy.
     rows: Vec<Row>,
+    /// The connection limits; none on a router that reports no state.
+    connections: Option<Connections>,
     /// The backup panel; none on firmware that has no backup status.
     backup: Option<Backup>,
     /// Whether a read failed: the page then says so instead of what the router lacks.
@@ -105,12 +109,14 @@ impl Region {
         let policies = read_policies.unwrap_or_default();
         let status = read_status.ok().flatten();
         let say = |key: MessageKey| tr(locale, key, None);
+        let connections = Connections::read(domain, locale, router).await;
         Self {
             shell: fragment_shell(locale),
             rows: policies
                 .iter()
                 .map(|policy| Self::row(policy, locale, router, controls))
                 .collect(),
+            connections,
             backup: status.map(|found| {
                 let held = found.password_set == Some(true);
                 let restored = found.restored();
@@ -160,14 +166,21 @@ impl Region {
                 number(held.duration),
                 number(held.observation_window),
             ],
-            blocked: policy
-                .stats
-                .as_ref()
-                .and_then(|stats| stats.current_blocked)
-                .map_or_else(
-                    || say(keys::WEB_KIT_NOT_REPORTED),
-                    |count| count.to_string(),
-                ),
+            counters: {
+                let stats = policy.stats.clone().unwrap_or_default();
+                [
+                    stats.current_blocked,
+                    stats.total_blocked_per_hour,
+                    stats.current_quarantine,
+                    stats.total_blocked,
+                ]
+                .map(|value| {
+                    value.map_or_else(
+                        || say(keys::WEB_KIT_NOT_REPORTED),
+                        |count| count.to_string(),
+                    )
+                })
+            },
             edit: may.then(|| url("")),
             reset: (may && policy.configured.is_some()).then(|| url("/reset")),
         }

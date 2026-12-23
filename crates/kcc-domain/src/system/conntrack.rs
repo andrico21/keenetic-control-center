@@ -3,7 +3,7 @@
 //! Evidence (run-9 capture of a KN-1811 on 5.1.10): `show rc ip conntrack` answers
 //! `{ip: {conntrack: {max-entries, lockout: {disable, duration, threshold: {public}},
 //! sweep: {threshold}}}}` and `show ip conntrack lockout` `{active, enabled, max-size,
-//! time-left, usage: {public}}`. Catalog: `ip conntrack max-entries <n>` has no `no` form;
+//! time-left, usage}` (the counts: [`usage`]). Catalog: `ip conntrack max-entries <n>` has no `no` form;
 //! `lockout disable`, `lockout duration <n>`, `lockout threshold public <n>` and
 //! `sweep threshold <n>` have one, which returns the limit to the router's default.
 
@@ -13,6 +13,11 @@ use serde_json::{Value, json};
 
 use super::setting::{self, invalid, without, words};
 use crate::{ChangeOp, DomainError, Result, RouterCtx, decode, rc_nodes, read_show};
+
+pub mod usage;
+
+/// The connections the router tracks now.
+pub type Usage = usage::Usage;
 
 /// One conntrack setting.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -140,6 +145,8 @@ pub struct Lockout {
     /// Seconds left of the running lockout.
     #[serde(rename = "time-left")]
     pub time_left: Option<u64>,
+    /// The connections tracked now.
+    pub usage: Option<Usage>,
 }
 
 /// The configured limits, as `show rc ip conntrack` reports them (a limit left at the

@@ -1,4 +1,4 @@
-{#- The brute-force lockout policies and the configuration backup, with the actions the role may run; a change sends the region again out of band. -#}
+{#- The brute-force lockout policies, the connection limits and the configuration backup, with the actions the role may run; a change sends the region again out of band. -#}
 <div class="panels" id="security-region"{% if oob %} hx-swap-oob="true"{% endif %}>
   <section class="panel" aria-labelledby="security-lockout-title">
     <h2 class="panel__title" id="security-lockout-title">{{ t(keys::WEB_SYSTEM_SECURITY_LOCKOUT_TITLE) }}</h2>
@@ -16,6 +16,9 @@
           <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_DURATION) }}</th>
           <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_WINDOW) }}</th>
           <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_BLOCKED_COL) }}</th>
+          <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_HOURLY_COL) }}</th>
+          <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_TRACKED_COL) }}</th>
+          <th scope="col">{{ t(keys::WEB_SYSTEM_SECURITY_TOTAL_COL) }}</th>
           <th scope="col"><span class="visually-hidden">{{ t(keys::WEB_CLIENTS_ACTIONS) }}</span></th>
         </tr>
       </thead>
@@ -26,7 +29,9 @@
           {%- for cell in row.cells %}
           <td>{{ cell }}</td>
           {%- endfor %}
-          <td>{{ row.blocked }}</td>
+          {%- for cell in row.counters %}
+          <td>{{ cell }}</td>
+          {%- endfor %}
           <td>
             {%- if let Some(href) = row.edit %}
             <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::COMMON_EDIT) }}</button>
@@ -41,6 +46,25 @@
     </table>
     {%- endif %}
   </section>
+  {%- if let Some(panel) = connections %}
+  <section class="panel" aria-labelledby="security-connections-title">
+    <h2 class="panel__title" id="security-connections-title">{{ t(keys::WEB_SYSTEM_SECURITY_CONNECTIONS_TITLE) }}</h2>
+    <p class="panel__note">{{ t(keys::WEB_SYSTEM_SECURITY_CONNECTIONS_NOTE) }}</p>
+    {%- if panel.rows().is_empty() %}
+    <p class="notice" data-tone="warning">{{ t(keys::WEB_SYSTEM_SECURITY_UNREAD) }}</p>
+    {%- else %}
+    <dl class="settings" id="security-connections">
+      {%- for (label, value) in panel.rows() %}
+      <div class="settings__row">
+        <dt class="settings__label">{{ label }}</dt>
+        <dd class="settings__value">{{ value }}</dd>
+      </div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+    <p class="panel__note"><a href="{{ panel.settings() }}">{{ t(keys::WEB_SYSTEM_SECURITY_CONNECTIONS_SETTINGS) }}</a></p>
+  </section>
+  {%- endif %}
   {%- if let Some(panel) = backup %}
   <section class="panel" aria-labelledby="security-backup-title">
     <h2 class="panel__title" id="security-backup-title">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_TITLE) }}</h2>

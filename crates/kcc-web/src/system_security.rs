@@ -24,6 +24,7 @@
 //!   configuration's discard and its confirmed application (`Destructive`).
 
 mod backup;
+mod connections;
 mod item;
 mod region;
 mod reset;

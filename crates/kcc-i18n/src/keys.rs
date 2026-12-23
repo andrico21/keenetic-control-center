@@ -13058,6 +13058,70 @@ pub const WEB_SECRET_BACKUP_RULE: MessageKey = MessageKey::new("web-secret-backu
 /// `web-system-security-unread` in `web.ftl`.
 pub const WEB_SYSTEM_SECURITY_UNREAD: MessageKey = MessageKey::new("web-system-security-unread");
 
+/// `web-system-security-hourly-col` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_HOURLY_COL: MessageKey =
+    MessageKey::new("web-system-security-hourly-col");
+
+/// `web-system-security-tracked-col` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_TRACKED_COL: MessageKey =
+    MessageKey::new("web-system-security-tracked-col");
+
+/// `web-system-security-total-col` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_TOTAL_COL: MessageKey =
+    MessageKey::new("web-system-security-total-col");
+
+/// `web-system-security-connections-title` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_CONNECTIONS_TITLE: MessageKey =
+    MessageKey::new("web-system-security-connections-title");
+
+/// `web-system-security-connections-note` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_CONNECTIONS_NOTE: MessageKey =
+    MessageKey::new("web-system-security-connections-note");
+
+/// `web-system-security-protection` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_PROTECTION: MessageKey =
+    MessageKey::new("web-system-security-protection");
+
+/// `web-system-security-protection-on` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_PROTECTION_ON: MessageKey =
+    MessageKey::new("web-system-security-protection-on");
+
+/// `web-system-security-protection-off` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_PROTECTION_OFF: MessageKey =
+    MessageKey::new("web-system-security-protection-off");
+
+/// `web-system-security-state` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_STATE: MessageKey = MessageKey::new("web-system-security-state");
+
+/// `web-system-security-state-active` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_STATE_ACTIVE: MessageKey =
+    MessageKey::new("web-system-security-state-active");
+
+/// `web-system-security-state-inactive` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_STATE_INACTIVE: MessageKey =
+    MessageKey::new("web-system-security-state-inactive");
+
+/// `web-system-security-time-left` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_TIME_LEFT: MessageKey =
+    MessageKey::new("web-system-security-time-left");
+
+/// `web-system-security-public` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_PUBLIC: MessageKey = MessageKey::new("web-system-security-public");
+
+/// `web-system-security-private` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_PRIVATE: MessageKey = MessageKey::new("web-system-security-private");
+
+/// `web-system-security-total` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_TOTAL: MessageKey = MessageKey::new("web-system-security-total");
+
+/// `web-system-security-table-size` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_TABLE_SIZE: MessageKey =
+    MessageKey::new("web-system-security-table-size");
+
+/// `web-system-security-connections-settings` in `web.ftl`.
+pub const WEB_SYSTEM_SECURITY_CONNECTIONS_SETTINGS: MessageKey =
+    MessageKey::new("web-system-security-connections-settings");
+
 /// `web-keyword-title` in `web.ftl`.
 pub const WEB_KEYWORD_TITLE: MessageKey = MessageKey::new("web-keyword-title");
 
@@ -13380,7 +13444,7 @@ pub const WEB_INTERNET_HOST_UNIQ_ERROR: MessageKey =
     MessageKey::new("web-internet-host-uniq-error");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4104] = [
+pub static ALL: [MessageKey; 4121] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -17386,6 +17450,23 @@ pub static ALL: [MessageKey; 4104] = [
     WEB_SECRET_BACKUP_HELP,
     WEB_SECRET_BACKUP_RULE,
     WEB_SYSTEM_SECURITY_UNREAD,
+    WEB_SYSTEM_SECURITY_HOURLY_COL,
+    WEB_SYSTEM_SECURITY_TRACKED_COL,
+    WEB_SYSTEM_SECURITY_TOTAL_COL,
+    WEB_SYSTEM_SECURITY_CONNECTIONS_TITLE,
+    WEB_SYSTEM_SECURITY_CONNECTIONS_NOTE,
+    WEB_SYSTEM_SECURITY_PROTECTION,
+    WEB_SYSTEM_SECURITY_PROTECTION_ON,
+    WEB_SYSTEM_SECURITY_PROTECTION_OFF,
+    WEB_SYSTEM_SECURITY_STATE,
+    WEB_SYSTEM_SECURITY_STATE_ACTIVE,
+    WEB_SYSTEM_SECURITY_STATE_INACTIVE,
+    WEB_SYSTEM_SECURITY_TIME_LEFT,
+    WEB_SYSTEM_SECURITY_PUBLIC,
+    WEB_SYSTEM_SECURITY_PRIVATE,
+    WEB_SYSTEM_SECURITY_TOTAL,
+    WEB_SYSTEM_SECURITY_TABLE_SIZE,
+    WEB_SYSTEM_SECURITY_CONNECTIONS_SETTINGS,
     WEB_KEYWORD_TITLE,
     WEB_KEYWORD_TEXT,
     WEB_KEYWORD_UNAVAILABLE,

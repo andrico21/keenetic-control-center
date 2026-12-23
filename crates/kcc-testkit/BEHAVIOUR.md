@@ -617,7 +617,7 @@ Their projections (`projection/options.rs`, `projection/interface.rs`) are:
 | `show rc cloud webui cdn` | `{mode}` | captured |
 | `show rc ppe` | `[{engine}]` | captured |
 | `show rc ip conntrack` | `{max-entries, lockout: {disable, duration, threshold: {public}}, sweep: {threshold}}` | captured |
-| `show ip conntrack lockout` | `{active, enabled, max-size, time-left, usage: {public}}` | captured; `enabled` follows `lockout disable`, `max-size` follows `max-entries` (assumed) |
+| `show ip conntrack lockout` | `{active, enabled, max-size, time-left, usage: {public}}` | captured; `enabled` follows `lockout disable`, `max-size` follows `max-entries` (assumed). A 5.2.2 router answers `usage: {public-count, private-count, total-count}` (captured); the seed keeps the 5.1 shape on every firmware line, a test supplies the 5.2 one |
 | `show system mode` | `{active, selected, supported, hw_controlled, hw_locked}` | captured; not seeded (a router that reports no mode is what the fail-safe choice is tested against), a test supplies it |
 | `show led bindings`, `show led controls`, `show button bindings`, `show button handlers` | the LED and button maps with a `shutdown` list of power modes; `active_control` and `active_handler` follow the configured lines | captured shapes; the rows are synthetic and model-bound on a real router |
 | `show rc system button` | `[{button, action, handler}]` | captured; a removed press (`no: true`) is not simulated |

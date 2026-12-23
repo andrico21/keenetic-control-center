@@ -8,6 +8,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **Connection limits and lockout counters on the Security page.** The page shows the state of the
+  router's protection against connection floods (on or off, blocking now, the connections from
+  outside, from the home network and in total, the table size) with a link to the general page that
+  changes its settings, and for each lockout policy the sources blocked now, blocked per hour,
+  tracked now and blocked in total. `kcc system conntrack` and the `conntrack` operation of
+  `kcc_system_read` now report the connection counts too.
 - **Brute-force lockout policies and the router's configuration backup.** The Security page
   (`/system/security`) shows, for the web interface, SSH, Telnet, FTP and the VPN server, the policy (failed
   sign-ins, lockout minutes, observation minutes) and, on KeeneticOS 5.2, how many sources are blocked now;

@@ -21,6 +21,7 @@ use kcc_domain::{
     },
 };
 use kcc_testkit::model::Firmware;
+use serde_json::json;
 
 use crate::support::{Fixture, PROFILES, TestResult};
 
@@ -155,4 +156,35 @@ async fn a_connection_table_below_the_floor_is_refused_unsent() -> TestResult {
     assert_eq!(fixture.handle().request_count(), before);
     drop(conntrack::plan(router, Kind::MaxEntries, Some(Limit::new(MIN_MAX_ENTRIES)?)).await?);
     fixture.shutdown().await
+}
+
+/// The connection counts are read in both captured shapes: 5.1.10 reports the public count
+/// only, 5.2.2 the public, private and total counts under `-count` names.
+#[tokio::test]
+async fn the_connection_counts_are_read_in_both_captured_shapes() -> TestResult {
+    let older = Fixture::spawn(Firmware::V5_1).await?;
+    let older_state = conntrack::read(older.context()).await?.lockout;
+    let older_usage = older_state.and_then(|lockout| lockout.usage);
+    assert_eq!(
+        older_usage.map(|usage| (usage.public, usage.private, usage.total)),
+        Some((Some(0), None, None))
+    );
+    older.shutdown().await?;
+
+    let newer = Fixture::spawn_with_show(
+        Firmware::V5_1,
+        [(
+            "ip/conntrack/lockout",
+            json!({"active": true, "enabled": true, "max-size": 0x4000_u32, "time-left": 7_u8,
+                "usage": {"public-count": 3_u8, "private-count": 41_u8, "total-count": 44_u8}}),
+        )],
+    )
+    .await?;
+    let newer_state = conntrack::read(newer.context()).await?.lockout;
+    let newer_usage = newer_state.and_then(|lockout| lockout.usage);
+    assert_eq!(
+        newer_usage.map(|usage| (usage.public, usage.private, usage.total)),
+        Some((Some(3), Some(41), Some(44)))
+    );
+    newer.shutdown().await
 }
