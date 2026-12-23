@@ -20,6 +20,8 @@ mod support;
 )]
 mod tunnel_support;
 
+#[cfg(unix)]
+use core::net::Ipv4Addr;
 use std::{fs, process};
 
 use kcc_app::{audit::AUDIT_FILE_NAME, workflow::WorkflowError};
@@ -345,6 +347,41 @@ async fn an_import_over_an_existing_connection_is_destructive_and_only_over_its_
     assert!(
         matches!(wrong_kind, Err(DomainError::ItemExists)),
         "an interface of another kind is never imported over: {wrong_kind:?}"
+    );
+    assert_eq!(before, after);
+    Ok(())
+}
+
+/// An import from the router's own address is refused; the same import from its neighbour is
+/// planned.
+///
+/// The profile's address is not a loopback one: an import URL naming loopback is refused
+/// whatever the router's address is.
+#[cfg(unix)]
+#[tokio::test]
+async fn the_planner_refuses_an_import_url_whose_host_is_the_router_itself() -> TestResult {
+    let fixture = Fixture::spawn_local_builder(router(FaultInjection::default())).await?;
+    let own = Ipv4Addr::new(198, 51, 100, 7);
+    let neighbour = Ipv4Addr::new(198, 51, 100, 8);
+    let context = fixture.context_at(own)?;
+    let from = |host: Ipv4Addr| {
+        TunnelSpec::new(
+            TunnelKind::OpenVpn,
+            "OpenVPN0".to_owned(),
+            SecretString::from(format!("https://{host}/p/profile.ovpn")),
+        )
+    };
+
+    let other = tunnel::plan_add(&context, &from(neighbour)).await;
+    let before = lines_received(&fixture);
+    let refused = tunnel::plan_add(&context, &from(own)).await;
+    let after = lines_received(&fixture);
+    fixture.shutdown().await?;
+
+    assert!(other.is_ok(), "{other:?}");
+    assert!(
+        matches!(refused, Err(DomainError::Validation { issues: _ })),
+        "{refused:?}"
     );
     assert_eq!(before, after);
     Ok(())

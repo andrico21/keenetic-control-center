@@ -100,7 +100,7 @@ fn is_internal(address: IpAddr) -> bool {
 }
 
 /// Whether `address` is this host, loopback, unspecified, broadcast or multicast.
-fn is_internal_v4(address: Ipv4Addr) -> bool {
+const fn is_internal_v4(address: Ipv4Addr) -> bool {
     let [first, ..] = address.octets();
     first == 0 || address.is_loopback() || address.is_broadcast() || address.is_multicast()
 }

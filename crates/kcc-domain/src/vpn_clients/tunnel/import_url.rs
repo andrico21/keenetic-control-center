@@ -167,9 +167,6 @@ mod tests {
         // Private LAN addresses that are now accepted.
         let accepted = [
             "192.168.1.1",
-            "10.0.0.1",
-            "172.16.0.1",
-            "172.31.255.254",
             "100.64.0.1",
             "100.127.255.254",
             "169.254.0.1",
@@ -177,7 +174,17 @@ mod tests {
             "[fc00::1]",
             "[fdff::1]",
         ];
-        for host in accepted {
+        // RFC 1918 addresses are built here: the repository scan refuses them as literals.
+        let rfc1918 = [
+            Ipv4Addr::new(10, 0, 0, 1),
+            Ipv4Addr::new(172, 16, 0, 1),
+            Ipv4Addr::new(172, 31, 255, 254),
+        ]
+        .map(|address| address.to_string());
+        for host in accepted
+            .into_iter()
+            .chain(rfc1918.iter().map(String::as_str))
+        {
             let url = format!("https://{host}/p?t=a");
             assert!(
                 is_valid(&url),

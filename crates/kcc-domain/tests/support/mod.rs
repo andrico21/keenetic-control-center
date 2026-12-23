@@ -8,6 +8,8 @@
     reason = "each integration crate compiles this shared fixture independently and uses only its required lifecycle seams"
 )]
 
+#[cfg(unix)]
+use core::net::Ipv4Addr;
 use core::{error::Error, net::SocketAddr, str::FromStr as _};
 use std::{
     io::{self, Write},
@@ -27,6 +29,8 @@ use kcc_app::{
 };
 use kcc_catalog::Catalog;
 use kcc_domain::{DomainError, RouterCtx};
+#[cfg(unix)]
+use kcc_rci::AllowedNetwork;
 use kcc_rci::{
     OutboundPolicy, RciClient, RciClientOptions, RouterUrl, auth::Credentials,
     capabilities::RouterInfo,
@@ -374,15 +378,41 @@ impl Fixture {
     /// The host is never looked up: the client is pinned to the fake router's address.
     pub(crate) fn context_via(&self, host: &str) -> TestResult<RouterCtx> {
         let origin = RouterUrl::from_str(&format!("http://{host}:{}", self.address.port()))?;
+        self.context_pinned(
+            origin,
+            self.address,
+            OutboundPolicy::default().with_loopback(true),
+        )
+    }
+
+    /// A second domain context whose profile URL is the non-loopback `address`, answered by
+    /// the fake router over its Unix socket; only a [`Self::spawn_local`] fixture has one.
+    #[cfg(unix)]
+    pub(crate) fn context_at(&self, address: Ipv4Addr) -> TestResult<RouterCtx> {
+        let pinned = SocketAddr::from((address, self.address.port()));
+        let socket = self.socket.clone().ok_or("fixture serves no Unix socket")?;
+        let outbound = OutboundPolicy::default()
+            .with_allowed_networks(vec![AllowedNetwork::new(address.into(), 32)?])
+            .with_local_socket(pinned, socket);
+        let origin = RouterUrl::from_str(&format!("http://{pinned}"))?;
+        self.context_pinned(origin, pinned, outbound)
+    }
+
+    /// A context for `origin`, pinned to `resolved` under `outbound`.
+    fn context_pinned(
+        &self,
+        origin: RouterUrl,
+        resolved: SocketAddr,
+        outbound: OutboundPolicy,
+    ) -> TestResult<RouterCtx> {
         let client = RciClient::connect_resolved(
             origin,
             Credentials::new(
                 DEFAULT_LOGIN.to_owned(),
                 SecretString::from(DEFAULT_PASSWORD.to_owned()),
             ),
-            RciClientOptions::default()
-                .with_outbound(OutboundPolicy::default().with_loopback(true)),
-            &[self.address],
+            RciClientOptions::default().with_outbound(outbound),
+            &[resolved],
         )?;
         Ok(RouterCtx::new(
             Arc::new(client),
