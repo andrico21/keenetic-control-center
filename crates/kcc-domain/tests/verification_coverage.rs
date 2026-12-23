@@ -237,10 +237,19 @@ mod tests {
             .collect()
     }
 
-    /// Whether the write has its own check after the per-profile loop: the keyword filter and the
-    /// VRRP tracking writes only a 5.2 catalog has.
+    /// Whether the write has its own check outside the per-profile loop: the keyword filter, the
+    /// VRRP tracking writes and the writes of [`ONLY_IN_5_2`] only a 5.2 catalog has.
     fn checked_apart(domain: DomainId, name: &str) -> bool {
-        tracking::covers(domain, name) || (domain == DomainId::Ntce && ntce::covers(name))
+        tracking::covers(domain, name)
+            || (domain == DomainId::Ntce && ntce::covers(name))
+            || only_in_5_2(&format!("{domain:?}/{name}"))
+    }
+
+    /// Whether the `Domain/operation` key is listed in [`ONLY_IN_5_2`].
+    fn only_in_5_2(key: &str) -> bool {
+        ONLY_IN_5_2
+            .iter()
+            .any(|(operation, _reason)| *operation == key)
     }
 
     /// The registry writes of the KeeneticOS 5.2 catalog alone, each with the suite that reaches its
@@ -348,9 +357,7 @@ mod tests {
             let _first: bool = never_available.remove(&covered);
         }
         tracking::check_all(&mut never_available).await?;
-        for (operation, _reason) in ONLY_IN_5_2 {
-            let _first: bool = never_available.remove(*operation);
-        }
+        never_available.retain(|key| !only_in_5_2(key));
         assert!(
             never_available.is_empty(),
             "registry writes no catalog has: {never_available:?}"
