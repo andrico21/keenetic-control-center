@@ -6,9 +6,18 @@ on:
   pull_request:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      macos:
+        description: "Run macOS test leg (opt-in; default is Linux and Windows only)"
+        type: boolean
+        default: false
   # release.yml and container.yml call this workflow as their gate job before they
   # build or publish anything, so every gate-tool pin lives here only.
   workflow_call:
+    inputs:
+      macos:
+        type: boolean
+        default: false
 
 # Least-privilege default: every job only reads the repo and runs cargo/tooling
 # commands, so the read-only default covers the whole workflow. A caller cannot
@@ -119,7 +128,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Push/PR runs use Linux and Windows only (fast queue). Releases and manual dispatch
+        # with macos=true include macOS (GitHub queues macOS runners longer). Override with
+        # inputs.macos in release.yml and when dispatch manually.
+        os: ${{ fromJSON(inputs.macos && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
