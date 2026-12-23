@@ -8,6 +8,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **Command descriptions without a router's answer.** `kcc catalog search` and the offline
+  completion of the consoles show Keenetic's own one-line description of each command on
+  KeeneticOS 5.1 (none yet for other lines), stored apart from the command catalog's structure
+  and cut to 12 words. `kcc-capture --complete` now keeps the descriptions in the tree it writes.
+
 - **Connection limits and lockout counters on the Security page.** The page shows the state of the
   router's protection against connection floods (on or off, blocking now, the connections from
   outside, from the home network and in total, the table size) with a link to the general page that

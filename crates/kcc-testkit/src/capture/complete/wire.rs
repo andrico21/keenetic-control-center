@@ -4,7 +4,7 @@
 //! only the characters the router's own completion sends. `help` is a pure completion and
 //! syntax query; it never runs the line. Nothing else is ever built here.
 
-use alloc::collections::BTreeSet;
+use alloc::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
@@ -20,7 +20,8 @@ const MAX_CHILDREN: usize = 500;
 /// and the largest list of a real router's tree has 3,657.
 const MAX_CHOICES: usize = 20_000;
 
-/// Longest text member of an answer (the hint), in bytes. A real router's longest has 548.
+/// Longest text member of an answer (the hint, a description), in bytes. A real router's
+/// longest has 548.
 const MAX_TEXT: usize = 1024;
 
 /// Whether `line` is a line the crawler may ask about: at most 120 characters out of
@@ -44,8 +45,8 @@ pub(super) struct Reply {
     pub hint: String,
     /// The line is executable as it stands.
     pub cr: bool,
-    /// Child keywords (their descriptions are dropped here).
-    pub children: BTreeSet<String>,
+    /// Child keywords, each with the router's description (empty when it gives none).
+    pub children: BTreeMap<String, String>,
     /// The values the next argument slot accepts. They can be real names: they feed the
     /// walk and are never written to the tree.
     pub choices: Vec<String>,
@@ -90,15 +91,20 @@ pub(super) fn decode(body: &Value) -> Result<Reply, CompleteError> {
         Some(_) => Err(CompleteError::UnexpectedShape),
     };
     let children = match answer.get("command") {
-        None => BTreeSet::new(),
+        None => BTreeMap::new(),
         Some(Value::Object(commands)) if commands.len() > MAX_CHILDREN => {
             return Err(CompleteError::TooLarge);
         }
         Some(Value::Object(commands)) if commands.values().all(Value::is_object) => commands
-            .keys()
-            .filter(|word| is_keyword(word))
-            .cloned()
-            .collect(),
+            .iter()
+            .filter(|(word, _record)| is_keyword(word))
+            .map(|(word, record)| match record.get("description") {
+                None => Ok((word.clone(), String::new())),
+                Some(Value::String(line)) if line.len() > MAX_TEXT => Err(CompleteError::TooLarge),
+                Some(Value::String(line)) => Ok((word.clone(), line.clone())),
+                Some(_) => Err(CompleteError::UnexpectedShape),
+            })
+            .collect::<Result<_, _>>()?,
         Some(_) => return Err(CompleteError::UnexpectedShape),
     };
     let choices = match answer.get("choice") {
@@ -168,8 +174,8 @@ mod tests {
         assert!(is_safe_line(&"a".repeat(120)));
     }
 
-    /// Todo 43: the router's answer decodes to the hint, the child keywords (descriptions
-    /// dropped), the values of the next slot and the executable flag.
+    /// Todo 43: the router's answer decodes to the hint, the child keywords with their
+    /// descriptions, the values of the next slot and the executable flag.
     #[test]
     fn the_real_shape_decodes() -> Result<(), CompleteError> {
         let reply = decode(&answer(&json!({
@@ -182,9 +188,9 @@ mod tests {
             reply
                 .children
                 .iter()
-                .map(String::as_str)
+                .map(|(word, text)| (word.as_str(), text.as_str()))
                 .collect::<Vec<_>>(),
-            ["ip", "up"]
+            [("ip", "e"), ("up", "d")]
         );
         assert_eq!(reply.choices, ["Bridge0", "Bridge1"]);
         assert!(reply.cr);

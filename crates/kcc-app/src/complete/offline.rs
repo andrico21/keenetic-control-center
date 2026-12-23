@@ -11,9 +11,9 @@ use super::{Completion, Level, Source};
 /// Completes `typed`, the command words of a line, and the word `partial` being typed
 /// after them, from `catalog`'s grammar.
 ///
-/// The catalog carries no description, so none is given. Words are followed while each is
-/// a keyword the grammar allows there; the first other word is a value, and nothing is
-/// offered after it.
+/// A keyword has the catalog's description of its path (a `no` form that of its command),
+/// where the firmware line has one. Words are followed while each is a keyword the grammar
+/// allows there; the first other word is a value, and nothing is offered after it.
 pub(super) fn complete(catalog: &Catalog, typed: &[&str], partial: &str) -> Completion {
     let mut confirmed: Vec<&str> = Vec::new();
     loop {
@@ -26,7 +26,10 @@ pub(super) fn complete(catalog: &Catalog, typed: &[&str], partial: &str) -> Comp
                 .join(" | "),
             next.keywords
                 .into_iter()
-                .map(|keyword| (keyword, String::new()))
+                .map(|keyword| {
+                    let description = description(catalog, &confirmed, &keyword);
+                    (keyword, description)
+                })
                 .collect::<BTreeMap<_, _>>(),
             false,
         );
@@ -40,6 +43,17 @@ pub(super) fn complete(catalog: &Catalog, typed: &[&str], partial: &str) -> Comp
             }
         }
     }
+}
+
+/// The catalog's description of `keyword` after the command `words`; empty when it has
+/// none.
+fn description(catalog: &Catalog, words: &[&str], keyword: &str) -> String {
+    let mut path = words.strip_prefix(&["no"]).unwrap_or(words).to_vec();
+    path.push(keyword);
+    catalog
+        .description(&path.join(" "))
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// `words` as owned text.

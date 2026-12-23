@@ -133,13 +133,27 @@ async fn a_router_without_help_is_answered_from_the_catalog() -> TestResult {
         "the catalog walk confirms the same word"
     );
     assert!(
-        !found.items.is_empty()
-            && found
-                .items
-                .iter()
-                .all(|item| item.keyword.starts_with('i') && item.description.is_empty()),
-        "keywords from the catalog, which has no description: {:?}",
+        !found.items.is_empty() && found.items.iter().all(|item| item.keyword.starts_with('i')),
+        "keywords from the catalog: {:?}",
         found.items
+    );
+    assert!(
+        found
+            .items
+            .iter()
+            .any(|item| item.keyword == "interface"
+                && item.description == "display interface status"),
+        "the catalog gives the router's description of `show interface`: {:?}",
+        found.items
+    );
+    let negated = completer.complete(lab.target(), "no i").await?;
+    assert!(
+        negated
+            .items
+            .iter()
+            .any(|item| item.keyword == "ip" && item.description == "configure IP parameters"),
+        "a `no` form keyword has its command's description: {:?}",
+        negated.items
     );
     assert_eq!(lab.helps(), [""], "asked once, then silent");
     let again = completer.complete(lab.target(), "show in").await?;

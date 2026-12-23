@@ -196,7 +196,7 @@ pub(super) fn next_lines(pending: &[Piece], reply: &Reply) -> Vec<Vec<Piece>> {
     };
     let mut lines = reply
         .children
-        .iter()
+        .keys()
         .map(|word| extend(Piece::keyword(word)))
         .collect::<Vec<_>>();
     let slots = required_slots(&reply.hint);

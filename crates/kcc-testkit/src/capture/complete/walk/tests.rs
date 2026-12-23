@@ -1,6 +1,6 @@
 //! Tests of the crawl's next-line choice.
 
-use alloc::collections::BTreeSet;
+use alloc::collections::BTreeMap;
 
 use super::{Piece, next_lines, sample};
 use crate::capture::complete::wire::Reply;
@@ -12,8 +12,8 @@ fn reply(hint: &str, children: &[&str], choices: &[&str]) -> Reply {
         cr: false,
         children: children
             .iter()
-            .map(|word| (*word).to_owned())
-            .collect::<BTreeSet<_>>(),
+            .map(|word| ((*word).to_owned(), String::new()))
+            .collect::<BTreeMap<_, _>>(),
         choices: choices.iter().map(|word| (*word).to_owned()).collect(),
     }
 }

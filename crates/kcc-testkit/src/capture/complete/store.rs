@@ -12,7 +12,8 @@ use super::{
     wire::Reply,
 };
 
-/// What the tree keeps of one answered line. No router description and no argument value.
+/// What the tree keeps of one answered line: structure and the router's description of each
+/// child keyword. No argument value.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) struct Node {
     /// Words in the line, argument slots included.
@@ -21,8 +22,8 @@ pub(super) struct Node {
     pub hint: String,
     /// The line is executable as it stands.
     pub cr: bool,
-    /// Child keywords.
-    pub children: BTreeSet<String>,
+    /// Child keywords with the router's description of each.
+    pub children: BTreeMap<String, String>,
     /// How many values the next slot accepts (the values themselves are not kept).
     pub choice_n: usize,
     /// The next slot's values when there are few and every one is a word of the hint itself:
@@ -68,6 +69,12 @@ impl Node {
     /// Reads a node written by [`Node::to_value`].
     fn from_value(value: &Value) -> Option<Self> {
         let text = |name: &str| value.get(name).and_then(Value::as_str).map(str::to_owned);
+        let children = value
+            .get("children")?
+            .as_object()?
+            .iter()
+            .map(|(word, described)| Some((word.clone(), described.as_str()?.to_owned())))
+            .collect::<Option<_>>()?;
         let words = |name: &str| {
             value.get(name).and_then(Value::as_array).map(|items| {
                 items
@@ -80,7 +87,7 @@ impl Node {
             depth: usize::try_from(value.get("depth")?.as_u64()?).ok()?,
             hint: text("hint")?,
             cr: value.get("cr")?.as_bool()?,
-            children: words("children")?,
+            children,
             choice_n: usize::try_from(value.get("choice_n")?.as_u64()?).ok()?,
             choice_enum: words("choice_enum"),
         })
@@ -175,7 +182,7 @@ impl State {
         write_private(path, &self.checkpoint())
     }
 
-    /// Writes the value-free command tree to `path`, owner-only: the nodes, the crawled
+    /// Writes the value-free command tree (keyword descriptions included) to `path`, owner-only: the nodes, the crawled
     /// model and firmware title, and the counts.
     ///
     /// # Errors
@@ -193,7 +200,7 @@ impl State {
                 "firmware": firmware,
                 "requests": self.requests,
                 "nodes": self.nodes.len(),
-                "note": "value-free: keyword paths, argument placeholder names, syntax hints, executable flags; no router description and no argument value",
+                "note": "value-free: keyword paths, argument placeholder names, syntax hints, executable flags, the router's keyword descriptions; no argument value",
             },
             "nodes": self.nodes.iter().map(|(key, node)| (key.clone(), node.to_value())).collect::<Map<_, _>>(),
         });

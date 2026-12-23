@@ -4,7 +4,8 @@
 //! The manuals stay the base: their commands keep every field and only gain `source`. The
 //! router adds the commands no manual documents (`source: router`, seen on one model), marks
 //! the ones its `help` does not list (`hidden`) and the manual ones it lacks (`absent_on`).
-//! Only structure is stored: keyword paths, argument names and types, no router text.
+//! The shards hold structure only: keyword paths, argument names and types, no router text
+//! ([`descriptions`] keeps that apart).
 
 #[cfg(test)]
 #[expect(
@@ -14,6 +15,7 @@
 )]
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 mod committed_tests;
+pub(crate) mod descriptions;
 mod draft;
 #[cfg(test)]
 #[expect(

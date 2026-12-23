@@ -102,7 +102,7 @@ mod tests {
     }
 
     /// Todo 43: crawling the fake gives back the synthetic tree it completes from, keyword
-    /// by keyword, and the files hold no router description and no argument value.
+    /// by keyword with each keyword's description, and the files hold no argument value.
     #[tokio::test]
     async fn the_crawl_returns_the_tree_the_fake_completes_from() -> TestResult {
         let scratch = TempDir::new()?;
@@ -115,8 +115,13 @@ mod tests {
         assert_eq!(crawled, fixture, "the crawl and the fixture disagree");
         assert_eq!(summary.nodes, fixture.len());
         assert_eq!(summary.requests, fixture.len(), "one request per node");
+        let document = serde_json::from_str::<Value>(&written)?;
+        assert_eq!(
+            document.pointer("/nodes//children/show"),
+            Some(&Value::from(help::DESCRIPTION)),
+            "a child keyword keeps the router's description"
+        );
         for forbidden in [
-            help::DESCRIPTION,
             "Bridge0",
             "GigabitEthernet0",
             "WifiMaster0",
@@ -125,8 +130,10 @@ mod tests {
         ] {
             assert!(!written.contains(forbidden), "the tree holds `{forbidden}`");
         }
-        let meta = serde_json::from_str::<Value>(&written)?;
-        assert_eq!(meta.pointer("/meta/model"), Some(&Value::from("KN-1811")));
+        assert_eq!(
+            document.pointer("/meta/model"),
+            Some(&Value::from("KN-1811"))
+        );
         handle.shutdown().await?;
         Ok(())
     }

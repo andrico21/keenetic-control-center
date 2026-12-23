@@ -1202,7 +1202,8 @@ the choice into the line without running it, and Esc closes the list. It needs o
 permission and runs nothing. kcc sends the router command words only: a word goes out once the
 router has listed it as a keyword, so a password or key you type, and the word you are still
 typing, are never sent for completion, logged or audited. When the router does not answer, the
-offline catalog answers, marked as such, with keywords and no descriptions. The list shows at
+offline catalog answers, marked as such, with keywords and, on KeeneticOS 5.1, the router's
+one-line descriptions that kcc carries (`kcc catalog search` shows them too). The list shows at
 most 200 completions and says when there are more: keep typing to narrow it. The router's text
 is redacted like every router answer unless you hold RevealSecrets on that router. `kcc rci complete
 "show i"` (`--json` for fields) and the MCP tool `kcc_rci_help` give the same answer.

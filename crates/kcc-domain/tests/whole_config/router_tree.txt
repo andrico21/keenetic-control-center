@@ -1,7 +1,7 @@
-# How kcc covers each top-level word of the command tree a KN-1811 on 5.1.10 lists through
-# its own `help` (value-free).
+# How kcc covers each top-level word of the command trees a KN-1811 on 5.1.10 and on 5.2.2
+# lists through its own `help` (value-free).
 #
-# One row per top-level word of router_tree_fixture.txt:
+# One row per top-level word of router_tree_fixture.txt and router_tree_fixture_5_2.txt:
 #   <word> | <UI feature ids F01-F47 of router-feature-gap, or -> | <status> | <domain or reason>
 # Status:
 #   modelled     a kcc domain reads or changes it (the domain or its scope is named);
@@ -46,6 +46,8 @@ ntce | F02 F03 F15 F17 | modelled | Ntce
 ntp | F28 | modelled | System
 nvox | F43 F44 F45 | modelled | Nvox
 object-group | F23 | modelled | Dns
+oc-server | F37 | modelled | VpnServers
+opkg | - | modelled | Entware
 ping-check | F05 | catalog-only | connection checks have no kcc domain
 ppe | F28 | catalog-only | the hardware network accelerator setting has no kcc domain
 pppoe | F13 | modelled | Segments
@@ -57,6 +59,7 @@ sms | F06 | catalog-only | SMS needs a modem: hardware-dependent
 sstp-server | F37 | modelled | VpnServers
 system | F28 F32 F33 F34 | modelled | System
 tools | F39 | modelled | Diagnostics
+track | - | modelled | Routing
 upnp | F21 F22 | modelled | Firewall
 user | F38 | modelled | RouterUsers
 ussd | F06 | catalog-only | USSD needs a modem: hardware-dependent

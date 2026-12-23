@@ -46,7 +46,7 @@ pub enum Source {
     /// The router's own `help` answer.
     Router,
     /// The offline command catalog of the router's firmware line: the router did not
-    /// answer, and the catalog carries keywords but no descriptions.
+    /// answer. It describes the keywords of the firmware lines it has descriptions for.
     Catalog,
 }
 

@@ -342,3 +342,21 @@ async fn background_command_runs_and_cancels_through_validated_engine() -> Resul
         .map_err(|_error| RciError::Transport(TransportCause::ConnectOther))?;
     Ok(())
 }
+
+/// Todo 43 A1b: the router's own one-line description of a keyword path, only for the line
+/// it was read on; a path it did not describe has none.
+#[test]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "test assertions are expected to panic on failure"
+)]
+fn a_keyword_path_has_the_routers_description_on_the_line_that_has_one() {
+    let observed = catalog("5.1.10");
+    assert_eq!(observed.description("ip"), Some("configure IP parameters"));
+    assert_eq!(
+        observed.description("components list"),
+        Some("show an available component list")
+    );
+    assert_eq!(observed.description("planted word"), None);
+    assert_eq!(catalog("5.0.12").description("ip"), None);
+}

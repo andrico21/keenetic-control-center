@@ -6,7 +6,7 @@ use std::{fs, path::Path};
 use serde::Deserialize;
 
 use super::super::{
-    Command, Index, command_error, enforce_size,
+    Command, Index, command_error, enforce_size, is_shard,
     provenance::{RouterIndex, Source},
     write_catalog, write_generated, write_json,
 };
@@ -49,7 +49,7 @@ pub(super) fn load(root: &Path, version: &str) -> Result<Loaded, GateError> {
                 source,
             })?
             .path();
-        if path.extension().is_none_or(|extension| extension != "json") || path == index_path {
+        if !is_shard(&path) {
             continue;
         }
         for command in parse::<Shard>(&path)?.commands {

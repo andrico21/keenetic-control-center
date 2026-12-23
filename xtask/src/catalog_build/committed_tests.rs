@@ -3,12 +3,18 @@
 //! They need no `catalog/.cache`: the cache-backed tests in `tests.rs` protect the parser,
 //! these protect the generated data every build ships.
 
+use alloc::collections::BTreeSet;
 use core::error::Error;
 use std::{fs, path::Path};
 
 use serde_json::Value;
 
-use super::expected::{keyword_problems, spot_problems, typing_problems};
+use super::{
+    DESCRIPTIONS_FILE,
+    expected::{keyword_problems, spot_problems, typing_problems},
+    is_shard,
+    router::descriptions::NOTICE,
+};
 
 /// Committed catalog versions.
 const VERSIONS: [&str; 4] = ["4.3", "5.0", "5.1", "5.2"];
@@ -30,9 +36,7 @@ fn commands(version: &str) -> Result<Vec<Value>, Box<dyn Error>> {
     let mut commands = Vec::new();
     for entry in fs::read_dir(root()?.join("catalog").join(version))? {
         let path = entry?.path();
-        if path.extension().is_none_or(|extension| extension != "json")
-            || path.file_name().is_some_and(|name| name == "index.json")
-        {
+        if !is_shard(&path) {
             continue;
         }
         let shard: Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
@@ -114,6 +118,62 @@ fn committed_strings_stay_under_the_copyright_cap() -> Result<(), Box<dyn Error>
             long.is_empty(),
             "catalog {version}: prose-length strings {long:#?}"
         );
+    }
+    Ok(())
+}
+
+/// Todo 43 A1b: the committed descriptions match the catalog.
+///
+/// A line's descriptions carry the header naming whose text they are, name
+/// only keyword paths of that line's commands, and stay within the 12-word cap (which also
+/// keeps any run of 13 words of a manual out of them); the shards carry none.
+#[test]
+fn committed_descriptions_match_the_catalog() -> Result<(), Box<dyn Error>> {
+    for version in VERSIONS {
+        let commands = commands(version)?;
+        assert!(
+            commands
+                .iter()
+                .all(|command| command.get("description").is_none()),
+            "catalog {version}: the structure shards are description-free"
+        );
+        let path = root()?
+            .join("catalog")
+            .join(version)
+            .join(DESCRIPTIONS_FILE);
+        if !path.is_file() {
+            continue;
+        }
+        let file: Value = serde_json::from_str(&fs::read_to_string(path)?)?;
+        assert_eq!(
+            file.get("notice").and_then(Value::as_str),
+            Some(NOTICE),
+            "catalog {version}"
+        );
+        let mut paths = BTreeSet::new();
+        for command in &commands {
+            let words = command
+                .get("path")
+                .and_then(Value::as_str)
+                .ok_or("a command has a path")?
+                .split(' ')
+                .collect::<Vec<_>>();
+            paths.extend((1..=words.len()).filter_map(|end| words.get(..end).map(|w| w.join(" "))));
+        }
+        let texts = file
+            .get("descriptions")
+            .and_then(Value::as_object)
+            .ok_or("descriptions")?;
+        let problems = texts
+            .iter()
+            .filter(|(keywords, text)| {
+                let words = text
+                    .as_str()
+                    .map_or(0, |plain| plain.split_whitespace().count());
+                !paths.contains(*keywords) || words == 0 || words > MAX_WORDS
+            })
+            .collect::<Vec<_>>();
+        assert!(problems.is_empty(), "catalog {version}: {problems:#?}");
     }
     Ok(())
 }

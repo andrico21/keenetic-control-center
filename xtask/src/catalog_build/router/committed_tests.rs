@@ -5,7 +5,9 @@ use core::error::Error;
 use std::{fs, path::Path};
 
 use super::{hint::is_secret_name, shards};
-use crate::catalog_build::{Command, CommandKind, Grammar, ValueType, provenance::Source};
+use crate::catalog_build::{
+    Command, CommandKind, Grammar, ValueType, is_shard, provenance::Source,
+};
 
 /// Minimum share of listed router-only commands whose router hint became a synopsis.
 ///
@@ -54,9 +56,7 @@ fn every_committed_command_names_where_it_came_from() -> Result<(), Box<dyn Erro
         let loaded = shards::load(root()?, version)?;
         for directory_entry in fs::read_dir(root()?.join("catalog").join(version))? {
             let path = directory_entry?.path();
-            if path.extension().is_none_or(|extension| extension != "json")
-                || path.file_name().is_some_and(|name| name == "index.json")
-            {
+            if !is_shard(&path) {
                 continue;
             }
             let text = fs::read_to_string(&path)?;

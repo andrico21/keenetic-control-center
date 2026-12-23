@@ -4,7 +4,7 @@ This directory contains structural command facts generated from Keenetic Limited
 official English Command Reference Guide PDFs. The source URLs and SHA-256 hashes are
 recorded in `sources.lock` and each generated `index.json`.
 
-The generated files intentionally contain no manual descriptions or examples. They keep
+The structure shards intentionally contain no descriptions or examples. They keep
 only command paths, syntax structure, argument types, boolean command properties, page
 numbers, official PDF URLs, model applicability, and version history facts. The manuals
 remain copyright (c) Keenetic Limited and are not redistributed by this repository.
@@ -52,8 +52,8 @@ cargo xtask catalog from-router --version 5.1|5.2 --tree <tree.json> [--probes <
 non-200 or unexpected answer, never executing a line). It runs only under the live contract
 of `AGENTS.md` (`KCC_LIVE_URL`, `KCC_LIVE_LOGIN`, `KCC_LIVE_PASSWORD_FILE`,
 `KCC_LIVE_TARGET_CONFIG` with `test_device = true`, `KCC_LIVE_ALLOW_SERIAL`). The tree it
-writes holds keyword paths, argument placeholder names, the router's syntax hints and
-executable (`cr`) flags: no router description and no argument value. The checkpoint keeps
+writes holds keyword paths, argument placeholder names, the router's syntax hints,
+executable (`cr`) flags and its keyword descriptions: no argument value. The checkpoint keeps
 sample argument values, so it stays outside the repository (it is created with mode 0600).
 `--probes` names a file of exact-path `help` probes of commands the crawl does not list
 (`{"<path>": {"status": "hidden-present" | "absent" | ...}}`).
@@ -93,8 +93,8 @@ Router-only commands get their risk class from `overlay.toml` and the tables in
 `kcc-catalog` like any other command: a family no manual documents (`authentication`,
 `cloud ndmp`, `discovery`, `monitor`) is destructive until a human decides. The merge is
 repeatable: it recomputes the router part from the manual and release-notes parts, and
-`catalog build` keeps the router part it finds in the committed shards. Neither the
-manuals' text nor any router description is committed.
+`catalog build` keeps the router part it finds in the committed shards. The shards get
+neither the manuals' text nor a router description (those are kept apart, below).
 
 `hidden` and `absent_on` come from `--probes` only: the crawl cannot see a command `help`
 does not list, nor tell that a manual command is missing. `catalog/5.1` was merged with
@@ -102,6 +102,25 @@ probes (125 hidden, 306 absent on the model); `catalog/5.2` was merged without, 
 neither mark and none of the 22 hidden reads `catalog/5.1` holds, and "not marked" there
 means "not probed", never "present everywhere". A probe file for 5.2 needs one read-only
 `help` query per path on a test router, under the live contract.
+
+## The router's descriptions
+
+`catalog/<line>/descriptions.json` holds the router's own one-line description of each
+keyword path (a command, or the words leading to one), read from the same `help` tree. The
+text is Keenetic's, and the file's header says so. It is additive: the structure shards
+stay free of descriptions, and `kcc catalog search` and the consoles' offline completion
+show the text where the line has the file. Each description is cut to the catalog's
+12-word string limit, only keyword paths of the line's own commands are kept, and no manual
+prose or example is added.
+
+```text
+cargo xtask catalog descriptions --version 5.1 --tree <tree.json>
+```
+
+`kcc-capture --complete` writes the descriptions into the tree. `catalog/5.1` has the file
+(KN-1811 on 5.1.10). `catalog/5.2` has none yet: its 5.2.2 crawl was made before the tree
+kept descriptions, so it needs a new crawl with a fresh checkpoint. To drop the text, delete
+the file and its entry in the `DESCRIPTIONS` table of `crates/kcc-catalog/src/generated.rs`.
 
 ## Tests
 
@@ -112,7 +131,9 @@ and the parser is tested on small inline facts-only fixtures. The router part ha
 guards: every command names its source, a router-only command claims nothing the router did
 not show, every secret-named argument is a `Password`, at least 90% of the listed
 router-only commands have a synopsis (the rest carry the reason), and the index counts what
-the shards hold.
+the shards hold. The descriptions files have their own guard: the header, only keyword paths
+of the line's commands, the 12-word cap (which also keeps any 13 consecutive words of a
+manual out), and no description in any shard.
 
 The parser tests over the extracted KN-1811 5.1 manual (including the 13-consecutive-word
 copyright check against the source text) are `#[ignore]`d because `catalog/.cache` is

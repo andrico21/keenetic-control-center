@@ -195,3 +195,36 @@ async fn complete_lists_a_bounded_number_and_says_more_exist() -> TestResult {
     handle.shutdown().await?;
     Ok(())
 }
+
+/// `catalog search` gives the router's description beside each path that has one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn catalog_search_shows_the_routers_descriptions() -> TestResult {
+    let (env, handle) = lab(FaultInjection::default()).await?;
+    let text = env.kcc(&["catalog", "search", "components", "list"])?;
+    assert_eq!(text.code, 0_i32, "{text:?}");
+    assert!(
+        text.stdout
+            .lines()
+            .any(|line| line == "components list  show an available component list"),
+        "{}",
+        text.stdout
+    );
+    let run = env.kcc(&["--json", "catalog", "search", "components", "list"])?;
+    let answer: Value = serde_json::from_str(&run.stdout)?;
+    let found = answer
+        .pointer("/results")
+        .and_then(Value::as_array)
+        .and_then(|results| {
+            results
+                .iter()
+                .find(|result| result.get("path") == Some(&json!("components list")))
+        })
+        .ok_or("components list is found")?;
+    assert_eq!(
+        found.get("description"),
+        Some(&json!("show an available component list")),
+        "{found}"
+    );
+    handle.shutdown().await?;
+    Ok(())
+}

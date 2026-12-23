@@ -183,6 +183,15 @@ impl Catalog {
         }
     }
 
+    /// The router's own one-line description of the last word of the keyword path `path`
+    /// (a command or the words leading to one); `None` where the firmware line has none.
+    /// The text is Keenetic's.
+    #[inline]
+    #[must_use]
+    pub fn description(&self, path: &str) -> Option<&str> {
+        self.data.descriptions.get(path).map(String::as_str)
+    }
+
     /// Whether `path` is an RCI-layer node: the router answers it over RCI but its `help`
     /// does not list it, because it is not part of the command-line grammar.
     #[inline]

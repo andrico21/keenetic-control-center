@@ -100,12 +100,23 @@ pub(crate) async fn catalog(ctx: &Ctx, command: CatalogCommand) -> Outcome {
     match command {
         CatalogCommand::Search { query, limit } => {
             let results = catalog.search(&query.join(" "), usize::from(limit));
-            let paths = results
+            let found = results
                 .iter()
-                .map(|result| result.command.path.clone())
+                .map(|result| {
+                    let path = result.command.path.as_str();
+                    let description = catalog.description(path).unwrap_or_default();
+                    (path, description, result.score)
+                })
                 .collect::<Vec<_>>();
-            let document = json!({ "results": results.iter().map(|result| json!({ "path": result.command.path, "score": result.score })).collect::<Vec<_>>() });
-            out.emit(&document, &paths.join("\n"))
+            let lines = found
+                .iter()
+                .map(|&(path, description, _score)| match description {
+                    "" => path.to_owned(),
+                    text => format!("{path}  {text}"),
+                })
+                .collect::<Vec<_>>();
+            let document = json!({ "results": found.iter().map(|&(path, description, score)| json!({ "path": path, "description": description, "score": score })).collect::<Vec<_>>() });
+            out.emit(&document, &lines.join("\n"))
         }
         CatalogCommand::Describe { path } => {
             let joined = path.join(" ");

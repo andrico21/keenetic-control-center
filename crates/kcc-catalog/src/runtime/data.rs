@@ -21,6 +21,16 @@ pub(super) struct CatalogData {
     pub synopses: BTreeMap<String, Synopsis>,
     /// Hardware models represented by the decoded command shards.
     pub models: BTreeSet<String>,
+    /// The router's description of each keyword path it was read for; empty for a line
+    /// without a descriptions file.
+    pub descriptions: BTreeMap<String, String>,
+}
+
+/// A generated descriptions file.
+#[derive(Deserialize)]
+struct Described {
+    /// Keyword path to the router's one-line text.
+    descriptions: BTreeMap<String, String>,
 }
 
 /// Generated shard envelope.
@@ -281,11 +291,20 @@ fn load(version: CatalogVersion) -> Result<CatalogData, CatalogError> {
             drop(commands.insert(raw.path, command));
         }
     }
+    let mut descriptions = BTreeMap::new();
+    for (relative_path, contents) in generated::DESCRIPTIONS {
+        if relative_path.starts_with(&prefix) {
+            let file: Described = serde_json::from_str(contents)
+                .map_err(|_error| CatalogError::InvalidGeneratedCatalog)?;
+            descriptions.extend(file.descriptions);
+        }
+    }
     Ok(CatalogData {
         version,
         commands,
         synopses,
         models,
+        descriptions,
     })
 }
 

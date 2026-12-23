@@ -148,6 +148,16 @@ enum CatalogTask {
         #[arg(long)]
         version: String,
     },
+    /// Store the router's one-line description of each catalog command, read from a
+    /// command tree, in `catalog/<version>/descriptions.json`.
+    Descriptions {
+        /// Firmware version: the line the tree was crawled on.
+        #[arg(long)]
+        version: String,
+        /// The crawled command tree.
+        #[arg(long)]
+        tree: PathBuf,
+    },
     /// Merge the command tree `kcc-capture --complete` crawled on a router into the
     /// committed catalog: router-only commands, unlisted (hidden) ones, and the manual
     /// ones the router lacks.
@@ -214,6 +224,9 @@ where
         }
         Task::Catalog(CatalogTask::Extract) => catalog_extract::run(&root, out),
         Task::Catalog(CatalogTask::Build { version }) => catalog_build::run(&root, version, out),
+        Task::Catalog(CatalogTask::Descriptions { version, tree }) => {
+            catalog_build::router::descriptions::run(&root, version, tree, out)
+        }
         Task::Catalog(CatalogTask::FromRouter {
             version,
             tree,

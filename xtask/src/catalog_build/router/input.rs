@@ -1,7 +1,8 @@
 //! The router's command tree as the crawler writes it.
 //!
 //! The crawler is `kcc-capture --complete`: keyword paths, argument placeholders, syntax
-//! hints and `cr` flags. Router description text is accepted on input and dropped at once.
+//! hints, `cr` flags and the router's description of each child keyword. The merge into the
+//! shards never reads the descriptions; only `catalog descriptions` does.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 
@@ -36,17 +37,21 @@ pub(super) struct Node {
     /// The line is executable as it stands.
     #[serde(default)]
     pub cr: bool,
-    /// Child keywords (an object of keyword to description or a plain list).
+    /// Child keywords with the router's description of each; empty where the tree has none
+    /// (an object of keyword to description, or a plain list).
     #[serde(default, deserialize_with = "keywords")]
-    pub children: BTreeSet<String>,
+    pub children: BTreeMap<String, String>,
 }
 
-/// Reads child keywords from an object (descriptions dropped) or a list.
+/// Reads child keywords from an object or a list.
+///
+/// An object maps each keyword to its description, given as text or as the `help` record
+/// that holds it.
 ///
 /// # Errors
 ///
 /// The deserializer's error for any other shape.
-fn keywords<'de, D>(deserializer: D) -> Result<BTreeSet<String>, D::Error>
+fn keywords<'de, D>(deserializer: D) -> Result<BTreeMap<String, String>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -54,15 +59,24 @@ where
     #[derive(Deserialize)]
     #[serde(untagged)]
     enum Shape {
-        /// Keyword to description record; only the keywords are kept, the records are
-        /// dropped as soon as the node is read.
+        /// Keyword to description.
         Described(BTreeMap<String, Value>),
         /// Keywords alone.
         Plain(BTreeSet<String>),
     }
     Ok(match Shape::deserialize(deserializer)? {
-        Shape::Described(map) => map.into_keys().collect(),
-        Shape::Plain(set) => set,
+        Shape::Described(map) => map
+            .into_iter()
+            .map(|(word, value)| {
+                let text = value
+                    .as_str()
+                    .or_else(|| value.get("description").and_then(Value::as_str))
+                    .unwrap_or_default()
+                    .to_owned();
+                (word, text)
+            })
+            .collect(),
+        Shape::Plain(set) => set.into_iter().map(|word| (word, String::new())).collect(),
     })
 }
 
@@ -143,4 +157,24 @@ pub(super) fn groups(document: &Document) -> BTreeMap<String, Group> {
         let _inserted = group.keys.insert(key.clone());
     }
     groups
+}
+
+/// The description of every child keyword of the configuration and `show` nodes, by keyword
+/// path, in node key order; the `no` subtree is left out.
+pub(super) fn descriptions(document: &Document) -> impl Iterator<Item = (String, &str)> {
+    document
+        .nodes
+        .iter()
+        .filter(|(key, _node)| clean(key))
+        .flat_map(|(key, node)| {
+            let parent = keyword_path(key);
+            node.children.iter().filter_map(move |(word, text)| {
+                let path = if parent.is_empty() {
+                    word.clone()
+                } else {
+                    format!("{parent} {word}")
+                };
+                (path.split(' ').next() != Some("no")).then_some((path, text.as_str()))
+            })
+        })
 }

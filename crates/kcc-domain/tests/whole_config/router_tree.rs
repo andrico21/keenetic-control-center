@@ -5,8 +5,12 @@ use alloc::collections::BTreeSet;
 
 use crate::{capture::TestResult, table};
 
-/// The top two levels of the command tree a KN-1811 lists through `help`.
-const FIXTURE: &str = include_str!("router_tree_fixture.txt");
+/// The top two levels of the command trees a KN-1811 lists through `help`, one fixture per
+/// observed firmware line (5.1.10, 5.2.2).
+const FIXTURES: [&str; 2] = [
+    include_str!("router_tree_fixture.txt"),
+    include_str!("router_tree_fixture_5_2.txt"),
+];
 
 /// The coverage table: `<word> | <feature ids> | <status> | <domain or reason>`.
 const COVERAGE: &str = include_str!("router_tree.txt");
@@ -78,7 +82,7 @@ fn problems(fixture: &str, coverage: &'static str) -> TestResult<Vec<String>> {
 /// classified.
 #[test]
 fn every_top_level_word_of_the_router_tree_has_a_row() -> TestResult {
-    let found = problems(FIXTURE, COVERAGE)?;
+    let found = problems(&FIXTURES.concat(), COVERAGE)?;
     if found.is_empty() {
         Ok(())
     } else {
@@ -86,10 +90,15 @@ fn every_top_level_word_of_the_router_tree_has_a_row() -> TestResult {
     }
 }
 
-/// Todo 43: the fixture lists the 49 top-level words of the observed tree.
+/// Todo 43: each fixture lists every top-level word of its observed tree: 49 on 5.1.10, and
+/// on 5.2.2 the same without `no` plus `oc-server`, `opkg` and `track`.
 #[test]
-fn the_fixture_lists_the_observed_top_level_words() {
-    assert_eq!(words(FIXTURE).len(), 49, "top-level words of the fixture");
+fn the_fixtures_list_the_observed_top_level_words() {
+    assert_eq!(
+        FIXTURES.map(|fixture| words(fixture).len()),
+        [49, 51],
+        "top-level words of each fixture"
+    );
 }
 
 /// Todo 43: a word without a row, a row without a word, an unknown status, a bad feature id

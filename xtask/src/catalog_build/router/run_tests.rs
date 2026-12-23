@@ -7,7 +7,7 @@ use std::fs;
 use serde_json::{Value, json};
 
 use super::{
-    Inputs, carry_over,
+    Inputs, carry_over, descriptions,
     fixtures::{manual, merged, root, tree, word, write_tree},
     hint::{Problem, grammar},
     run, shards,
@@ -238,4 +238,58 @@ fn hints_that_are_not_plain_syntax_give_no_synopsis() {
         grammar("timeout {timeout-ms} [asymmetric {rate}]").is_ok(),
         "ordinary syntax parses"
     );
+}
+
+/// Todo 43 A1b: the descriptions are stored apart from the shards.
+///
+/// The file holds the router's text for catalog keyword paths
+/// only, capped at the 12-word limit, under the header naming whose text it is; it is
+/// embedded apart from the shards and the next merge leaves it alone.
+#[test]
+fn descriptions_are_stored_apart_capped_and_only_for_catalog_paths() -> Result<(), Box<dyn Error>> {
+    let directory = root()?;
+    let tree_path = write_tree(directory.path(), &tree())?;
+    drop(merged(directory.path(), &tree_path, None)?);
+    let long = "one two three four five six seven eight nine ten eleven twelve thirteen";
+    let described = write_tree(
+        directory.path(),
+        &json!({"nodes": {
+            "": {"children": {"ip": "configure IP parameters", "ntp": long, "secretname": "x"}},
+            "ip": {"children": {"hotspot": {"description": "configure hotspot"}, "arp": ""}},
+            "interface {name}~Bridge": {"children": {"beamforming": "configure beamforming"}},
+            "no": {"children": {"ip": "negated"}},
+        }}),
+    )?;
+    let mut sink = Vec::new();
+    let verdict = descriptions::run(directory.path(), "5.1", &described, &mut sink)?;
+    assert_eq!(verdict, Verdict::Pass, "the descriptions are written");
+    let file = directory.path().join("catalog/5.1/descriptions.json");
+    let written = serde_json::from_str::<Value>(&fs::read_to_string(&file)?)?;
+    assert_eq!(
+        written,
+        json!({
+            "notice": descriptions::NOTICE,
+            "descriptions": {
+                "interface beamforming": "configure beamforming",
+                "ip": "configure IP parameters",
+                "ip hotspot": "configure hotspot",
+                "ntp": "one two three four five six seven eight nine ten eleven twelve",
+            },
+        })
+    );
+    let generated =
+        fs::read_to_string(directory.path().join("crates/kcc-catalog/src/generated.rs"))?;
+    let (files, texts) = generated
+        .split_once("DESCRIPTIONS")
+        .ok_or("the descriptions have their own table")?;
+    assert!(!files.contains("descriptions.json"), "not a shard");
+    assert!(texts.contains("catalog/5.1/descriptions.json"), "embedded");
+    let before = fs::read_to_string(&file)?;
+    drop(merged(directory.path(), &tree_path, None)?);
+    assert_eq!(
+        fs::read_to_string(&file)?,
+        before,
+        "the merge keeps the file"
+    );
+    Ok(())
 }

@@ -30,6 +30,10 @@ files contain no manual descriptions or examples. Every source URL and SHA-256 i
 recorded in [catalog/sources.lock](catalog/sources.lock); see
 [catalog/README.md](catalog/README.md).
 
+`catalog/<line>/descriptions.json` holds Keenetic Limited's own one-line command
+descriptions, read from a router's `help` completion and cut to 12 words. That text is
+copyright (c) Keenetic Limited and isn't covered by this project's licences.
+
 Keenetic and Netcraze are trademarks of their owners. kcc is unofficial and is not
 affiliated with Keenetic Limited or Netcraze.
 
