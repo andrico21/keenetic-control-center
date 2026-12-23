@@ -1375,3 +1375,16 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 - `real_config_pages` counts every `<tbody>` row of a page: a second table on a table page fails the row-count and remove-cell guards. Per-item settings go in a `<dl class="facts">`.
 - A read-back for a `no` form whose absent/default shape is unknown: `PresencePredicate::AbsentOr` (`VerificationSpec::absent_or`).
 - kcc-web test builds take 10+ minutes per cycle under two build slots: run clippy on the new code before the full crate suites, not after.
+
+## [2026-12-23] NDW4 R3: why the real 5.2.2 router rejected kcc's ndw4 (SOLVED)
+- KeeneticOS 5.2 holds no ndw4 form of an account whose password was set before 5.2 (the owner's: 5.1.10 stored only md5+nt). ndw4 phase 1 (`{login, nonce}`) is then answered 401 with WWW-Authenticate and NO X-NDM-Data, no Set-Cookie; the router's web UI signs in with ndw2 after it (cataseven/Keenetic-Router-Pro #71, commit 7694960, NC-1812). kcc mapped that to NoData@phase1 -> Rejected. The crypto was never reached.
+- Cheapest discriminator: an independent client that stops BEFORE the proof when phase 1 has an unexpected shape (no password material sent). Log header NAMES, counts, JSON key names only.
+- The 401 challenge has exactly ONE Set-Cookie = the ndw2 session cookie (Max-Age=20); ~290 ms per router round trip.
+- Each refused phase 1 seems to count in the router's brute-force guard: `show ip http lockout-policy` current-quarantine 0 -> 1 after one fixed Auto sign-in. Pin auth=ndw2 for pre-5.2 accounts, or re-set the password on 5.2.
+- Python `cryptography` 46 has Argon2id (OpenSSL): reproduces kcc's ndw4 known-answer vector bit for bit.
+- Workspace denies dead_code: a mutant that bypasses a method must keep it referenced (`let _keep = Self::method;`), else exit 101 is a compile error, not a kill.
+
+## [2026-12-23] NDW4 R4: remembered ndw4 login refusal
+- Per-identity ndw4 state already has one owner: `auth_ndw4::Cache` (Arc), shared by a Manager with its background sessions (`key_cache`/`with_key_cache`). kcc-app builds primary/read-only/detection clients separately (registry `connect_client`, `detect_with`); nothing else is shared per identity. The registry caches clients per router id and drops them on profile edit.
+- Integration-test helper sharing pattern in kcc-rci: `#[path = "support/<x>.rs"] mod <x>;` with `pub(crate)` items; every item must be used by every including crate (dead_code is denied).
+- clippy `too_long_first_doc_paragraph` (nursery, denied) fires on 3-line first doc paragraphs: write a one-line summary, blank `///`, then detail.

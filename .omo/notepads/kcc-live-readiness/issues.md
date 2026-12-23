@@ -591,3 +591,8 @@ quick/unspecified-low: left a mutant applied, wrote tests that pass with the gua
 
 ## W52H: `cargo xtask cancel-safety` fails on the base (2026-12-23)
 crates/kcc-web/src/net_interface_detail.rs:243 `async fn dsl` has no cancel-safety comment (from 1c28f305, file not touched by W52H). Repro: `kcc-cargo xtask cancel-safety` -> "1 of 2420 async fn(s) lack a cancel-safety comment", exit 1.
+
+## [2026-12-23] NDW4 R3 follow-ups (not fixed)
+- Auto on a pre-5.2 account re-sends the refused ndw4 phase 1 at every sign-in (no memory per manager/router); each seems to count toward the router's lockout (5 in 3 min default). kcc-capture signs in with two managers (2 refusals per run). Options: remember the refusal per router for a while, or recommend auth=ndw2 in the WARN.
+- `cargo xtask cancel-safety` base failure (kcc-web net_interface_detail.rs `async fn dsl`) still open on master ec65b2b9.
+- [2026-12-23 R4] Remembered ndw4 refusal is per client (+ its background sessions). Primary and detection clients each still send one refused phase 1; kcc-capture's two managers send two per run. Sharing would need a per-(router, login) owner in kcc-app (not built). session.rs is 580 pure LOC (base 593): split cookie parsing into session/cookie.rs (follow-up).

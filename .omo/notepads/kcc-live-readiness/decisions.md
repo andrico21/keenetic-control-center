@@ -1006,3 +1006,6 @@ Landed: KeeneticOS 5.2 command catalog (manuals + release notes + router part fr
 ## W52H decisions (2026-12-23)
 - A connection = a listed interface whose configuration has `ip global` (the router ignores standby without a priority). Two separate writes (type, connect time), one line each. Both are Write, raised to Management by the WAN management check.
 - Timeout 600 is read as "default"; disable/reset read-backs accept absent or the default.
+
+## 2026-12-23 Owner: CI policy
+Do not check macOS each time; batch changes; Linux and Windows gate landings; macOS rare (now opt-in input `macos`, on for releases, f9df3c55). CI runs on push to master, PR and workflow_dispatch.
