@@ -25,4 +25,5 @@ mod storage;
 mod system;
 mod vpn;
 mod vpn_servers;
+mod wan;
 mod wifi;

@@ -47,6 +47,8 @@ IPv6 pinhole | op:Nat/ipv6_pinhole | op:Nat/ipv6_pinhole | r/nat/ipv6/new | r/na
 Known client | op:Clients/register | op:Clients/remove | r/clients/name | r/clients/remove | clients register | clients remove | kcc_clients_write:register | kcc_clients_write:remove
 Internet connection | op:Wan/create | op:Wan/delete | r/internet/create | r/internet/delete | wan create | wan delete | kcc_wan_write:create | kcc_wan_write:delete
 PPPoE Host-Uniq tag | op:Wan/host_uniq | op:Wan/host_uniq | r/internet/host-uniq | r/internet/host-uniq | wan host-uniq | wan host-uniq-clear | kcc_wan_write:host_uniq | kcc_wan_write:host_uniq+remove
+On-demand connection type | op:Wan/on_demand | op:Wan/on_demand | r/internet/on-demand | r/internet/on-demand | wan on-demand | wan on-demand | kcc_wan_write:on_demand | kcc_wan_write:on_demand+enabled
+On-demand connect time | op:Wan/on_demand_timeout | op:Wan/on_demand_timeout | r/internet/on-demand-timeout | r/internet/on-demand-timeout | wan on-demand-timeout | wan on-demand-timeout-reset | kcc_wan_write:on_demand_timeout | kcc_wan_write:on_demand_timeout+remove
 Network segment | op:Segments/create | op:Segments/delete | r/segments/create | r/segments/delete | segments create | segments delete | kcc_segments_write:create | kcc_segments_write:delete
 KeenDNS name | op:KeenDns/book_name | op:KeenDns/drop_name | r/system/keendns/book | r/system/keendns/drop | keendns book | keendns drop | kcc_keendns_write:book_name | kcc_keendns_write:drop_name
 Component | op:Components/install | op:Components/remove | r/system/components/queue | r/system/components/queue | components queue | components queue | kcc_components_write:install | kcc_components_write:remove

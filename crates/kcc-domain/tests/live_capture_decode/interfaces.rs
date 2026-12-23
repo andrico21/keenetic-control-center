@@ -150,3 +150,17 @@ async fn live_wan_host_uniq() -> TestResult {
     })
     .await
 }
+
+/// The Internet connections of the capture are read with their connection type.
+#[tokio::test]
+#[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
+async fn live_wan_on_demand() -> TestResult {
+    decodes(async |router: &RouterCtx| {
+        let rows = wan::on_demand::read(router).await?;
+        if rows.is_empty() {
+            return Err(DomainError::InvalidResponse);
+        }
+        Ok(rows.len())
+    })
+    .await
+}

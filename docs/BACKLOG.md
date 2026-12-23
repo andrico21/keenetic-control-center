@@ -772,6 +772,12 @@ Seven final-wave reviewers read the Entware and MCP work and listed what they sa
   as `interface.<name>.pppoe.host-uniq` in `show rc interface`: no capture holds it. Verify on hardware
   that the tag is stored as typed (kcc sends lower case), that a wrong tag stops the session, and
   that `no interface <name> pppoe host-uniq` clears it.
+- On-demand connections (`interface <name> standby enable`, `standby timeout`): the capture shows
+  `standby.enable` and `standby.timeout.seconds` of two unconfigured Wireless ISP stations only. Verify
+  on hardware how `show rc interface` reports a connection with a priority after `standby enable`,
+  `no standby enable` (kcc accepts an absent member or `false`), `standby timeout` and
+  `no standby timeout` (absent or 600), and that the Connection type of the router's web interface is
+  this setting.
 - The component identifiers of the tunnel kinds are unverified, so a migration does not wait for a
   component on the target.
 - A connection's own settings beyond the ones the addition takes (`ipcp default-route`, `ip global`,

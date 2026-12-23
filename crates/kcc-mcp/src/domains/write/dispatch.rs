@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::{
     apps, clients, dns, dyndns, filtering, housekeeping, interfaces, jobs, monitor, nat, ntce,
-    nvox, routing, segments, services, storage, system, vpn, vpn_servers, wifi,
+    nvox, routing, segments, services, storage, system, vpn, vpn_servers, wan, wifi,
 };
 use crate::{
     KccMcp, McpFailure,
@@ -40,7 +40,7 @@ pub(crate) const fn write_ops(area: Area) -> &'static [&'static str] {
         Area::VpnClients => vpn::CLIENT_OPS,
         Area::VpnServers => vpn_servers::OPS,
         Area::Interfaces => interfaces::INTERFACE_OPS,
-        Area::Wan => interfaces::WAN_OPS,
+        Area::Wan => wan::WAN_OPS,
         Area::Wifi => wifi::WIFI_OPS,
         Area::Mesh => wifi::MESH_OPS,
         Area::Ntce => ntce::NTCE_OPS,
@@ -74,7 +74,7 @@ pub(crate) fn schema(area: Area) -> Arc<JsonObject> {
         Area::VpnClients => schema_with_ops::<vpn::VpnInput>(ops),
         Area::VpnServers => schema_with_ops::<vpn_servers::VpnServerInput>(ops),
         Area::Interfaces => schema_with_ops::<interfaces::InterfaceInput>(ops),
-        Area::Wan => schema_with_ops::<interfaces::WanInput>(ops),
+        Area::Wan => schema_with_ops::<wan::WanInput>(ops),
         Area::Wifi => schema_with_ops::<wifi::WifiInput>(ops),
         Area::Mesh => schema_with_ops::<wifi::MeshInput>(ops),
         Area::Ntce => schema_with_ops::<ntce::NtceInput>(ops),
@@ -147,7 +147,7 @@ async fn network_write(server: &KccMcp, area: Area, arguments: Value) -> Result<
         Area::Nat => nat::nat(server, arguments).await,
         Area::Firewall => filtering::firewall(server, arguments).await,
         Area::Interfaces => interfaces::interfaces(server, arguments).await,
-        Area::Wan => interfaces::wan(server, arguments).await,
+        Area::Wan => wan::wan(server, arguments).await,
         Area::Wifi => wifi::wifi(server, arguments).await,
         Area::Mesh => wifi::mesh(server, arguments).await,
         Area::Ntce => ntce::ntce(server, arguments).await,

@@ -149,6 +149,10 @@ pub enum PresencePredicate {
     ConfigCommandAbsent,
     /// The field is absent from a successfully read configuration object.
     Absent,
+    /// The field is absent from a successfully read configuration object, or holds the expected
+    /// value: the read-back of a setting returned to a default that the router may list or
+    /// leave out.
+    AbsentOr,
     /// The selected collection contains the expected non-secret fields.
     Contains,
     /// The selected collection has a row containing the non-secret fields of at least one
@@ -294,6 +298,21 @@ impl VerificationSpec {
             field,
             expected,
             predicate: Some(PresencePredicate::Lacks),
+        }
+    }
+
+    /// Matches when `field` is missing from the configuration object the router returned, or
+    /// holds `expected`.
+    #[inline]
+    #[must_use]
+    pub const fn absent_or(path: Vec<String>, field: String, expected: Value) -> Self {
+        Self {
+            row: None,
+            key: Vec::new(),
+            path,
+            field,
+            expected,
+            predicate: Some(PresencePredicate::AbsentOr),
         }
     }
 

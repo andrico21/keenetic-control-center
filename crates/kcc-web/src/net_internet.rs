@@ -12,7 +12,10 @@ use axum::{
     http::HeaderMap,
     response::Response,
 };
-use kcc_domain::{DomainError, RouterCtx, internet, wan};
+use kcc_domain::{
+    DomainError, RouterCtx, internet,
+    wan::{self, on_demand, on_demand::ConnectionType},
+};
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use serde_json::Value;
 
@@ -21,7 +24,7 @@ use crate::{
     authz::{CurrentSession, CurrentUser},
     errors,
     markup::Rendered,
-    net_change::scalar,
+    net_internet_ping::{self, ping_view},
     net_pages::{Call, Tab, Tabs, Viewer},
     net_tables::connections_view,
     net_wan::links,
@@ -32,11 +35,9 @@ use crate::{
         family::Family,
         gate::Controls,
         read_failure::{ReadProblem, domain_problem},
-        request::rendered,
+        request::{rendered, with_query},
     },
     table::{
-        cells::Cell,
-        head::Head,
         rows::{Table, TableQuery},
         view::TableView,
     },
@@ -133,6 +134,8 @@ struct Listing {
     online: Option<bool>,
     /// The page of connections shown.
     table: TableView,
+    /// The connection types, when the router could be read.
+    types: Option<Vec<Entry>>,
     /// The ping-check profiles.
     ping: TableView,
     /// Whether the region replaces the page's out of band.
@@ -165,12 +168,17 @@ impl Listing {
             .await
             .ok()
             .and_then(|checks| checks.profile)
-            .map_or_default(|value| profiles(&value));
+            .map_or_default(|value| net_internet_ping::profiles(&value));
+        let types = on_demand::read(domain)
+            .await
+            .inspect_err(|error| tracing::warn!(%error, "connection types: router read failed"))
+            .ok();
         let (router, locale, controls) = viewer.into_parts();
         let table = Table::new(found, query, format!("/ui/r/{router}/internet"));
         Ok(Self {
             shell: fragment_shell(locale),
             table: connections_view(&router, &table, (&controls, locale)),
+            types: types.map(|rows| entries(&router, &rows, (&controls, locale))),
             online,
             ping: ping_view(&profiles, locale),
             oob: false,
@@ -199,88 +207,51 @@ impl Listing {
     }
 }
 
-/// One ping-check profile, as reported.
-#[derive(Debug, Clone)]
-struct Profile {
-    /// Profile name.
+/// One connection and its connection type, as the page shows it.
+struct Entry {
+    /// The interface name.
     name: String,
-    /// Hosts checked, comma-separated.
-    hosts: Option<String>,
-    /// Check method.
-    mode: Option<String>,
-    /// Seconds between checks.
-    interval: Option<String>,
+    /// Always on or On demand, translated.
+    kind: String,
+    /// The seconds the router tries to connect, or that it is the default.
+    time: String,
+    /// The dialog of the type, where the role may change it.
+    type_href: Option<String>,
+    /// The dialog of the time, where the role and the router allow it.
+    time_href: Option<String>,
 }
 
-/// The ping-check profiles of a `show ping-check` `profile` member: a list, or an object
-/// keyed by profile name.
-fn profiles(value: &Value) -> Vec<Profile> {
-    let named: Vec<(String, &Value)> = match value {
-        Value::Array(items) => items
-            .iter()
-            .enumerate()
-            .map(|(index, item)| {
-                let name =
-                    scalar(item.get("name")).unwrap_or_else(|| index.saturating_add(1).to_string());
-                (name, item)
-            })
-            .collect(),
-        Value::Object(map) => map
-            .iter()
-            .map(|(name, item)| (name.clone(), item))
-            .collect(),
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Vec::new(),
-    };
-    named
-        .into_iter()
-        .map(|(name, item)| Profile {
-            name,
-            hosts: hosts(item.get("host")),
-            mode: scalar(item.get("mode")),
-            interval: scalar(item.get("update-interval")).or_else(|| scalar(item.get("interval"))),
+/// The entries of `rows`, with the changes `controls` allow.
+fn entries(
+    router: &str,
+    rows: &[ConnectionType],
+    (controls, locale): (&Controls, Locale),
+) -> Vec<Entry> {
+    rows.iter()
+        .map(|row| {
+            let dialog = |operation: &str, action: &str| {
+                controls.allows(operation).then(|| {
+                    with_query(
+                        &format!("/ui/r/{router}/internet/{action}"),
+                        &[("name", &row.id)],
+                    )
+                })
+            };
+            let kind = if row.on_demand {
+                keys::WEB_INTERNET_ON_DEMAND_DEMAND
+            } else {
+                keys::WEB_INTERNET_ON_DEMAND_ALWAYS
+            };
+            Entry {
+                name: row.id.clone(),
+                kind: tr(locale, kind, None),
+                time: row.timeout.map_or_else(
+                    || tr(locale, keys::WEB_INTERNET_ON_DEMAND_DEFAULT, None),
+                    |seconds| seconds.to_string(),
+                ),
+                type_href: dialog("on_demand", "on-demand"),
+                time_href: dialog("on_demand_timeout", "on-demand-timeout"),
+            }
         })
         .collect()
-}
-
-/// The hosts of a profile: one host, or a list of hosts.
-fn hosts(value: Option<&Value>) -> Option<String> {
-    match value? {
-        Value::Array(items) => {
-            let listed: Vec<String> = items.iter().filter_map(|item| scalar(Some(item))).collect();
-            (!listed.is_empty()).then(|| listed.join(", "))
-        }
-        other @ (Value::Null
-        | Value::Bool(_)
-        | Value::Number(_)
-        | Value::String(_)
-        | Value::Object(_)) => scalar(Some(other)),
-    }
-}
-
-/// The ping-check profiles: name, hosts, mode and interval of each.
-fn ping_view(profiles: &[Profile], locale: Locale) -> TableView {
-    let mut view = TableView::new("table").nested();
-    if profiles.is_empty() {
-        return view.blank(
-            "panel__note",
-            tr(locale, keys::WEB_INTERNET_PING_NONE, None),
-        );
-    }
-    for key in [
-        keys::WEB_INTERNET_PING_PROFILE,
-        keys::WEB_INTERNET_PING_HOSTS,
-        keys::WEB_INTERNET_PING_MODE,
-        keys::WEB_INTERNET_PING_INTERVAL,
-    ] {
-        view = view.head(Head::plain(tr(locale, key, None)));
-    }
-    for profile in profiles {
-        view = view.row(vec![
-            Cell::code(profile.name.clone()).head(),
-            Cell::reported(locale, profile.hosts.clone()).class("mono"),
-            Cell::reported(locale, profile.mode.clone()),
-            Cell::reported(locale, profile.interval.clone()).class("numeric"),
-        ]);
-    }
-    view
 }

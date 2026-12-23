@@ -14,6 +14,7 @@ Interfaces/traffic_history | a history series per interface, not a table of item
 Internet/internet_status | one object
 Internet/ping_check | one object
 Wan/host_uniq | the PPPoE connections with the one Host-Uniq tag each sets: the connections read (counted as Wan/connections) joined with one configuration member, a KeeneticOS 5.2 read that the 5.2.2 capture is replayed against by the live harness test live_wan_host_uniq
+Wan/on_demand | the connections that have a priority with the two standby settings each sets: the interfaces read (counted as Interfaces) joined with two configuration members; the live harness test live_wan_on_demand replays it
 Segments/read_options | one object: the multicast, IPv6, speed-limit and content-filter options, each a setting or a short list read from several nodes
 Segments/read_segments | the segments kcc created, found by its own ownership marker; a router kcc never configured has none
 System/clock_date | one object

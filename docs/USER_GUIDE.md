@@ -293,7 +293,17 @@ The network area has tabs:
   <hex>`, `kcc wan host-uniq-clear <name>` and `kcc_wan_write` op `host_uniq` (`remove` clears it)
   with `kcc_wan_read` op `host_uniq` do the same. A wrong tag can stop the session, so on the
   connection kcc reaches the router through it is a risky change; the connection must be listed
-  as a PPPoE connection under exactly that name.
+  as a PPPoE connection under exactly that name. The Internet page also has a Connection type
+  table of every interface with a priority, VPN connections included: each is Always on or On
+  demand (kept down while a connection of higher priority is up, brought up when that one
+  fails), with the seconds the router tries to connect (10 to 3600, default 600; KeeneticOS
+  5.0 or later). Change type and Change connect time (blank returns the default) do what
+  `kcc wan on-demand <name> on|off`, `kcc wan on-demand-timeout <name> <seconds>`,
+  `kcc wan on-demand-timeout-reset <name>` and `kcc_wan_write` ops `on_demand` (`enabled`) and
+  `on_demand_timeout` (`number`, or `remove`) do; `kcc wan on-demand-list` and `kcc_wan_read`
+  op `on_demand` read them. The router ignores the type of an interface without a priority, so
+  such an interface is not listed. On the connection kcc reaches the router through either change
+  is a risky change.
 - **Wi-Fi** (`/wifi`): radios, Wi-Fi networks, access points and connected devices; turn an
   access point on or off, hide the SSID, edit settings. The Wi-Fi password is set from an
   access point's settings (Edit beside Wi-Fi password): 8 to 63 characters, checked before

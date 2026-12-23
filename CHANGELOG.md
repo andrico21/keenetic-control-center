@@ -115,6 +115,15 @@ All notable changes to this project are documented in this file. The format is b
   migration never enables a source's whitelist without sending its numbers. **Assumed, not verified on
   hardware:** that the text of a list is numbers separated by `|`, and the shape of `show rc nvox` for a
   list.
+- **On-demand connections.** The connection type of an Internet connection ("Always on" or "On demand",
+  the router's `standby enable`) and the time the router tries to connect (`standby timeout`, 10 to 3600
+  seconds, default 600) can be read and changed for any interface that has a priority, VPN connections
+  included: the Connection type table on the Internet page, `kcc wan on-demand-list`, `on-demand <name>
+  on|off`, `on-demand-timeout <name> <seconds>` and `on-demand-timeout-reset <name>`, and the `on_demand`
+  and `on_demand_timeout` operations of `kcc_wan_write` (`remove` resets the time) and `on_demand` of
+  `kcc_wan_read`. The change on the connection kcc reaches the router through is a management change
+  (confirmation and the fail-safe timer). The connect time needs KeeneticOS 5.0 or later. The migration
+  copies both lines with their interface. Not yet verified against a real router.
 - **PPPoE Host-Uniq (KeeneticOS 5.2).** The Host-Uniq tag a PPPoE connection sends can be read, set and
   cleared: the Host-Uniq row of a connection's settings on the Internet page, `kcc wan host-uniq-list`,
   `host-uniq <name> <hex>` and `host-uniq-clear <name>`, and the `host_uniq` operation of

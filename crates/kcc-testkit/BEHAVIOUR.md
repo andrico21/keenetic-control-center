@@ -930,3 +930,11 @@ shapes are **assumed**, from the 5.2 catalog's own words.
   `wireguard listen-port 51820`, which types it `Wireguard`. A refused import is injected with
   `fail_parse_matching("import", n)`, whose message (`parse_failure_message`) a test may make name the
   URL, as a router that echoes it would.
+
+## On-demand connections (`standby`)
+
+**Captured** (KN-1811, 5.1.10, two unconfigured Wireless ISP stations): `show rc interface` carries
+`standby` as `{"enable": true, "timeout": {"seconds": <number>}}`, the number being the default 600.
+**Assumed** for every other interface: `interface <name> standby enable` adds `standby.enable: true`,
+`standby timeout <n>` adds `standby.timeout.seconds`, each `no` form removes its member, and nothing
+is listed for an interface with neither line.

@@ -24,6 +24,8 @@ use crate::{
 pub mod host_uniq;
 /// Tolerant, secret-free WAN response models.
 pub mod models;
+/// The on-demand connection type of a connection.
+pub mod on_demand;
 mod render;
 mod verification;
 
@@ -55,6 +57,7 @@ impl StaticAddress {
 const READS: &[OperationDescriptor] = &[
     descriptor::read("connections", "show interface"),
     descriptor::read("host_uniq", "show rc"),
+    descriptor::read("on_demand", "show rc"),
 ];
 
 /// WAN write inventory.
@@ -70,6 +73,8 @@ const WRITES: &[OperationDescriptor] = &[
     descriptor::write("mtu", "interface ip mtu"),
     descriptor::write("default_route", "interface ipcp default-route"),
     descriptor::write("host_uniq", "interface pppoe host-uniq"),
+    descriptor::write("on_demand", "interface standby enable"),
+    descriptor::write("on_demand_timeout", "interface standby timeout"),
 ];
 
 /// WAN domain metadata.

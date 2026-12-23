@@ -166,6 +166,8 @@ Wan | connect_via | replayed
 Wan | priority | replayed
 Wan | mtu | replayed
 Wan | default_route | replayed
+Wan | on_demand | replayed
+Wan | on_demand_timeout | replayed
 Wan | host_uniq | not driven: a KeeneticOS 5.2 command that the replayed 5.1.10 router's catalog lacks and the 5.2.2 capture holds no line of; the wan_host_uniq suite drives it on a fake that reports 5.2
 Wifi | ssid | replayed
 Wifi | wpa_psk | replayed

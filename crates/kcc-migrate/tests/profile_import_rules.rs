@@ -1,5 +1,6 @@
-//! How the migration treats the 5.2 profile import and the PPPoE Host-Uniq tag: the import is an
-//! action of the source and is never sent, and the tag is copied with its interface.
+//! How the migration treats the 5.2 profile import, the PPPoE Host-Uniq tag and the on-demand
+//! connection type: the import is an action of the source and is never sent, and the others are
+//! copied with their interface.
 
 #[cfg(test)]
 #[expect(
@@ -93,6 +94,27 @@ mod tests {
 
         assert_eq!(decided(&listed), [(Disposition::Copy, "default-copy")]);
         assert_eq!(decided(&missing), [(Disposition::Copy, "default-copy")]);
+        Ok(())
+    }
+
+    /// The connection type and connect time are ordinary lines of their interface: copied with a
+    /// connection the target lists, and held with the other lines of a port it lacks.
+    #[test]
+    fn the_on_demand_lines_go_with_their_interface() -> Result<(), Box<dyn Error>> {
+        let source = "interface PPPoE0 standby enable\n\
+             interface PPPoE0 standby timeout 30\n\
+             interface GigabitEthernet9 standby enable\n";
+
+        let found = classify(source, &["PPPoE0"])?;
+
+        assert_eq!(
+            decided(&found),
+            [
+                (Disposition::Copy, "default-copy"),
+                (Disposition::Copy, "default-copy"),
+                (Disposition::SkipHardware, "bound-interface")
+            ]
+        );
         Ok(())
     }
 }

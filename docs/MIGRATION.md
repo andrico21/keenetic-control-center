@@ -605,4 +605,5 @@ A profile import (`interface <name> openvpn|wireguard import <url>`, KeeneticOS 
 the router runs once, so it is left out of a migration with the reason "an action of the source"; the
 interface it made is an ordinary interface of the source's configuration and migrates as one, its
 WireGuard keys through the secret handling. The `pppoe host-uniq` line of a PPPoE connection is an
-ordinary line of its interface and is copied with it.
+ordinary line of its interface and is copied with it. The `standby enable` and `standby timeout`
+lines (the on-demand connection type) are ordinary lines of their interface too.

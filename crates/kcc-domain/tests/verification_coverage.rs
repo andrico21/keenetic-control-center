@@ -186,8 +186,13 @@ mod tests {
         Ok(())
     }
 
-    /// Plants the Wi-Fi network and the uplink connection the Wi-Fi write operations act on.
-    fn seed_wifi(fixture: &Fixture) {
+    /// Plants the items the write operations act on: the Wi-Fi network, the uplink connection and an
+    /// Internet connection with a priority.
+    fn seed_state(fixture: &Fixture) {
+        assert!(
+            fixture.handle().configure("interface PPPoE67 ip global 67"),
+            "the connection type operations need an Internet connection"
+        );
         assert!(
             fixture.handle().configure("mws wlan Coverage67"),
             "the Wi-Fi network operations need a network to act on"
@@ -268,7 +273,7 @@ mod tests {
         let fixtures = guard_fixtures().await?;
         let last = fixtures.len().saturating_sub(1);
         for (round, (firmware, fixture)) in fixtures.into_iter().enumerate() {
-            seed_wifi(&fixture);
+            seed_state(&fixture);
             for domain in registry() {
                 for operation in domain.write_ops {
                     let key = format!("{:?}/{}", domain.id, operation.name);

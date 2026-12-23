@@ -91,6 +91,28 @@ async fn wan_more(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResu
         )
         .await?;
     }
+    for name in keys(rc, "/interface").into_iter().filter(|name| {
+        rc.pointer(&format!("/interface/{name}/ip/global"))
+            .is_some()
+    }) {
+        let object: ObjectName = name.parse()?;
+        let demand = wan::on_demand::plan_enabled(router, &name, true).await;
+        go(
+            fixture,
+            out,
+            (domain, "on_demand"),
+            request(&object, demand),
+        )
+        .await?;
+        let time = wan::on_demand::plan_timeout(router, &name, Some(31)).await;
+        go(
+            fixture,
+            out,
+            (domain, "on_demand_timeout"),
+            request(&object, time),
+        )
+        .await?;
+    }
     Ok(())
 }
 

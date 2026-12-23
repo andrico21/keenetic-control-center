@@ -4,7 +4,7 @@ use kcc_app::workflow::{CliChangeRequest, CliCommand as ValidatedCli};
 use kcc_rci::ObjectName;
 use serde_json::{Value, json};
 
-use super::verification;
+use super::{on_demand, verification};
 use crate::{ChangeOp, DomainError, Result, cli_token};
 
 /// Converts a named WAN plan into a verified parser request.
@@ -70,10 +70,24 @@ pub(super) fn request(name: &ObjectName, operation: &ChangeOp) -> Result<CliChan
             "interface {name} pppoe host-uniq {}",
             string_field(value, "host-uniq")?
         ),
+        on_demand::ENABLE_PATH if value.get("no") == Some(&Value::Bool(true)) => {
+            format!("no interface {name} standby enable")
+        }
+        on_demand::ENABLE_PATH => format!("interface {name} standby enable"),
+        on_demand::TIMEOUT_PATH if value.get("no") == Some(&Value::Bool(true)) => {
+            format!("no interface {name} standby timeout")
+        }
+        on_demand::TIMEOUT_PATH => format!(
+            "interface {name} standby timeout {}",
+            integer_field(value, "seconds")?
+        ),
         _ => return Err(DomainError::InvalidResponse),
     };
-    // The tag's read-back also holds the tags of the other connections: the plan built it.
-    let verify = if validated.path == "interface pppoe host-uniq" {
+    // These read-backs also hold what the other connections keep: the plan built them.
+    let verify = if matches!(
+        validated.path.as_str(),
+        "interface pppoe host-uniq" | on_demand::ENABLE_PATH | on_demand::TIMEOUT_PATH
+    ) {
         operation.verify.clone()
     } else {
         verification::specs(name, validated)?

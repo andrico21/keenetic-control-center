@@ -26,6 +26,8 @@ const INTERFACE_RULES: &[LeafRule] = &[
     leaf(&["description"], 1, Some(2), 1),
     leaf(&["ip", "address"], 3, Some(4), 2),
     leaf(&["ip", "global"], 2, Some(3), 2),
+    leaf(&["standby", "enable"], 2, Some(2), 2),
+    leaf(&["standby", "timeout"], 2, Some(3), 2),
     leaf(&["ip", "mtu"], 3, Some(3), 2),
     leaf(&["ipcp", "default-route"], 2, Some(2), 2),
     leaf(&["authentication", "identity"], 3, Some(3), 2),

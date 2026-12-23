@@ -102,6 +102,28 @@ pub enum WanCommand {
         /// On or off.
         state: Toggle,
     },
+    /// List the Internet connections with their connection type and connect time.
+    OnDemandList,
+    /// Make a connection on demand (kept down while one of higher priority is up), or keep it
+    /// up. It is a management change when the connection carries kcc's own.
+    OnDemand {
+        /// Connection name, spelled as `wan on-demand-list` shows it.
+        name: String,
+        /// On or off.
+        state: Toggle,
+    },
+    /// Set how long a connection on demand tries to connect (10 to 3600 seconds).
+    OnDemandTimeout {
+        /// Connection name.
+        name: String,
+        /// Seconds.
+        seconds: i64,
+    },
+    /// Return the connect time of a connection to the router's default of 600 seconds.
+    OnDemandTimeoutReset {
+        /// Connection name.
+        name: String,
+    },
     /// Create a connection interface.
     Create {
         /// Interface name, e.g. `PPPoE0`.

@@ -4,6 +4,26 @@
     <div class="facts__row"><dt>{{ t(keys::WEB_INTERNET_LABEL) }}</dt><dd>{{ online_text() }}</dd></div>
   </dl>
   {%- include "partials/kit_table.html" %}
+  <section class="net-section" aria-labelledby="on-demand-title">
+    <h2 class="net-section__title" id="on-demand-title">{{ t(keys::WEB_INTERNET_ON_DEMAND_TITLE) }}</h2>
+    <p class="page__text">{{ t(keys::WEB_INTERNET_ON_DEMAND_TEXT) }}</p>
+    {%- if let Some(entries) = types %}
+    {%- if entries.is_empty() %}
+    <p class="panel__note">{{ t(keys::WEB_INTERNET_ON_DEMAND_NONE) }}</p>
+    {%- else %}
+    <dl class="facts">
+      {%- for entry in entries %}
+      <div class="facts__row"><dt class="mono">{{ entry.name }}</dt>
+        <dd>{{ entry.kind }}; {{ t(keys::WEB_INTERNET_ON_DEMAND_TIME) }}: {{ entry.time }}
+          {%- if let Some(href) = &entry.type_href %} <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_INTERNET_ON_DEMAND_CHANGE) }}</button>{% endif %}
+          {%- if let Some(href) = &entry.time_href %} <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content">{{ t(keys::WEB_INTERNET_ON_DEMAND_TIME_CHANGE) }}</button>{% endif %}</dd></div>
+      {%- endfor %}
+    </dl>
+    {%- endif %}
+    {%- else %}
+    <p class="panel__note">{{ t(keys::WEB_INTERNET_ON_DEMAND_UNREAD) }}</p>
+    {%- endif %}
+  </section>
   <section class="net-section" aria-labelledby="ping-title">
     <h2 class="net-section__title" id="ping-title">{{ t(keys::WEB_INTERNET_PING_CHECK) }}</h2>
     <p class="page__text">{{ t(keys::WEB_INTERNET_PING_TEXT) }}</p>

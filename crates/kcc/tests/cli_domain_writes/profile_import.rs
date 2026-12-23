@@ -126,3 +126,54 @@ async fn a_host_uniq_tag_is_listed_set_and_cleared() -> TestResult {
     );
     lab.shutdown().await
 }
+
+/// The connection type and connect time of a connection are listed, set and reset; a time out of
+/// range is refused with nothing sent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_connection_is_made_on_demand_and_its_connect_time_set_and_reset() -> TestResult {
+    let lab = Lab::with_builder("", router()).await?;
+    for line in [
+        "interface PPPoE0 authentication password planted-password",
+        "interface PPPoE0 ip global 700",
+    ] {
+        assert!(lab.fake.configure(line));
+    }
+    let row = |listed: Value| {
+        listed
+            .as_array()
+            .and_then(|rows| {
+                rows.iter()
+                    .find(|row| row.get("id") == Some(&serde_json::json!("PPPoE0")))
+            })
+            .cloned()
+    };
+
+    let before = lines_sent(&lab);
+    let refused = lab.run(&["wan", "on-demand-timeout", "PPPoE0", "5"])?;
+    assert_eq!(refused.code, 4_i32, "{refused:?}");
+    assert_eq!(lines_sent(&lab), before);
+
+    for command in [
+        &["wan", "on-demand", "PPPoE0", "on"][..],
+        &["wan", "on-demand-timeout", "PPPoE0", "45"],
+    ] {
+        let done = lab.run(command)?;
+        assert_eq!(done.code, 0_i32, "{done:?}");
+    }
+    assert_eq!(
+        row(lab.json(&["wan", "on-demand-list"])?),
+        Some(serde_json::json!({"id": "PPPoE0", "on_demand": true, "timeout": 45_i64}))
+    );
+    for command in [
+        &["wan", "on-demand", "PPPoE0", "off"][..],
+        &["wan", "on-demand-timeout-reset", "PPPoE0"],
+    ] {
+        let done = lab.run(command)?;
+        assert_eq!(done.code, 0_i32, "{done:?}");
+    }
+    assert_eq!(
+        row(lab.json(&["wan", "on-demand-list"])?),
+        Some(serde_json::json!({"id": "PPPoE0", "on_demand": false, "timeout": null}))
+    );
+    lab.shutdown().await
+}

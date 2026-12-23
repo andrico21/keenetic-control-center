@@ -13443,8 +13443,64 @@ pub const WEB_INTERNET_HOST_UNIQ_HELP: MessageKey = MessageKey::new("web-interne
 pub const WEB_INTERNET_HOST_UNIQ_ERROR: MessageKey =
     MessageKey::new("web-internet-host-uniq-error");
 
+/// `web-internet-on-demand-title` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_TITLE: MessageKey =
+    MessageKey::new("web-internet-on-demand-title");
+
+/// `web-internet-on-demand-text` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_TEXT: MessageKey = MessageKey::new("web-internet-on-demand-text");
+
+/// `web-internet-on-demand-type` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_TYPE: MessageKey = MessageKey::new("web-internet-on-demand-type");
+
+/// `web-internet-on-demand-time` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_TIME: MessageKey = MessageKey::new("web-internet-on-demand-time");
+
+/// `web-internet-on-demand-always` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_ALWAYS: MessageKey =
+    MessageKey::new("web-internet-on-demand-always");
+
+/// `web-internet-on-demand-demand` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_DEMAND: MessageKey =
+    MessageKey::new("web-internet-on-demand-demand");
+
+/// `web-internet-on-demand-default` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_DEFAULT: MessageKey =
+    MessageKey::new("web-internet-on-demand-default");
+
+/// `web-internet-on-demand-none` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_NONE: MessageKey = MessageKey::new("web-internet-on-demand-none");
+
+/// `web-internet-on-demand-unread` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_UNREAD: MessageKey =
+    MessageKey::new("web-internet-on-demand-unread");
+
+/// `web-internet-on-demand-change` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_CHANGE: MessageKey =
+    MessageKey::new("web-internet-on-demand-change");
+
+/// `web-internet-on-demand-time-change` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_TIME_CHANGE: MessageKey =
+    MessageKey::new("web-internet-on-demand-time-change");
+
+/// `web-internet-on-demand-type-title` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_TYPE_TITLE: MessageKey =
+    MessageKey::new("web-internet-on-demand-type-title");
+
+/// `web-internet-on-demand-time-title` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_TIME_TITLE: MessageKey =
+    MessageKey::new("web-internet-on-demand-time-title");
+
+/// `web-internet-on-demand-time-help` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_TIME_HELP: MessageKey =
+    MessageKey::new("web-internet-on-demand-time-help");
+
+/// `web-internet-on-demand-time-error` in `web.ftl`.
+pub const WEB_INTERNET_ON_DEMAND_TIME_ERROR: MessageKey =
+    MessageKey::new("web-internet-on-demand-time-error");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4121] = [
+pub static ALL: [MessageKey; 4136] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -17566,4 +17622,19 @@ pub static ALL: [MessageKey; 4121] = [
     WEB_INTERNET_HOST_UNIQ,
     WEB_INTERNET_HOST_UNIQ_HELP,
     WEB_INTERNET_HOST_UNIQ_ERROR,
+    WEB_INTERNET_ON_DEMAND_TITLE,
+    WEB_INTERNET_ON_DEMAND_TEXT,
+    WEB_INTERNET_ON_DEMAND_TYPE,
+    WEB_INTERNET_ON_DEMAND_TIME,
+    WEB_INTERNET_ON_DEMAND_ALWAYS,
+    WEB_INTERNET_ON_DEMAND_DEMAND,
+    WEB_INTERNET_ON_DEMAND_DEFAULT,
+    WEB_INTERNET_ON_DEMAND_NONE,
+    WEB_INTERNET_ON_DEMAND_UNREAD,
+    WEB_INTERNET_ON_DEMAND_CHANGE,
+    WEB_INTERNET_ON_DEMAND_TIME_CHANGE,
+    WEB_INTERNET_ON_DEMAND_TYPE_TITLE,
+    WEB_INTERNET_ON_DEMAND_TIME_TITLE,
+    WEB_INTERNET_ON_DEMAND_TIME_HELP,
+    WEB_INTERNET_ON_DEMAND_TIME_ERROR,
 ];

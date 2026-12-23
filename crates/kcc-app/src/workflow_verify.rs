@@ -35,6 +35,10 @@ pub(super) async fn verify(
         ) => return configuration(client, spec, baseline).await,
         None => Readback::fetch(client, spec).await?.field() == Some(&spec.expected),
         Some(PresencePredicate::Absent) => Readback::fetch(client, spec).await?.field_absent(),
+        Some(PresencePredicate::AbsentOr) => {
+            let readback = Readback::fetch(client, spec).await?;
+            readback.field_absent() || readback.field() == Some(&spec.expected)
+        }
         Some(PresencePredicate::Contains) => Readback::fetch(client, spec)
             .await?
             .rows()

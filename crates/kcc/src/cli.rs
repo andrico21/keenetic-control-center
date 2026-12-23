@@ -84,6 +84,7 @@ mod dom_tracking;
 mod dom_vpn;
 mod dom_vpn_server;
 mod dom_vpn_tunnel;
+mod dom_wan;
 mod dom_wifi;
 mod dom_wifi_network;
 mod dom_wifi_uplink;

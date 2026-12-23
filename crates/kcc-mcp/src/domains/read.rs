@@ -181,7 +181,7 @@ pub(crate) const fn read_ops(area: Area) -> &'static [&'static str] {
         Area::VpnClients => &["interfaces", "tunnels"],
         Area::VpnServers => &["configuration"],
         Area::Interfaces => &["list", "get", "statistics", "traffic_history", "dsl_stats"],
-        Area::Wan => &["connections", "host_uniq"],
+        Area::Wan => &["connections", "host_uniq", "on_demand"],
         Area::Wifi => &[
             "access_point",
             "radios",

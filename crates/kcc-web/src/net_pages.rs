@@ -47,11 +47,11 @@ use crate::{
     nav::Section,
     net_interface_actions, net_interface_detail, net_interface_edits, net_interface_traffic,
     net_interfaces, net_internet, net_internet_address, net_internet_create, net_internet_delete,
-    net_internet_edit, net_internet_host_uniq, net_internet_order, net_internet_settings, net_mesh,
-    net_mesh_log, net_mesh_setting_actions, net_port_link, net_wifi, net_wifi_acl, net_wifi_edit,
-    net_wifi_mdid, net_wifi_monitor, net_wifi_network_add, net_wifi_network_remove,
-    net_wifi_networks, net_wifi_option, net_wifi_settings, net_wifi_standard,
-    net_wifi_uplink_connect, net_wifi_uplink_item, net_wifi_uplinks,
+    net_internet_edit, net_internet_host_uniq, net_internet_on_demand, net_internet_order,
+    net_internet_settings, net_mesh, net_mesh_log, net_mesh_setting_actions, net_port_link,
+    net_wifi, net_wifi_acl, net_wifi_edit, net_wifi_mdid, net_wifi_monitor, net_wifi_network_add,
+    net_wifi_network_remove, net_wifi_networks, net_wifi_option, net_wifi_settings,
+    net_wifi_standard, net_wifi_uplink_connect, net_wifi_uplink_item, net_wifi_uplinks,
     page_kit::{gate::Controls, request},
     table::rows::TableQuery,
 };
@@ -186,6 +186,14 @@ fn internet_routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/internet/host-uniq",
             get(net_internet_host_uniq::dialog).post(net_internet_host_uniq::set),
+        )
+        .route(
+            "/ui/r/{router}/internet/on-demand",
+            get(net_internet_on_demand::type_dialog).post(net_internet_on_demand::set_type),
+        )
+        .route(
+            "/ui/r/{router}/internet/on-demand-timeout",
+            get(net_internet_on_demand::timeout_dialog).post(net_internet_on_demand::set_timeout),
         )
         .route(
             "/ui/r/{router}/internet/default-route",

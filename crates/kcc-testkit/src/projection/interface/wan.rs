@@ -22,6 +22,14 @@ pub(super) fn extend(fields: &mut Map<String, Value>, command: &[String]) {
                 insert_path(fields, &["ip", field], json!(number));
             }
         }
+        [standby, enable] if standby == "standby" && enable == "enable" => {
+            insert_path(fields, &["standby", "enable"], json!(true));
+        }
+        [standby, timeout, value] if standby == "standby" && timeout == "timeout" => {
+            if let Ok(number) = value.parse::<i64>() {
+                insert_path(fields, &["standby", "timeout", "seconds"], json!(number));
+            }
+        }
         [authentication, identity, value]
             if authentication == "authentication" && identity == "identity" =>
         {

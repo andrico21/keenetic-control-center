@@ -202,6 +202,21 @@ async fn policy_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpFailure> {
     }
 }
 
+/// Internet connection reads.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: it only dispatches read requests, but it may sign in first, and a sign-in
+// dropped mid-way can leave an orphaned router session.
+async fn wan_read(ctx: &RouterCtx, op: &str) -> Result<Value, McpFailure> {
+    match op {
+        "host_uniq" => json(wan::host_uniq::read(ctx).await),
+        "on_demand" => json(wan::on_demand::read(ctx).await),
+        _ => json(wan::read_connections(ctx).await),
+    }
+}
+
 /// Network-area reads; `sessions` reads from row `start`.
 ///
 /// # Errors
@@ -227,8 +242,7 @@ pub(super) async fn network_read(
         (Area::Nat, _) => nat_read(ctx, input.op(), start).await,
         (Area::Firewall, _) => firewall_read(ctx, input.op()).await,
         (Area::Interfaces, _) => interface_read(ctx, input, keys).await,
-        (Area::Wan, "host_uniq") => json(wan::host_uniq::read(ctx).await),
-        (Area::Wan, _) => json(wan::read_connections(ctx).await),
+        (Area::Wan, wan_op) => wan_read(ctx, wan_op).await,
         (Area::Wifi, "access_point") => json(wifi::read_access_point(ctx, &name(input)?).await),
         (Area::Wifi, "radios") => json(wifi::read_radios(ctx).await),
         (Area::Wifi, "networks") => json(wifi::networks::read(ctx).await),
