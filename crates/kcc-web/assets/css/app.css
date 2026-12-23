@@ -1157,6 +1157,14 @@ h3 {
   gap: var(--space-5);
 }
 
+.panel--row {
+  grid-column: 1 / -1;
+}
+
+.panel--row .table-wrap {
+  position: relative;
+}
+
 .panel__aside,
 .panel__note {
   color: var(--color-text-muted);

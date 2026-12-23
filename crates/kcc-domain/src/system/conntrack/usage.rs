@@ -5,7 +5,8 @@
 //! connections are those established from outside, private ones from the home network
 //! (vendor help for the router's System Security page).
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 
 use crate::lenient;
 
@@ -33,4 +34,17 @@ pub struct Usage {
         deserialize_with = "lenient::opt_number"
     )]
     pub total: Option<u64>,
+}
+
+/// Reads the `usage` member; one of another kind (a string, a count under both its names)
+/// is not reported rather than failing the read it belongs to.
+///
+/// # Errors
+///
+/// Returns the deserializer's error when it holds no JSON value.
+pub(super) fn lenient<'de, D>(deserializer: D) -> Result<Option<Usage>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Ok(Usage::deserialize(Value::deserialize(deserializer)?).ok())
 }

@@ -188,3 +188,45 @@ async fn the_connection_counts_are_read_in_both_captured_shapes() -> TestResult 
     );
     newer.shutdown().await
 }
+
+/// A count sent as text is read like a number, and a `usage` member of another kind is not
+/// reported without failing the read: the protection's own state still comes through.
+#[tokio::test]
+async fn a_count_in_text_is_read_and_a_usage_of_another_kind_is_not_reported() -> TestResult {
+    let texts = Fixture::spawn_with_show(
+        Firmware::V5_1,
+        [(
+            "ip/conntrack/lockout",
+            json!({"usage": {"public-count": "3", "private-count": "41", "total-count": "44"}}),
+        )],
+    )
+    .await?;
+    let read = conntrack::read(texts.context()).await?.lockout;
+    assert_eq!(
+        read.and_then(|lockout| lockout.usage).map(|usage| (
+            usage.public,
+            usage.private,
+            usage.total
+        )),
+        Some((Some(3), Some(41), Some(44)))
+    );
+    texts.shutdown().await?;
+
+    for usage in [json!("busy"), json!({"public": 1_u8, "public-count": 2_u8})] {
+        let odd = Fixture::spawn_with_show(
+            Firmware::V5_1,
+            [(
+                "ip/conntrack/lockout",
+                json!({"active": false, "usage": usage}),
+            )],
+        )
+        .await?;
+        let lockout = conntrack::read(odd.context()).await?.lockout;
+        assert_eq!(
+            lockout.map(|state| (state.active, state.usage)),
+            Some((Some(false), None))
+        );
+        odd.shutdown().await?;
+    }
+    Ok(())
+}

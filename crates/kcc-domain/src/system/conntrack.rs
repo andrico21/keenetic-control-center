@@ -145,7 +145,8 @@ pub struct Lockout {
     /// Seconds left of the running lockout.
     #[serde(rename = "time-left")]
     pub time_left: Option<u64>,
-    /// The connections tracked now.
+    /// The connections tracked now; none when not reported or of another kind.
+    #[serde(deserialize_with = "usage::lenient")]
     pub usage: Option<Usage>,
 }
 
