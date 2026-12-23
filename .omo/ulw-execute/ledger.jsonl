@@ -1254,3 +1254,5 @@
 {"event":"ci-gate","note":"ci/w52 (macflake + w52a security/backup, w52b keyword filter, w52c VRRP tracking) pushed, CI dispatched; verifiers R44/R45/R46 + fix rounds done"}
 {"event":"paused","note":"second owner pause after current jobs; ci/w52 macOS cancelled twice (investigate concurrency group); w52d/e/f fix rounds committed, unverified; no agents, no targets"}
 {"event":"landed","note":"ci/w52 (macflake, W52A, W52B, W52C, stack fix) 6b274631 on master; CI run 51087696472 green 26/26; earlier macOS cancels were overlapping runs on one ref"}
+{"event":"dispatched","note":"ci/w52def a18aa566 (W52D/E/F + cancel-safety) CI run 51302631466; W52H 5b7dbf8c verified confirmed; W52G f0a06012 fix round (covered counters, wrong CHANGELOG command, weak tests)"}
+{"event":"landed","note":"ci/w52def a18aa566 (W52D, W52E, W52F) on master; CI run 51302631466 green 26/26; W52G f9638c40 and W52H 5b7dbf8c stacked on ci/w52gh 9406d539"}

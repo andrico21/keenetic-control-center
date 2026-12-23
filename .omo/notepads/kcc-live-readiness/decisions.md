@@ -1002,3 +1002,7 @@ Landed: KeeneticOS 5.2 command catalog (manuals + release notes + router part fr
 
 ## 2026-12-22 Owner: import-by-URL must not block private addresses
 "I see no reason to block private addresses - it is definitely an overengineering". Refuse only the router itself (loopback, unspecified, own host). Lesson: do not add defensive restrictions beyond the ask.
+
+## W52H decisions (2026-12-23)
+- A connection = a listed interface whose configuration has `ip global` (the router ignores standby without a priority). Two separate writes (type, connect time), one line each. Both are Write, raised to Management by the WAN management check.
+- Timeout 600 is read as "default"; disable/reset read-backs accept absent or the default.

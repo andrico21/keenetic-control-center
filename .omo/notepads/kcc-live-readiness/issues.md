@@ -580,3 +580,14 @@ Self-check refusal now says: 3 hits, where=key, path=$.mws.wlan.<data> (rci-root
 
 ## [2026-12-22] W52D: found outside the diff
 - `kcc-cargo xtask <cmd>`: the xtask runs a nested `kcc-cargo` while the outer one holds a slot; with both slots busy the inner can wait long (a slot deadlock is possible if two xtasks hold both slots).
+
+## 2026-12-22 W52F first B1 fix rejected
+Worker claimed green; it fixed only the Web wizard (CLI/MCP exclude still leaked), added dead code and left its target. Always read the diff and grep all `.without(` callers.
+
+## 2026-12-22 weak-worker failures (stack + W52D)
+quick/unspecified-low: left a mutant applied, wrote tests that pass with the guard off (loopback fixture), took one side in .ftl conflicts (lost keys), renamed machine reason ids, ran cargo --workspace against the brief, died at 30 min inactivity. Use deep-low for stacking and test design; check key sets + diffs after every stack.
+
+- (W52G) `crates/kcc-web/src/net_interface_detail.rs:243` `async fn dsl` has no cancel-safety comment at base ff9a79e7: `cargo xtask cancel-safety` exits 1. Fix: add the `// NOT cancel-safe:` comment.
+
+## W52H: `cargo xtask cancel-safety` fails on the base (2026-12-23)
+crates/kcc-web/src/net_interface_detail.rs:243 `async fn dsl` has no cancel-safety comment (from 1c28f305, file not touched by W52H). Repro: `kcc-cargo xtask cancel-safety` -> "1 of 2420 async fn(s) lack a cancel-safety comment", exit 1.

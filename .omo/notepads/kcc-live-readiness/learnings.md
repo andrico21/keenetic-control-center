@@ -1362,3 +1362,16 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 - Whole-text options are lost-update prone between plan and open of the change set; the "conflict check" only covers after the change set is open.
 
 - W52D fix round: a URL host rule must parse the host as a URL parser does (WHATWG IPv4 numbers, mapped IPv6, trailing dot, percent escapes) before any loopback or range test; refusing a text spelling is not refusing an address. A mutant that deletes the only use of a binding does not compile under `-D unused`: mutate a value, not a use. A drift guard between two redaction lists (catalog `secret_path` and kcc-config masker) found a second unmasked path at once: build such guards from the catalog, not from a copied list.
+- A planner rule that depends on a line being in the source must also see what `SourceConfig::without` removed; fix it there, every surface plans the truncated source.
+
+## [2026-12-23] stk13b
+- Report reason codes are `migration-reason-*` (serde names in rules/reason.rs); `.ftl` message keys are `migrate-reason-*`. Never rename one to match the other.
+- After a hand-resolved stack, run `git grep -nE "^(<<<<<<<|>>>>>>>)"` and compare with `git merge-tree --write-tree` output: it shows exactly what was resolved by hand.
+
+- (W52G) Router UI "System Security" (5.2) = brute-force policies + counters, conntrack DoS lockout settings + status, Security Log. Vendor help article id 113136 on support.keenetic.com names the fields. Read-only gap built on the existing Security page; Security Log not built (shape never captured).
+
+## W52H on-demand connection type (2026-12-23)
+- The 5.2 web "Connection type: On demand" is the older CLI `interface <n> standby enable` (+ `standby timeout`); release notes (NWI-5072) name no command, the CLI manual's `standby timeout` text does ("on-demand connection timeout").
+- `real_config_pages` counts every `<tbody>` row of a page: a second table on a table page fails the row-count and remove-cell guards. Per-item settings go in a `<dl class="facts">`.
+- A read-back for a `no` form whose absent/default shape is unknown: `PresencePredicate::AbsentOr` (`VerificationSpec::absent_or`).
+- kcc-web test builds take 10+ minutes per cycle under two build slots: run clippy on the new code before the full crate suites, not after.
