@@ -9,11 +9,15 @@ use kcc_domain::{
 };
 use kcc_rci::{RciBody, RciPath};
 use kcc_telemetry::logs::parser::parse_records_now;
+use kcc_testkit::capture::replay::Replay;
 use serde_json::{Value, json};
 use tokio::time::timeout;
 use tokio_util::sync::CancellationToken;
 
-use crate::{capture::TestResult, decodes};
+use crate::{
+    capture::{self, TestResult},
+    decodes,
+};
 
 /// Lines the log read asks for, as the Web log page's poller does.
 const LOG_LINES: u32 = 200;
@@ -352,24 +356,29 @@ async fn live_log_records_parse() -> TestResult {
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_vpn_servers() -> TestResult {
+    let Some(directory) = capture::directory()? else {
+        return Ok(());
+    };
+    // A node the router refused is a server it lacks: the capture holds only the others.
+    let replay = Replay::load(&directory)?;
+    let expected = [
+        "vpn-server",
+        "sstp-server",
+        "oc-server",
+        "wireguard-server",
+        "crypto",
+    ]
+    .map(|node| Some(replay.json(&format!("show-rc-{node}")).is_some()));
     decodes(async |router: &RouterCtx| {
         let status = vpn_servers::read_servers(router)
             .await
             .map_err(|error| error.to_string())?;
-        // The capture refused the vpn, oc, wireguard and crypto nodes and holds the sstp one.
         let flags = [
             status.vpn.configured,
             status.sstp.configured,
             status.openconnect.configured,
             status.wireguard_configured,
             status.ipsec_configured,
-        ];
-        let expected = [
-            Some(false),
-            Some(true),
-            Some(false),
-            Some(false),
-            Some(false),
         ];
         if flags == expected {
             Ok(status)

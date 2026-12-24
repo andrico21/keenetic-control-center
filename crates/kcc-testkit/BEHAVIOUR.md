@@ -345,9 +345,9 @@ access-list address <mac>` removes that one address.
   `lcp {echo {count, interval}}` and `config {camouflage, enable, interface, multi-login,
   nat, pool-size, pool-start, session-preempt, users}` with the pool as text. **captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**.
   The `lcp` values, the `config` flags (from `sstp-server <flag>` lines) and an empty
-  `users` map are assumed on every model. Still assumed until the write read-backs change:
-  `interface` as `{"interface": ..}` (the capture holds a string) and a numeric
-  `pool-range.size` (the capture holds text).
+  `users` map are assumed on every model. All three servers answer `interface` as a string and
+  `pool-range.size` as text. **captured: KN-1811 5.1.10 (SSTP), NC-1812 5.2.2 (SSTP,
+  OpenConnect); assumed: the VPN server, other models, 4.3, 5.0**.
 - KeenDNS booked names, HTTP proxy contexts/upstreams and cloud security levels
   project from running CLI state. Dropping a name removes its booking. These task
   67 projections are **assumed**, not hardware captures.
@@ -370,7 +370,9 @@ access-list address <mac>` removes that one address.
   **captured: KN-1811 5.1.10 (in its `GET /rci/` answer; the capture has no `show rc
   schedule` item); assumed: other models, 4.3, 5.0**.
 - `show rc user` projects an object keyed by login name, each entry with its `tag` list
-  (empty when none: **assumed**) and `password` as `{md5: {hash}, nt: {hash}}`;
+  (empty when none: **assumed**) and `password` as `{md5: {hash}, nt: {hash}}` (KeeneticOS
+  5.2.2 answers no `password` member, captured on NC-1812; the fake keeps it on every
+  firmware);
   `show rc service` projects an object of each configured `service <name>` line to `true`
   (a service that is not configured, a disabled one included, is absent: **assumed**).
   `show ndns` answers `name` (the label), `domain`,

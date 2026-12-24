@@ -61,7 +61,10 @@ mod users;
 mod wireguard_readback;
 
 use core::fmt::Display;
-use std::{env, fs, path::PathBuf};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
 
 use kcc_domain::{RouterCtx, clients};
 use kcc_testkit::capture::replay::Replay;
@@ -88,11 +91,15 @@ where
     decodes_shown(&[], read).await
 }
 
-/// As [`decodes`], with the captured items `shown` served as `show` answers.
+/// As [`decodes`], with the captured items `shown` served as `show` answers; skips when
+/// the capture does not hold one of them.
+///
+/// An item only a paths file or another firmware's catalog asks for is absent from a
+/// capture of a router kcc does not ask it of.
 ///
 /// # Errors
 ///
-/// As [`decodes`], and a captured item the capture does not hold.
+/// As [`decodes`].
 pub(crate) async fn decodes_shown<T, E, F>(shown: &[(&str, &str)], read: F) -> TestResult
 where
     F: AsyncFnOnce(&RouterCtx) -> Result<T, E>,
@@ -101,12 +108,47 @@ where
     let Some(directory) = capture::directory()? else {
         return Ok(());
     };
-    let (router, handle) = capture::spawn_shown(&Replay::load(&directory)?, shown).await?;
+    let replay = Replay::load(&directory)?;
+    if let Some((item, _)) = shown.iter().find(|(item, _)| replay.json(item).is_none()) {
+        tracing::info!(item, "live-skip:item-not-in-capture");
+        return Ok(());
+    }
+    let (router, handle) = capture::spawn_shown(&replay, shown).await?;
     let outcome = read(&router).await;
     handle.shutdown().await?;
     outcome
         .map(drop)
         .map_err(|error| format!("the captured answer did not decode: {error}").into())
+}
+
+/// As [`decodes`], for a read of the running configuration text; skips when the capture was
+/// taken without it.
+///
+/// # Errors
+///
+/// As [`decodes`].
+pub(crate) async fn decodes_text<T, E, F>(read: F) -> TestResult
+where
+    F: AsyncFnOnce(&RouterCtx) -> Result<T, E>,
+    E: Display,
+{
+    match capture::directory()? {
+        Some(directory) if capture::text_absent(&Replay::load(&directory)?) => Ok(()),
+        _ => decodes(read).await,
+    }
+}
+
+/// Whether the capture's `show version` names another model or firmware than the one of the
+/// fixtures, whose shapes then say nothing about it.
+fn of_another_router(fixtures: &Path, captured: &Replay) -> TestResult<bool> {
+    let Ok(text) = fs::read_to_string(fixtures.join("show-version.json")) else {
+        return Ok(false);
+    };
+    let fixture: Value = serde_json::from_str(&text)?;
+    let version = captured.json("show-version");
+    Ok(["hw_id", "title"]
+        .iter()
+        .any(|member| version.and_then(|found| found.get(member)) != fixture.get(member)))
 }
 
 /// The real-shape fixtures the parity test compares.
@@ -127,6 +169,8 @@ fn fixture_directory() -> PathBuf {
 fn keyed_maps(item: &str) -> &'static [&'static str] {
     match item {
         "components-list" => &["$[].component", "$[].group"],
+        "show-rc-user" => &["$.user"],
+        "show-rc-sstp-server" => &["$.sstp-server.config.users"],
         "show-rc-object-group" => &["$.object-group.fqdn"],
         "show-rc-system-set" => &["$.system.set"],
         "show-led-controls" => &["$.control"],
@@ -159,6 +203,10 @@ fn parity() -> TestResult {
         return Ok(());
     }
     let captured = Replay::load(&directory)?;
+    if of_another_router(&fixtures, &captured)? {
+        tracing::info!("live-skip:fixtures-of-another-router");
+        return Ok(());
+    }
     let mut names: Vec<PathBuf> = fs::read_dir(&fixtures)?
         .map(|entry| entry.map(|found| found.path()))
         .collect::<Result<_, _>>()?;

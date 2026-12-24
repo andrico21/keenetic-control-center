@@ -11,10 +11,11 @@ mod support;
 
 use std::fs;
 
-use kcc_app::audit::AUDIT_FILE_NAME;
+use kcc_app::{audit::AUDIT_FILE_NAME, workflow::WorkflowError};
 use kcc_domain::{DomainError, router_users};
-use kcc_testkit::{DEFAULT_LOGIN, leak::contains_secret};
+use kcc_testkit::{DEFAULT_LOGIN, FaultInjection, leak::contains_secret};
 use secrecy::SecretString;
+use serde_json::json;
 
 use crate::support::{Fixture, PROFILES, TestResult, TraceCapture};
 
@@ -36,6 +37,47 @@ async fn create_with_tags_is_visible_through_show_rc_user() -> TestResult {
             .ok_or("created operator missing")?;
         assert_eq!(operator.tags, ["cli", "readonly"]);
         fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// Todo 51: a password write verifies when `show rc user` answers no password material.
+///
+/// KeeneticOS 5.2.2 lists an account there with its `tag` alone, so the stored credential
+/// in the running configuration is the evidence; a write the router ignored still fails.
+#[tokio::test]
+async fn a_password_write_verifies_when_show_rc_user_omits_the_hashes() -> TestResult {
+    let listed = json!({"operator": {"tag": []}});
+    for firmware in PROFILES {
+        for ignored in [false, true] {
+            let mut faults = FaultInjection::default().rc_override("/user", listed.clone());
+            if ignored {
+                faults = faults.silent_noop_path("parse");
+            }
+            let fixture = Fixture::spawn_with_faults(firmware, faults).await?;
+            let own = router_users::protection::OwnLogins::new(DEFAULT_LOGIN, None)?;
+            let plan = router_users::plan_password(
+                fixture.context(),
+                "operator",
+                &own,
+                SecretString::from("fixture password"),
+            )?;
+            let mut changes = fixture.changes().await?;
+            let outcome = changes
+                .apply_cli(router_users::change_request(&plan)?)
+                .await;
+            drop(changes);
+            fixture.shutdown().await?;
+
+            if ignored {
+                assert!(
+                    matches!(&outcome, Err(WorkflowError::VerificationFailed { field }) if field == "user operator password"),
+                    "{firmware:?}: {outcome:?}"
+                );
+            } else {
+                assert!(outcome.is_ok(), "{firmware:?}: {outcome:?}");
+            }
+        }
     }
     Ok(())
 }

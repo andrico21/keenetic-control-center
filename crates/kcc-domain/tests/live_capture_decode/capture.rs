@@ -49,6 +49,18 @@ pub(crate) fn directory() -> TestResult<Option<PathBuf>> {
     Ok(Some(path))
 }
 
+/// Whether the capture was taken without the configuration downloads
+/// (`kcc-capture --no-config-download`), with the skip logged.
+///
+/// The running configuration text is then absent by request: a read of it sees nothing.
+pub(crate) fn text_absent(replay: &Replay) -> bool {
+    let absent = replay.not_requested("running-config");
+    if absent {
+        tracing::info!("live-skip:running-config-not-requested");
+    }
+    absent
+}
+
 /// Serves `replay` through the replaying fake and connects a domain context to it.
 ///
 /// The catalog comes from a KN-1811 fake that reports only the capture's firmware, so router

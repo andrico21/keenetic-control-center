@@ -1,8 +1,8 @@
 //! VPN server running-configuration projections.
 //!
-//! A server without a configured line is absent, as on KN-1811 5.1.10. The SSTP server
-//! node carries the captured `lcp` and `config` members; `interface` (an object) and the
-//! numeric pool size stay the assumed spellings the write read-backs check.
+//! A server without a configured line is absent, as on KN-1811 5.1.10. `interface` is a
+//! string and the pool size is text, as captured; the SSTP server node also carries the
+//! captured `lcp` and `config` members.
 
 use serde_json::{Map, Value, json};
 
@@ -16,15 +16,13 @@ pub(super) fn extend(root: &mut Map<String, Value>, lines: &[Vec<String>]) {
         for words in matching(lines, &[server]) {
             match words {
                 [field, interface] if field == "interface" => {
-                    insert_path(root, &[server, field], json!({"interface":interface}));
+                    insert_path(root, &[server, field], json!(interface));
                 }
                 [field, begin] if field == "pool-range" => {
                     insert_path(root, &[server, field], json!({"begin":begin}));
                 }
                 [field, begin, size] if field == "pool-range" => {
-                    if let Ok(number) = size.parse::<u16>() {
-                        insert_path(root, &[server, field], json!({"begin":begin,"size":number}));
-                    }
+                    insert_path(root, &[server, field], json!({"begin":begin,"size":size}));
                 }
                 [field, primary] if field == "dns-servers" => {
                     insert_path(root, &[server, field], json!({"dns1":primary}));

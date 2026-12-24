@@ -4,6 +4,8 @@
 //! A change that the router did not make must therefore end as a failed verification. The
 //! captured names, keys and addresses stay in memory: every message counts only.
 
+use core::net::Ipv4Addr;
+
 use kcc_app::workflow::WorkflowError;
 use kcc_domain::vpn_clients::{self, VpnClientChange};
 use kcc_testkit::capture::replay::Replay;
@@ -34,7 +36,11 @@ async fn live_allowed_address_removals_are_read_back_from_the_rows() -> TestResu
         for (key, peer) in &wireguard.peers {
             let held = peer.allowed_ips.as_deref().unwrap_or_default();
             let (pairs, _) = held.as_chunks::<2>();
-            for [address, mask] in pairs {
+            // kcc writes IPv4 allowed ranges only; a 5.2 peer also lists IPv6 ones.
+            for [address, mask] in pairs
+                .iter()
+                .filter(|[address, _]| address.parse::<Ipv4Addr>().is_ok())
+            {
                 rows = rows.saturating_add(1);
                 let removal = VpnClientChange::WireGuardAllowedIpRemove {
                     name: client.id.clone(),

@@ -1400,3 +1400,8 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 ## batch1 (ci/batch1)
 - A removal read-back test must change the router AFTER planning and BEFORE `fixture.changes()`: a change after the session opens is refused as `Conflict` and never reaches the read-back.
 - Mutants must compile under the workspace lints (unused consts/vars are errors): use `.take(N * 0)`, not `.take(0)`; an exit 101 without a failed test proves nothing.
+
+## [2026-12-24] todo 51: captured shapes and run-11 replay
+- `show rc` answers a VPN server's `interface` as a string and `pool-range.size` as text (SSTP 5.1.10 and 5.2.2, OpenConnect 5.2.2).
+- KeeneticOS 5.2.2 `show rc user` carries `tag` only (no `password`): never require a hash there; `VerificationSpec::replaced` (running configuration) is the proof.
+- Both owner captures were taken with `--no-config-download`: a replay check of the running configuration text must go through `decodes_text`/`capture::text_absent`.

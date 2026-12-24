@@ -3,7 +3,7 @@
 use kcc_domain::{RouterCtx, firewall};
 use serde_json::Value;
 
-use crate::{capture::TestResult, decodes};
+use crate::{capture::TestResult, decodes_text};
 
 /// Todo 23 D23r-1: the captured access lists read one rule per rule row.
 ///
@@ -13,7 +13,7 @@ use crate::{capture::TestResult, decodes};
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_firewall_access_lists() -> TestResult {
-    decodes(async |router: &RouterCtx| -> TestResult<usize> {
+    decodes_text(async |router: &RouterCtx| -> TestResult<usize> {
         let raw = firewall::read::access_lists(router).await?;
         let rows = raw.as_array().ok_or("show rc access-list is not a list")?;
         let count = |wanted: fn(&Value) -> bool| rows.iter().filter(|row| wanted(row)).count();

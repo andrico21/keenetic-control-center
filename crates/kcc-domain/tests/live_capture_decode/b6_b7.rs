@@ -11,7 +11,10 @@ use kcc_rci::{RciClient, RciClientOptions};
 use kcc_testkit::{FakeRouterBuilder, capture::replay::Replay};
 use serde_json::Value;
 
-use crate::capture::{self, TestResult};
+use crate::{
+    capture::{self, TestResult},
+    decodes_shown,
+};
 
 /// Runs `read` against the replayed capture after `tweak` seeded the builder from the
 /// replay's items; skips without a capture directory.
@@ -89,7 +92,8 @@ async fn live_mesh_log() -> TestResult {
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_conntrack_ipv6() -> TestResult {
-    decodes_with(
+    decodes_shown(
+        &[("show-ipv6-conntrack", "ipv6/conntrack")],
         async |router: &RouterCtx| {
             let page = nat::conntrack::read_page(router, nat::conntrack::Family::Ipv6, 0)
                 .await
@@ -101,10 +105,6 @@ async fn live_conntrack_ipv6() -> TestResult {
                 ));
             }
             Ok(page)
-        },
-        |replay, builder| match replay.json("show-ipv6-conntrack") {
-            Some(table) => builder.show_fixture("ipv6/conntrack", table.clone()),
-            None => builder,
         },
     )
     .await

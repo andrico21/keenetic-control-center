@@ -1,6 +1,8 @@
 //! The readers of `show interface` and `show rc interface`, the VPN client reads and the
 //! plan of a VPN page change, on the replayed capture.
 
+use core::net::Ipv4Addr;
+
 use kcc_domain::{
     DomainError, RouterCtx, interfaces,
     vpn_clients::{self, VpnClientChange, VpnClientType},
@@ -66,7 +68,11 @@ async fn live_vpn_allowed_removal_plan() -> TestResult {
             for (key, peer) in &wireguard.peers {
                 let held = peer.allowed_ips.as_deref().unwrap_or_default();
                 let (pairs, _) = held.as_chunks::<2>();
-                for [address, mask] in pairs {
+                // kcc writes IPv4 allowed ranges only; a 5.2 peer also lists IPv6 ones.
+                for [address, mask] in pairs
+                    .iter()
+                    .filter(|[address, _]| address.parse::<Ipv4Addr>().is_ok())
+                {
                     let change = VpnClientChange::WireGuardAllowedIpRemove {
                         name: client.id.clone(),
                         public_key: key.clone(),

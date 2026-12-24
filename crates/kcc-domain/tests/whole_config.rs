@@ -117,8 +117,7 @@ pub(crate) fn source() -> TestResult<(Replay, &'static str)> {
 /// every count taken from it would be zero.
 pub(crate) fn text_source() -> TestResult<Option<(Replay, &'static str)>> {
     let (replay, name) = source()?;
-    if replay.not_requested("running-config") {
-        tracing::info!("live-skip:running-config-not-requested");
+    if capture::text_absent(&replay) {
         return Ok(None);
     }
     Ok(Some((replay, name)))

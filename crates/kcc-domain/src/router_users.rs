@@ -7,7 +7,7 @@ mod verification;
 
 use kcc_app::{
     permissions::Permission,
-    workflow::{CliChangeRequest, CliCommand as ValidatedCli, PresencePredicate, VerificationSpec},
+    workflow::{CliChangeRequest, CliCommand as ValidatedCli, VerificationSpec},
 };
 use kcc_catalog::{Risk, ValidatedRequest};
 use secrecy::SecretString;
@@ -18,7 +18,6 @@ use self::protection::OwnLogins;
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
     cli_token::validate as validate_token, decode, descriptor, lenient, planning::validate,
-    pointer,
 };
 
 /// One secret-free router account returned by `show rc user`.
@@ -185,9 +184,9 @@ pub fn plan_tag(
 
 /// Plans a plaintext password write whose printable plan retains only a redacted projection.
 ///
-/// Its read-back requires the account's MD5 hash in `show rc user` and the stored hash to
+/// Its read-back requires the account's stored password in the running configuration to
 /// differ from the one before the write, so setting the same password again fails
-/// verification.
+/// verification. `show rc user` is not asked: KeeneticOS 5.2.2 answers no password there.
 ///
 /// # Errors
 ///
@@ -208,20 +207,9 @@ pub fn plan_password(
         .catalog
         .validate_secret("user password plain", "password", password)
         .map_err(|issues| DomainError::Validation { issues })?;
-    let verify = VerificationSpec::presence(
-        vec!["show".to_owned(), "rc".to_owned(), "user".to_owned()],
-        format!("/{}/password/md5/hash", pointer::escape(name)),
-        PresencePredicate::LengthRange {
-            minimum: 32,
-            maximum: 32,
-        },
-    );
     Ok(ChangeOp::new(
         vec![user, validated_password],
-        vec![
-            verify,
-            VerificationSpec::replaced(format!("user {name} password")),
-        ],
+        vec![VerificationSpec::replaced(format!("user {name} password"))],
         Risk::Management,
         Permission::ManageUsers,
         false,

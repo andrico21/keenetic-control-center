@@ -18,7 +18,7 @@ use kcc_testkit::{capture::replay::Replay, model::Firmware};
 
 use crate::{
     capture::{self, TestResult},
-    decodes,
+    decodes, decodes_text,
     support::Fixture,
 };
 
@@ -80,7 +80,7 @@ async fn live_static_lease_removals() -> TestResult {
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_pool_removals() -> TestResult {
-    decodes(async |router: &RouterCtx| -> TestResult<usize> {
+    decodes_text(async |router: &RouterCtx| -> TestResult<usize> {
         let pools = dhcp::read_pools(router).await?;
         let (mut planned, mut in_use) = (0_usize, 0_usize);
         for pool in &pools {

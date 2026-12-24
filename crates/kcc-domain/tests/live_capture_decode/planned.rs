@@ -7,7 +7,7 @@ use kcc_domain::{DomainError, RouterCtx, dhcp, dns, wifi};
 use kcc_rci::{Mac, ObjectName};
 use serde_json::Value;
 
-use crate::{capture::TestResult, decodes};
+use crate::{capture::TestResult, decodes, decodes_text};
 
 /// Todo 34: the static-lease planner places every pool of the capture.
 ///
@@ -17,7 +17,7 @@ use crate::{capture::TestResult, decodes};
 #[tokio::test]
 #[ignore = "needs KCC_LIVE_CAPTURE_DIR"]
 async fn live_dhcp_pool_interfaces() -> TestResult {
-    decodes(async |router: &RouterCtx| -> Result<usize, String> {
+    decodes_text(async |router: &RouterCtx| -> Result<usize, String> {
         let pools = dhcp::read_pools(router)
             .await
             .map_err(|error| error.to_string())?;

@@ -65,28 +65,41 @@ pub(super) fn specs(
             address: _,
             mask: _,
         } => VerificationSpec::collection(path, "/oc-server/route".to_owned(), body.clone(), true),
-        VpnServerChange::VpnInterface { interface: _ }
-        | VpnServerChange::VpnPool { begin: _, size: _ }
-        | VpnServerChange::VpnDns {
+        VpnServerChange::VpnInterface { interface }
+        | VpnServerChange::SstpInterface { interface }
+        | VpnServerChange::OpenConnectInterface { interface } => {
+            VerificationSpec::new(path, pointer_of(catalog_path), json!(interface))
+        }
+        VpnServerChange::VpnPool { begin, size }
+        | VpnServerChange::SstpPool { begin, size }
+        | VpnServerChange::OpenConnectPool { begin, size } => {
+            VerificationSpec::new(path, pointer_of(catalog_path), pool_shown(begin, *size))
+        }
+        VpnServerChange::VpnDns {
             primary: _,
             secondary: _,
         }
-        | VpnServerChange::SstpInterface { interface: _ }
-        | VpnServerChange::SstpPool { begin: _, size: _ }
         | VpnServerChange::SstpDns {
             primary: _,
             secondary: _,
         }
-        | VpnServerChange::OpenConnectInterface { interface: _ }
-        | VpnServerChange::OpenConnectPool { begin: _, size: _ }
         | VpnServerChange::OpenConnectDns {
             primary: _,
             secondary: _,
-        } => VerificationSpec::new(
-            path,
-            format!("/{}", catalog_path.replace(' ', "/")),
-            body.clone(),
-        ),
+        } => VerificationSpec::new(path, pointer_of(catalog_path), body.clone()),
     };
     vec![spec]
+}
+
+/// The `show rc` node of a server setting: the command words as a path.
+fn pointer_of(catalog_path: &str) -> String {
+    format!("/{}", catalog_path.replace(' ', "/"))
+}
+
+/// A server pool as `show rc` answers it: the size is text, not the number the write sends.
+fn pool_shown(begin: &str, size: Option<u16>) -> Value {
+    size.map_or_else(
+        || json!({"begin":begin}),
+        |pool_size| json!({"begin":begin,"size":pool_size.to_string()}),
+    )
 }

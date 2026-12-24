@@ -14,9 +14,13 @@
 
 mod support;
 
-use kcc_domain::{dns, vpn_servers};
+use kcc_app::workflow::WorkflowError;
+use kcc_domain::{
+    dns,
+    vpn_servers::{self, VpnServerChange},
+};
 use kcc_testkit::{
-    FakeRouter,
+    FakeRouter, FaultInjection,
     model::{Firmware, Model, Profile},
 };
 use serde_json::{Value, json};
@@ -341,6 +345,72 @@ async fn a_user_with_secret_members_is_kept_and_the_members_are_masked() -> Test
     for secret in &secrets {
         for text in &texts {
             assert!(!text.contains(secret.as_str()), "{secret} leaked");
+        }
+    }
+    Ok(())
+}
+
+/// Todo 51: server interface and pool changes verify against the captured shapes.
+///
+/// `interface` is a string and `pool-range.size` text; a router that keeps another value
+/// still fails the change on that field.
+#[tokio::test]
+async fn an_applied_interface_or_pool_change_verifies_on_the_captured_shapes() -> TestResult {
+    let interface = |name: &str| VpnServerChange::SstpInterface {
+        interface: name.to_owned(),
+    };
+    let pool = |begin: &str| VpnServerChange::SstpPool {
+        begin: begin.to_owned(),
+        size: Some(10),
+    };
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        let mut changes = fixture.changes().await?;
+        for change in [
+            interface("Bridge0"),
+            pool("192.0.2.100"),
+            VpnServerChange::OpenConnectInterface {
+                interface: "Bridge0".to_owned(),
+            },
+            VpnServerChange::OpenConnectPool {
+                begin: "192.0.2.120".to_owned(),
+                size: Some(10),
+            },
+        ] {
+            let planned = vpn_servers::plan_change(fixture.context(), &change)?;
+            drop(
+                changes
+                    .apply_cli(vpn_servers::change_request(&planned)?)
+                    .await
+                    .map_err(|error| format!("{firmware:?} {change:?}: {error}"))?,
+            );
+        }
+        drop(changes);
+        fixture.shutdown().await?;
+
+        for (change, field) in [
+            (interface("Bridge1"), "/sstp-server/interface"),
+            (pool("192.0.2.150"), "/sstp-server/pool-range"),
+        ] {
+            let captured = serde_json::from_str::<Value>(SSTP)?
+                .get("sstp-server")
+                .cloned()
+                .ok_or("sstp node")?;
+            let faults = FaultInjection::default()
+                .silent_noop_path("parse")
+                .rc_override("/sstp-server", captured);
+            let kept = Fixture::spawn_with_faults(firmware, faults).await?;
+            let planned = vpn_servers::plan_change(kept.context(), &change)?;
+            let mut writes = kept.changes().await?;
+            let outcome = writes
+                .apply_cli(vpn_servers::change_request(&planned)?)
+                .await;
+            drop(writes);
+            kept.shutdown().await?;
+            assert!(
+                matches!(&outcome, Err(WorkflowError::VerificationFailed { field: failed }) if failed == field),
+                "{firmware:?} {field}: {outcome:?}"
+            );
         }
     }
     Ok(())

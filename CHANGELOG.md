@@ -1161,6 +1161,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **VPN server interface and address pool changes no longer end as "not verified".** The router
+  answers the bound interface as a name and the pool size as text; kcc expected the shape of its
+  own request, so an applied change of the PPTP/L2TP, SSTP or OpenConnect server was reported as
+  failed. Confirmed from captures of SSTP (5.1.10, 5.2.2) and OpenConnect (5.2.2); PPTP/L2TP is
+  assumed to agree.
+- **Setting a router account password on KeeneticOS 5.2.2 no longer fails verification for want of
+  a hash.** `show rc user` there answers no password, and kcc required an MD5 hash in it. The write
+  is now proven by the stored password line of the running configuration changing (not yet run on a
+  real router).
+
 - **Automatic sign-in to a KeeneticOS 5.2 router works for an account whose password predates 5.2.**
   Such a router holds no ndw4 form of that account and answers the first ndw4 step (the login and a
   client nonce, nothing derived from the password) with 401 and no `X-NDM-Data`. kcc took that for a
