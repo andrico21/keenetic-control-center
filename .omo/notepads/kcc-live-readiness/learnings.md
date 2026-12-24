@@ -1388,3 +1388,15 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 - Per-identity ndw4 state already has one owner: `auth_ndw4::Cache` (Arc), shared by a Manager with its background sessions (`key_cache`/`with_key_cache`). kcc-app builds primary/read-only/detection clients separately (registry `connect_client`, `detect_with`); nothing else is shared per identity. The registry caches clients per router id and drops them on profile edit.
 - Integration-test helper sharing pattern in kcc-rci: `#[path = "support/<x>.rs"] mod <x>;` with `pub(crate)` items; every item must be used by every including crate (dead_code is denied).
 - clippy `too_long_first_doc_paragraph` (nursery, denied) fires on 3-line first doc paragraphs: write a one-line summary, blank `///`, then detail.
+
+## [2026-12-23] rm49 (todo 49 missing removals)
+- A change whose plan already has a neighbour read-back skips `verification::complete`'s automatic absence check: a removal that adds any `verify` spec must add its own absence spec too.
+- `PresencePredicate::Lacks` on an ordinary `show` (not `show rc`) needs the `{}` answer counted as no rows, or removing the last item of a list reads as failed.
+- Clippy/test cycles for kcc-web and kcc take 30 to 60 minutes each under two shared build slots: run domain tests first and batch surface failures.
+- Surface guards that a new command or tool must satisfy: `cli_domain_writes/exposed.rs` (registry op to subcommand), `kcc-mcp/tests/item_removals/surface_adds.rs` (every non-read tool/op), the three tool-count caps.
+- (rm49) A refusal test must be refused by exactly one rule: the dominance mutant of `user delete` survived because the target was also the last administrator (same exit 10).
+- (rm49 round 2) The manual's Value column can contradict its own description: `schedule action dow` says Integer, means a comma list. Retype with a `types` erratum in `synopsis-errata.json`. A removal test on a synthetic number hid that no real row was addressable: use the fixture's shape.
+
+## batch1 (ci/batch1)
+- A removal read-back test must change the router AFTER planning and BEFORE `fixture.changes()`: a change after the session opens is refused as `Conflict` and never reaches the read-back.
+- Mutants must compile under the workspace lints (unused consts/vars are errors): use `.take(N * 0)`, not `.take(0)`; an exit 101 without a failed test proves nothing.

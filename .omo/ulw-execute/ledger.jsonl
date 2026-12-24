@@ -1257,3 +1257,4 @@
 {"event":"dispatched","note":"ci/w52def a18aa566 (W52D/E/F + cancel-safety) CI run 51302631466; W52H 5b7dbf8c verified confirmed; W52G f0a06012 fix round (covered counters, wrong CHANGELOG command, weak tests)"}
 {"event":"landed","note":"ci/w52def a18aa566 (W52D, W52E, W52F) on master; CI run 51302631466 green 26/26; W52G f9638c40 and W52H 5b7dbf8c stacked on ci/w52gh 9406d539"}
 {"event":"landed","note":"ci/w52gh (W52G, W52H) + macOS opt-in f9df3c55 on master; CI 51335171003 Linux/Windows green, macOS not acquired by a runner"}
+{"event":"landed","note":"ci/batch1 b453bc2e (ndw4 fallback, command descriptions, missing removals) on master; CI 51538663972 green 25/25 Linux+Windows"}

@@ -574,7 +574,15 @@
         "opencode:ses_d5dafb248ffewrM1foFXhPbzK1",
         "opencode:ses_d5d70a5a4ffeYIr8vEIOwytImv",
         "opencode:ses_d5d110dd8ffe2ilh9E1pLsbQIS",
-        "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf"
+        "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf",
+        "opencode:ses_d5c7857d0ffer9lHLiMR7O2ABM",
+        "opencode:ses_d5c78321bffe6u8qSFsHVoO8zb",
+        "opencode:ses_d5be6e768ffeucfNTFSLsuYbvi",
+        "opencode:ses_d5be5e4a4ffeKfIeLxP7JSUTKf",
+        "opencode:ses_d5b15447affeRGl7zyt625RfyN",
+        "opencode:ses_d5a079180ffe5iSNfK9mEs66we",
+        "opencode:ses_d592771c5ffem5Whptgd88PnqS",
+        "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -1003,26 +1011,34 @@
         "opencode:ses_d5dafb248ffewrM1foFXhPbzK1": "appended",
         "opencode:ses_d5d70a5a4ffeYIr8vEIOwytImv": "appended",
         "opencode:ses_d5d110dd8ffe2ilh9E1pLsbQIS": "appended",
-        "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf": "appended"
+        "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf": "appended",
+        "opencode:ses_d5c7857d0ffer9lHLiMR7O2ABM": "appended",
+        "opencode:ses_d5c78321bffe6u8qSFsHVoO8zb": "appended",
+        "opencode:ses_d5be6e768ffeucfNTFSLsuYbvi": "appended",
+        "opencode:ses_d5be5e4a4ffeKfIeLxP7JSUTKf": "appended",
+        "opencode:ses_d5b15447affeRGl7zyt625RfyN": "appended",
+        "opencode:ses_d5a079180ffe5iSNfK9mEs66we": "appended",
+        "opencode:ses_d592771c5ffem5Whptgd88PnqS": "appended",
+        "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA": "appended"
       },
       "status": "active",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-12-23T15:26:18.270Z",
+      "updated_at": "2026-12-24T07:46:48.391Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
           "task_key": "todo:1",
           "task_label": "1",
-          "task_title": "ci.yml: add a boolean input `macos` (default false, with a one-line description) to BOTH `workflow_dispatch` and `workflow_call`. The `test` job matrix becomes:",
-          "session_id": "opencode:ses_d5c7fbd85ffeOS3eEwXr3Dysbq",
+          "task_title": "`kcc-web --test explorer_pages` (complete::a_router_without_help_is_answered_from_the_catalog_and_labelled) and `kcc-mcp --test rci_help` (tests::a_router_without_help_is_answered_from_the_catalog) pass by asserting the 5.1 description (not by disabling the lookup).",
+          "session_id": "opencode:ses_d5b15447affeRGl7zyt625RfyN",
           "agent": "Sisyphus-Junior",
-          "category": "quick",
+          "category": "unspecified-low",
           "started_at": "2026-11-26T05:39:52.261Z",
           "ended_at": "2026-12-23T15:26:18.270Z",
           "elapsed_ms": 2367986009,
           "status": "completed",
-          "updated_at": "2026-12-23T15:26:18.270Z"
+          "updated_at": "2026-12-23T21:59:56.960Z"
         },
         "todo:2": {
           "task_key": "todo:2",
@@ -1101,12 +1117,12 @@
           "task_key": "todo:27",
           "task_label": "27",
           "task_title": "Release 1.0.1 (after F1-F4 approve and the owner says okay)",
-          "session_id": "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf",
+          "session_id": "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA",
           "agent": "Sisyphus-Junior",
-          "category": "deep-high",
+          "category": "unspecified-high",
           "started_at": "2026-12-05T16:59:14.002Z",
           "status": "running",
-          "updated_at": "2026-12-23T13:47:22.242Z"
+          "updated_at": "2026-12-24T07:46:48.391Z"
         }
       }
     }
@@ -1114,7 +1130,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "active",
-  "updated_at": "2026-12-23T15:26:18.270Z",
+  "updated_at": "2026-12-24T07:46:48.391Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -1542,7 +1558,15 @@
     "opencode:ses_d5dafb248ffewrM1foFXhPbzK1",
     "opencode:ses_d5d70a5a4ffeYIr8vEIOwytImv",
     "opencode:ses_d5d110dd8ffe2ilh9E1pLsbQIS",
-    "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf"
+    "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf",
+    "opencode:ses_d5c7857d0ffer9lHLiMR7O2ABM",
+    "opencode:ses_d5c78321bffe6u8qSFsHVoO8zb",
+    "opencode:ses_d5be6e768ffeucfNTFSLsuYbvi",
+    "opencode:ses_d5be5e4a4ffeKfIeLxP7JSUTKf",
+    "opencode:ses_d5b15447affeRGl7zyt625RfyN",
+    "opencode:ses_d5a079180ffe5iSNfK9mEs66we",
+    "opencode:ses_d592771c5ffem5Whptgd88PnqS",
+    "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -1971,22 +1995,30 @@
     "opencode:ses_d5dafb248ffewrM1foFXhPbzK1": "appended",
     "opencode:ses_d5d70a5a4ffeYIr8vEIOwytImv": "appended",
     "opencode:ses_d5d110dd8ffe2ilh9E1pLsbQIS": "appended",
-    "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf": "appended"
+    "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf": "appended",
+    "opencode:ses_d5c7857d0ffer9lHLiMR7O2ABM": "appended",
+    "opencode:ses_d5c78321bffe6u8qSFsHVoO8zb": "appended",
+    "opencode:ses_d5be6e768ffeucfNTFSLsuYbvi": "appended",
+    "opencode:ses_d5be5e4a4ffeKfIeLxP7JSUTKf": "appended",
+    "opencode:ses_d5b15447affeRGl7zyt625RfyN": "appended",
+    "opencode:ses_d5a079180ffe5iSNfK9mEs66we": "appended",
+    "opencode:ses_d592771c5ffem5Whptgd88PnqS": "appended",
+    "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
     "todo:1": {
       "task_key": "todo:1",
       "task_label": "1",
-      "task_title": "ci.yml: add a boolean input `macos` (default false, with a one-line description) to BOTH `workflow_dispatch` and `workflow_call`. The `test` job matrix becomes:",
-      "session_id": "opencode:ses_d5c7fbd85ffeOS3eEwXr3Dysbq",
+      "task_title": "`kcc-web --test explorer_pages` (complete::a_router_without_help_is_answered_from_the_catalog_and_labelled) and `kcc-mcp --test rci_help` (tests::a_router_without_help_is_answered_from_the_catalog) pass by asserting the 5.1 description (not by disabling the lookup).",
+      "session_id": "opencode:ses_d5b15447affeRGl7zyt625RfyN",
       "agent": "Sisyphus-Junior",
-      "category": "quick",
+      "category": "unspecified-low",
       "started_at": "2026-11-26T05:39:52.261Z",
       "ended_at": "2026-12-23T15:26:18.270Z",
       "elapsed_ms": 2367986009,
       "status": "completed",
-      "updated_at": "2026-12-23T15:26:18.270Z"
+      "updated_at": "2026-12-23T21:59:56.960Z"
     },
     "todo:2": {
       "task_key": "todo:2",
@@ -2065,12 +2097,12 @@
       "task_key": "todo:27",
       "task_label": "27",
       "task_title": "Release 1.0.1 (after F1-F4 approve and the owner says okay)",
-      "session_id": "opencode:ses_d5cd807b6ffe85lAuXVTwtemsf",
+      "session_id": "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA",
       "agent": "Sisyphus-Junior",
-      "category": "deep-high",
+      "category": "unspecified-high",
       "started_at": "2026-12-05T16:59:14.002Z",
       "status": "running",
-      "updated_at": "2026-12-23T13:47:22.242Z"
+      "updated_at": "2026-12-24T07:46:48.391Z"
     }
   },
   "agent": "atlas",
