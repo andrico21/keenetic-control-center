@@ -195,3 +195,26 @@ async fn the_captured_operating_mode_decodes() -> TestResult {
     assert_eq!(read.hw_locked, Some(false));
     Ok(())
 }
+
+/// `mode` stays an output key: the mode in effect, the router's own `mode` when it sends
+/// one, null when it sends neither.
+#[tokio::test]
+async fn the_operating_mode_keeps_its_mode_key() -> TestResult {
+    for (answer, expected) in [
+        (parsed(MODE)?, json!("router")),
+        (json!({"mode": "extender"}), json!("extender")),
+        (json!({}), Value::Null),
+    ] {
+        let (router, handle) = served(
+            Firmware::V5_1,
+            |builder| builder.show_fixture("system/mode", answer),
+            "wb5-mode-key",
+        )
+        .await?;
+        let read = system::read_system_mode(&router).await;
+        handle.shutdown().await?;
+        let shown = serde_json::to_value(read?)?;
+        assert_eq!(shown.get("mode"), Some(&expected), "{shown}");
+    }
+    Ok(())
+}

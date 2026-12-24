@@ -44,6 +44,12 @@ async fn a_dialog_whose_read_fails_shows_the_failure() -> TestResult {
             "/ui/r/home/wifi/edit/schedule?name=WifiMaster0/AccessPoint0",
             "show/schedule",
         ),
+        // An access point's segment comes from the interface configuration; unread is not
+        // "in no segment".
+        (
+            "/ui/r/home/wifi/edit/ssid?name=WifiMaster0/AccessPoint0",
+            r#""rc":{"interface""#,
+        ),
     ] {
         let faults = without_listing(FaultInjection::default()).fail_read_matching(read, 100);
         let fixture = Fixture::with_faults(faults).await?;

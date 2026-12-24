@@ -1,4 +1,5 @@
 {#- The internet state, the connections in priority order and the ping-check profiles; a change sends them again out of band. -#}
+{%- import "partials/kit_macros.html" as kit -%}
 <div class="net-region" id="net-region"{% if oob %} hx-swap-oob="true"{% endif %}>
   <dl class="facts net-status">
     <div class="facts__row"><dt>{{ t(keys::WEB_INTERNET_LABEL) }}</dt><dd>{{ online_text() }}</dd></div>
@@ -27,7 +28,11 @@
   <section class="net-section" aria-labelledby="ping-title">
     <h2 class="net-section__title" id="ping-title">{{ t(keys::WEB_INTERNET_PING_CHECK) }}</h2>
     <p class="page__text">{{ t(keys::WEB_INTERNET_PING_TEXT) }}</p>
+    {%- if let Some(message) = ping_problem %}
+    {{ kit::read_problem(message) }}
+    {%- else %}
     {%- let table = self.ping_table() %}
     {%- include "partials/kit_table.html" %}
+    {%- endif %}
   </section>
 </div>

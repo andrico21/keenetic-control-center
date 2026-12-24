@@ -1,4 +1,5 @@
 {#- IntelliQoS: the switch, the category priorities, the analyser's switches, the upstream limits and the traffic monitor; a change sends the region again out of band. -#}
+{%- import "partials/kit_macros.html" as kit -%}
 <div class="panels" id="ntce-qos"{% if oob %} hx-swap-oob="true"{% endif %}>
   <section class="panel" aria-labelledby="ntce-qos-title">
     <div class="panel__head">
@@ -85,13 +86,19 @@
     {%- else %}
     <p class="notice" data-tone="warning">{{ t(keys::WEB_NTCE_MONITOR_UNREADABLE) }}</p>
     {%- endif %}
-    {%- if !status.is_empty() %}
+    {%- match status %}
+    {%- when Ok(counters) %}
+    {%- if !counters.is_empty() %}
     <h3 class="page__subtitle">{{ t(keys::WEB_NTCE_STATUS_TITLE) }}</h3>
     <dl class="facts">
-      {%- for (label, value) in status %}
+      {%- for (label, value) in counters %}
       <div class="facts__row"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
       {%- endfor %}
     </dl>
     {%- endif %}
+    {%- when Err(message) %}
+    <h3 class="page__subtitle">{{ t(keys::WEB_NTCE_STATUS_TITLE) }}</h3>
+    {{ kit::read_problem(message) }}
+    {%- endmatch %}
   </section>
 </div>

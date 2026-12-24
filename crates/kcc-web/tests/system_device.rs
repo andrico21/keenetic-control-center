@@ -19,11 +19,12 @@ mod support;
 mod tests {
     use axum::http::StatusCode;
     use kcc_i18n::keys;
+    use kcc_testkit::FaultInjection;
 
     use crate::support::{
         asked::{asks_first, commands_since, runs_in_timer},
         outcome::TestResult,
-        page::{en, form, text},
+        page::{en, en_with, form, text},
         web::Fixture,
     };
 
@@ -129,6 +130,32 @@ mod tests {
                 .contains("system set usb.synthetic_3 1"),
             "the router has the setting"
         );
+        Ok(())
+    }
+
+    /// A failed read is told as a read failure, never as a router that reports nothing,
+    /// and its dialog offers no form filled from nothing.
+    #[tokio::test]
+    async fn a_failed_read_is_not_shown_as_none_reported() -> TestResult {
+        for (read, dialog) in [
+            ("show/led", "led?name=FN_1"),
+            (r#""rc":{"system":{"set""#, "usb?name=usb.synthetic_3"),
+        ] {
+            let faults = FaultInjection::default().fail_read_matching(read, 100);
+            let fixture = Fixture::with_faults(faults).await?;
+            let operator = fixture.login("operator").await?;
+            let failed = en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")]);
+            let page = text(fixture.get("/ui/r/home/system/device", &operator).await?).await?;
+            assert!(page.contains(&failed), "{read}: {page}");
+            assert!(
+                !page.contains(&en(keys::WEB_SYSTEM_DEVICE_NONE)),
+                "{read}: {page}"
+            );
+            let path = format!("/ui/r/home/system/device/{dialog}");
+            let answer = text(fixture.get(&path, &operator).await?).await?;
+            assert!(answer.contains(&failed), "{path}: {answer}");
+            assert!(!answer.contains("<form"), "{path} offers no form: {answer}");
+        }
         Ok(())
     }
 }

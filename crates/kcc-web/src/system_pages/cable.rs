@@ -15,7 +15,7 @@ use axum::{
     response::{IntoResponse as _, Response},
 };
 use kcc_domain::{
-    RouterCtx,
+    DomainError, RouterCtx,
     interfaces::read_interfaces,
     monitor::{self, models::ReportRow, read},
 };
@@ -32,7 +32,11 @@ use crate::{
     authz::{CurrentSession, CurrentUser},
     errors,
     page::{Localize as _, Shell},
-    page_kit::{action::Operation, gate::Controls, read_failure::ReadProblem},
+    page_kit::{
+        action::Operation,
+        gate::Controls,
+        read_failure::{ReadProblem, domain_problem},
+    },
     table::{rows::TableQuery, view::TableView},
 };
 
@@ -53,8 +57,10 @@ struct Page {
     problem: Option<ReadProblem>,
     /// The Ethernet ports and their last cable result.
     ports: TableView,
-    /// The self-test rows.
-    self_test: Vec<ReportRow>,
+    /// Why the ports could not be listed.
+    ports_problem: Option<ReadProblem>,
+    /// The self-test rows, or why they could not be read.
+    self_test: Result<Vec<ReportRow>, ReadProblem>,
 }
 
 localized!(Page);
@@ -64,8 +70,9 @@ localized!(Page);
 pub(super) struct Port {
     /// The port's name.
     name: String,
-    /// The rows of the last cable test; none when the router reports no result.
-    result: Vec<ReportRow>,
+    /// The rows of the last cable test, none when the router reports no result; or why the
+    /// result could not be read.
+    result: Result<Vec<ReportRow>, ReadProblem>,
 }
 
 impl Port {
@@ -75,18 +82,24 @@ impl Port {
     }
 
     /// The rows of the last cable test.
-    pub(super) fn result(&self) -> &[ReportRow] {
-        &self.result
+    ///
+    /// # Errors
+    ///
+    /// Returns why the result could not be read.
+    pub(super) fn result(&self) -> Result<&[ReportRow], &ReadProblem> {
+        self.result.as_deref()
     }
 }
 
 /// The Ethernet ports of the router, each with the rows of its last cable test.
+///
+/// # Errors
+///
+/// Returns the failure to list the interfaces.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
-async fn ports(domain: &RouterCtx) -> Vec<Port> {
-    let Ok(listed) = read_interfaces(domain).await else {
-        return Vec::new();
-    };
+async fn ports(domain: &RouterCtx) -> Result<Vec<Port>, DomainError> {
+    let listed = read_interfaces(domain).await?;
     let mut names: Vec<String> = listed
         .iter()
         .filter(|(_, row)| row.kind.as_deref() == Some("Port"))
@@ -96,10 +109,12 @@ async fn ports(domain: &RouterCtx) -> Vec<Port> {
     names.truncate(MAX_PORTS);
     let mut found = Vec::new();
     for name in names {
-        let result = read::cable_result(domain, &name).await.unwrap_or_default();
+        let result = read::cable_result(domain, &name)
+            .await
+            .map_err(|error| domain_problem(&error));
         found.push(Port { name, result });
     }
-    found
+    Ok(found)
 }
 
 /// `GET /ui/r/{router}/system/cable`: the ports with their last cable test and the self-test.
@@ -127,16 +142,23 @@ pub(crate) async fn page(
         router: router.clone(),
         problem: None,
         ports: capture_tables::ports(&[], (false, &router, locale)),
-        self_test: Vec::new(),
+        ports_problem: None,
+        self_test: Ok(Vec::new()),
     };
     match reading {
         Ok((facts, domain)) => {
             let controls = Controls::new(user.role(), &router)
                 .with_operations(monitor::DESCRIPTOR.write_ops, Some(facts.catalog()));
             let testing = |operation: Operation| operation.offered(&controls, facts.catalog());
-            page.ports =
-                capture_tables::ports(&ports(&domain).await, (testing(CABLE), &router, locale));
-            page.self_test = read::self_test(&domain).await.unwrap_or_default();
+            match ports(&domain).await {
+                Ok(found) => {
+                    page.ports = capture_tables::ports(&found, (testing(CABLE), &router, locale));
+                }
+                Err(error) => page.ports_problem = Some(domain_problem(&error)),
+            }
+            page.self_test = read::self_test(&domain)
+                .await
+                .map_err(|error| domain_problem(&error));
         }
         Err(message) => page.problem = Some(message),
     }

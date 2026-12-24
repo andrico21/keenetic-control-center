@@ -10,7 +10,7 @@ use kcc_testkit::FaultInjection;
 
 use crate::support::{
     outcome::TestResult,
-    page::{en, form, text},
+    page::{en, en_with, form, text},
     web::Fixture,
 };
 
@@ -281,5 +281,34 @@ async fn an_unreadable_status_still_shows_the_rules() -> TestResult {
     let admin = fixture.login("admin").await?;
     let page = text(fixture.get(PAGE, &admin).await?).await?;
     assert!(page.contains("Bridge0"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_failed_cable_read_is_not_shown_as_no_result() -> TestResult {
+    let failed = en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")]);
+    for (read, claimed) in [
+        ("cable-diagnostics", keys::WEB_KIT_NOT_REPORTED),
+        ("show/self-test", keys::WEB_SELFTEST_EMPTY),
+        ("show/interface", keys::WEB_KIT_NOT_REPORTED),
+    ] {
+        let faults = FaultInjection::default()
+            .show_requires_post("show/interface")
+            .fail_read_matching(read, 100);
+        let fixture = Fixture::with_faults(faults).await?;
+        let viewer = fixture.login("viewer").await?;
+        let page = text(fixture.get(CABLE, &viewer).await?).await?;
+        assert!(page.contains(&failed), "{read}: {page}");
+        let (ports, self_test) = page
+            .split_once("id=\"cable-title\"")
+            .and_then(|(_, rest)| rest.split_once("id=\"selftest-title\""))
+            .ok_or("no cable regions")?;
+        let region = if read == "show/self-test" {
+            self_test
+        } else {
+            ports
+        };
+        assert!(!region.contains(&en(claimed)), "{read}: {region}");
+    }
     Ok(())
 }

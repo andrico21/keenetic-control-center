@@ -21,7 +21,12 @@ use self::helpers::{counters, open, rate_text, size};
 use super::op::Op;
 use crate::{
     page::{Localize as _, Shell},
-    page_kit::{context::fragment_shell, gate::Controls, request::with_query},
+    page_kit::{
+        context::fragment_shell,
+        gate::Controls,
+        read_failure::{ReadProblem, domain_problem},
+        request::with_query,
+    },
 };
 
 /// The clients of one page of the traffic monitor.
@@ -109,8 +114,8 @@ pub(crate) struct QosRegion {
     add_limit: Option<String>,
     /// The monitor's page, when the router answered.
     monitor: Option<Monitor>,
-    /// The analyser's counters, as label and value.
-    status: Vec<(String, String)>,
+    /// The analyser's counters, as label and value, or why they could not be read.
+    status: Result<Vec<(String, String)>, ReadProblem>,
     /// Whether the region replaces the page's out of band.
     oob: bool,
 }
@@ -134,7 +139,10 @@ impl QosRegion {
         offset: usize,
     ) -> Result<Self, DomainError> {
         let held = ntce::read_configuration(domain).await?;
-        let status = ntce::read_status(domain).await.ok();
+        let status = ntce::read_status(domain)
+            .await
+            .inspect_err(|error| tracing::warn!(%error, "analyser counters not read"))
+            .map_err(|error| domain_problem(&error));
         let hosts = ntce::read_hosts(domain, Page::hosts(offset, MONITOR_ROWS)).await;
         let monitor = hosts
             .inspect_err(|error| tracing::warn!(%error, "traffic monitor not read"))
@@ -153,7 +161,7 @@ impl QosRegion {
         (locale, router): (Locale, &str),
         controls: &Controls,
         held: &Configuration,
-        (status, monitor): (Option<Status>, Option<Monitor>),
+        (status, monitor): (Result<Status, ReadProblem>, Option<Monitor>),
     ) -> Self {
         let allowed = |name: &str| controls.allows(name);
         let enabled = held.qos.enabled;
@@ -212,7 +220,7 @@ impl QosRegion {
                 .collect(),
             add_limit: allowed("upstream_limit").then(|| open(router, Op::Upstream, &[])),
             monitor,
-            status: status.map_or_else(Vec::new, |found| counters(locale, &found)),
+            status: status.map(|found| counters(locale, &found)),
             oob: false,
         }
     }

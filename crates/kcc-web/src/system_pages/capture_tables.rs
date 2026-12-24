@@ -109,12 +109,11 @@ pub(super) fn ports(found: &[Port], (test, router, locale): (bool, &str, Locale)
     }
     for (index, port) in found.iter().enumerate() {
         let id = format!("port-{}", index.saturating_add(1));
-        let result = if port.result().is_empty() {
-            Cell::missing(locale, keys::WEB_KIT_NOT_REPORTED)
-        } else {
-            Cell::of(
-                port.result()
-                    .iter()
+        let result = match port.result() {
+            Err(problem) => Cell::of(vec![Piece::text(problem.text(locale))]),
+            Ok([]) => Cell::missing(locale, keys::WEB_KIT_NOT_REPORTED),
+            Ok(rows) => Cell::of(
+                rows.iter()
                     .take(SHOWN_ROWS)
                     .flat_map(|row| {
                         [
@@ -123,7 +122,7 @@ pub(super) fn ports(found: &[Port], (test, router, locale): (bool, &str, Locale)
                         ]
                     })
                     .collect(),
-            )
+            ),
         };
         let mut cells = vec![name_cell(port.name(), id.clone(), None), result];
         if test {

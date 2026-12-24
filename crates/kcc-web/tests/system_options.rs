@@ -26,7 +26,7 @@ mod tests {
     use crate::support::{
         asked::commands_since,
         outcome::TestResult,
-        page::{en, form, header_text, text},
+        page::{en, en_with, form, header_text, text},
         web::Fixture,
     };
 
@@ -285,6 +285,38 @@ mod tests {
         let body = text(response).await?;
         assert!(!body.contains(&en(keys::WEB_KIT_DONE_UNSAVED)), "{body}");
         assert!(fixture.audited("web.system_zram", "verification_failed")?);
+        Ok(())
+    }
+
+    /// A failed configuration read is told as a read failure: no option claims the router's
+    /// default, offers a change filled from it, and the mode row does not vanish silently.
+    #[tokio::test]
+    async fn a_failed_read_is_not_shown_as_the_router_default() -> TestResult {
+        // Router detection reads the mode by `GET` and goes on without it, so the failure
+        // injected on the `POST` reaches the page's own read only.
+        let faults = FaultInjection::default()
+            .show_requires_post("show/system/mode")
+            .fail_read_matching(r#""rc":{"ip":{"conntrack""#, 100)
+            .fail_read_matching(r#""rc":{"cloud""#, 100)
+            .fail_read_matching("show/system/caption", 100)
+            .fail_read_matching("show/system/mode", 100);
+        let fixture = Fixture::with_faults(faults).await?;
+        let operator = fixture.login("operator").await?;
+        let failed = en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")]);
+        let page = text(fixture.get(PAGE, &operator).await?).await?;
+        assert!(page.contains(&failed), "{page}");
+        for claimed in [
+            en(keys::WEB_SYSTEM_OPTIONS_DEFAULT),
+            format!("hx-get=\"{}\"", option("cdn")),
+            format!("hx-get=\"{}\"", option("max-entries")),
+        ] {
+            assert!(!page.contains(&claimed), "claims {claimed}: {page}");
+        }
+        for slug in ["cdn", "max-entries"] {
+            let answer = text(fixture.get(&option(slug), &operator).await?).await?;
+            assert!(answer.contains(&failed), "{slug}: {answer}");
+            assert!(!answer.contains("<form"), "{slug}: {answer}");
+        }
         Ok(())
     }
 }

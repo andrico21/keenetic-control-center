@@ -138,6 +138,8 @@ struct Listing {
     types: Option<Vec<Entry>>,
     /// The ping-check profiles.
     ping: TableView,
+    /// Why the ping-check profiles could not be read.
+    ping_problem: Option<ReadProblem>,
     /// Whether the region replaces the page's out of band.
     oob: bool,
 }
@@ -150,8 +152,8 @@ impl Listing {
     ///
     /// # Errors
     ///
-    /// Returns the router's error for the connections; the internet state and the
-    /// ping-check profiles are left unreported when unreadable.
+    /// Returns the router's error for the connections; an unreadable internet state is left
+    /// unreported, and unreadable ping-check profiles are said so.
     // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
     // router session. Apart from that, reads only.
     async fn read(
@@ -164,11 +166,18 @@ impl Listing {
             .await
             .ok()
             .and_then(|status| status.extra.get("internet").and_then(Value::as_bool));
-        let profiles = internet::read_ping_check(domain)
-            .await
-            .ok()
-            .and_then(|checks| checks.profile)
-            .map_or_default(|value| net_internet_ping::profiles(&value));
+        let (profiles, ping_problem) = match internet::read_ping_check(domain).await {
+            Ok(checks) => (
+                checks
+                    .profile
+                    .map_or_default(|value| net_internet_ping::profiles(&value)),
+                None,
+            ),
+            Err(error) => {
+                tracing::warn!(%error, "ping-check profiles: router read failed");
+                (Vec::new(), Some(domain_problem(&error)))
+            }
+        };
         let types = on_demand::read(domain)
             .await
             .inspect_err(|error| tracing::warn!(%error, "connection types: router read failed"))
@@ -181,6 +190,7 @@ impl Listing {
             types: types.map(|rows| entries(&router, &rows, (&controls, locale))),
             online,
             ping: ping_view(&profiles, locale),
+            ping_problem,
             oob: false,
         })
     }

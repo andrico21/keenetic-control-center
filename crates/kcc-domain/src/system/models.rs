@@ -85,6 +85,9 @@ pub struct NtpStatus {
 #[serde(default)]
 #[non_exhaustive]
 pub struct SystemMode {
+    /// The router's own `mode` when it sends one, else the mode in effect; an output key
+    /// kept for readers of earlier releases.
+    pub mode: Option<String>,
     /// The mode in effect.
     pub active: Option<String>,
     /// The mode selected for the next boot.

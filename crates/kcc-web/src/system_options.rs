@@ -42,6 +42,7 @@ use crate::{
         respond::Answer,
         submit::{Formless, Planned, Submission},
     },
+    system_pages::shared::unread,
 };
 
 /// The option routes.
@@ -79,8 +80,9 @@ async fn refreshed(
 ///
 /// # Errors
 ///
-/// Answers 404 for an option the page does not have, and what the kit answers when the
-/// router or the permission is missing.
+/// Answers 404 for an option the page does not have, the failure in the page's outcome
+/// region when the option cannot be read, and what the kit answers when the router or the
+/// permission is missing.
 // NOT cancel-safe: a refused or failed open queues an audit entry that may be written after the
 // future is dropped; otherwise it only reads.
 pub(crate) async fn dialog(
@@ -91,7 +93,10 @@ pub(crate) async fn dialog(
     let option = Setting::from_slug(&slug).ok_or_else(missing)?;
     let action = option.operation().open(&state, &user, &router).await?;
     let domain = action.context().await?;
-    let current = reads::current(&domain, option).await;
+    let current = match reads::current(&domain, option).await {
+        Ok(current) => current,
+        Err(problem) => return Err(unread(action, &problem).await),
+    };
     Ok(form::dialog(option, &router, action.locale(), &current).show())
 }
 

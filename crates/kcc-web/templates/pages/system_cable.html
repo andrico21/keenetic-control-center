@@ -15,16 +15,22 @@
   {%- endif %}
   <section class="system-region" aria-labelledby="cable-title">
     <h2 class="panel__title" id="cable-title">{{ t(keys::WEB_CABLE_TITLE) }}</h2>
+    {%- if let Some(message) = ports_problem %}
+    {{ kit::read_problem(message) }}
+    {%- else %}
     {%- let table = ports %}
     {%- include "partials/kit_table.html" %}
+    {%- endif %}
   </section>
   <section class="system-region" aria-labelledby="selftest-title">
     <h2 class="panel__title" id="selftest-title">{{ t(keys::WEB_SELFTEST_TITLE) }}</h2>
-    {%- if self_test.is_empty() %}
+    {%- match self_test %}
+    {%- when Ok(rows) %}
+    {%- if rows.is_empty() %}
     <p class="panel__note">{{ t(keys::WEB_SELFTEST_EMPTY) }}</p>
     {%- else %}
     <dl class="settings">
-      {%- for row in self_test %}
+      {%- for row in rows %}
       <div class="settings__row">
         <dt class="settings__label">{{ row.key }}</dt>
         <dd class="settings__value">{{ row.value }}</dd>
@@ -32,6 +38,9 @@
       {%- endfor %}
     </dl>
     {%- endif %}
+    {%- when Err(message) %}
+    {{ kit::read_problem(message) }}
+    {%- endmatch %}
   </section>
 </div>
 {%- endblock %}

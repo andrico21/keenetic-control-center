@@ -132,7 +132,9 @@ pub async fn read_system_mode(router: &RouterCtx) -> Result<SystemMode> {
             }],
         });
     }
-    read_show(&router.client, &["show", "system", "mode"]).await
+    let mut read: SystemMode = read_show(&router.client, &["show", "system", "mode"]).await?;
+    read.mode = read.mode.or_else(|| read.active.clone());
+    Ok(read)
 }
 
 /// Plans a host-name change.

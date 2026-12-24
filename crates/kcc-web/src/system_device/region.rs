@@ -3,7 +3,7 @@
 
 use askama::Template;
 use kcc_domain::{
-    RouterCtx,
+    DomainError, RouterCtx,
     system::{indicators, usb},
 };
 use kcc_i18n::{
@@ -15,7 +15,12 @@ use kcc_i18n::{
 use super::item::Item;
 use crate::{
     page::{Localize as _, Shell},
-    page_kit::{context::fragment_shell, gate::Controls, request::with_query},
+    page_kit::{
+        context::fragment_shell,
+        gate::Controls,
+        read_failure::{ReadProblem, domain_problem},
+        request::with_query,
+    },
 };
 
 /// One row of a table of the region.
@@ -43,6 +48,8 @@ pub(crate) struct Table {
     lines: Vec<Line>,
     /// What an empty table says.
     empty: String,
+    /// Why the table's read failed: the page then says so instead of what the router lacks.
+    problem: Option<ReadProblem>,
 }
 
 /// The region.
@@ -64,6 +71,17 @@ pub(crate) struct Region {
 localized!(Region);
 fragment!(Region);
 
+/// What `read` answered, or nothing and why it failed.
+fn or_problem<T>(read: Result<T, DomainError>) -> (T, Option<ReadProblem>)
+where
+    T: Default,
+{
+    match read {
+        Ok(found) => (found, None),
+        Err(error) => (T::default(), Some(domain_problem(&error))),
+    }
+}
+
 /// The address of the dialog or confirmation of `item`'s row `name` / `action`.
 fn url(router: &str, item: Item, tail: &str, name: &str, action: &str) -> String {
     with_query(
@@ -83,8 +101,8 @@ impl Region {
         router: &str,
         controls: &Controls,
     ) -> Self {
-        let maps = indicators::read(domain).await.ok().unwrap_or_default();
-        let usb_options = usb::read(domain).await.ok().unwrap_or_default();
+        let (maps, maps_problem) = or_problem(indicators::read(domain).await);
+        let (usb_options, usb_problem) = or_problem(usb::read(domain).await);
         let say = |key: MessageKey| tr(locale, key, None);
         let none = || say(keys::WEB_SYSTEM_DEVICE_NONE);
         let cell = |value: Option<&String>| {
@@ -117,6 +135,7 @@ impl Region {
                 })
                 .collect(),
             empty: none(),
+            problem: maps_problem.clone(),
         };
         let buttons = Table {
             id: "device-buttons",
@@ -147,6 +166,7 @@ impl Region {
                 })
                 .collect(),
             empty: none(),
+            problem: maps_problem,
         };
         let usb_table = Table {
             id: "device-usb",
@@ -165,6 +185,7 @@ impl Region {
                 })
                 .collect(),
             empty: none(),
+            problem: usb_problem,
         };
         Self {
             shell: fragment_shell(locale),

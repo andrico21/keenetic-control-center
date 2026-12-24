@@ -5,10 +5,11 @@
 
 use axum::http::StatusCode;
 use kcc_i18n::{keys, locale::Locale};
+use kcc_testkit::FaultInjection;
 
 use crate::support::{
     outcome::TestResult,
-    page::{form, header_text, said, text},
+    page::{en_with, form, header_text, said, text},
     web::Fixture,
 };
 
@@ -212,5 +213,19 @@ async fn a_priority_is_applied_and_stays_unsaved() -> TestResult {
             .any(|entry| entry.action == "web.wan_priority" && entry.outcome == "success"),
         "audited"
     );
+    Ok(())
+}
+
+#[tokio::test]
+async fn failed_ping_check_profiles_are_not_shown_as_none() -> TestResult {
+    let faults = FaultInjection::default().fail_read_matching("show/ping-check", 100);
+    let fixture = Fixture::with_faults(faults).await?;
+    let viewer = fixture.login("viewer").await?;
+    let page = text(fixture.get(PAGE, &viewer).await?).await?;
+    assert!(
+        page.contains(&en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")])),
+        "{page}"
+    );
+    assert!(!page.contains(&said(Locale::En, keys::WEB_INTERNET_PING_NONE)));
     Ok(())
 }

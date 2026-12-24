@@ -1,10 +1,14 @@
 {#- The router options: caption, CDN, zRAM, accelerator, conntrack limits and the operating mode, with Edit and Reset where the role may change them; a change sends the region again out of band. -#}
+{%- import "partials/kit_macros.html" as kit -%}
 <div class="panels" id="router-options"{% if oob %} hx-swap-oob="true"{% endif %}>
   <section class="panel" aria-labelledby="options-title">
     <h2 class="panel__title" id="options-title">{{ t(keys::WEB_SYSTEM_OPTIONS_TITLE) }}</h2>
     {%- if restart_notice %}
     <p class="notice" data-tone="warning" id="options-restart-notice">{{ t(keys::WEB_SYSTEM_OPTIONS_RESTART_NOTICE) }}</p>
     {%- endif %}
+    {%- for message in problems %}
+    {{ kit::read_problem(message) }}
+    {%- endfor %}
     <dl class="settings">
       {%- for row in rows %}
       <div class="settings__row">

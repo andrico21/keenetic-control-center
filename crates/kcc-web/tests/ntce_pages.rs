@@ -39,13 +39,14 @@ mod refusals;
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 mod tests {
     use axum::http::StatusCode;
+    use kcc_i18n::keys;
     use kcc_testkit::{FakeRouter, FaultInjection, model::Profile};
     use serde_json::json;
 
     use crate::support::{
         asked::commands_since,
         outcome::TestResult,
-        page::{form, text},
+        page::{en_with, form, text},
         web::Fixture,
     };
 
@@ -285,6 +286,23 @@ mod tests {
                 .handle()
                 .running_config_text()
                 .contains("filter profile")
+        );
+        Ok(())
+    }
+
+    /// A failed read of the analyser's counters is told, not left out as if the router had
+    /// none.
+    #[tokio::test]
+    async fn failed_analyser_counters_are_told() -> TestResult {
+        let fixture =
+            faulted(FaultInjection::default().fail_read_matching("show/ntce/status", 100)).await?;
+        let admin = fixture.login("admin").await?;
+
+        let qos = text(fixture.get("/ui/r/home/qos", &admin).await?).await?;
+
+        assert!(
+            qos.contains(&en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")])),
+            "{qos}"
         );
         Ok(())
     }

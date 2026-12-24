@@ -10,10 +10,10 @@ use kcc_i18n::{
     locale::Locale,
 };
 
-use super::{reads::Reads, setting::Setting};
+use super::{form::Current, reads::Reads, setting::Setting};
 use crate::{
     page::{Localize as _, Shell},
-    page_kit::{context::fragment_shell, gate::Controls},
+    page_kit::{context::fragment_shell, gate::Controls, read_failure::ReadProblem},
 };
 
 /// One row of the region.
@@ -40,8 +40,10 @@ pub(crate) struct Row {
 pub(crate) struct Region {
     /// Locale carrier.
     shell: Shell,
-    /// The rows.
+    /// The rows of the options that were read.
     rows: Vec<Row>,
+    /// Why the other options could not be read.
+    problems: Vec<ReadProblem>,
     /// Whether the region says the router must restart for the change just made.
     restart_notice: bool,
     /// Whether the region replaces the page's out of band.
@@ -59,9 +61,8 @@ fn word(locale: Locale, keyword: &str, known: &[(&str, MessageKey)]) -> String {
         .map_or_else(|| keyword.to_owned(), |(_word, key)| tr(locale, *key, None))
 }
 
-/// The value text of `setting`.
-fn shown(reads: &Reads, setting: Setting, locale: Locale) -> String {
-    let held = reads.current(setting);
+/// The value text of `held`, the value of `setting`.
+fn shown(held: &Current, setting: Setting, locale: Locale) -> String {
     let on = |value: bool| {
         tr(
             locale,
@@ -132,7 +133,8 @@ impl Region {
         let mut rows: Vec<Row> = Setting::ALL
             .into_iter()
             .filter(|setting| domain.catalog.lookup(setting.catalog_path()).is_some())
-            .map(|setting| {
+            .filter_map(|setting| {
+                let held = reads.current(setting).ok()?;
                 let allowed = controls.allows(setting.write_name());
                 let route = |tail: &str| {
                     format!(
@@ -140,18 +142,18 @@ impl Region {
                         setting.slug()
                     )
                 };
-                Row {
+                Some(Row {
                     id: format!("option-{}", setting.slug()),
                     label: tr(locale, setting.label(), None),
-                    value: shown(&reads, setting, locale),
+                    value: shown(&held, setting, locale),
                     restart: setting.restart(),
                     edit: allowed.then(|| route("")),
-                    reset: (allowed && setting.resettable() && reads.configured(setting))
+                    reset: (allowed && setting.resettable() && Reads::configured(setting, &held))
                         .then(|| route("/reset")),
-                }
+                })
             })
             .collect();
-        if let Some(mode) = reads.mode() {
+        if let Ok(Some(mode)) = reads.mode() {
             rows.push(Row {
                 id: "option-mode".to_owned(),
                 label: tr(locale, keys::WEB_SYSTEM_OPTIONS_MODE, None),
@@ -164,6 +166,7 @@ impl Region {
         Self {
             shell: fragment_shell(locale),
             rows,
+            problems: reads.problems(),
             restart_notice: false,
             oob: false,
         }

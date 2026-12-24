@@ -42,12 +42,15 @@ use crate::{
         context::{self, Caller},
         family::Family,
         gate::Controls,
-        read_failure::ReadProblem,
+        read_failure::{ReadProblem, domain_problem},
         request::{Params, missing, rendered, with_query},
         respond::Answer,
         submit::{Formless, Planned, Submission},
     },
-    system_pages::tabs::{Tab, TabBar},
+    system_pages::{
+        shared::unread,
+        tabs::{Tab, TabBar},
+    },
 };
 
 /// The routes of the device page.
@@ -134,8 +137,9 @@ async fn refreshed(domain: &RouterCtx, router: &str, user: &CurrentUser) -> Opti
 ///
 /// # Errors
 ///
-/// Answers 404 for an item the page does not have, and what the kit answers when the router
-/// or the permission is missing.
+/// Answers 404 for an item the page does not have, the failure in the page's outcome region
+/// when what the dialog shows cannot be read, and what the kit answers when the router or
+/// the permission is missing.
 // NOT cancel-safe: a refused or failed open queues an audit entry that may be written after the
 // future is dropped; otherwise it only reads.
 pub(crate) async fn dialog(
@@ -148,10 +152,13 @@ pub(crate) async fn dialog(
     let params = Params::new(query, Vec::new());
     let action = item.operation("").open(&state, &user, &router).await?;
     let domain = action.context().await?;
-    Ok(item
+    match item
         .dialog(&domain, &router, action.locale(), &params)
         .await
-        .show())
+    {
+        Ok(dialog) => Ok(dialog.show()),
+        Err(error) => Err(unread(action, &domain_problem(&error)).await),
+    }
 }
 
 /// `POST /ui/r/{router}/system/device/{item}?name=&action=`: checks the form, plans it with
@@ -177,10 +184,10 @@ pub(crate) async fn change(
         .open(&state, &user, &router)
         .await?;
     let live = action.context().await?;
-    let form_again = item
-        .dialog(&live, &router, action.locale(), &params)
-        .await
-        .values(&params);
+    let form_again = match item.dialog(&live, &router, action.locale(), &params).await {
+        Ok(dialog) => dialog.values(&params),
+        Err(error) => return Err(unread(action, &domain_problem(&error)).await),
+    };
     let resubmit = Resubmit::new(
         with_query(
             &format!("/ui/r/{router}/system/device/{slug}"),
@@ -211,8 +218,9 @@ pub(crate) async fn change(
 ///
 /// # Errors
 ///
-/// Answers 404 for an item the page does not have, and what the kit answers when the router
-/// or the permission is missing.
+/// Answers 404 for an item the page does not have, the failure in the page's outcome region
+/// when what the dialog shows cannot be read, and what the kit answers when the router or
+/// the permission is missing.
 // NOT cancel-safe: a refused or failed open queues an audit entry that may be written after the
 // future is dropped; otherwise it only reads.
 pub(crate) async fn reset_dialog(

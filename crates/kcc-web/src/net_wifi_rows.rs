@@ -237,11 +237,12 @@ pub(crate) async fn radios_points_and_uplinks(
 ///
 /// # Errors
 ///
-/// Returns the router's error.
+/// Returns the router's error, an unreadable interface configuration included: an unread
+/// segment is not "in no segment".
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, reads only.
 pub(crate) async fn access_points(domain: &RouterCtx) -> Result<Vec<ApRow>, DomainError> {
-    let configuration = read_configuration(domain).await.ok().flatten();
+    let configuration = read_configuration(domain).await?;
     points(domain, configuration.as_ref()).await
 }
 

@@ -74,7 +74,7 @@ One model on one firmware has been exercised: a **KN-1811 on 5.1.10**. Its read 
 were opened read-only on a real router: clients, DHCP leases and device names, Wi-Fi,
 mesh members, IPv4 and IPv6 routes, connection policies, active connections, UPnP,
 router users, services, components, storage, schedules, KeenDNS, the log, Entware status
-and the Diagnostics tools (ping and traceroute). A read-only capture of the same router
+and the Diagnostics ping. A read-only capture of the same router
 (see [CONTRIBUTING.md](../CONTRIBUTING.md#fixtures)) is the source of the committed
 real-shape fixtures that the simulator and the decoders are tested against.
 

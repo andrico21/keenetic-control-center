@@ -110,6 +110,10 @@ impl Item {
     }
 
     /// The dialog on `router` for the thing `params` name, showing what the router holds now.
+    ///
+    /// # Errors
+    ///
+    /// Returns the failure to read what the dialog shows.
     // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
     // router session. Apart from that, reads only.
     pub(super) async fn dialog(
@@ -118,13 +122,12 @@ impl Item {
         router: &str,
         locale: Locale,
         params: &Params,
-    ) -> FormDialog {
+    ) -> DomainResult<FormDialog> {
         let post_to = format!("/ui/r/{router}/system/device/{}", self.slug());
         let (name, press) = (params.text("name"), params.text("action"));
-        let held = indicators::read(domain).await.ok();
         let choice = |value: &str, label: MessageKey| Choice::word(locale, value, label);
         let form = FormDialog::new(locale, self.title(), post_to).refusing_in_dialog();
-        match self {
+        Ok(match self {
             Self::Power => form.with_input(
                 Input::new(
                     "value",
@@ -138,17 +141,18 @@ impl Item {
                 ]),
             ),
             Self::Led => {
+                let held = indicators::read(domain).await?;
                 let allowed = catalog_values(domain, "system led", "control");
-                let shown = held.as_ref().map_or_default(|read| {
-                    read.controls
-                        .iter()
-                        .map(|control| control.name.clone())
-                        .filter(|control| allowed.contains(control))
-                        .collect::<Vec<_>>()
-                });
+                let shown = held
+                    .controls
+                    .iter()
+                    .map(|control| control.name.clone())
+                    .filter(|control| allowed.contains(control))
+                    .collect::<Vec<_>>();
                 let current = held
-                    .as_ref()
-                    .and_then(|read| read.leds.iter().find(|row| row.led == name))
+                    .leds
+                    .iter()
+                    .find(|row| row.led == name)
                     .and_then(|row| row.active_control.clone())
                     .unwrap_or_default();
                 form.with_input(Input::hidden("name", name.to_owned()))
@@ -158,21 +162,18 @@ impl Item {
                     )
             }
             Self::Button => {
+                let held = indicators::read(domain).await?;
                 let allowed = catalog_values(domain, "system button", "handler");
-                let shown = held.as_ref().map_or_default(|read| {
-                    read.handlers
-                        .iter()
-                        .map(|handler| handler.name.clone())
-                        .filter(|handler| allowed.contains(handler))
-                        .collect::<Vec<_>>()
-                });
+                let shown = held
+                    .handlers
+                    .iter()
+                    .map(|handler| handler.name.clone())
+                    .filter(|handler| allowed.contains(handler))
+                    .collect::<Vec<_>>();
                 let current = held
-                    .as_ref()
-                    .and_then(|read| {
-                        read.buttons
-                            .iter()
-                            .find(|row| row.button == name && row.action == press)
-                    })
+                    .buttons
+                    .iter()
+                    .find(|row| row.button == name && row.action == press)
                     .and_then(|row| row.active_handler.clone())
                     .unwrap_or_default();
                 form.with_input(Input::hidden("name", name.to_owned()))
@@ -185,9 +186,10 @@ impl Item {
             }
             Self::Usb => {
                 let on = usb::read(domain)
-                    .await
-                    .ok()
-                    .and_then(|read| read.settings.into_iter().find(|row| row.name == name))
+                    .await?
+                    .settings
+                    .into_iter()
+                    .find(|row| row.name == name)
                     .is_some_and(|row| row.value.as_deref() == Some("1"));
                 form.with_input(Input::hidden("name", name.to_owned()))
                     .with_input(
@@ -195,7 +197,7 @@ impl Item {
                             .help(keys::WEB_SYSTEM_DEVICE_USB_HELP),
                     )
             }
-        }
+        })
     }
 
     /// What the submitted `params` ask for.

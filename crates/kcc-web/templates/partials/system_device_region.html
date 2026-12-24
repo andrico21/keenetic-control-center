@@ -1,4 +1,5 @@
 {#- The indicator power mode, the LEDs, the buttons and the USB settings, with Edit and Reset where the role may change them; a change sends the region again out of band. -#}
+{%- import "partials/kit_macros.html" as kit -%}
 <div class="panels" id="device-region"{% if oob %} hx-swap-oob="true"{% endif %}>
   <section class="panel" aria-labelledby="device-power-title">
     <h2 class="panel__title" id="device-power-title">{{ t(keys::WEB_SYSTEM_DEVICE_POWER) }}</h2>
@@ -18,7 +19,9 @@
   {%- for table in tables %}
   <section class="panel" aria-labelledby="{{ table.id }}-title">
     <h2 class="panel__title" id="{{ table.id }}-title">{{ table.title }}</h2>
-    {%- if table.lines.is_empty() %}
+    {%- if let Some(message) = table.problem %}
+    {{ kit::read_problem(message) }}
+    {%- elif table.lines.is_empty() %}
     <p class="panel__note">{{ table.empty }}</p>
     {%- else %}
     <table class="table" id="{{ table.id }}">
