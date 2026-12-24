@@ -25,6 +25,10 @@ mod tests {
     /// Ordinary Write needs no MCP confirmation, but always creates an unsaved change receipt.
     // NOT cancel-safe: the fixture owns router and MCP tasks until shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn namespace_batches_report_applied_unsaved() -> TestResult {
         for items in batches() {
             let lab = Lab::start_with_destructive(
@@ -86,6 +90,10 @@ mod tests {
     /// Raw RCI capability still enters the change workflow for an empty namespace.
     // NOT cancel-safe: the fixture owns router and MCP tasks until shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn namespace_batches_with_raw_capability_enter_change_workflow() -> TestResult {
         for items in batches() {
             let role = Role::new(

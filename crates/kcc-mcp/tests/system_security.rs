@@ -257,6 +257,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_destructive_backup_operations_need_the_permission_and_the_switch() -> TestResult {
         let operator = built_in_roles()
             .into_iter()

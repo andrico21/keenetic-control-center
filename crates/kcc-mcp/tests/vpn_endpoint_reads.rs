@@ -71,6 +71,10 @@ mod tests {
     /// The server of a PPP connection and the far end of a tunnel are in no answer, and the
     /// answers are not empty of the connections.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_reader_sees_no_ppp_server_and_no_tunnel_far_end() -> TestResult {
         let lab = Lab::start(
             vec![("lab-1", FakeRouter::builder(Profile::default()).build()?)],

@@ -96,6 +96,10 @@ mod tests {
     /// A writer without the destructive permission, and a server with the destructive switch
     /// off, change no capture and reach no router.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn without_the_destructive_permission_or_switch_no_capture_is_changed() -> TestResult {
         let rule = json!({"timeout_ms": 1_000_u32});
         let limited = start(writer(), true).await?;

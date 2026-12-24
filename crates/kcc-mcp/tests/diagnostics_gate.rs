@@ -45,6 +45,10 @@ mod tests {
     /// Reading alone, and reading with `Write` and `Destructive`, neither lists nor runs a
     /// diagnostic tool; nothing is sent to the router.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_role_without_diagnostics_starts_nothing() -> TestResult {
         for held in [
             &[Permission::Read][..],
@@ -121,6 +125,10 @@ mod tests {
     /// The Web and the CLI need `Read` with `Diagnostics`; over MCP the same pair is refused
     /// before anything is sent to the router.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn diagnostics_without_read_starts_nothing() -> TestResult {
         let monitor = |op: &str| json!({"host": "lab-1", "op": op, "name": "Bridge0", "timeout_ms": 1_000_u32, "confirm": true});
         let ping_like =

@@ -45,6 +45,10 @@ mod tests {
     /// Management and unvalidated CLI lines are gated before discovery too.
     // NOT cancel-safe: the fixture owns router and session tasks until shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn management_cli_refusals_precede_discovery() -> TestResult {
         for line in ["ip http port 8082", "SYSTEM REBOOT"] {
             for (confirm, enabled, expected) in [
@@ -129,6 +133,10 @@ mod tests {
     /// Valid older-only requests survive the preliminary catalog selection on each tool.
     // NOT cancel-safe: the fixture owns router and session tasks until shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn older_catalog_commands_work_through_raw_tools() -> TestResult {
         for firmware in [Firmware::V4_3, Firmware::V5_0] {
             let (path, words, body) = if firmware == Firmware::V4_3 {
@@ -179,6 +187,10 @@ mod tests {
     /// Confirmed CLI and mixed raw writes both arm and cancel management recovery.
     // NOT cancel-safe: the fixture owns router and session tasks until shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn cli_and_mixed_requests_arm_and_disarm_recovery() -> TestResult {
         for (tool, input) in [
             (

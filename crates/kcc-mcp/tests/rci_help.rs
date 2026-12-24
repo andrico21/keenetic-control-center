@@ -47,6 +47,10 @@ mod tests {
 
     /// The tool is a core read tool with the two inputs and no others.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_tool_is_a_read_only_core_tool_with_two_inputs() -> TestResult {
         let lab = start(FaultInjection::default(), admin()).await?;
         let listed = lab.client.list_all_tools().await?;
@@ -175,6 +179,10 @@ mod tests {
     /// The Read permission decides before any router request, and a bad prefix is refused
     /// the same way.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn permission_and_arguments_are_checked_before_any_router_request() -> TestResult {
         let blind = Role::new(
             "blind".to_owned(),
@@ -224,6 +232,10 @@ mod tests {
     /// A role that may not reveal secrets gets the answer through the normal masking, as
     /// every router answer; one that may reveal them gets it as the router wrote it.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_result_passes_the_normal_masking() -> TestResult {
         let blob = format!("{} {}", "ns3", "A".repeat(24));
         let planted = FaultInjection::default().help_answer(

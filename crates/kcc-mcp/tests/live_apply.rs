@@ -170,6 +170,10 @@ mod tests {
     /// Todo 25: turning `allow_destructive` on binds sessions opened on the reconfigured
     /// handler; a session opened before keeps its own, stricter setting.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn loosening_applies_to_new_sessions() -> TestResult {
         let lab = lab(false).await?;
         assert_eq!(
@@ -335,6 +339,10 @@ mod tests {
     /// Todo 25: a migration plan made before a reconfiguration is found by a session
     /// opened on the reconfigured handler.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn migration_plan_survives_reconfigure() -> TestResult {
         let routers = vec![
             ("lab-src", FakeRouter::builder(Profile::default()).build()?),

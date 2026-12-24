@@ -15,6 +15,10 @@ mod tests {
     use crate::lab::{Lab, TestResult, admin};
 
     /// Runs one real write on both recovery mechanisms and checks the wire bracket.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     async fn bracket(tool: &str, input: Value, expected_error: Option<&str>) -> TestResult {
         for mode in ["router", "extender"] {

@@ -16,6 +16,10 @@ mod tests {
     /// MCP notices and persistence describe the applied writes alone.
     // NOT cancel-safe: the fixture owns router and MCP tasks until shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn mixed_read_batches_count_only_changes() -> TestResult {
         for (rejected, ordinary, outcome, unsaved, persisted) in [
             ("/system/country", false, "failed", false, false),
@@ -75,6 +79,10 @@ mod tests {
     /// Nested namespace reads retain the read route even when a read is refused.
     // NOT cancel-safe: the fixture owns router and MCP tasks until shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn namespace_reads_bypass_change_workflow() -> TestResult {
         for rejected in ["/absent", "/show/clock/date"] {
             let lab = Lab::start(

@@ -175,6 +175,10 @@ mod tests {
     /// Todo 30: paging 246 clients with a planted secret never shows the secret, and with
     /// client pseudonyms on never shows a raw MAC.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn cut_pages_carry_no_secret_and_no_raw_mac() -> TestResult {
         let mut extra = Map::new();
         drop(extra.insert("password".to_owned(), json!("planted-secret-30")));

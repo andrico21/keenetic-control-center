@@ -123,6 +123,10 @@ async fn a_client_filter_removal_never_removes_the_profile() -> TestResult {
 
 /// Todo 49: removing a mesh member needs `confirm` and the server's destructive switch.
 #[tokio::test]
+#[expect(
+    clippy::significant_drop_tightening,
+    reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+)]
 async fn a_member_removal_needs_confirm_and_the_destructive_switch() -> TestResult {
     let lab = holding(true).await?;
     let off = holding(false).await?;

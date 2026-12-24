@@ -122,6 +122,10 @@ mod tests {
     /// Todo 36: every tool cell of the item table names a tool the session lists, an op in its
     /// `op` choices and, after `+`, a member of its input.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn every_mcp_cell_of_the_item_table_names_a_tool_an_op_and_a_member() -> TestResult {
         let lab = lab(&[]).await?;
         let listed = lab.client.list_all_tools().await?;

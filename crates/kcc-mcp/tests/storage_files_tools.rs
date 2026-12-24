@@ -75,6 +75,10 @@ mod tests {
     /// `erase` and `copy` need the server's destructive switch and `confirm`; a refusal sends
     /// no file line.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn erase_and_copy_need_the_switch_and_the_confirmation() -> TestResult {
         let erase = call("erase", &json!({"name": "Media0:/notes.txt"}));
         let copy = call(
@@ -164,6 +168,10 @@ mod tests {
     /// A role without `Destructive` (one that reads, or reads and writes) can list a directory
     /// but not read a file's text, and the router is not asked for it.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn only_a_destructive_role_reads_a_files_text() -> TestResult {
         for permissions in [
             vec![Permission::Read],

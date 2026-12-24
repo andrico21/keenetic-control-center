@@ -66,6 +66,10 @@ mod tests {
     /// first, the change, disarm last) on both recovery mechanisms, warning that the
     /// router's DNS stops.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn dns_override_needs_confirmation_and_runs_inside_the_bracket() -> TestResult {
         for mode in ["router", "extender"] {
             let mut scenario = migration::Fixture::default();

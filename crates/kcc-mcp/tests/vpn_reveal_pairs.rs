@@ -53,6 +53,10 @@ mod tests {
     /// connection and peer, return no key of a connection the call was not about, and never
     /// the private key of the status answer; no log line or audit entry holds any planted key.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn every_returned_key_sits_under_its_own_connection_and_peer() -> TestResult {
         let planted = Planted::new();
         let (shown, configured) = planted.answers()?;

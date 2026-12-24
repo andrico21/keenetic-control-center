@@ -78,6 +78,10 @@ mod tests {
     /// The DECT PIN is a management change and needs `confirm`; clearing the call history is
     /// destructive and needs the server's switch and `confirm`.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_pin_and_the_history_clear_need_their_confirmations() -> TestResult {
         let lab = lab(admin(), &[], true).await?;
         let pin = json!({"option": "dect-base.pin", "secret": "0000"});

@@ -132,6 +132,10 @@ mod tests {
     }
 
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_traffic_chart_is_read_where_the_model_has_it_and_refused_unsent_elsewhere()
     -> TestResult {
         let chart = json!({"host":"lab-1","op":"traffic_chart"});

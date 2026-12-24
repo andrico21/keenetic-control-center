@@ -58,6 +58,10 @@ mod tests {
     /// Disabled destructive operations are rejected before even discovering the router.
     // NOT cancel-safe: the fixture owns tasks until explicit shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn nested_destructive_requests_are_refused_without_router_access() -> TestResult {
         for (tool, input) in [
             (

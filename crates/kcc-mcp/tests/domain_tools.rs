@@ -664,6 +664,10 @@ mod tests {
 
     /// Firewall bindings succeed only when the running configuration reflects the write.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn firewall_binding_success_and_ignored_write_use_domain_read_back() -> TestResult {
         let applied = Lab::start(
             vec![(
@@ -866,6 +870,10 @@ mod tests {
     /// closed: the eject of the Entware drive answers an error and the router never hears
     /// it.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn an_unread_entware_drive_is_not_ejected() -> TestResult {
         for read in ["\"rc\":{\"opkg\"", "show/media"] {
             let faults = FaultInjection::default().fail_read_matching(read, 100);

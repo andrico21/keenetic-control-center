@@ -35,6 +35,10 @@ mod tests {
     /// A secret put into a member of the wrong type is quoted back by the refusal; the log
     /// shows the refusal without it.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_value_in_a_member_of_the_wrong_type_is_hidden_in_the_refusal() -> TestResult {
         let marker = format!("typed{}", 5_u16.pow(4));
         for reveal in [false, true] {
@@ -74,6 +78,10 @@ mod tests {
     /// A prefix may end in the word being typed, which the answer repeats; kcc's own lines
     /// stay.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_typed_prefix_and_query_are_hidden_next_to_kcc_own_lines() -> TestResult {
         let marker = format!("typed{}", 3_u16.pow(5));
         for reveal in [false, true] {

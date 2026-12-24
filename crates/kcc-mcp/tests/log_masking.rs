@@ -113,6 +113,10 @@ mod tests {
 
     /// Makes the calls `build` derives from the tools of a session, through kcc's log writer
     /// (revealing when `reveal`), and returns the log and what was planted.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn make_calls<F>(reveal: bool, build: F) -> Result<(String, Vec<Planted>), Box<dyn Error>>
     where
         F: Fn(&[Tool]) -> Vec<(Call, Vec<Planted>)>,

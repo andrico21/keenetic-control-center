@@ -53,6 +53,10 @@ mod tests {
     /// Each of the seven lines of an addition is refused in turn: the reply keeps the code of
     /// the refusal, says the network was created and removed again, and the router lists none.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_refused_line_of_an_added_network_leaves_none_and_the_reply_says_so() -> TestResult {
         let said = tr_named(Locale::En, keys::DOMAINS_WIFI_NETWORK_REMOVED, "network-5");
         for refused in [

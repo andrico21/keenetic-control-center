@@ -176,6 +176,10 @@ mod tests {
     /// result, failure text, log line at TRACE or audit entry holds a planted key, and the
     /// keyed members read `<redacted>` as they always did.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn roles_without_reveal_secrets_get_no_key() -> TestResult {
         for (name, permissions) in [
             ("reader", vec![Permission::Read]),
@@ -225,6 +229,10 @@ mod tests {
     /// member stays `<redacted>`, the raw read of `show interface` returns no key, and no log
     /// line through the masking writer or audit entry holds one.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn an_administrator_gets_the_keys_where_designed() -> TestResult {
         for redact in [false, true] {
             let planted = Planted::new();
@@ -299,6 +307,10 @@ mod tests {
     /// Todo 40: a peer the router lists twice gets no preshared value, even for an
     /// administrator.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_peer_listed_twice_returns_no_preshared_key() -> TestResult {
         let planted = Planted::new();
         let again = random_key();

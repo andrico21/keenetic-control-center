@@ -38,6 +38,10 @@ mod tests {
     /// A refused line of a password-protected mode never publishes the entry, and the reply
     /// says what is left.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_refused_line_of_an_access_mode_never_publishes_the_entry_and_says_so() -> TestResult
     {
         for (refused, left) in [
@@ -87,6 +91,10 @@ mod tests {
     /// A refused line of an addition removes the entry again, never leaves it published, and the
     /// reply says what is left.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_refused_line_of_an_addition_removes_the_entry_and_says_so() -> TestResult {
         for refused in ["blog upstream", "blog auth", "blog security-level public"] {
             let lab = lab_with(FaultInjection::default().fail_parse_matching(refused, 1)).await?;

@@ -108,6 +108,10 @@ fn written(lab: &Lab) -> TestResult<usize> {
 /// Every write tool, every op of its `op` enum that the table does not list with a removing
 /// member: a call with `remove: true` is `invalid_arguments` and the router is sent no write.
 #[tokio::test]
+#[expect(
+    clippy::significant_drop_tightening,
+    reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+)]
 async fn remove_on_an_op_without_a_removal_is_refused_and_sends_nothing() -> TestResult {
     let fake = FakeRouter::builder(Profile::default()).build()?;
     let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;

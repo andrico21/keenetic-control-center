@@ -44,6 +44,10 @@ mod tests {
     /// Ordinary firewall changes remain available without recovery authority.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn ordinary_firewall_writer_needs_no_recovery_permission() -> TestResult {
         for mode in ["router", "extender"] {
             for permissions in [
@@ -91,6 +95,10 @@ mod tests {
     /// authority, whatever else it holds.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn runtime_management_missing_permission_sends_nothing() -> TestResult {
         for mode in ["router", "extender"] {
             for permissions in [
@@ -144,6 +152,10 @@ mod tests {
     /// Every runtime-classified operation needs confirmation and has both timer edges.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn runtime_management_confirm_and_bracket() -> TestResult {
         let mut failures = Vec::new();
         for mode in ["router", "extender"] {

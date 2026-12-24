@@ -103,6 +103,10 @@ mod tests {
     /// T-10: one row per shared bracket fate; the full matrix is the domain's.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_failed_bracket_names_the_timer_fate() -> TestResult {
         for (mode, tool, arguments, faults, code, message, armed) in rows()? {
             let lab = Lab::start(vec![("lab-1", router(mode, faults)?)], admin()).await?;

@@ -66,6 +66,10 @@ mod tests {
     /// With the setting off the read returns the announced name; with it on the name is a
     /// client pseudonym, nothing of it is left in the result and the device's maker stays.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn an_announced_device_name_is_pseudonymized() -> TestResult {
         for redact in [false, true] {
             let hotspot: Value = serde_json::from_str(include_str!(

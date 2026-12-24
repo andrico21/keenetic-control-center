@@ -1033,7 +1033,7 @@ call returns it to the client.
 ## Logging
 
 Keep the shipped production filter `info,rmcp=warn,rmcp_server_kit=info`. The MCP SDK
-(`rmcp`) logs the arguments of every call at debug and every message at trace. kcc installs
+(`rmcp`) logs the arguments of every call and every message at trace. kcc installs
 its own log subscriber, and every line it writes passes through one writer that hides:
 
 - the value of every member whose name is a secret (a password or `pwd`, passphrase, token,

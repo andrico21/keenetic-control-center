@@ -124,6 +124,10 @@ mod tests {
     /// Each line of an addition is refused in turn: the reply keeps the code of the refusal, says
     /// the connection was created and removed again, and the router lists none.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_refused_line_of_an_added_connection_leaves_none_and_the_reply_says_so() -> TestResult
     {
         let said = tr_named(Locale::En, keys::DOMAINS_TUNNEL_REMOVED, "PPTP0");

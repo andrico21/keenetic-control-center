@@ -30,6 +30,10 @@ mod tests {
     /// New: `configured`, `lcp` and `config` per server, `wireguard_configured` and
     /// `ipsec_configured`; a secret planted in the SSTP node reaches no part of the reply.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_read_keeps_its_keys_gains_the_new_ones_and_returns_no_planted_secret() -> TestResult
     {
         let secret = ["PLANTED", "PW"].join("-");
@@ -104,6 +108,10 @@ mod tests {
     ///
     /// Their plain members are listed and no `password` member of an entry is returned.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn users_with_secret_looking_names_are_listed() -> TestResult {
         let secret = ["PLANTED", "MEMBER"].join("-");
         let names = [

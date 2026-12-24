@@ -23,6 +23,10 @@ mod tests {
     /// Without `acknowledge_entware_drive` the call is refused with `conflict` and never
     /// sent; with it the router receives the line (the fake router refuses every eject).
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_entware_drive_needs_the_acknowledgement() -> TestResult {
         for (op, line, outcome) in [
             ("initialize", "media Media0 initialize ext4", None),
@@ -57,6 +61,10 @@ mod tests {
     /// Todo 14: `initialize` is destructive: refused without the server switch or without
     /// `confirm`, before the router is contacted.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn initialize_needs_the_server_switch_and_confirmation() -> TestResult {
         let call = json!({"host": "lab-1", "op": "initialize", "name": "Media0"});
         let off = lab_on(every(false), admin()).await?;
@@ -74,6 +82,10 @@ mod tests {
     /// Todo 18: on the captured storage shapes `kcc_system_read` keeps every key a volume
     /// and a USB device had, and a volume gains the id of its partition.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn storage_reads_keep_their_keys_and_gain_the_partition() -> TestResult {
         let lab = lab_on(every(true), admin()).await?;
         let read = async |op: &str| -> TestResult<Option<Value>> {

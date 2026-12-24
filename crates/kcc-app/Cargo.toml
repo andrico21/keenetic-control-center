@@ -12,7 +12,7 @@ base64 = { workspace = true, features = ["std"] }
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc", "getrandom", "zeroize"] }
 humantime = { workspace = true }
 humantime-serde = "1.1.1"
-ipnet = { version = "2.12.2", features = ["serde"] }
+ipnet = { version = "2.12.3", features = ["serde"] }
 jiff = { version = "1.0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
 kcc-config = { version = "1.0.0", path = "../kcc-config" }
 kcc-catalog = { version = "1.0.0", path = "../kcc-catalog" }

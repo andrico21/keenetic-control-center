@@ -387,6 +387,10 @@ mod tests {
     /// A list line left out with `exclude` keeps its switches from the target, one number or
     /// several.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn excluding_a_call_filter_list_sends_none_of_its_switches() -> TestResult {
         let number = |index: u32| format!("+{}", 440_000_000_u32.saturating_add(index));
         for list in [number(1), format!("\"{}|{}\"", number(1), number(2))] {

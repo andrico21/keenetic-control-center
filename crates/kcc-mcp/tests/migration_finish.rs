@@ -74,6 +74,10 @@ mod tests {
     }
 
     /// Exercises one closing fault through the engine and MCP error mapper.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     // NOT cancel-safe: the fixture applies and finishes a migration.
     async fn closing_failure(mode: &str, lost_reply: bool) -> TestResult {
         let command = if mode == "router" {

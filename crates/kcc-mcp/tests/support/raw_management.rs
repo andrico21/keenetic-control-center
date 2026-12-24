@@ -76,6 +76,10 @@ mod tests {
     /// Ordinary named-interface leaves stay available to raw writers without recovery.
     // NOT cancel-safe: fixture lifecycle owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn ordinary_interface_leaves_apply_without_destructive() -> TestResult {
         for mode in ["router", "extender"] {
             let role = Role::new(
@@ -114,6 +118,10 @@ mod tests {
     /// `Destructive` alone authorizes no raw change.
     // NOT cancel-safe: fixture lifecycle owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn raw_management_gates_both_modes() -> TestResult {
         for mode in ["router", "extender"] {
             for destructive in [false, true] {
@@ -183,6 +191,10 @@ mod tests {
     /// Confirmed raw changes arm before work and disarm afterwards in the router's mode.
     // NOT cancel-safe: fixture lifecycle owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn raw_management_brackets_both_modes() -> TestResult {
         for mode in ["router", "extender"] {
             let mut scenario = migration::Fixture::default();

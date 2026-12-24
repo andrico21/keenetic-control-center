@@ -15,6 +15,10 @@ use crate::{
 /// A segment assignment is a management change: `confirm_required` and nothing sent without
 /// `confirm`; a router without the component refuses every change unsent.
 #[tokio::test]
+#[expect(
+    clippy::significant_drop_tightening,
+    reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+)]
 async fn a_segment_assignment_needs_confirm_and_a_missing_component_refuses() -> TestResult {
     let segment = lab(admin(), "base,keyword-filter").await?;
     assert!(

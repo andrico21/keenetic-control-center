@@ -140,6 +140,10 @@ fn problems(found: &BTreeSet<String>) -> Vec<String> {
 /// Todo 36: every operation of every tool that is not read-only is in the item table, backed by
 /// the registry, or an exception with its reason.
 #[tokio::test]
+#[expect(
+    clippy::significant_drop_tightening,
+    reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+)]
 async fn every_mcp_operation_is_a_table_cell_a_registry_op_or_an_exception() -> TestResult {
     let fake = FakeRouter::builder(Profile::default()).build()?;
     let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;

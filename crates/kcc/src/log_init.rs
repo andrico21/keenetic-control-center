@@ -1,8 +1,8 @@
 //! The log subscriber of every kcc command, and the one writer every line passes through.
 //!
 //! The server kit builds a subscriber of its own that writes to stderr and offers no place to
-//! put a writer in front of it, and `rmcp` logs the arguments of every MCP call at DEBUG and
-//! TRACE. So kcc installs its own subscriber, whose writer is [`LogWriter`]: it hides the
+//! put a writer in front of it, and `rmcp` logs the arguments of every MCP call at TRACE.
+//! So kcc installs its own subscriber, whose writer is [`LogWriter`]: it hides the
 //! secrets of each line unless `[observability] reveal_secrets_in_logs` is set.
 
 use std::{env, io};
@@ -20,7 +20,7 @@ use tracing_subscriber::{
 /// The variable the log filter is read from; it wins over `[observability] log_level`.
 const FILTER_VARIABLE: &str = "RUST_LOG";
 
-/// The targets of the MCP library, which logs the arguments of every call above INFO.
+/// The targets of the MCP library, which logs the arguments of every call at TRACE.
 const MCP_TARGETS: [&str; 2] = ["rmcp", "rmcp_server_kit"];
 
 /// The filter of the subscriber that logs the start WARN: everything from WARN up.
@@ -115,7 +115,7 @@ where
             "[observability] reveal_secrets_in_logs is on: values typed into MCP calls, passwords included, are written to the log as they are"
         ),
         (false, true) => tracing::warn!(
-            "the log filter asks for rmcp logging above INFO: rmcp writes the arguments of every MCP call, so kcc masks typed values in every log line; [observability] reveal_secrets_in_logs shows them"
+            "the log filter asks for rmcp logging above INFO: rmcp writes the arguments of every MCP call at trace, so kcc masks typed values in every log line; [observability] reveal_secrets_in_logs shows them"
         ),
         (false, false) => {}
     });

@@ -21,6 +21,10 @@ mod tests {
     /// accepted ordinary sibling never makes a refused management item applied.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn batch_completion_controls_recovery_message() -> TestResult {
         for (refused, partial, armed) in [
             (true, false, true),

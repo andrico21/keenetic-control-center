@@ -137,6 +137,10 @@ mod tests {
     /// The reply keeps an error code, and a router that could be read holds no connection except
     /// where the message says it stays.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn every_outcome_of_a_failed_connection_is_in_the_reply() -> TestResult {
         let refuse = |lines: &[&str]| {
             lines
@@ -198,6 +202,10 @@ mod tests {
     /// Each line of a connection is refused in turn: the reply keeps the code of the refusal,
     /// says the connection was made and cleared again, and the station holds none.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_refused_line_of_a_connection_leaves_none_and_the_reply_says_so() -> TestResult {
         let said = tr_named(Locale::En, keys::DOMAINS_UPLINK_REMOVED, STATION);
         for refused in [

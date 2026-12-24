@@ -54,6 +54,10 @@ mod tests {
     /// server switch and the confirmation allow it.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn change_permission_authorizes_the_bracket() -> TestResult {
         let role = Role::new(
             "raw-writer".to_owned(),
@@ -143,6 +147,10 @@ mod tests {
     /// and nothing else.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn recovery_mechanism_follows_the_reported_mode() -> TestResult {
         for (mode, omit_fail_safe) in [(Some("bridge"), false), (None, true)] {
             let mut scenario = migration::Fixture::default();

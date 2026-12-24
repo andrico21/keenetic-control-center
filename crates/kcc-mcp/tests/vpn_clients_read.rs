@@ -63,6 +63,10 @@ mod tests {
     /// answers reaches no part of the reply of a role without `RevealSecrets` (the role that
     /// holds it gets the keys, see `vpn_reveal`).
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_read_lists_the_real_peers_and_returns_no_planted_key() -> TestResult {
         let secret = ["PLANTED", "WG", "MCP"].join("-");
         let mut shown: Value = serde_json::from_str(INTERFACES)?;
@@ -133,6 +137,10 @@ mod tests {
     /// the `public-key` members and as the name of the peer, with `redact_clients_in_mcp` on
     /// and off; they are not fingerprints.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn public_keys_are_returned_whole_to_a_role_without_reveal_secrets() -> TestResult {
         let (peer_key, router_key) = (keylike("+/v7"), keylike("+vr6"));
         for redact in [false, true] {
@@ -201,6 +209,10 @@ mod tests {
     /// `private-key`, `preshared-key`, `psk`, `secret`, `token` and `obfs-key` of both
     /// appear nowhere in it, with `redact_clients_in_mcp` on and off.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn the_interfaces_read_returns_the_public_keys_and_no_secret_named_member() -> TestResult
     {
         let (peer_key, router_key) = (keylike("+/v7"), keylike("+vr6"));

@@ -51,6 +51,10 @@ mod tests {
     /// E-23: a refusal whose disarm closed the timer answers `router_rejected`.
     // NOT cancel-safe: the fixture may arm recovery before refusing the interface change.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn interface_refusals_preserve_armed_outcome() -> TestResult {
         for (faults, armed) in [
             (

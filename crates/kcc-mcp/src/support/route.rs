@@ -134,10 +134,6 @@ where
     ToolRoute::new_dyn(tool, move |context: ToolCallContext<'_, KccMcp>| {
         let service = context.service;
         let arguments = Value::Object(context.arguments.unwrap_or_default());
-        let progress = Progress::from_request(
-            &context.request_context,
-            service.privacy.redact_clients_in_mcp,
-        );
         let router = ["host", "router", "source", "target"]
             .into_iter()
             .find_map(|key| arguments.get(key).and_then(Value::as_str))
@@ -145,7 +141,14 @@ where
         let fields = requested_fields(&arguments);
         let cursor = takes_cursor
             .then(|| parse_cursor(arguments.get("cursor").and_then(Value::as_str)).unwrap_or(0));
-        let pending = call(service, arguments, progress);
+        let pending = call(
+            service,
+            arguments,
+            Progress::from_request(
+                &context.request_context,
+                service.privacy.redact_clients_in_mcp,
+            ),
+        );
         Box::pin(async move {
             Ok(finish_with_context(
                 service,

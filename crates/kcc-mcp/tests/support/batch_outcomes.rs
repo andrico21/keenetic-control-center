@@ -19,6 +19,10 @@ mod tests {
     /// An HTTP 200 carrying an item error never claims that rejected item persisted.
     // NOT cancel-safe: the fixture owns router and MCP tasks until shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn batch_refusals_classify_only_successful_items() -> TestResult {
         for (rejected, mixed, persists, unsaved, outcome) in [
             ("/system/country", false, false, false, "failed"),
@@ -92,6 +96,10 @@ mod tests {
     /// partial persisting batch names the successful persisted path.
     // NOT cancel-safe: the fixture owns router and MCP tasks until shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn persisted_paths_exist_only_for_partial_persisting_batches() -> TestResult {
         for (rejected, items, expected_paths) in [
             (

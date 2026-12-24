@@ -18,6 +18,10 @@ mod tests {
     /// Mismatched write paths cannot bypass destructive gating or falsify persistence.
     // NOT cancel-safe: the fixture owns router and MCP tasks until explicit shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn mismatched_mutations_are_refused_before_router_access() -> TestResult {
         for (tool, path) in [
             ("kcc_rci_execute", ["system", "reboot"]),

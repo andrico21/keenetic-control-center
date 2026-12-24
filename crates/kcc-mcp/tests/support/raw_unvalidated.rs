@@ -24,6 +24,10 @@ mod tests {
     /// and the fake router, which knows no such command, rejects it.
     // NOT cancel-safe: the fixture owns router and MCP tasks until explicit shutdown.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn an_unvalidated_line_needs_destructive_and_confirm() -> TestResult {
         let escape_only = Role::new(
             "raw-admin".to_owned(),

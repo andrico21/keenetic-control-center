@@ -105,6 +105,10 @@ mod tests {
     /// A destructive handler is destructive in any letter case: an operator is refused, and
     /// an administrator needs the server's destructive switch.
     #[tokio::test]
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
+    )]
     async fn a_handler_that_restarts_the_router_is_destructive_in_any_letter_case() -> TestResult {
         let operator = built_in_roles()
             .into_iter()

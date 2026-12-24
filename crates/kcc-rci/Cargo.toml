@@ -12,7 +12,7 @@ base64 = { workspace = true, features = ["std", "simd-unsafe"] }
 bytes = "1.12.2"
 getrandom = "0.4.3"
 hmac = { workspace = true, features = ["zeroize"] }
-hyper = { version = "1.12.0", default-features = false }
+hyper = { version = "1.13.0", default-features = false }
 md-5 = { workspace = true }
 reqwest = { workspace = true, features = ["json", "multipart", "rustls-no-provider"] }
 rustls = { workspace = true, features = ["std", "tls12"] }
@@ -34,7 +34,7 @@ zeroize = { workspace = true }
 
 [dev-dependencies]
 axum = { workspace = true, features = ["http1", "tokio"] }
-hyper = { version = "1.12.0", default-features = false, features = ["http1", "server"] }
+hyper = { version = "1.13.0", default-features = false, features = ["http1", "server"] }
 hyper-util = { version = "0.1.21", default-features = false, features = ["tokio"] }
 kcc-testkit = { version = "1.0.0", path = "../kcc-testkit" }
 proptest = { workspace = true }

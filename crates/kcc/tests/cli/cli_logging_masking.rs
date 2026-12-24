@@ -84,18 +84,20 @@ fn warnings(run: &Run, word: &str) -> usize {
 
 /// Whatever the filter asks `rmcp` for, the server runs, answers, logs one WARN that says the
 /// values are masked, and no typed value is in a line.
+///
+/// `rmcp` writes a call's arguments at TRACE only, so only those filters have something to mask.
 #[test]
 fn a_filter_that_raises_rmcp_runs_the_server_and_masks_what_was_typed() -> TestResult {
     let env = lab("")?;
-    for filter in [
-        "trace",
-        "debug",
-        "info,rmcp=debug",
-        "info,rmcp::service=trace,rmcp_server_kit=info",
-        "rmcp=debug",
-        "r=debug",
-        "info,[serve_inner]=trace",
-        "[{request}]=trace",
+    for (filter, writes_payloads) in [
+        ("trace", true),
+        ("debug", false),
+        ("info,rmcp=debug", false),
+        ("info,rmcp::service=trace,rmcp_server_kit=info", true),
+        ("rmcp=debug", false),
+        ("r=debug", false),
+        ("info,[serve_inner]=trace", true),
+        ("[{request}]=trace", true),
     ] {
         let typed = Typed::planted();
         let run = stdio(&env, filter, &typed)?;
@@ -111,8 +113,9 @@ fn a_filter_that_raises_rmcp_runs_the_server_and_masks_what_was_typed() -> TestR
                 "{filter}: a typed value is in the log"
             );
         }
-        assert!(
+        assert_eq!(
             run.stderr.contains("<redacted>"),
+            writes_payloads,
             "{filter}: something was masked"
         );
         assert_eq!(warnings(&run, RAISED), 1_usize, "{filter}: {}", run.stderr);
@@ -173,7 +176,7 @@ fn a_filter_that_does_not_raise_rmcp_says_nothing_about_it() -> TestResult {
 fn the_opt_in_shows_the_typed_values_and_says_so_once() -> TestResult {
     let env = lab("\n[observability]\nreveal_secrets_in_logs = true\n")?;
     let typed = Typed::planted();
-    for filter in ["trace", "rmcp=debug"] {
+    for filter in ["trace", "rmcp=trace"] {
         let run = stdio(&env, filter, &typed)?;
         assert_eq!(run.code, 0_i32, "{filter}: {run:?}");
         assert!(run.stdout.contains("\"id\":3"), "{filter}: {run:?}");
