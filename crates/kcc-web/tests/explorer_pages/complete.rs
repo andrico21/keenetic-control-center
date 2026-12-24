@@ -241,8 +241,8 @@ async fn a_router_without_help_is_answered_from_the_catalog_and_labelled() -> Te
     .await?;
     assert!(body.contains("data-source=\"catalog\""), "{body}");
     assert!(
-        body.contains("data-line=\"show interface \"") && !body.contains("complete__description"),
-        "keywords, no descriptions: {body}"
+        body.contains("data-line=\"show interface \"") && body.contains("complete__description"),
+        "keywords with 5.1 descriptions: {body}"
     );
     Ok(())
 }

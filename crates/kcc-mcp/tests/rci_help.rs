@@ -163,9 +163,10 @@ mod tests {
                 .get("completions")
                 .and_then(Value::as_array)
                 .is_some_and(|items| !items.is_empty()
-                    && items
-                        .iter()
-                        .all(|item| item.get("description") == Some(&json!("")))),
+                    && items.iter().all(|item| item
+                        .get("description")
+                        .and_then(Value::as_str)
+                        .is_some_and(|desc| !desc.is_empty()))),
             "{found}"
         );
         lab.stop().await

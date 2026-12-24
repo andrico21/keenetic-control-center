@@ -5,8 +5,8 @@
 //! It keeps to two requests per second against a real router, stops at the first status
 //! other than 200, answer of another shape or answer larger than a router's, caps the
 //! nodes, the depth and the queue, and writes an owner-only checkpoint it resumes from. The
-//! tree it writes holds keyword paths, argument placeholders, syntax hints and executable
-//! flags: no router description and no value.
+//! tree it writes holds keyword paths, argument placeholders, syntax hints, executable
+//! flags and router descriptions.
 //! The `no` subtree is not walked (a `no` form belongs to its command).
 
 pub mod gate;

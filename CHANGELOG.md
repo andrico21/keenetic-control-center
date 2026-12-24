@@ -458,7 +458,7 @@ All notable changes to this project are documented in this file. The format is b
   requests per second, `help` queries only, stopping at the first status other than 200,
   answer of another shape or answer larger than a router's, resumable, its files always
   created fresh with mode 0600, under the live contract) and writes a value-free tree:
-  keyword paths, syntax hints and executable flags, no router description and no value.
+   keyword paths, syntax hints, executable flags and router descriptions.
   `cargo xtask catalog from-router --version 5.1 --tree <file>` merges it into `catalog/5.1`:
   every command has a `source` (`manual` or `router`), the commands no manual documents are
   added with a synopsis and argument types derived from the router's hint, unlisted ones are
@@ -578,10 +578,8 @@ All notable changes to this project are documented in this file. The format is b
   has listed it as a keyword, so a password, key or name typed in the console, and the word
   still being typed, never reach the router, a log line or the audit log. Answers are kept
   per router and firmware for ten minutes (at most 512), a router is asked at most 30 times
-  in 10 seconds, and a router that does not answer `help` is answered from the offline
-  command catalog, labelled as such (the catalog has keywords but no descriptions, and
-  offers only the commands the router lists: not those it answers but keeps hidden, nor
-  those its model lacks). What a router answers is bounded: kcc reads the first 1,000
+   in 10 seconds, and a router that does not answer `help` is answered from the offline
+   command catalog, labelled as such, with descriptions for its entries. What a router answers is bounded: kcc reads the first 1,000
   keywords of an answer (a real router lists about fifty under `show `), each keyword up to
   128 bytes and each description or hint up to 512, and says when it left some out; a
   console lists the first 200 completions with a note that more exist (`truncated` in the

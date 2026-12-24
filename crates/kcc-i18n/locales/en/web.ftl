@@ -2621,7 +2621,7 @@ web-complete-count =
     }
 web-complete-none = No completion for this word
 web-complete-hint = Syntax
-web-complete-from-catalog = Offline command catalog: the router did not answer, so no descriptions are shown.
+web-complete-from-catalog = Offline command catalog: the router did not answer.
 web-complete-more = More completions exist than are listed. Keep typing to narrow the list.
 web-nat-remove-longer-first = Another port forwarding rule on the router begins with the same values, so removing this one could remove that rule too. Nothing was sent. Remove the longer rule first.
 web-migrate-review-hardware-lacks = { $count } the target lacks
