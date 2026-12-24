@@ -113,6 +113,55 @@ async fn a_profile_the_router_keeps_fails_its_removal() -> TestResult {
     fixture.shutdown().await
 }
 
+/// Todo 49: a profile removal that finds another profile gone afterwards is not verified.
+#[tokio::test]
+async fn a_profile_removal_that_loses_another_profile_fails() -> TestResult {
+    let fixture = Fixture::spawn(PROFILES[0]).await?;
+    for line in [
+        "dns-proxy filter profile kids",
+        "dns-proxy filter profile guests",
+    ] {
+        assert!(fixture.handle().configure(line), "{line}");
+    }
+    let plan = dns::listed::plan(fixture.context(), &profile("kids")).await?;
+    assert!(
+        fixture
+            .handle()
+            .configure("no dns-proxy filter profile guests")
+    );
+    let mut changes = fixture.changes().await?;
+
+    let outcome = changes.apply_cli(dns::change_request(&plan)?).await;
+
+    assert!(
+        matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+        "{outcome:?}"
+    );
+    drop(changes);
+    fixture.shutdown().await
+}
+
+/// Todo 49: a mesh member removal that finds another member gone afterwards is not verified.
+#[tokio::test]
+async fn a_member_removal_that_loses_another_member_fails() -> TestResult {
+    let fixture = Fixture::spawn(PROFILES[0]).await?;
+    for line in ["mws acquire member-49-a", "mws acquire member-49-b"] {
+        assert!(fixture.handle().configure(line), "{line}");
+    }
+    let plan = mesh::removal::plan_remove(fixture.context(), "member-49-a").await?;
+    assert!(fixture.handle().configure("no mws member member-49-b"));
+    let mut changes = fixture.changes().await?;
+
+    let outcome = changes.apply_cli(mesh::change_request(&plan)?).await;
+
+    assert!(
+        matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+        "{outcome:?}"
+    );
+    drop(changes);
+    fixture.shutdown().await
+}
+
 /// Todo 49: a mesh member is removed by its whole id under the destructive permission, the
 /// other member stays, and the last one can go too.
 #[tokio::test]
@@ -171,8 +220,8 @@ async fn an_unlisted_or_kept_mesh_member_is_not_reported_removed() -> TestResult
     fixture.shutdown().await
 }
 
-/// Todo 49: an allowed address the peer does not hold, or one of another peer, is refused
-/// before anything is sent; the one it holds is removed.
+/// Todo 49: an allowed address the peer does not hold, also one differing only in its mask, is
+/// refused before anything is sent; the one it holds is removed.
 #[tokio::test]
 async fn only_an_allowed_address_the_peer_holds_is_removed() -> TestResult {
     let key = format!("{}B=", "A".repeat(42));
@@ -185,19 +234,28 @@ async fn only_an_allowed_address_the_peer_holds_is_removed() -> TestResult {
         ] {
             assert!(fixture.handle().configure(&line), "{line}");
         }
-        let removal = |address: &str| VpnClientChange::WireGuardAllowedIpRemove {
+        let removal = |address: &str, mask: &str| VpnClientChange::WireGuardAllowedIpRemove {
             name: "Wireguard7".to_owned(),
             public_key: key.clone(),
             address: address.to_owned(),
-            mask: "255.255.255.0".to_owned(),
+            mask: mask.to_owned(),
         };
 
-        let absent = vpn_clients::plan_change(fixture.context(), &removal("198.51.100.0")).await;
-        assert!(matches!(absent, Err(DomainError::ItemAbsent)), "{absent:?}");
+        for (address, mask) in [
+            ("198.51.100.0", "255.255.255.0"),
+            ("192.0.2.0", "255.255.255.128"),
+        ] {
+            let absent = vpn_clients::plan_change(fixture.context(), &removal(address, mask)).await;
+            assert!(
+                matches!(absent, Err(DomainError::ItemAbsent)),
+                "{address} {mask}: {absent:?}"
+            );
+        }
         assert_eq!(removals(&fixture), Vec::<String>::new(), "nothing sent");
 
         let mut changes = fixture.changes().await?;
-        let plan = vpn_clients::plan_change(fixture.context(), &removal("192.0.2.0")).await?;
+        let held = removal("192.0.2.0", "255.255.255.0");
+        let plan = vpn_clients::plan_change(fixture.context(), &held).await?;
         drop(
             changes
                 .apply_cli(vpn_clients::change_request(&plan)?)

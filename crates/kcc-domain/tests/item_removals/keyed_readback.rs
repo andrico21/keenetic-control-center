@@ -81,8 +81,8 @@ fn failed_on(outcome: &Outcome, field: &str) -> bool {
     matches!(outcome, Err(WorkflowError::VerificationFailed { field: found }) if found == field)
 }
 
-/// Todo 36: a router that keeps the lease, or answers its rows as text, under another key or
-/// as `null`, has not removed it; one that shows the lease gone, or only another lease, has.
+/// Todo 36: a router that keeps the lease, or answers its rows as text, under another key, as
+/// an object that is not empty or as `null`, has not removed it; one that shows the lease gone, or only another lease, has.
 #[tokio::test]
 async fn a_lease_the_readback_cannot_show_gone_fails_on_its_key() -> TestResult {
     let kept = json!({"mac": MAC, "ip": "192.0.2.50"});
@@ -91,6 +91,7 @@ async fn a_lease_the_readback_cannot_show_gone_fails_on_its_key() -> TestResult 
             json!([kept]),
             json!([MAC]),
             json!([{"host": MAC, "ip": "192.0.2.50"}]),
+            json!({"host": MAC, "ip": "192.0.2.50"}),
             Value::Null,
         ] {
             let outcome = lease_removed(firmware, &rows).await?;

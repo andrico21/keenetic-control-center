@@ -101,6 +101,26 @@ async fn profiles_allowed_addresses_and_mesh_members_are_removed() -> TestResult
     lab.stop().await
 }
 
+/// Todo 49: a `filter_profile` removal naming a `client` but no `preset` or `profile` is
+/// `invalid_arguments` and does not remove the custom profile of that `name`.
+#[tokio::test]
+async fn a_client_filter_removal_never_removes_the_profile() -> TestResult {
+    let lab = holding(true).await?;
+
+    let reply = lab
+        .call(
+            "kcc_dns_write",
+            json!({"host":"lab-1","op":"filter_profile","name":"kids","remove":true,
+                "client":"02:00:00:00:49:01","confirm":true}),
+            false,
+        )
+        .await?;
+
+    assert_eq!(reply.error(), Some("invalid_arguments"), "{reply:?}");
+    assert!(removals(&lab)?.is_empty(), "{:?}", removals(&lab)?);
+    lab.stop().await
+}
+
 /// Todo 49: removing a mesh member needs `confirm` and the server's destructive switch.
 #[tokio::test]
 async fn a_member_removal_needs_confirm_and_the_destructive_switch() -> TestResult {

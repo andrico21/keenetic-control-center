@@ -30,7 +30,7 @@ fn line(row: &ActionRow) -> String {
 /// The schedules of `table` with the buttons the role may use.
 ///
 /// `act` offers Add action and the removal of each action, `remove` the removal of the schedule.
-/// An action the router writes in a form no removal names, such as a list of days, has no
+/// An action whose time the removal cannot name ([`ActionRow::time`] is `None`) has no
 /// Remove.
 pub(super) fn view(
     table: &Table<Schedule>,
