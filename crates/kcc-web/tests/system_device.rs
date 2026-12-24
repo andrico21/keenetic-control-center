@@ -133,6 +133,49 @@ mod tests {
         Ok(())
     }
 
+    /// The power row shows the mode the configuration holds, offers Reset only then, and
+    /// tells a failed configuration read as a read failure.
+    #[tokio::test]
+    async fn the_power_row_shows_the_configured_mode() -> TestResult {
+        let fixture = Fixture::new().await?;
+        let operator = fixture.login("operator").await?;
+        let page = "/ui/r/home/system/device";
+        let reset = "hx-get=\"/ui/r/home/system/device/power/reset";
+        let before = text(fixture.get(page, &operator).await?).await?;
+        assert!(before.contains(&en(keys::WEB_KIT_NOT_REPORTED)), "{before}");
+        assert!(!before.contains(reset), "nothing configured to reset");
+
+        let response = fixture
+            .post(
+                "/ui/r/home/system/device/power",
+                &operator,
+                &form(&[("value", "front")]),
+            )
+            .await?;
+        assert_eq!(response.status(), StatusCode::OK);
+        let after = text(fixture.get(page, &operator).await?).await?;
+        assert!(
+            after.contains(&en(keys::WEB_SYSTEM_DEVICE_POWER_FRONT)),
+            "{after}"
+        );
+        assert!(!after.contains(&en(keys::WEB_KIT_NOT_REPORTED)), "{after}");
+        assert!(after.contains(reset), "the configured mode can be reset");
+
+        let faults = FaultInjection::default().fail_read_matching("running-config.txt", 100);
+        let failing = Fixture::with_faults(faults).await?;
+        let signed_in = failing.login("operator").await?;
+        let failed = text(failing.get(page, &signed_in).await?).await?;
+        assert!(
+            failed.contains(&en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")])),
+            "{failed}"
+        );
+        assert!(
+            !failed.contains(&en(keys::WEB_KIT_NOT_REPORTED)),
+            "{failed}"
+        );
+        Ok(())
+    }
+
     /// A failed read is told as a read failure, never as a router that reports nothing,
     /// and its dialog offers no form filled from nothing.
     #[tokio::test]

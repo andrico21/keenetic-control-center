@@ -75,25 +75,33 @@
       <div class="settings__row">
         <dt class="settings__label" id="security-backup-password">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_PASSWORD) }}</dt>
         <dd class="settings__value">{{ panel.password }}</dd>
-        {%- if let Some(href) = panel.set %}
-        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="security-backup-password">{{ t(keys::COMMON_EDIT) }}</button></dd>
-        {%- endif %}
-        {%- if let Some(href) = panel.clear %}
-        <dd class="settings__action"><button class="button button--ghost" type="button" hx-post="{{ href }}" hx-target="#page-outcome" aria-describedby="security-backup-password">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_CLEAR) }}</button></dd>
-        {%- endif %}
-        {%- if let Some(href) = panel.image %}
-        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="security-backup-password">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_IMAGE) }}</button></dd>
+        {%- if panel.set.is_some() || panel.clear.is_some() || panel.image.is_some() %}
+        <dd class="settings__action">
+          {%- if let Some(href) = panel.set %}
+          <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="security-backup-password">{{ t(keys::COMMON_EDIT) }}</button>
+          {%- endif %}
+          {%- if let Some(href) = panel.clear %}
+          <button class="button button--ghost" type="button" hx-post="{{ href }}" hx-target="#page-outcome" aria-describedby="security-backup-password">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_CLEAR) }}</button>
+          {%- endif %}
+          {%- if let Some(href) = panel.image %}
+          <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="security-backup-password">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_IMAGE) }}</button>
+          {%- endif %}
+        </dd>
         {%- endif %}
       </div>
       {%- if let Some(state) = panel.restored %}
       <div class="settings__row">
         <dt class="settings__label" id="security-backup-state">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_STATE) }}</dt>
         <dd class="settings__value">{{ state }}</dd>
-        {%- if let Some(href) = panel.discard %}
-        <dd class="settings__action"><button class="button button--ghost" type="button" hx-post="{{ href }}" hx-target="#page-outcome" aria-describedby="security-backup-state">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_DISCARD) }}</button></dd>
-        {%- endif %}
-        {%- if let Some(href) = panel.commit %}
-        <dd class="settings__action"><button class="button button--danger-ghost" type="button" hx-post="{{ href }}" hx-target="#page-outcome" aria-describedby="security-backup-state">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_COMMIT) }}</button></dd>
+        {%- if panel.discard.is_some() || panel.commit.is_some() %}
+        <dd class="settings__action">
+          {%- if let Some(href) = panel.discard %}
+          <button class="button button--ghost" type="button" hx-post="{{ href }}" hx-target="#page-outcome" aria-describedby="security-backup-state">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_DISCARD) }}</button>
+          {%- endif %}
+          {%- if let Some(href) = panel.commit %}
+          <button class="button button--danger-ghost" type="button" hx-post="{{ href }}" hx-target="#page-outcome" aria-describedby="security-backup-state">{{ t(keys::WEB_SYSTEM_SECURITY_BACKUP_COMMIT) }}</button>
+          {%- endif %}
+        </dd>
         {%- endif %}
       </div>
       {%- endif %}

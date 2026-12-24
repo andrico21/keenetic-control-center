@@ -1162,6 +1162,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **The device page shows the indicator power mode, and its Edit opens the editor.** The page said
+  "Not reported" whatever was set; it now shows the mode the running configuration holds
+  (`system led power shutdown <mode>`), offers Reset only when one is set, and shows the read-failure
+  notice when the read fails. `kcc system indicators` and the MCP `indicators` area report it as
+  `power`. A settings row with two or more actions (the power row, a general option with Edit and
+  Reset, the backup rows of the Security page) placed them in one spot, so a click on Edit hit the
+  button on top; they now sit side by side.
 - **VPN server interface and address pool changes no longer end as "not verified".** The router
   answers the bound interface as a name and the pool size as text; kcc expected the shape of its
   own request, so an applied change of the PPTP/L2TP, SSTP or OpenConnect server was reported as

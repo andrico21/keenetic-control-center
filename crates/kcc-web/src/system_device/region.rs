@@ -58,9 +58,14 @@ pub(crate) struct Table {
 pub(crate) struct Region {
     /// Locale carrier.
     shell: Shell,
+    /// The localized indicator power mode the configuration holds, if any.
+    power: Option<String>,
+    /// Why the power mode's read failed: the panel then says so instead of a value.
+    power_problem: Option<ReadProblem>,
     /// The indicator power mode row's Edit, when the role may change it.
     power_edit: Option<String>,
-    /// The indicator power mode row's Reset.
+    /// The indicator power mode row's Reset, when a mode is configured and the role may
+    /// change it.
     power_reset: Option<String>,
     /// The tables.
     tables: Vec<Table>,
@@ -80,6 +85,17 @@ where
         Ok(found) => (found, None),
         Err(error) => (T::default(), Some(domain_problem(&error))),
     }
+}
+
+/// The localized name of the indicator power mode the router calls `mode`, or `mode` itself.
+fn power_label(locale: Locale, mode: &str) -> String {
+    let key = match mode {
+        "all" => keys::WEB_SYSTEM_DEVICE_POWER_ALL,
+        "back" => keys::WEB_SYSTEM_DEVICE_POWER_BACK,
+        "front" => keys::WEB_SYSTEM_DEVICE_POWER_FRONT,
+        other => return other.to_owned(),
+    };
+    tr(locale, key, None)
 }
 
 /// The address of the dialog or confirmation of `item`'s row `name` / `action`.
@@ -166,7 +182,7 @@ impl Region {
                 })
                 .collect(),
             empty: none(),
-            problem: maps_problem,
+            problem: maps_problem.clone(),
         };
         let usb_table = Table {
             id: "device-usb",
@@ -187,10 +203,14 @@ impl Region {
             empty: none(),
             problem: usb_problem,
         };
+        let power = maps.power.as_deref().map(|mode| power_label(locale, mode));
         Self {
             shell: fragment_shell(locale),
+            power_reset: (may("led_power") && power.is_some())
+                .then(|| url(router, Item::Power, "/reset", "", "")),
+            power,
+            power_problem: maps_problem,
             power_edit: may("led_power").then(|| url(router, Item::Power, "", "", "")),
-            power_reset: may("led_power").then(|| url(router, Item::Power, "/reset", "", "")),
             tables: vec![leds, buttons, usb_table],
             oob: false,
         }

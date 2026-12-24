@@ -94,6 +94,9 @@ pub struct Indicators {
     pub handlers: Vec<Handler>,
     /// The indicator power modes the hardware supports.
     pub power_modes: Vec<String>,
+    /// The indicator power mode the running configuration holds (`system led power
+    /// shutdown <mode>`), in the router's word; `None` when it holds none.
+    pub power: Option<String>,
 }
 
 /// How much of the indicators the front panel switches off.
@@ -131,16 +134,36 @@ impl PowerShutdown {
     }
 }
 
-/// Reads the LED and button maps.
+/// Reads the LED and button maps and the configured indicator power mode.
+///
+/// `show led` does not report the power mode, and the captured `show rc system led` of a
+/// router without one is `{}`, so the mode is read from the line the write itself is proven
+/// by: `system led power shutdown <mode>` in the running configuration.
 ///
 /// # Errors
 ///
 /// Returns an error when a router request fails or its reply does not decode
-/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`]).
+/// ([`DomainError::Rci`], [`DomainError::UnreadableAnswer`],
+/// [`DomainError::InvalidResponse`]).
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, read requests only; cancellation changes nothing on the router.
 #[inline]
 pub async fn read(router: &RouterCtx) -> Result<Indicators> {
+    let mut indicators = maps(router).await?;
+    let lines = setting::running_lines(router).await?;
+    indicators.power = setting::starting(&lines, &["system", "led", "power", "shutdown"])
+        .find_map(|line| line.get(4).cloned());
+    Ok(indicators)
+}
+
+/// Reads the LED and button maps, without the power mode.
+///
+/// # Errors
+///
+/// As [`read`], without the configuration's errors.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read requests only; cancellation changes nothing on the router.
+async fn maps(router: &RouterCtx) -> Result<Indicators> {
     let log = router.client.log_id();
     let leds: Value = read_show(&router.client, &["show", "led", "bindings"]).await?;
     let controls: Value = read_show(&router.client, &["show", "led", "controls"]).await?;
@@ -173,6 +196,7 @@ pub async fn read(router: &RouterCtx) -> Result<Indicators> {
             Some(listed) => decode::value(log, "show led controls", listed)?,
             None => Vec::new(),
         },
+        power: None,
     })
 }
 

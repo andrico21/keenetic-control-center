@@ -3,18 +3,26 @@
 <div class="panels" id="device-region"{% if oob %} hx-swap-oob="true"{% endif %}>
   <section class="panel" aria-labelledby="device-power-title">
     <h2 class="panel__title" id="device-power-title">{{ t(keys::WEB_SYSTEM_DEVICE_POWER) }}</h2>
+    {%- if let Some(message) = power_problem %}
+    {{ kit::read_problem(message) }}
+    {%- else %}
     <dl class="settings">
       <div class="settings__row">
         <dt class="settings__label" id="device-power">{{ t(keys::WEB_SYSTEM_DEVICE_POWER) }}</dt>
-        <dd class="settings__value"><span class="muted">{{ t(keys::WEB_KIT_NOT_REPORTED) }}</span></dd>
-        {%- if let Some(href) = power_edit %}
-        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="device-power">{{ t(keys::COMMON_EDIT) }}</button></dd>
-        {%- endif %}
-        {%- if let Some(href) = power_reset %}
-        <dd class="settings__action"><button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="device-power">{{ t(keys::WEB_SYSTEM_OPTIONS_RESET) }}</button></dd>
+        <dd class="settings__value">{% if let Some(mode) = power %}{{ mode }}{% else %}<span class="muted">{{ t(keys::WEB_KIT_NOT_REPORTED) }}</span>{% endif %}</dd>
+        {%- if power_edit.is_some() || power_reset.is_some() %}
+        <dd class="settings__action">
+          {%- if let Some(href) = power_edit %}
+          <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="device-power">{{ t(keys::COMMON_EDIT) }}</button>
+          {%- endif %}
+          {%- if let Some(href) = power_reset %}
+          <button class="button button--ghost" type="button" hx-get="{{ href }}" hx-target="#dialog-content" aria-describedby="device-power">{{ t(keys::WEB_SYSTEM_OPTIONS_RESET) }}</button>
+          {%- endif %}
+        </dd>
         {%- endif %}
       </div>
     </dl>
+    {%- endif %}
   </section>
   {%- for table in tables %}
   <section class="panel" aria-labelledby="{{ table.id }}-title">

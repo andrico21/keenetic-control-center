@@ -577,9 +577,11 @@ with the unsaved badge, one validation failure that sends nothing, one router er
 ### Settings list (`kit::setting`)
 - `<dl class="settings">` inside a panel; one row per setting: label (muted), value (or
   "Not reported", muted), and a ghost Edit button opening the setting's dialog, described
-  by its label, only where the role may change it. Rows are separated by 1px hairlines and
-  are equally tall whether they hold a button or not; below 48rem the label sits above the
-  value.
+  by its label, only where the role may change it. A row with more actions (Edit and Reset)
+  keeps them side by side in its one `settings__action` cell: separate cells share one grid
+  area and stack. Rows are separated by 1px hairlines and are equally tall whether they hold
+  a button or not; in a list narrower than 32rem (a phone, or a panel of the panels grid)
+  the label sits above the value.
 
 ### Outcome region (`kit::outcome_region`)
 - `#page-outcome`, `aria-live="polite"`, hidden while it holds nothing; actions target it.

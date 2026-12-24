@@ -169,7 +169,8 @@ async fn an_unlisted_led_is_refused_unsent() -> TestResult {
     fixture.shutdown().await
 }
 
-/// The indicator power mode is set and returned to the default.
+/// The indicator power mode is set, read from the configuration, and returned to the
+/// default.
 #[tokio::test]
 async fn the_indicator_power_mode_is_set_and_returned() -> TestResult {
     for firmware in PROFILES {
@@ -180,6 +181,7 @@ async fn the_indicator_power_mode_is_set_and_returned() -> TestResult {
             indicators::plan_power_reset(router).await,
             Err(DomainError::ItemAbsent)
         ));
+        assert_eq!(indicators::read(router).await?.power, None);
 
         let set = indicators::plan_power(router, PowerShutdown::Front).await?;
         drop(changes.apply_cli(setting::request(&set)?).await?);
@@ -188,6 +190,10 @@ async fn the_indicator_power_mode_is_set_and_returned() -> TestResult {
                 .handle()
                 .running_config_text()
                 .contains("system led power shutdown front")
+        );
+        assert_eq!(
+            indicators::read(router).await?.power.as_deref(),
+            Some("front")
         );
 
         let reset = indicators::plan_power_reset(router).await?;
@@ -198,6 +204,7 @@ async fn the_indicator_power_mode_is_set_and_returned() -> TestResult {
                 .running_config_text()
                 .contains("system led power shutdown")
         );
+        assert_eq!(indicators::read(router).await?.power, None);
         drop(changes);
         fixture.shutdown().await?;
     }

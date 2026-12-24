@@ -5,18 +5,18 @@
 
 use kcc_rci::RciError;
 
-use super::{Indicators, read};
+use super::{Indicators, maps};
 use crate::{DomainError, Result, RouterCtx, system::setting::invalid};
 
 /// The maps the router lists, or none from a router that does not answer the reads.
 ///
 /// # Errors
 ///
-/// As [`read`], except that a router without the reads lists nothing.
+/// As [`maps`], except that a router without the reads lists nothing.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, read requests only; cancellation changes nothing on the router.
 pub(crate) async fn listed(router: &RouterCtx) -> Result<Indicators> {
-    match read(router).await {
+    match maps(router).await {
         Err(DomainError::Rci(RciError::NotFound)) => Ok(Indicators::default()),
         answer => answer,
     }
