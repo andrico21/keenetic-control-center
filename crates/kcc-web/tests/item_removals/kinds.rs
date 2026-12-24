@@ -50,6 +50,10 @@ pub(crate) struct Kind {
     pub field: &'static str,
 }
 
+/// The removal of the start action of `night`.
+const ACTION: &str =
+    "/ui/r/home/system/schedules/action/remove?name=night&action=start&minute=0&hour=22&days=1%2C5";
+
 /// The kinds under test.
 pub(crate) fn kinds() -> Vec<Kind> {
     vec![
@@ -88,6 +92,33 @@ pub(crate) fn kinds() -> Vec<Kind> {
             line: "no schedule night".to_owned(),
             audit: "web.schedule_remove",
             field: "schedule",
+        },
+        Kind {
+            what: "DNS filter profile",
+            lines: vec![
+                "dns-proxy filter profile kids".to_owned(),
+                "dns-proxy filter profile guests".to_owned(),
+            ],
+            address: "/ui/r/home/dns/remove/profile?name=kids".to_owned(),
+            typed: "kids".to_owned(),
+            unlisted: "/ui/r/home/dns/remove/profile?name=work".to_owned(),
+            line: "no dns-proxy filter profile kids".to_owned(),
+            audit: "web.dns_profile_remove",
+            field: "dns-proxy filter profile kids",
+        },
+        Kind {
+            what: "schedule action",
+            lines: vec![
+                "schedule night".to_owned(),
+                "schedule night action start 0 22 1,5".to_owned(),
+                "schedule night action stop 30 6 1,5".to_owned(),
+            ],
+            address: ACTION.to_owned(),
+            typed: "night".to_owned(),
+            unlisted: ACTION.replace("hour=22", "hour=23"),
+            line: "no schedule night action start 0 22 1,5".to_owned(),
+            audit: "web.schedule_action_remove",
+            field: "/schedule/night/action",
         },
     ]
 }

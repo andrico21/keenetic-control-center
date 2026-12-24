@@ -9,7 +9,7 @@ use kcc_domain::{
         read as firewall_read,
         rule_list::ListedRule,
     },
-    schedules::{self, ActionTime, ScheduleAction},
+    schedules::{self, ActionTime, ScheduleAction, weekdays::ScheduleDays},
 };
 
 use super::{
@@ -166,7 +166,7 @@ const fn rule_protocol(choice: RuleProtocolChoice) -> Protocol {
 }
 
 /// The timed action of the command line's choice, minute, hour and days.
-const fn action_time(action: ActionChoice, minute: u8, hour: u8, days: u8) -> ActionTime {
+const fn action_time(action: ActionChoice, minute: u8, hour: u8, days: ScheduleDays) -> ActionTime {
     let kind = match action {
         ActionChoice::Start => ScheduleAction::Start,
         ActionChoice::Stop => ScheduleAction::Stop,
@@ -218,7 +218,7 @@ pub(crate) async fn schedules(ctx: &Ctx, command: SchedulesCommand) -> Outcome {
             minute,
             hour,
             days,
-        } => schedules::plan_action(router, &name, action_time(action, minute, hour, days))?,
+        } => schedules::plan_action(router, &name, &action_time(action, minute, hour, days))?,
         SchedulesCommand::Remove { name } => schedules::plan_remove(router, &name).await?,
         SchedulesCommand::RemoveAction {
             name,
@@ -227,7 +227,7 @@ pub(crate) async fn schedules(ctx: &Ctx, command: SchedulesCommand) -> Outcome {
             hour,
             days,
         } => {
-            schedules::plan_remove_action(router, &name, action_time(action, minute, hour, days))
+            schedules::plan_remove_action(router, &name, &action_time(action, minute, hour, days))
                 .await?
         }
     };

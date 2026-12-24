@@ -27,6 +27,15 @@ mod ambiguous;
     clippy::panic_in_result_fn,
     reason = "acceptance assertions establish the MCP tool contract"
 )]
+#[path = "item_removals/left.rs"]
+mod left;
+#[cfg(test)]
+#[expect(
+    clippy::missing_errors_doc,
+    clippy::missing_panics_doc,
+    clippy::panic_in_result_fn,
+    reason = "acceptance assertions establish the MCP tool contract"
+)]
 #[path = "item_removals/nat_collateral.rs"]
 mod nat_collateral;
 #[cfg(test)]
@@ -175,8 +184,8 @@ mod tests {
             ),
             (
                 "kcc_schedules_write",
-                json!({"host":"lab-1","op":"action","name":"night","value":"stop","at":[30,6,62],"remove":true}),
-                "no schedule night action stop 30 6 62".to_owned(),
+                json!({"host":"lab-1","op":"action","name":"night","value":"stop","at":[30,6],"days":"1,2,3,4,5","remove":true}),
+                "no schedule night action stop 30 6 1,2,3,4,5".to_owned(),
             ),
             (
                 "kcc_vpn_clients_write",
@@ -213,7 +222,7 @@ mod tests {
             "ip dhcp host 02:00:00:00:36:01 192.0.2.50".to_owned(),
             "ip dhcp pool pool-36".to_owned(),
             "schedule night".to_owned(),
-            "schedule night action stop 30 6 62".to_owned(),
+            "schedule night action stop 30 6 1,2,3,4,5".to_owned(),
             "schedule day".to_owned(),
             "interface Wireguard7".to_owned(),
             format!("interface Wireguard7 wireguard peer {first}"),
@@ -263,7 +272,7 @@ mod tests {
         for call in [
             json!({"host":"lab-1","op":"create","name":"week","remove":true}),
             json!({"host":"lab-1","op":"create","name":"night","remove":true}),
-            json!({"host":"lab-1","op":"action","name":"night","value":"start","at":[1_u8,1_u8,1_u8],"remove":true}),
+            json!({"host":"lab-1","op":"action","name":"night","value":"start","at":[1_u8,1_u8],"days":"1","remove":true}),
         ] {
             let reply = lab.call("kcc_schedules_write", call.clone(), false).await?;
             assert_eq!(

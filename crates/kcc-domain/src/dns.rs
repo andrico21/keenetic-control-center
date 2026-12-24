@@ -10,6 +10,7 @@ pub mod host_filters;
 mod interface;
 pub mod listed;
 mod operations;
+pub mod profiles;
 mod readback;
 mod rebind;
 mod render;
@@ -328,6 +329,12 @@ pub enum DnsChange {
         domain: String,
         /// Resolved address.
         address: String,
+    },
+    /// Remove one custom filtering profile (`no dns-proxy filter profile`); refused while a
+    /// client or an interface is assigned it.
+    RemoveFilterProfile {
+        /// Profile name.
+        name: String,
     },
     /// Remove an FQDN object group with its entries (`no object-group fqdn`).
     RemoveFqdnGroup {

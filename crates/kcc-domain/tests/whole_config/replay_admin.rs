@@ -111,9 +111,9 @@ async fn schedules_ops(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> Tes
                 kind,
                 number("min").unwrap_or_default(),
                 number("hour").unwrap_or_default(),
-                number("dow").unwrap_or_default(),
+                text(row, "dow").ok_or("a day list")?.parse()?,
             );
-            let removed = schedules::plan_remove_action(router, &name, held)
+            let removed = schedules::plan_remove_action(router, &name, &held)
                 .await
                 .and_then(|op| schedules::change_request(&op));
             out.push(Replayed::new(

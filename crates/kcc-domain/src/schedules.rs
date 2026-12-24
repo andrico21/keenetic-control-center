@@ -4,7 +4,11 @@ use alloc::{collections::BTreeMap, vec};
 
 mod configured;
 mod references;
+/// The configured action rows.
+pub mod rows;
 mod verification;
+/// The days of an action.
+pub mod weekdays;
 
 use kcc_app::{
     permissions::Permission,
@@ -14,6 +18,7 @@ use kcc_catalog::{Risk, ValidatedRequest};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use self::weekdays::ScheduleDays;
 use crate::{
     ChangeOp, DomainDescriptor, DomainError, DomainId, OperationDescriptor, Result, RouterCtx,
     cli_token, cli_token::validate as validate_token, decode, descriptor, lenient, planning,
@@ -59,7 +64,7 @@ impl ScheduleAction {
 }
 
 /// One schedule action with minute, hour, and day-of-week fields.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub struct ActionTime {
     /// Action kind.
@@ -68,20 +73,20 @@ pub struct ActionTime {
     pub minute: u8,
     /// Hour field.
     pub hour: u8,
-    /// Day-of-week bit field.
-    pub day_of_week: u8,
+    /// Days of the week.
+    pub days: ScheduleDays,
 }
 
 impl ActionTime {
     /// Creates a schedule action.
     #[inline]
     #[must_use]
-    pub const fn new(action: ScheduleAction, minute: u8, hour: u8, day_of_week: u8) -> Self {
+    pub const fn new(action: ScheduleAction, minute: u8, hour: u8, days: ScheduleDays) -> Self {
         Self {
             action,
             minute,
             hour,
-            day_of_week,
+            days,
         }
     }
 }
@@ -193,7 +198,7 @@ pub fn plan_description(router: &RouterCtx, name: &str, description: &str) -> Re
 /// ([`DomainError::InvalidCliToken`]), or when the catalog refuses a planned request
 /// ([`DomainError::Validation`]).
 #[inline]
-pub fn plan_action(router: &RouterCtx, name: &str, action: ActionTime) -> Result<ChangeOp> {
+pub fn plan_action(router: &RouterCtx, name: &str, action: &ActionTime) -> Result<ChangeOp> {
     validate_token(name)?;
     Ok(plan(vec![
         validate(router, "schedule", &json!({"name":name}))?,
@@ -204,7 +209,7 @@ pub fn plan_action(router: &RouterCtx, name: &str, action: ActionTime) -> Result
                 "action":action.action.name(),
                 "min":action.minute,
                 "hour":action.hour,
-                "dow":action.day_of_week,
+                "dow":action.days.as_str(),
             }),
         )?,
     ]))
@@ -242,9 +247,6 @@ pub async fn plan_remove(router: &RouterCtx, name: &str) -> Result<ChangeOp> {
 /// Plans removing one timed action of the schedule `name`: the row the router keeps with
 /// the same action, minute, hour and days.
 ///
-/// The days are named in the form the catalog takes (a number); a row whose days the router
-/// writes in another form, such as a list of day numbers, is refused rather than guessed.
-///
 /// # Errors
 ///
 /// Returns [`DomainError::ItemAbsent`] when the router lists no such schedule or action,
@@ -259,21 +261,17 @@ pub async fn plan_remove(router: &RouterCtx, name: &str) -> Result<ChangeOp> {
 pub async fn plan_remove_action(
     router: &RouterCtx,
     name: &str,
-    action: ActionTime,
+    action: &ActionTime,
 ) -> Result<ChangeOp> {
     validate_token(name)?;
     let listed = configured::read(router).await?;
     let schedule = planning::only(listed.iter().filter(|row| row.is_named(name)))?;
-    let (minute, hour, days) = (
-        action.minute.to_string(),
-        action.hour.to_string(),
-        action.day_of_week.to_string(),
-    );
+    let (minute, hour) = (action.minute.to_string(), action.hour.to_string());
     drop(planning::only(
         schedule
             .actions(router)?
             .into_iter()
-            .filter(|row| row.is((action.action.name(), &minute, &hour, &days))),
+            .filter(|row| row.is((action.action.name(), &minute, &hour, action.days.as_str()))),
     )?);
     Ok(plan(vec![
         validate(router, "schedule", &json!({"name":name}))?,
@@ -284,7 +282,7 @@ pub async fn plan_remove_action(
                 "action":action.action.name(),
                 "min":action.minute,
                 "hour":action.hour,
-                "dow":action.day_of_week,
+                "dow":action.days.as_str(),
                 "no":true,
             }),
         )?,
@@ -361,7 +359,7 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
                 request
                     .value()
                     .get("dow")
-                    .and_then(Value::as_u64)
+                    .and_then(Value::as_str)
                     .ok_or(DomainError::InvalidResponse)?
             ),
             _ => return Err(DomainError::InvalidResponse),

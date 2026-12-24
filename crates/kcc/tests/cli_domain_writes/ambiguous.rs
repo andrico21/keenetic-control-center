@@ -33,7 +33,7 @@ fn written(router: &Handle) -> Vec<String> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_lease_and_an_action_listed_twice_exit_four_and_send_nothing()
 -> Result<(), Box<dyn Error>> {
-    let stop = json!({"action": "stop", "min": "30", "hour": "6", "dow": "62"});
+    let stop = json!({"action": "stop", "min": "30", "hour": "6", "dow": "1,2,3,4,5"});
     let faults = FaultInjection::default()
         .rc_override(
             "/ip/dhcp/host",
@@ -58,7 +58,7 @@ async fn a_lease_and_an_action_listed_twice_exit_four_and_send_nothing()
             "--hour",
             "6",
             "--days",
-            "62",
+            "1,2,3,4,5",
         ],
     ] {
         let run = lab.run(&args)?;

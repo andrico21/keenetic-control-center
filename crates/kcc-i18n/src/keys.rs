@@ -13499,8 +13499,36 @@ pub const WEB_INTERNET_ON_DEMAND_TIME_HELP: MessageKey =
 pub const WEB_INTERNET_ON_DEMAND_TIME_ERROR: MessageKey =
     MessageKey::new("web-internet-on-demand-time-error");
 
+/// `web-dns-profile-remove` in `web.ftl`.
+pub const WEB_DNS_PROFILE_REMOVE: MessageKey = MessageKey::new("web-dns-profile-remove");
+
+/// `web-dns-profile-remove-title` in `web.ftl`.
+pub const WEB_DNS_PROFILE_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-dns-profile-remove-title");
+
+/// `web-dns-profile-remove-text` in `web.ftl`.
+pub const WEB_DNS_PROFILE_REMOVE_TEXT: MessageKey = MessageKey::new("web-dns-profile-remove-text");
+
+/// `web-system-schedules-times` in `web.ftl`.
+pub const WEB_SYSTEM_SCHEDULES_TIMES: MessageKey = MessageKey::new("web-system-schedules-times");
+
+/// `web-system-schedules-no-times` in `web.ftl`.
+pub const WEB_SYSTEM_SCHEDULES_NO_TIMES: MessageKey =
+    MessageKey::new("web-system-schedules-no-times");
+
+/// `web-system-schedules-action-remove-title` in `web.ftl`.
+pub const WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TITLE: MessageKey =
+    MessageKey::new("web-system-schedules-action-remove-title");
+
+/// `web-system-schedules-action-remove-text` in `web.ftl`.
+pub const WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TEXT: MessageKey =
+    MessageKey::new("web-system-schedules-action-remove-text");
+
+/// `web-mesh-remove` in `web.ftl`.
+pub const WEB_MESH_REMOVE: MessageKey = MessageKey::new("web-mesh-remove");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4136] = [
+pub static ALL: [MessageKey; 4144] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -17637,4 +17665,12 @@ pub static ALL: [MessageKey; 4136] = [
     WEB_INTERNET_ON_DEMAND_TIME_TITLE,
     WEB_INTERNET_ON_DEMAND_TIME_HELP,
     WEB_INTERNET_ON_DEMAND_TIME_ERROR,
+    WEB_DNS_PROFILE_REMOVE,
+    WEB_DNS_PROFILE_REMOVE_TITLE,
+    WEB_DNS_PROFILE_REMOVE_TEXT,
+    WEB_SYSTEM_SCHEDULES_TIMES,
+    WEB_SYSTEM_SCHEDULES_NO_TIMES,
+    WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TITLE,
+    WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TEXT,
+    WEB_MESH_REMOVE,
 ];

@@ -9,10 +9,14 @@ mod ambiguous;
 mod entware;
 #[path = "item_removals/kinds.rs"]
 mod kinds;
+#[path = "item_removals/mesh.rs"]
+mod mesh;
 #[path = "item_removals/nat_collateral.rs"]
 mod nat_collateral;
 #[path = "item_removals/peers.rs"]
 mod peers;
+#[path = "item_removals/schedule_days.rs"]
+mod schedule_days;
 #[expect(
     dead_code,
     reason = "the shared Web UI test support; this suite needs part of it"
@@ -138,7 +142,9 @@ mod tests {
                 "{}: {removed}",
                 kind.what
             );
-            let new: Vec<String> = sent(fixture.handle()).split_off(unsent.len());
+            let mut new: Vec<String> = sent(fixture.handle()).split_off(unsent.len());
+            // A schedule's action is removed inside its schedule's context line.
+            new.retain(|line| line != "schedule night");
             assert_eq!(new.as_slice(), slice::from_ref(&kind.line), "{}", kind.what);
             assert_eq!(
                 fixture.outcomes(kind.audit)?,
@@ -218,6 +224,8 @@ mod tests {
             "ip dhcp host 02:00:00:00:36:01 192.0.2.99",
             "schedule night",
             "ip hotspot host 02:00:00:00:36:01 schedule night",
+            "dns-proxy filter profile kids",
+            "dns-proxy filter assign host profile 02:00:00:00:36:01 kids",
         ] {
             assert!(fixture.handle().configure(line), "{line}");
         }
@@ -234,6 +242,11 @@ mod tests {
                 "/ui/r/home/system/schedules/remove?name=night",
                 "night",
                 keys::WEB_SYSTEM_SCHEDULES_ERROR_IN_USE,
+            ),
+            (
+                "/ui/r/home/dns/remove/profile?name=kids",
+                "kids",
+                keys::WEB_NTCE_ERROR_IN_USE,
             ),
         ] {
             let body = text(fixture.post(address, &operator, &typed(name, name)).await?).await?;

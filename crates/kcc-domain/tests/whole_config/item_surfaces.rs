@@ -53,10 +53,6 @@ const DEFERRED: &[&str] = &[
     "Crypto map cli",
     "Crypto map domain",
     "Crypto map mcp",
-    "DNS filter profile cli",
-    "DNS filter profile domain",
-    "DNS filter profile mcp",
-    "DNS filter profile web",
     "IKE policy cli",
     "IKE policy domain",
     "IKE policy mcp",
@@ -69,12 +65,6 @@ const DEFERRED: &[&str] = &[
     "IPsec transform set cli",
     "IPsec transform set domain",
     "IPsec transform set mcp",
-    "Schedule action web",
-    "WireGuard allowed address cli",
-    "WireGuard allowed address mcp",
-    "kcc_backup_create mcp",
-    "Mesh/acquire registry",
-    "user add cli",
 ];
 
 /// Todo 36: the removals the table and the exceptions defer are the ones this list names (the

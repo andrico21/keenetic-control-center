@@ -369,6 +369,7 @@ pub(crate) const EXPOSED: &[Exposure] = &[
     on(Wifi, "uplink_wps", "wifi uplink wps"),
     on(Mesh, "acquire", "mesh acquire"),
     on(Mesh, "member_reboot", "mesh reboot"),
+    on(Mesh, "member_remove", "mesh remove-member"),
     on(Mesh, "update_check", "mesh update-check"),
     on(Mesh, "update_start", "mesh update-start"),
     on(Mesh, "backhaul_shutdown", "mesh backhaul"),

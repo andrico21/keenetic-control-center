@@ -399,7 +399,12 @@ keeps the old value fails with "verification failed" naming the setting (for exa
 password is always the same, so setting the password it already has fails the same way:
 the stored value did not change. When the stored value cannot be read before the write,
 nothing is sent. A first password, where none was stored, is checked for presence only.
-- **Mesh** (`/mesh`): mesh members with check, update and restart actions. The table
+- **Mesh** (`/mesh`): mesh members with check, update, restart and remove actions. Remove
+  (`kcc mesh remove-member <id> --confirm-member <id>`, `member_remove` over MCP) sends
+  `no mws member <id>`, which according to the router's manual leaves the member pending a factory
+  reset. It is destructive: the router name is typed back, the id must be one the router lists, and
+  the removal is reported failed while the router still lists the member (whether a real router
+  drops it at once is not verified). The table
   shows each member's name, Model, Mode, IP address, MAC address, Firmware, Clients and
   Internet; a column the router doesn't report for a member reads Not reported. The
   Status column appears only when a member reports whether it is online (firmware 5.1.10
@@ -650,7 +655,11 @@ words and cannot be removed here. The same changes are `kcc firewall ipv6 ...` a
 
 `/ui/r/<router>/dns` has tabs for upstream servers (plain, DNS over TLS, DNS over
 HTTPS), filtering (engine, profiles, assignments, intercept), static records, FQDN
-lists and DNS routes. Removing filter profiles isn't offered yet. The filtering tab lists
+lists and DNS routes. A custom filter profile has a Remove in the Profiles panel
+(`kcc dns remove-filter-profile <name>`; over MCP `kcc_dns_write` with `filter_profile`, `name` and
+`remove: true`): the profile's name is typed back, a profile that a client or an interface is still
+assigned is refused, and `no dns-proxy filter profile <name>` is read back from the running
+configuration. The filtering tab lists
 the preset or profile the router assigns to each client (from the `dns-proxy filter assign
 host` rows) and removes one: a typed confirmation, then `no dns-proxy filter assign host
 preset|profile <mac>`, read back as that client's row of that kind gone, and only for a
@@ -727,7 +736,10 @@ is removed from its row, which asks for a plain confirmation showing the peer's 
 key (the Write permission, like a route or a port forward; deleting the connection itself
 stays destructive), or with `kcc vpn remove-wireguard-peer <tunnel> --public-key <key>` or
 `wireguard_peer` with `remove: true` over MCP; a key the router does not list is refused
-before anything is sent. Client types other than
+before anything is sent. One allowed address is removed by editing the peer's list on the Web, or
+with `kcc vpn remove-wireguard-allowed-ip <tunnel> --public-key <key> --address <a> --mask <m>` or
+`wireguard_allowed_ip` with `remove: true` over MCP; an address and mask the peer does not hold, as
+the router spells them, are refused before anything is sent. Client types other than
 WireGuard have no create form here (PPTP, L2TP and SSTP connections are added on the Tunnels tab),
 but their credentials can be set: the password of an L2TP/IPsec, PPTP or SSTP connection, the
 IPsec key of an L2TP/IPsec connection, and the pre-shared key and XAuth password of an
@@ -893,10 +905,13 @@ connection, and so is adding a tunnel with an address of its own interface.
   guided setup, the SSH access and the packages and services are described under
   [System > Entware](#system--entware) below.
 - **Schedules**: create schedules and their actions, and remove a schedule (the name typed
-  back; refused while a client, a rule or an access point still names it). `kcc schedules
-  remove <name>` and `remove-action`, and `kcc_schedules_write` with `remove: true`, do the
-  same; an action is removed by the action, minute, hour and days the router lists, and a
-  row whose days the router writes as a list of day numbers is not guessed.
+  back; refused while a client, a rule or an access point still names it). The Web page lists
+  each schedule's configured actions, each with its own Remove. An action's days are the
+  router's list: numbers from 0 (Sunday) to 6 (Saturday) separated by commas, or `*` for every
+  day (`kcc schedules action night start --hour 7 --minute 0 --days 1,2,3,4,5`; over MCP `at`
+  is the minute and hour and `days` the list). `kcc schedules remove <name>` and
+  `remove-action`, and `kcc_schedules_write` with `remove: true`, remove the same; an action is
+  removed by the action, minute, hour and days exactly as the router lists them.
 - **KeenDNS**: book or drop a name, set the access level, publish web applications. The page
   lists the published web applications with who may reach each from the Internet (nobody,
   anybody, or anybody who signs in with a router account: `ip http proxy <name>
@@ -1215,7 +1230,9 @@ is redacted like every router answer unless you hold RevealSecrets on that route
 `/ui/admin` holds:
 
 - **Users**: create accounts, change roles, disable, unlock, delete. The last enabled
-  admin can't be removed, and nobody can act on their own account here.
+  admin can't be removed, and nobody can act on their own account here. On the command line
+  `kcc user delete <name>` deletes an account under the same rules, confirmed with
+  `--confirm-destructive <name>` or the name typed back.
 - **Roles**: custom roles with permissions and router-name globs (for example `lab-*`).
   You can grant only roles whose permissions and routers you hold yourself (the CLI's
   `kcc user add` and `kcc apikey create` apply the same rule to the `[cli] role`). The

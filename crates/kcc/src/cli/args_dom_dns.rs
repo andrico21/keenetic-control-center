@@ -160,6 +160,12 @@ pub enum DnsCommand {
         /// Server address.
         address: String,
     },
+    /// Remove a custom filter profile; refused while a client or an interface is assigned
+    /// it.
+    RemoveFilterProfile {
+        /// Profile name.
+        name: String,
+    },
     /// Remove a plain DNS server, named as `kcc dns config` lists it.
     RemoveNameServer {
         /// Server address.

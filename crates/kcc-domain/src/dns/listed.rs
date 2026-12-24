@@ -5,12 +5,14 @@ use super::{
     DnsChange, configured,
     configured::FilterKind,
     host_filters::{HostFilterKind, host_filters, neighbour_checks},
-    plan_change, require_listed,
+    plan_change, profiles, require_listed,
 };
 use crate::{ChangeOp, DomainError, Result, RouterCtx};
 
 /// What a change needs the router to list, or not to list, before it is sent.
 enum Need<'change> {
+    /// A custom filter profile nothing is assigned, by name.
+    Profile(&'change str),
     /// A static record by domain and address.
     Record(&'change str, &'change str),
     /// A domain list by name.
@@ -29,7 +31,9 @@ enum Need<'change> {
 /// What `change` needs the router to list, or not to list, and whether it is a removal; `None`
 /// for a change that passes unread.
 fn needed(change: &DnsChange) -> Option<(Need<'_>, bool)> {
-    if let DnsChange::RemoveStaticHost { domain, address } = change {
+    if let DnsChange::RemoveFilterProfile { name } = change {
+        Some((Need::Profile(name), true))
+    } else if let DnsChange::RemoveStaticHost { domain, address } = change {
         Some((Need::Record(domain, address), true))
     } else if let DnsChange::RemoveFqdnGroup { name } = change {
         Some((Need::List(name), true))
@@ -84,6 +88,7 @@ pub(super) async fn listed(router: &RouterCtx, change: &DnsChange) -> Result<Dns
     let log = router.client.log_id();
     let mut spelled = None;
     let found = match need {
+        Need::Profile(name) => profiles::removable(log, &configuration, name).map(|()| true)?,
         Need::Record(domain, address) => configured::records(log, &configuration)?
             .iter()
             .any(|record| record.domain == domain && record.address == address),
@@ -168,5 +173,8 @@ pub async fn plan(router: &RouterCtx, change: &DnsChange) -> Result<ChangeOp> {
     operation
         .verify
         .extend(neighbour_checks(router, &spelled).await?);
+    operation
+        .verify
+        .extend(profiles::neighbour_checks(router, &spelled).await?);
     Ok(operation)
 }

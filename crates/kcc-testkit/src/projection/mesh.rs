@@ -16,10 +16,32 @@ pub(super) fn members(command_lines: &[Vec<String>], fixture: Option<&Value>) ->
                 .collect(),
         ),
     );
-    if rows.as_array().is_some_and(Vec::is_empty) {
+    let removed: Vec<&String> = matching(command_lines, &["mws", "removed-member"])
+        .filter_map(|words| words.first())
+        .collect();
+    let kept = match rows {
+        Value::Array(listed) => Value::Array(
+            listed
+                .into_iter()
+                .filter(|row| {
+                    !["cid", "id"].into_iter().any(|key| {
+                        row.get(key)
+                            .and_then(Value::as_str)
+                            .is_some_and(|id| removed.iter().any(|gone| *gone == id))
+                    })
+                })
+                .collect(),
+        ),
+        other @ (Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::String(_)
+        | Value::Object(_)) => other,
+    };
+    if kept.as_array().is_some_and(Vec::is_empty) {
         empty_object()
     } else {
-        rows
+        kept
     }
 }
 

@@ -194,6 +194,7 @@ mod net_internet_ping;
 mod net_internet_settings;
 mod net_mesh;
 mod net_mesh_log;
+mod net_mesh_remove;
 mod net_mesh_setting_actions;
 mod net_mesh_settings;
 mod net_mesh_table;

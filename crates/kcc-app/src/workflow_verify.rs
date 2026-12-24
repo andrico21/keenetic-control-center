@@ -199,11 +199,18 @@ impl<'spec> Readback<'spec> {
             return Some(rows);
         }
         let missing = if self.spec.field.is_empty() {
-            self.selected_absent()
+            self.selected_absent() || self.selected_empty()
         } else {
             self.field_absent()
         };
         missing.then_some(&[])
+    }
+
+    /// The whole answer is an empty object, what the router gives for a list with no row.
+    fn selected_empty(&self) -> bool {
+        self.selected()
+            .and_then(Value::as_object)
+            .is_some_and(serde_json::Map::is_empty)
     }
 
     /// The selected configuration subtree is missing from its parent, an object the router

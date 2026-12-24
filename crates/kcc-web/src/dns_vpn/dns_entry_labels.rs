@@ -29,6 +29,7 @@ impl Target {
                 profile: _,
                 name: _,
             } => ("filter_profile", "web.dns_assignment_remove"),
+            Self::Profile(_) => ("filter_profile", "web.dns_profile_remove"),
         };
         Operation::write(&dns::DESCRIPTOR, name, action)
     }
@@ -66,6 +67,11 @@ impl Target {
                 keys::WEB_DNS_ROUTE_REMOVE_TITLE,
                 keys::WEB_DNS_ROUTE_REMOVE_TEXT,
             ),
+            Self::Profile(_) => (
+                keys::WEB_DNS_PROFILE_REMOVE,
+                keys::WEB_DNS_PROFILE_REMOVE_TITLE,
+                keys::WEB_DNS_PROFILE_REMOVE_TEXT,
+            ),
             Self::Assignment {
                 host: _,
                 profile: _,
@@ -95,7 +101,8 @@ impl Target {
                 list: _,
                 interface: _,
             } => Tab::Routes,
-            Self::Assignment {
+            Self::Profile(_)
+            | Self::Assignment {
                 host: _,
                 profile: _,
                 name: _,

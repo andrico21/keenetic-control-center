@@ -43,6 +43,10 @@ pub(crate) async fn mesh_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResul
                 mesh::settings::plan_setting(router, &channel).await,
             ),
             ("acquire", mesh::plan_acquire(router, &id)),
+            (
+                "member_remove",
+                mesh::removal::plan_remove(router, &id).await,
+            ),
             ("update_check", mesh::plan_update_check(router, &id)),
             ("update_start", mesh::plan_update_start(router, &id)),
         ];

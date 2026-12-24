@@ -365,7 +365,7 @@ async fn schedule_writes_verify_on_the_assumed_configuration_shape() -> TestResu
             schedules::plan_action(
                 router,
                 "night",
-                ActionTime::new(ScheduleAction::Start, 30, 7, 1),
+                &ActionTime::new(ScheduleAction::Start, 30, 7, "1".parse()?),
             )?,
         ];
         for operation in &operations {

@@ -1,6 +1,45 @@
 //! Simulator grammar of the mesh settings and the automatic-update policy.
 
-use super::{engine::Shape, tokens::starts_with};
+use kcc_config::config_text::{Ast, Token};
+
+use super::{
+    engine::Shape,
+    tokens::{node_from_tokens, starts_with, words},
+};
+
+/// Applies the removal of a mesh member, and forgets an earlier removal when the member is
+/// acquired again; `true` once the line is handled.
+///
+/// The member's own lines go, and a `mws removed-member <id>` line, which only this simulator
+/// writes, keeps the projection from listing a fixture row of that id.
+pub(super) fn apply_membership(ast: &mut Ast, command: &[String], negated: bool) -> bool {
+    match (negated, command) {
+        (true, [mws, member, id]) if mws == "mws" && member == "member" => {
+            ast.nodes.retain(|node| {
+                let held = words(&node.tokens);
+                !((starts_with(&held, &["mws", "member"])
+                    || starts_with(&held, &["mws", "acquire"]))
+                    && held.get(2) == Some(id))
+            });
+            let marker = ["mws", "removed-member", id.as_str()]
+                .into_iter()
+                .map(|word| Token::Word(word.to_owned()))
+                .collect::<Vec<_>>();
+            if let Some(node) = node_from_tokens(&marker) {
+                ast.nodes.push(node);
+            }
+            true
+        }
+        (false, [mws, acquire, id, ..]) if mws == "mws" && acquire == "acquire" => {
+            ast.nodes.retain(|node| {
+                let held = words(&node.tokens);
+                !(starts_with(&held, &["mws", "removed-member"]) && held.get(2) == Some(id))
+            });
+            false
+        }
+        (false | true, _) => false,
+    }
+}
 
 /// Classifies the mesh setting and automatic-update lines.
 ///

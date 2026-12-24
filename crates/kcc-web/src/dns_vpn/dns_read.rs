@@ -14,6 +14,7 @@ use kcc_domain::{
         self, DnsConfiguration, DnsProxyState,
         configured::{self, FqdnList, ListRoute, StaticRecord},
         host_filters::{self, HostFilter},
+        profiles,
     },
 };
 use serde_json::Value;
@@ -135,13 +136,11 @@ impl DnsState {
 
     /// Filter profiles: the name and the description.
     pub(crate) fn profiles(&self) -> Vec<Entry> {
-        let filter = self.proxy_tree("filter");
-        items(filter.and_then(|tree| tree.get("profile")))
+        profiles::custom_filters(&self.router, self.config.dns_proxy.as_ref())
+            .inspect_err(|error| tracing::warn!(%error, "DNS filter profiles could not be read"))
+            .unwrap_or_default()
             .into_iter()
-            .filter_map(|item| {
-                let name = text(item, &["name"])?;
-                Some(entry(name, vec![text(item, &["description"])]))
-            })
+            .map(|row| entry(row.name, vec![row.description]))
             .collect()
     }
 

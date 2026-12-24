@@ -46,7 +46,7 @@
 # The IntelliQoS page lists its categories, analyser switches and upstream limits as facts, not table rows; its one table is the traffic monitor, a row per client of `show ntce hosts`.
 /ui/r/home/qos | item:show-ntce-hosts:/host | - | runtime: a client of the router's own traffic monitor
 # The mesh page shows the members, then the settings (5 fixed rows) and one update channel row per member.
-/ui/r/home/mesh | item:show-mws-member:+shown:5+item:show-mws-member: | Mesh member | no remove: a member joins on the router, kcc does not remove it
+/ui/r/home/mesh | item:show-mws-member:+shown:5+item:show-mws-member: | Mesh member | cell except: the page also lists the mesh settings and update channels, which are values and not members
 # The applications page lists the SMB shares and the DLNA directories as rows; its other facts (services, switches, settings, printers) are not table rows.
 /ui/r/home/apps | rc:/cifs/share+rc:/dlna/directory | SMB share; DLNA directory | cell
 /ui/r/home/system/users | rc:/user | Router user | cell

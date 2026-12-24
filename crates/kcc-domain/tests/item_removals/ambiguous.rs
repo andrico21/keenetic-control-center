@@ -47,8 +47,8 @@ async fn a_lease_listed_twice_is_ambiguous_and_nothing_is_sent() -> TestResult {
 #[tokio::test]
 async fn an_action_row_listed_twice_is_ambiguous_and_nothing_is_sent() -> TestResult {
     for firmware in PROFILES {
-        let stop = json!({"action": "stop", "min": "30", "hour": "6", "dow": "62"});
-        let start = json!({"action": "start", "min": "0", "hour": "22", "dow": "62"});
+        let stop = json!({"action": "stop", "min": "30", "hour": "6", "dow": "1,2,3,4,5"});
+        let start = json!({"action": "start", "min": "0", "hour": "22", "dow": "1,2,3,4,5"});
         let schedule = json!({"night": {"action": [stop, stop, start]}});
         let faults = FaultInjection::default().rc_override("/schedule", schedule);
         let fixture = Fixture::spawn_with_faults(firmware, faults).await?;
@@ -56,13 +56,13 @@ async fn an_action_row_listed_twice_is_ambiguous_and_nothing_is_sent() -> TestRe
         let twice = schedules::plan_remove_action(
             fixture.context(),
             "night",
-            ActionTime::new(ScheduleAction::Stop, 30, 6, 62),
+            &ActionTime::new(ScheduleAction::Stop, 30, 6, "1,2,3,4,5".parse()?),
         )
         .await;
         let once = schedules::plan_remove_action(
             fixture.context(),
             "night",
-            ActionTime::new(ScheduleAction::Start, 0, 22, 62),
+            &ActionTime::new(ScheduleAction::Start, 0, 22, "1,2,3,4,5".parse()?),
         )
         .await;
 

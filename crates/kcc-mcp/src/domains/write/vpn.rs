@@ -57,7 +57,7 @@ pub(super) const CLIENT_OPS: &[&str] = &[
 ];
 
 /// The VPN client operations that remove what they otherwise add.
-const PEER_REMOVE_OPS: &[&str] = &["wireguard_peer"];
+const PEER_REMOVE_OPS: &[&str] = &["wireguard_peer", "wireguard_allowed_ip"];
 
 /// Arguments of `kcc_vpn_clients_write`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -88,8 +88,9 @@ pub(super) struct VpnInput {
     /// Mask for `wireguard_allowed_ip` and for the address of `tunnel_add`.
     #[serde(default)]
     mask: Option<String>,
-    /// `wireguard_peer`: removes the peer of `public_key` instead of adding it; the router
-    /// must list it. Every other operation refuses it.
+    /// `wireguard_peer`: removes the peer of `public_key` instead of adding it;
+    /// `wireguard_allowed_ip`: removes that address and mask from the peer. The router must
+    /// list it. Every other operation refuses it.
     #[serde(default)]
     remove: bool,
     /// Pre-shared key or password; never returned or logged. For `tunnel_add` the password of a
@@ -162,6 +163,12 @@ fn client_change(input: &VpnInput) -> Result<VpnClientChange, McpFailure> {
             public_key: key()?,
             address: value()?,
             port: needed(input.number)?,
+        },
+        "wireguard_allowed_ip" if input.remove => VpnClientChange::WireGuardAllowedIpRemove {
+            name,
+            public_key: key()?,
+            address: value()?,
+            mask: text(input.mask.as_deref())?.to_owned(),
         },
         "wireguard_allowed_ip" => VpnClientChange::WireGuardAllowedIp {
             name,

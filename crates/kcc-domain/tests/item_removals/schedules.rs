@@ -18,7 +18,7 @@ async fn a_schedule_is_removed_by_its_name_and_verified() -> TestResult {
         let fixture = Fixture::spawn(firmware).await?;
         for line in [
             "schedule night",
-            "schedule night action start 0 22 62",
+            "schedule night action start 0 22 1,2,3,4,5",
             "schedule day",
         ] {
             assert!(fixture.handle().configure(line), "{line}");
@@ -95,34 +95,34 @@ async fn one_action_is_removed_by_its_whole_row() -> TestResult {
         let fixture = Fixture::spawn(firmware).await?;
         for line in [
             "schedule night",
-            "schedule night action start 0 22 62",
-            "schedule night action stop 30 6 62",
+            "schedule night action start 0 22 1,2,3,4,5",
+            "schedule night action stop 30 6 1,2,3,4,5",
             "schedule day",
             "schedule day action stop 0 23 1,2,3",
         ] {
             assert!(fixture.handle().configure(line), "{line}");
         }
         let mut changes = fixture.changes().await?;
-        let held = ActionTime::new(ScheduleAction::Stop, 30, 6, 62);
+        let held = ActionTime::new(ScheduleAction::Stop, 30, 6, "1,2,3,4,5".parse()?);
 
-        let plan = schedules::plan_remove_action(fixture.context(), "night", held).await?;
+        let plan = schedules::plan_remove_action(fixture.context(), "night", &held).await?;
         drop(changes.apply_cli(schedules::change_request(&plan)?).await?);
 
         assert_eq!(
             removals(&fixture),
-            ["no schedule night action stop 30 6 62"],
+            ["no schedule night action stop 30 6 1,2,3,4,5"],
             "{firmware:?}"
         );
         let running = fixture.handle().running_config_text();
-        assert!(!listed(&running, "action stop 30 6 62"), "{running}");
-        assert!(listed(&running, "action start 0 22 62"), "{running}");
-        let listed_days = ActionTime::new(ScheduleAction::Stop, 0, 23, 123);
-        let refused = schedules::plan_remove_action(fixture.context(), "day", listed_days).await;
+        assert!(!listed(&running, "action stop 30 6 1,2,3,4,5"), "{running}");
+        assert!(listed(&running, "action start 0 22 1,2,3,4,5"), "{running}");
+        let other_days = ActionTime::new(ScheduleAction::Stop, 0, 23, "1,2".parse()?);
+        let refused = schedules::plan_remove_action(fixture.context(), "day", &other_days).await;
         assert!(
             matches!(refused, Err(DomainError::ItemAbsent)),
             "{refused:?}"
         );
-        let gone = schedules::plan_remove_action(fixture.context(), "night", held).await;
+        let gone = schedules::plan_remove_action(fixture.context(), "night", &held).await;
         assert!(matches!(gone, Err(DomainError::ItemAbsent)), "{gone:?}");
         drop(changes);
         fixture.shutdown().await?;

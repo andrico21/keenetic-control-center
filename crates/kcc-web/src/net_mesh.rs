@@ -4,7 +4,8 @@
 //! firmware, clients and internet reachability, and their status when the router reports
 //! it. Check for updates and Update firmware are ordinary changes. Restart is
 //! destructive: it needs the router name typed, then runs the mesh domain's terminal
-//! member restart, whose own confirmation is satisfied by the one the user gave here.
+//! member restart, whose own confirmation is satisfied by the one the user gave here. Remove
+//! is destructive too ([`crate::net_mesh_remove`]).
 
 use askama::Template;
 use axum::{
@@ -23,6 +24,7 @@ use crate::{
     authz::{CurrentSession, CurrentUser},
     errors,
     markup::Rendered,
+    net_mesh_remove,
     net_mesh_settings::{Gates, SettingsTables, tables},
     net_mesh_table::mesh_view,
     net_pages::{Call, Tab, Tabs, Viewer},
@@ -193,7 +195,7 @@ impl Listing {
     }
 }
 
-/// `POST /ui/r/{router}/mesh/action?name=&do=check|update|restart`: a member action.
+/// `POST /ui/r/{router}/mesh/action?name=&do=check|update|restart|remove`: a member action.
 ///
 /// # Errors
 ///
@@ -216,6 +218,7 @@ pub(crate) async fn action(
         Some("check") => (CHECK, mesh::plan_update_check),
         Some("update") => (UPDATE, mesh::plan_update_start),
         Some("restart") => return restart(call, &member, &params).await,
+        Some("remove") => return net_mesh_remove::remove(call, &member, &params).await,
         Some(_) | None => return Err(missing()),
     };
     let action = operation.open(&state, &user, &router).await?;

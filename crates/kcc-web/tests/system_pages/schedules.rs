@@ -89,7 +89,7 @@ async fn a_schedule_and_an_action_are_added() -> TestResult {
         fixture
             .handle()
             .running_config_text()
-            .contains("action start 30 8 17"),
+            .contains("action start 30 8 1,5"),
         "Monday and Friday at 08:30: {}",
         fixture.handle().running_config_text()
     );

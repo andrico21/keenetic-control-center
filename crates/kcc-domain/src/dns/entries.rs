@@ -21,7 +21,7 @@ use kcc_app::workflow::VerificationSpec;
 use serde_json::{Map, Value, json};
 
 use super::{DnsChange, DnsRoute, readback, rebind};
-use crate::{Result, cli_token};
+use crate::{Result, cli_token, verification::config_spec};
 
 /// The line of a change written inside its context or with keywords the catalog body does
 /// not carry; `None` for a change the catalog renderer writes.
@@ -81,6 +81,16 @@ pub(super) fn verify(change: &DnsChange) -> Vec<VerificationSpec> {
     } = change
     {
         readback::name_server_removed(address, domain.as_deref(), interface.as_deref())
+    } else if let DnsChange::RemoveFilterProfile { name } = change {
+        // The profile's own line and every line under it are gone.
+        config_spec(
+            ["dns-proxy", "filter", "profile", name]
+                .into_iter()
+                .map(|word| json!(word))
+                .collect(),
+            4,
+            false,
+        )
     } else if let DnsChange::RemoveStaticHost { domain, address } = change {
         VerificationSpec::lacking(
             resource(&["ip", "host"]),

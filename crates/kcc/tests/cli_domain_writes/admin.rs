@@ -195,10 +195,13 @@ async fn schedule_action_is_written_and_read_back() -> TestResult {
         "--hour",
         "22",
         "--days",
-        "127",
+        "0,1,2,3,4,5,6",
     ])?);
     let running = lab.fake.running_config_text();
-    assert!(running.contains("action start 30 22 127"), "{running}");
+    assert!(
+        running.contains("action start 30 22 0,1,2,3,4,5,6"),
+        "{running}"
+    );
     lab.shutdown().await
 }
 

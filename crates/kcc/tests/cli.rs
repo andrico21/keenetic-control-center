@@ -138,6 +138,8 @@ mod spawning;
 mod support;
 #[path = "cli/unsaved.rs"]
 mod unsaved;
+#[path = "cli/user_delete.rs"]
+mod user_delete;
 #[path = "cli/vpn_clients.rs"]
 mod vpn_clients;
 #[path = "cli/vpn_reveal.rs"]

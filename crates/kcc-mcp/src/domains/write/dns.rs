@@ -76,7 +76,8 @@ pub(super) struct DnsInput {
     /// Maximum TTL (absent clears it), `NextDNS` token, or the `tls_upstream` port.
     #[serde(default)]
     number: Option<u32>,
-    /// Removes the entry instead of adding it (`filter_profile` with `client` and the
+    /// Removes the entry instead of adding it (`filter_profile` with only `name` removes that
+    /// custom profile; with `client` and the
     /// `preset` or `profile` the router lists for it, `name_server`, `tls_upstream`,
     /// `https_upstream`, `static_host`, `route`; `fqdn_group` removes the group, which then
     /// takes no `enabled`, `description` or `value`, or with `address` the included domain,

@@ -66,6 +66,7 @@ Logging | suppress | replayed
 Logging | clear | replayed
 Mesh | acquire | replayed
 Mesh | member_reboot | replayed
+Mesh | member_remove | replayed
 Mesh | update_check | replayed
 Mesh | update_start | replayed
 Mesh | backhaul_shutdown | replayed

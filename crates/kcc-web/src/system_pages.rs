@@ -102,6 +102,7 @@ mod logs;
 mod schedule_actions;
 mod schedule_forms;
 mod schedule_remove;
+mod schedule_table;
 mod schedules;
 mod service_toggle;
 mod services;
@@ -180,6 +181,10 @@ pub(crate) fn routes() -> Router<WebState> {
         .route(
             "/ui/r/{router}/system/schedules/action",
             get(schedule_actions::action_form).post(schedule_actions::add_action),
+        )
+        .route(
+            "/ui/r/{router}/system/schedules/action/remove",
+            get(schedule_remove::action_dialog).post(schedule_remove::remove_action),
         )
         .route(
             "/ui/r/{router}/system/schedules/remove",

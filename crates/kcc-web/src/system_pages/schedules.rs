@@ -11,12 +11,15 @@ use axum::{
     http::HeaderMap,
     response::{IntoResponse as _, Response},
 };
-use kcc_domain::{RouterCtx, schedules};
+use kcc_domain::{
+    RouterCtx,
+    schedules::{self, rows::ActionRow},
+};
 use kcc_i18n::keys;
 
 use super::{
+    schedule_table,
     shared::Visit,
-    tables,
     tabs::{Tab, TabBar},
 };
 use crate::{
@@ -82,6 +85,8 @@ pub(crate) struct Schedule {
     description: Option<String>,
     /// Whether it is active now.
     active: Option<bool>,
+    /// The configured actions.
+    actions: Vec<ActionRow>,
 }
 
 impl Row for Schedule {
@@ -121,6 +126,11 @@ impl Schedule {
         self.description.as_deref()
     }
 
+    /// The configured actions.
+    pub(super) fn actions(&self) -> &[ActionRow] {
+        &self.actions
+    }
+
     /// Whether it is active now, when the router said.
     pub(super) const fn active(&self) -> Option<bool> {
         self.active
@@ -139,11 +149,23 @@ pub(crate) async fn read(domain: &RouterCtx) -> Result<Vec<Schedule>, ReadProble
         tracing::warn!(%error, "router schedules could not be read");
         domain_problem(&error)
     })?;
+    let actions = schedules::rows::read_actions(domain)
+        .await
+        .map_err(|error| {
+            tracing::warn!(%error, "router schedule actions could not be read");
+            domain_problem(&error)
+        })?;
     Ok(states
         .into_iter()
         .filter_map(|state| {
+            let name = state.name?;
             Some(Schedule {
-                name: state.name?,
+                actions: actions
+                    .iter()
+                    .filter(|row| row.schedule == name)
+                    .cloned()
+                    .collect(),
+                name,
                 description: state.description.filter(|text| !text.is_empty()),
                 active: state.active,
             })
@@ -191,7 +213,7 @@ impl<'call> Viewer<'call> {
         let acts = (controls.allows("action"), controls.allows("create"));
         Region {
             shell: fragment_shell(self.user.locale()),
-            table: tables::schedules(&table, acts, (self.router, self.user.locale())),
+            table: schedule_table::view(&table, acts, (self.router, self.user.locale())),
             oob: false,
         }
     }

@@ -187,7 +187,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::Mesh,
         "kcc_mesh_write",
         "network-write",
-        "Acquire, update or reboot mesh members; set the backhaul, conditional broadcast and member channels",
+        "Acquire, update, reboot or remove mesh members; set the backhaul, conditional broadcast and member channels",
     ),
     (
         Area::Clients,
@@ -235,7 +235,7 @@ pub(crate) const WRITE_TOOLS: &[(Area, &str, &str, &str)] = &[
         Area::VpnClients,
         "kcc_vpn_clients_write",
         "vpn",
-        "Create and configure VPN client tunnels, or remove a WireGuard peer",
+        "Create and configure VPN client tunnels, or remove a WireGuard peer or one allowed address",
     ),
     (
         Area::VpnServers,

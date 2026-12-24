@@ -74,6 +74,7 @@ pub(super) const WIFI_OPS: &[&str] = &[
 pub(super) const MESH_OPS: &[&str] = &[
     "acquire",
     "member_reboot",
+    "member_remove",
     "update_check",
     "update_start",
     "backhaul_shutdown",
@@ -139,7 +140,7 @@ pub(super) struct MeshInput {
     host: String,
     /// Write operation.
     op: String,
-    /// Confirms `member_reboot`.
+    /// Confirms `member_reboot` and `member_remove`.
     #[serde(default)]
     confirm: bool,
     /// Candidate or member id; not used by `backhaul_shutdown` and `auto_ap_shutdown`.
@@ -309,6 +310,7 @@ pub(super) async fn mesh(server: &KccMcp, arguments: Value) -> Result<Value, Mcp
         "acquire" => mesh::plan_acquire(ctx, member),
         "update_check" => mesh::plan_update_check(ctx, member),
         "update_start" => mesh::plan_update_start(ctx, member),
+        "member_remove" => mesh::removal::plan_remove(ctx, member).await,
         _ => {
             let typed = text(input.confirm_name.as_deref())?;
             drop(

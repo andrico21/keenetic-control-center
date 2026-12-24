@@ -292,7 +292,12 @@ answers a bare list whose rows carry the captured keys (`cid`, `known-host`, `ma
 `hw_id`, `mode`, `ip`, `fw`, `associations`, `internet-available`, `cloud-agent-state`; no
 `online`), and `{}` when there is no member, the answer of a router without extenders;
 `mws acquire <candidate>` adds such a row whose `cid` is the candidate (assumed, not
-captured); `show mws associations` answers `{}` when there are none.
+captured); `no mws member <id>` drops the member at once, fixture rows included (assumed; the
+manual says it is left pending a factory reset, and the simulator remembers it with a
+`mws removed-member <id>` line a real router never prints); `show mws associations` answers
+`{}` when there are none. Custom DNS filter profiles (**assumed**: the capture holds none) are
+`show rc dns-proxy` `filter.profile` rows `{name, description}`, and `no dns-proxy filter
+profile <name>` removes the profile with its description.
 
 Dynamic DNS (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**): `show rc dyndns`
 answers `{"profile": {<name>: {...}}}`, an object keyed by profile name that holds only the

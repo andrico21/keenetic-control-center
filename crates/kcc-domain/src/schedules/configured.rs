@@ -41,6 +41,11 @@ impl ConfiguredAction {
             self.dow.as_str(),
         ) == (action, min, hour, dow)
     }
+
+    /// The row's action, minute, hour and days.
+    pub(super) fn words(self) -> (String, String, String, String) {
+        (self.action, self.min, self.hour, self.dow)
+    }
 }
 
 /// One configured schedule.
@@ -60,6 +65,11 @@ impl Configured {
     /// Whether the schedule is the one called `name`.
     pub(super) fn is_named(&self, name: &str) -> bool {
         self.name == name
+    }
+
+    /// The schedule's name.
+    pub(super) fn name(&self) -> &str {
+        &self.name
     }
 
     /// The action rows of the schedule, each decoded; a row that does not decode fails the

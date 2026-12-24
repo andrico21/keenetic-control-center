@@ -11,7 +11,8 @@ use crate::McpFailure;
 /// A `static_host` removal names the domain (`name`) and the address; a `fqdn_group`
 /// removal the group (`name`), and with `address` one of its domains (`enabled: false`
 /// for an excluded one); a `route` the group (`name`), and for its removal the
-/// `interface` the router lists it with; a `filter_profile` removal takes the content filter
+/// `interface` the router lists it with; a `filter_profile` removal with only a `name` takes
+/// that custom profile off, and otherwise takes the content filter
 /// of an `interface` off, a profile when the call carries `profile` and a preset when it
 /// carries `preset`; the router must list that name for the interface.
 ///
@@ -55,6 +56,14 @@ pub(super) fn entry(input: &DnsInput) -> Result<Option<DnsChange>, McpFailure> {
             group: name()?,
             interface: owned(input.interface.as_deref())?,
         },
+        ("filter_profile", true)
+            if input.client.is_none()
+                && input.interface.is_none()
+                && input.preset.is_none()
+                && input.profile.is_none() =>
+        {
+            DnsChange::RemoveFilterProfile { name: name()? }
+        }
         ("filter_profile", true) if input.client.is_none() && input.preset.is_some() => {
             DnsChange::RemoveAssignInterfacePreset {
                 interface: owned(input.interface.as_deref())?,

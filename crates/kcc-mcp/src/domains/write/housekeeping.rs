@@ -59,9 +59,13 @@ pub(super) struct ScheduleInput {
     /// Schedule description or schedule action (`start` or `stop`).
     #[serde(default)]
     value: Option<String>,
-    /// Schedule action minute, hour, and day of week.
+    /// Schedule action minute and hour.
     #[serde(default)]
-    at: Option<[u8; 3]>,
+    at: Option<[u8; 2]>,
+    /// Schedule action days: `*` for daily, or numbers from 0 (Sunday) to 6 separated by
+    /// commas, such as `1,2,3,4,5`; a removal gives them as the router lists them.
+    #[serde(default)]
+    days: Option<String>,
     /// Schedule `create` and `action`: removes the schedule `name`, or the action `value`
     /// at `at` of it, instead of adding it; the router must list it. Every other operation
     /// refuses it.
@@ -116,12 +120,15 @@ async fn plan_schedule(
                 "stop" => ScheduleAction::Stop,
                 _ => return Err(McpFailure::InvalidArguments),
             };
-            let [minute, hour, day] = needed(input.at)?;
-            let timed = ActionTime::new(action, minute, hour, day);
+            let [minute, hour] = needed(input.at)?;
+            let days = text(input.days.as_deref())?
+                .parse()
+                .map_err(|_error| McpFailure::InvalidArguments)?;
+            let timed = ActionTime::new(action, minute, hour, days);
             if remove {
-                schedules::plan_remove_action(ctx, name, timed).await
+                schedules::plan_remove_action(ctx, name, &timed).await
             } else {
-                schedules::plan_action(ctx, name, timed)
+                schedules::plan_action(ctx, name, &timed)
             }
         }
     })

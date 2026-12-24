@@ -53,10 +53,40 @@ pub(super) fn configured(lines: &[Vec<String>]) -> Value {
         let member = Map::from_iter([(mode.clone(), Value::Bool(true))]);
         drop(proxy.insert("rebind-protect".to_owned(), Value::Object(member)));
     }
+    let mut filter = Map::new();
     if let Some(assign) = filter_assignments(lines) {
-        drop(proxy.insert("filter".to_owned(), json!({ "assign": assign })));
+        drop(filter.insert("assign".to_owned(), assign));
+    }
+    if let Some(profiles) = filter_profiles(lines) {
+        drop(filter.insert("profile".to_owned(), profiles));
+    }
+    if !filter.is_empty() {
+        drop(proxy.insert("filter".to_owned(), Value::Object(filter)));
     }
     Value::Object(proxy)
+}
+
+/// The `filter.profile` rows `{name, description}` of the custom profiles (assumed shape:
+/// the capture holds no profile); `None` without one.
+fn filter_profiles(lines: &[Vec<String>]) -> Option<Value> {
+    let mut rows: Vec<Map<String, Value>> = Vec::new();
+    for words in matching(lines, &["dns-proxy", "filter", "profile"]) {
+        let Some((name, rest)) = words.split_first() else {
+            continue;
+        };
+        if !rows.iter().any(|row| row.get("name") == Some(&json!(name))) {
+            rows.push(Map::from_iter([("name".to_owned(), json!(name))]));
+        }
+        if let ([keyword, text], Some(row)) = (
+            rest,
+            rows.iter_mut()
+                .find(|row| row.get("name") == Some(&json!(name))),
+        ) && keyword == "description"
+        {
+            drop(row.insert("description".to_owned(), json!(text)));
+        }
+    }
+    (!rows.is_empty()).then(|| Value::Array(rows.into_iter().map(Value::Object).collect()))
 }
 
 /// The `filter.assign` members of `show rc dns-proxy`: for a host or an interface, the rows

@@ -33,7 +33,6 @@ registry | Diagnostics/ping | ACTION: a diagnostic run that leaves nothing on th
 registry | Diagnostics/ping6 | ACTION: a diagnostic run that leaves nothing on the router
 registry | Diagnostics/traceroute | ACTION: a diagnostic run that leaves nothing on the router
 registry | Logging/clear | ACTION: empties the system log
-registry | Mesh/acquire | DEFERRED: kcc starts the join of a mesh member and has no way to remove a member again (the router's own page does)
 registry | Mesh/member_reboot | ACTION: restarts one mesh member
 registry | Mesh/update_check | ACTION: asks one mesh member to look for an update
 registry | Mesh/update_start | ACTION: starts the update of one mesh member
@@ -52,8 +51,9 @@ cli | notify chat add | REMOVED-BY notify chat remove: a chat of kcc's own state
 cli | preset capture | REMOVED-BY preset delete: a stored preset of kcc's own state
 cli | router add | REMOVED-BY router remove: a router profile of kcc's own state
 cli | scheduled add | REMOVED-BY scheduled delete: a weekly action of kcc's own state
-cli | user add | DEFERRED: no command deletes a kcc account (the Web user page has Delete; `kcc user disable` stops its use)
-mcp | kcc_backup_create | DEFERRED: no MCP tool deletes a stored backup (the CLI `backup delete` and the Web do)
+cli | user add | REMOVED-BY user delete: an account of kcc's own state
+mcp | kcc_backup_create | REMOVED-BY kcc_backup_delete: a stored backup of kcc's own state
+mcp | kcc_backup_delete | ACTION: deletes a stored backup, the removal of kcc_backup_create
 mcp | kcc_cli_parse | NOT-A-ROW: sends the raw line the caller writes; the line's `no` form removes what it adds
 mcp | kcc_config_save | ACTION: saves the running configuration to the startup configuration
 mcp | kcc_entware_packages:install | REMOVED-BY kcc_entware_packages:remove: a package of the Entware host, reached over SSH

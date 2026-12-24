@@ -273,6 +273,20 @@ impl Ctx {
         Ok(Services { core })
     }
 
+    /// Whether the principal may manage an account holding the role `name`, as the Web user
+    /// page decides it; an unknown role counts as every permission on every router.
+    ///
+    /// # Errors
+    ///
+    /// Returns role-loading failures and the refusal of a principal without a router.
+    pub(crate) fn manages(&self, name: &str) -> Outcome<bool> {
+        let held = load_migrated_roles(&self.state)?
+            .into_iter()
+            .find(|role| role.name == name)
+            .unwrap_or_else(|| Role::new(String::new(), Permission::ALL, vec!["*".to_owned()]));
+        Ok(self.principal.authority()?.dominates(&held))
+    }
+
     /// Opens the Web UI account store with the services' master key.
     pub(crate) fn accounts(&self, services: &Services) -> AccountStore {
         AccountStore::new(

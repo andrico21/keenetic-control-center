@@ -459,5 +459,10 @@
     "path": "ip telnet lockout-policy",
     "synopsis": "(config)> ip telnet lockout-policy ‹threshold› [ ‹duration› [ ‹observation-window› ] ] (config)> no ip telnet lockout-policy",
     "reason": "The manual spells the context marker of the Telnet lockout policy `cconfig-telnet` (a typo), which the grammar does not read as a context marker, so no form carried a line `ip telnet lockout-policy <threshold> ...` and the CLI line could not be bound to its request; the HTTP policy's entry is spelled in full."
+  },
+  {
+    "path": "schedule action",
+    "types": { "dow": { "type": "String" } },
+    "reason": "The manuals' Value column says Integer, but the same row says the days are separated by commas with `*` for daily, the manual's example is `action start 00 3 0,1,2,3,4,5,6`, and a KN-1811 on 5.1.10 stores a comma list."
   }
 ]

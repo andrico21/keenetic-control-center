@@ -12,7 +12,23 @@ All notable changes to this project are documented in this file. The format is b
   completion of the consoles show Keenetic's own one-line description of each command on
   KeeneticOS 5.1 (none yet for other lines), stored apart from the command catalog's structure
   and cut to 12 words. `kcc-capture --complete` now keeps the descriptions in the tree it writes.
-
+- **Schedule action days are the router's list.** `kcc schedules action` and `remove-action` take
+  `--days 1,2,3,4,5` (0 is Sunday, `*` every day) and `kcc_schedules_write` takes `days` beside
+  `at: [minute, hour]`, instead of the former bit field, which the CLI manual does not describe and
+  which could not name an action the router already had. The Web dialog sends the list too.
+- **More of what kcc adds can be removed.** A custom DNS filter profile (`no dns-proxy filter
+  profile <name>`: Web filtering tab, `kcc dns remove-filter-profile`, `kcc_dns_write` with
+  `filter_profile`, a `name` and `remove: true`; refused while a client or an interface is assigned it);
+  one action of a schedule on the Web (the Schedules page now lists the configured actions, each with
+  its own Remove); one allowed address of a
+  WireGuard peer on the command line (`kcc vpn remove-wireguard-allowed-ip`) and over MCP
+  (`wireguard_allowed_ip` with `remove: true`), refused unless the peer holds it; a mesh member
+  (`no mws member <id>`, which the manual says leaves the member pending a factory reset: Web mesh
+  page, `kcc mesh remove-member`, `member_remove` of `kcc_mesh_write`; destructive, confirmed, and the
+  router must list the id); a kcc account on the command line (`kcc user delete <name>`, confirmed with
+  `--confirm-destructive <name>`; your own account, the last administrator and a stronger role are
+  refused); and a stored backup over MCP (`kcc_backup_delete`, destructive and confirmed). None of the
+  router removals has been run on a real router.
 - **Connection limits and lockout counters on the Security page.** The page shows the state of the
   router's protection against connection floods (on or off, blocking now, the connections from
   outside, from the home network and in total, the table size) with a link to the general page that

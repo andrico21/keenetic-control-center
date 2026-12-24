@@ -362,6 +362,16 @@ pub enum MeshCommand {
         #[arg(long)]
         confirm_member: String,
     },
+    /// Remove a member, which returns it to factory defaults (destructive:
+    /// `--confirm-destructive <router>` and the member id typed again); the router must list
+    /// it.
+    RemoveMember {
+        /// Member id.
+        member: String,
+        /// The member id again.
+        #[arg(long)]
+        confirm_member: String,
+    },
     /// Mesh settings, member update channels and the transition log.
     #[command(flatten)]
     Setting(MeshSettingCommand),

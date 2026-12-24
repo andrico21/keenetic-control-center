@@ -113,6 +113,7 @@ fn member_acts(router: &str, member: &Member, (controls, locale): (&Controls, Lo
             ("update_check", "check", keys::WEB_MESH_CHECK, false),
             ("update_start", "update", keys::WEB_MESH_UPDATE, false),
             ("member_reboot", "restart", keys::WEB_MESH_RESTART, true),
+            ("member_remove", "remove", keys::WEB_MESH_REMOVE, true),
         ]
         .into_iter()
         .filter(|(operation, _, _, _)| controls.allows(operation))

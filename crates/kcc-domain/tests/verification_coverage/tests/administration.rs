@@ -61,7 +61,12 @@ pub(super) fn check(router: &RouterCtx, domain: DomainId, op: &str) -> TestResul
                 "action" => schedules::plan_action(
                     router,
                     "coverage67",
-                    schedules::ActionTime::new(schedules::ScheduleAction::Start, 30, 8, 1),
+                    &schedules::ActionTime::new(
+                        schedules::ScheduleAction::Start,
+                        30,
+                        8,
+                        "1".parse()?,
+                    ),
                 )?,
                 _ => return Err("uncovered schedule operation".into()),
             };

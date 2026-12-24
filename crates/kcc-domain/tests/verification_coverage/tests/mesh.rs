@@ -11,6 +11,7 @@ use crate::support::TestResult;
 pub(super) async fn mesh_plan(router: &RouterCtx, op: &str) -> TestResult<ChangeOp> {
     Ok(match op {
         "acquire" => mesh::plan_acquire(router, "coverage67")?,
+        "member_remove" => mesh::removal::plan_remove(router, "Extender0").await?,
         "backhaul_shutdown" => {
             mesh::settings::plan_setting(router, &MeshSetting::BackhaulShutdown(true)).await?
         }

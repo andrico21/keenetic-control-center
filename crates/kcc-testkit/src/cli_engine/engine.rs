@@ -55,6 +55,11 @@ pub(crate) fn apply(ast: &mut Ast, line: &str) -> bool {
     {
         return true;
     }
+    if super::mesh_rules::apply_membership(ast, positive_words, negated)
+        || super::filter_rules::apply_profile_removal(ast, positive_words, negated)
+    {
+        return true;
+    }
     if super::acl_rules::apply(ast, positive_words, negated) {
         return true;
     }

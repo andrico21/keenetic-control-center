@@ -140,6 +140,20 @@ pub enum VpnCommand {
         #[arg(long)]
         mask: String,
     },
+    /// Remove one allowed network of a WireGuard peer; the peer must hold it as written.
+    RemoveWireguardAllowedIp {
+        /// Interface name.
+        name: String,
+        /// Peer public key.
+        #[arg(long)]
+        public_key: String,
+        /// Network address.
+        #[arg(long)]
+        address: String,
+        /// Network mask.
+        #[arg(long)]
+        mask: String,
+    },
     /// Set a WireGuard peer's keepalive interval.
     WireguardKeepalive {
         /// Interface name.

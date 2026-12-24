@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
 use super::{
+    account_delete,
     args_admin::{AdminCommand, UserCommand},
     context::{Ctx, Services},
     dom_net::new_secret,
@@ -70,6 +71,7 @@ pub(crate) async fn user(ctx: &Ctx, command: UserCommand) -> Outcome {
             let current = current_password_file.as_deref();
             passwd(ctx, &services, (&username, current)).await
         }
+        UserCommand::Delete { username } => account_delete::delete(ctx, &services, &username).await,
         UserCommand::List => {
             let list = accounts.list()?;
             let rows = list

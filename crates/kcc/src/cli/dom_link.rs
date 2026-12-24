@@ -113,6 +113,10 @@ pub(crate) async fn mesh(ctx: &Ctx, command: MeshCommand) -> Outcome {
     if let MeshCommand::Reboot {
         member,
         confirm_member,
+    }
+    | MeshCommand::RemoveMember {
+        member,
+        confirm_member,
     } = &command
         && confirm_member != member
     {
@@ -130,6 +134,10 @@ pub(crate) async fn mesh(ctx: &Ctx, command: MeshCommand) -> Outcome {
         MeshCommand::Reboot {
             member: _,
             confirm_member: _,
+        }
+        | MeshCommand::RemoveMember {
+            member: _,
+            confirm_member: _,
         } => Permission::Destructive,
         MeshCommand::Setting(setting) => dom_mesh::setting_permission(setting),
     };
@@ -142,6 +150,10 @@ pub(crate) async fn mesh(ctx: &Ctx, command: MeshCommand) -> Outcome {
         MeshCommand::UpdateStart { member } => mesh::plan_update_start(router, &member)?,
         MeshCommand::Acquire { candidate } => mesh::plan_acquire(router, &candidate)?,
         MeshCommand::Setting(setting) => return dom_mesh::setting(&session, setting).await,
+        MeshCommand::RemoveMember {
+            member,
+            confirm_member: _,
+        } => mesh::removal::plan_remove(router, &member).await?,
         MeshCommand::Reboot {
             member,
             confirm_member,

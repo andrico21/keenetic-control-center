@@ -9,6 +9,7 @@ DnsChange | TlsUpstream | Dns/tls_upstream | replayed
 DnsChange | HttpsUpstream | Dns/https_upstream | replayed
 DnsChange | FilterEngine | Dns/filter_engine | replayed
 DnsChange | FilterProfile | Dns/filter_profile | replayed
+DnsChange | RemoveFilterProfile | Dns/filter_profile | replayed
 DnsChange | FilterProfileDescription | Dns/filter_profile | replayed
 DnsChange | AssignHostPreset | Dns/filter_profile | replayed
 DnsChange | AssignHostProfile | Dns/filter_profile | replayed

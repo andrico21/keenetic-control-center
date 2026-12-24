@@ -8,7 +8,7 @@ use kcc_i18n::{
     locale::Locale,
 };
 
-use super::{components::Component, schedules::Schedule, services::Service, users::Account};
+use super::{components::Component, services::Service, users::Account};
 use crate::{
     page_kit::request::with_query,
     table::{
@@ -103,59 +103,6 @@ pub(super) fn services(
                 acts.push(Act::sends(said(locale, label), href));
             }
             cells.push(Cell::acts(Layout::Block, acts, id));
-        }
-        view = view.row(cells);
-    }
-    view
-}
-
-/// The schedules of `table`, with Add action where the role may (`act`) and Remove where it
-/// may change the schedules (`remove`).
-pub(super) fn schedules(
-    table: &Table<Schedule>,
-    (act, remove): (bool, bool),
-    (router, locale): Viewer<'_>,
-) -> TableView {
-    let columns = [
-        ("name", keys::WEB_SYSTEM_SCHEDULES_NAME),
-        ("description", keys::WEB_SYSTEM_SCHEDULES_DESCRIPTION),
-        ("state", keys::WEB_SYSTEM_SERVICES_STATE),
-    ];
-    let empty = keys::WEB_SYSTEM_SCHEDULES_EMPTY;
-    let mut view = headed((table, empty), &columns, (act || remove, locale));
-    for (index, row) in table.rows().iter().enumerate() {
-        let id = format!("schedule-{}", index.saturating_add(1));
-        let state = match row.active() {
-            Some(true) => Cell::pill(locale, Pill::On, keys::WEB_SYSTEM_SCHEDULES_ACTIVE),
-            Some(false) => Cell::pill(locale, Pill::Off, keys::WEB_SYSTEM_SCHEDULES_INACTIVE),
-            None => Cell::missing(locale, keys::WEB_KIT_NOT_REPORTED),
-        };
-        let mut cells = vec![
-            name_cell(row.name(), id.clone(), None),
-            Cell::reported(locale, row.description().map(str::to_owned)),
-            state,
-        ];
-        let mut acts = Vec::new();
-        if act {
-            let href = with_query(
-                &format!("/ui/r/{router}/system/schedules/action"),
-                &[("name", row.name())],
-            );
-            acts.push(Act::open(
-                locale,
-                keys::WEB_SYSTEM_SCHEDULES_ADD_ACTION,
-                href,
-            ));
-        }
-        if remove {
-            let href = with_query(
-                &format!("/ui/r/{router}/system/schedules/remove"),
-                &[("name", row.name())],
-            );
-            acts.push(Act::opens(tr(locale, keys::WEB_ROUTING_REMOVE, None), href).danger());
-        }
-        if !acts.is_empty() {
-            cells.push(Cell::acts(Layout::Inline, acts, id));
         }
         view = view.row(cells);
     }

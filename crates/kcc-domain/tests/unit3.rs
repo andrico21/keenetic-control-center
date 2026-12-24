@@ -34,7 +34,7 @@ async fn schedule_read_and_action_plan_are_typed() -> TestResult {
         let action = schedules::plan_action(
             fixture.context(),
             "Schedule0",
-            ActionTime::new(ScheduleAction::Start, 30, 8, 1),
+            &ActionTime::new(ScheduleAction::Start, 30, 8, "1".parse()?),
         )?;
         assert_eq!(action.risk, Risk::Write);
         fixture.shutdown().await?;

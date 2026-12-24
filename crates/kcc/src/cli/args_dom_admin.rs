@@ -1,6 +1,7 @@
 //! Firewall, service, schedule and KeenDNS commands.
 
 use clap::{Subcommand, ValueEnum};
+use kcc_domain::schedules::weekdays::ScheduleDays;
 
 use super::{
     args_dom_ipv6::Ipv6Command,
@@ -252,9 +253,10 @@ pub enum SchedulesCommand {
         /// Hour, 0..=23.
         #[arg(long)]
         hour: u8,
-        /// Day-of-week field as the router stores it (`dow`).
+        /// Days as the router stores them: `*` for daily, or numbers from 0 (Sunday) to 6
+        /// separated by commas, such as `1,2,3,4,5`.
         #[arg(long)]
-        days: u8,
+        days: ScheduleDays,
     },
     /// Remove a schedule; refused while a client, rule or access point names it.
     Remove {
@@ -275,9 +277,10 @@ pub enum SchedulesCommand {
         /// Hour, 0..=23.
         #[arg(long)]
         hour: u8,
-        /// Day-of-week field as the router stores it (`dow`).
+        /// Days as the router stores them: `*` for daily, or numbers from 0 (Sunday) to 6
+        /// separated by commas, such as `1,2,3,4,5`.
         #[arg(long)]
-        days: u8,
+        days: ScheduleDays,
     },
 }
 

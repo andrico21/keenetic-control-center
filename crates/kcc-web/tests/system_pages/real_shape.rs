@@ -70,7 +70,12 @@ async fn the_schedules_page_lists_the_captured_schedule() -> TestResult {
     let missing = en(keys::WEB_KIT_NOT_REPORTED);
     assert_eq!(
         body_rows(&html),
-        [vec!["schedule-1".to_owned(), missing.clone(), missing]]
+        [vec![
+            "schedule-1".to_owned(),
+            missing.clone(),
+            missing,
+            en(keys::WEB_SYSTEM_SCHEDULES_NO_TIMES)
+        ]]
     );
     Ok(())
 }
@@ -204,7 +209,8 @@ async fn a_schedule_with_a_description_and_a_state_renders_both() -> TestResult 
         [vec![
             "schedule-2".to_owned(),
             "quiet".to_owned(),
-            en(keys::WEB_SYSTEM_SCHEDULES_ACTIVE)
+            en(keys::WEB_SYSTEM_SCHEDULES_ACTIVE),
+            en(keys::WEB_SYSTEM_SCHEDULES_NO_TIMES)
         ]]
     );
     Ok(())
@@ -272,7 +278,8 @@ async fn the_schedules_page_shows_the_configured_description() -> TestResult {
         [vec![
             "schedule-1".to_owned(),
             "Weekday hours".to_owned(),
-            en(keys::WEB_KIT_NOT_REPORTED)
+            en(keys::WEB_KIT_NOT_REPORTED),
+            "start 7:00 1,2,3,4,5\n              stop 22:30 1,2,3,4,5".to_owned()
         ]]
     );
     Ok(())

@@ -51,15 +51,18 @@ async fn lease_removed(firmware: Firmware, rows: &Value) -> TestResult<Outcome> 
     Ok(outcome)
 }
 
-/// Removes the action `stop 30 6 62` of the schedule `night`, planned where it is listed, on a
+/// Removes the action `stop 30 6 1,2,3,4,5` of the schedule `night`, planned where it is listed, on a
 /// router whose `show rc` answers the schedule node with `schedule`.
 async fn action_removed(firmware: Firmware, schedule: &Value) -> TestResult<Outcome> {
     let lister = Fixture::spawn(firmware).await?;
-    for line in ["schedule night", "schedule night action stop 30 6 62"] {
+    for line in [
+        "schedule night",
+        "schedule night action stop 30 6 1,2,3,4,5",
+    ] {
         assert!(lister.handle().configure(line), "{line}");
     }
-    let held = ActionTime::new(ScheduleAction::Stop, 30, 6, 62);
-    let plan = schedules::plan_remove_action(lister.context(), "night", held).await?;
+    let held = ActionTime::new(ScheduleAction::Stop, 30, 6, "1,2,3,4,5".parse()?);
+    let plan = schedules::plan_remove_action(lister.context(), "night", &held).await?;
     lister.shutdown().await?;
 
     let fixture = ignoring(firmware, "/schedule", schedule).await?;
@@ -111,12 +114,12 @@ async fn a_lease_the_readback_cannot_show_gone_fails_on_its_key() -> TestResult 
 /// key or as `null`, has not removed it; one that shows it gone, or only another action, has.
 #[tokio::test]
 async fn an_action_the_readback_cannot_show_gone_fails_on_its_key() -> TestResult {
-    let kept = json!({"action": "stop", "min": "30", "hour": "6", "dow": "62"});
-    let other = json!({"action": "start", "min": "0", "hour": "22", "dow": "62"});
+    let kept = json!({"action": "stop", "min": "30", "hour": "6", "dow": "1,2,3,4,5"});
+    let other = json!({"action": "start", "min": "0", "hour": "22", "dow": "1,2,3,4,5"});
     for firmware in PROFILES {
         for rows in [
             json!([kept]),
-            json!(["stop 30 6 62"]),
+            json!(["stop 30 6 1,2,3,4,5"]),
             json!([{"kind": "stop", "min": "30"}]),
             Value::Null,
         ] {

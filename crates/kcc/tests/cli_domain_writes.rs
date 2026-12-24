@@ -81,6 +81,8 @@ mod peer_ambiguity;
 mod peer_management;
 #[path = "cli_domain_writes/profile_import.rs"]
 mod profile_import;
+#[path = "cli_domain_writes/removals_left.rs"]
+mod removals_left;
 #[path = "cli_domain_writes/routes_nat.rs"]
 mod routes_nat;
 #[path = "cli_domain_writes/secrets.rs"]

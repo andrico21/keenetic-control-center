@@ -134,8 +134,8 @@ async fn a_tagless_account_the_router_never_listed_fails_its_create() -> TestRes
 async fn a_schedule_without_the_new_action_fails_its_action_write() -> TestResult {
     for firmware in PROFILES {
         let field = failed_field(firmware, "/schedule", json!({"night": {}}), |router| {
-            let action = ActionTime::new(ScheduleAction::Start, 30, 7, 1);
-            schedules::change_request(&schedules::plan_action(router, "night", action)?)
+            let action = ActionTime::new(ScheduleAction::Start, 30, 7, "1".parse()?);
+            schedules::change_request(&schedules::plan_action(router, "night", &action)?)
         })
         .await?;
         assert_eq!(field, "/schedule/night/action", "{firmware:?}");

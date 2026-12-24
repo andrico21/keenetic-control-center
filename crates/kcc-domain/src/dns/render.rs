@@ -19,8 +19,9 @@ pub(super) fn validated(validated: &ValidatedRequest) -> Result<String> {
         "dns-proxy tls upstream" => upstream(value, "dns-proxy tls upstream", tls_tail),
         "dns-proxy https upstream" => upstream(value, "dns-proxy https upstream", https_tail),
         "dns-proxy filter engine" => line_1(&validated.path, value, "engine"),
-        "dns-proxy filter profile" => line_1(&validated.path, value, "name"),
-        "object-group fqdn" => Ok(negated(value, line_1(&validated.path, value, "name")?)),
+        "dns-proxy filter profile" | "object-group fqdn" => {
+            Ok(negated(value, line_1(&validated.path, value, "name")?))
+        }
         "dns-proxy filter profile description" => Ok(format!(
             "dns-proxy filter profile {} description {}",
             required_text(value, "name")?,

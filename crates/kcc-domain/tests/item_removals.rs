@@ -23,6 +23,8 @@ mod nat_collateral;
 mod nat_sweep;
 #[path = "item_removals/peers.rs"]
 mod peers;
+#[path = "item_removals/profiles_mesh.rs"]
+mod profiles_mesh;
 #[path = "item_removals/schedules.rs"]
 mod schedules;
 mod support;

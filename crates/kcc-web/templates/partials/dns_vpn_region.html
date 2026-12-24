@@ -30,7 +30,7 @@
       {%- if !panel.items.is_empty() %}
       <ul class="plain-list">
         {%- for item in panel.items %}
-        <li class="mono">{{ item }}</li>
+        <li class="mono">{{ item.0 }}{% if let Some(act) = item.1 %} {{ kit::act(act, panel.id, "") }}{% endif %}</li>
         {%- endfor %}
       </ul>
       {%- endif %}

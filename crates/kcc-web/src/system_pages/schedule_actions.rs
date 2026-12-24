@@ -1,8 +1,8 @@
 //! The add-action dialog of the schedules page and its change.
 //!
-//! The router's CLI takes an action as start or stop, a minute, an hour and a day-of-week
-//! bit field (Monday the lowest bit, Sunday the highest); the time and the days are
-//! checked here before anything is sent.
+//! The router's CLI takes an action as start or stop, a minute, an hour and the days as a
+//! list of numbers (0 is Sunday); the time and the days are checked here before anything is
+//! sent.
 
 use axum::{
     Form,
@@ -11,7 +11,7 @@ use axum::{
     response::Response,
 };
 use fluent_bundle::FluentArgs;
-use kcc_domain::schedules::{self, ActionTime, ScheduleAction};
+use kcc_domain::schedules::{self, ActionTime, ScheduleAction, weekdays::ScheduleDays};
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     keys,
@@ -39,15 +39,15 @@ use crate::{
 /// Adding an action to a schedule, audited as `web.schedule_action`.
 const ACTION: Operation = Operation::write(&schedules::DESCRIPTOR, "action", "web.schedule_action");
 
-/// The days of the week, Monday first, with their labels; a day's bit is its index.
-const DAYS: [(&str, MessageKey); 7] = [
-    ("mon", keys::WEB_SYSTEM_SCHEDULES_MONDAY),
-    ("tue", keys::WEB_SYSTEM_SCHEDULES_TUESDAY),
-    ("wed", keys::WEB_SYSTEM_SCHEDULES_WEDNESDAY),
-    ("thu", keys::WEB_SYSTEM_SCHEDULES_THURSDAY),
-    ("fri", keys::WEB_SYSTEM_SCHEDULES_FRIDAY),
-    ("sat", keys::WEB_SYSTEM_SCHEDULES_SATURDAY),
-    ("sun", keys::WEB_SYSTEM_SCHEDULES_SUNDAY),
+/// The days of the week, Monday first, with the router's number and the label of each.
+const DAYS: [(&str, char, MessageKey); 7] = [
+    ("mon", '1', keys::WEB_SYSTEM_SCHEDULES_MONDAY),
+    ("tue", '2', keys::WEB_SYSTEM_SCHEDULES_TUESDAY),
+    ("wed", '3', keys::WEB_SYSTEM_SCHEDULES_WEDNESDAY),
+    ("thu", '4', keys::WEB_SYSTEM_SCHEDULES_THURSDAY),
+    ("fri", '5', keys::WEB_SYSTEM_SCHEDULES_FRIDAY),
+    ("sat", '6', keys::WEB_SYSTEM_SCHEDULES_SATURDAY),
+    ("sun", '0', keys::WEB_SYSTEM_SCHEDULES_SUNDAY),
 ];
 
 /// The minute and hour of `time`, written `HH:MM`.
@@ -58,16 +58,15 @@ fn clock(time: &str) -> Option<(u8, u8)> {
     Some((minute, hour))
 }
 
-/// The day-of-week bit field of the checked `days`, or `None` when none is checked.
-fn weekdays(days: &[&str]) -> Option<u8> {
-    let field = DAYS
+/// The checked `days` as the router's list, ascending, or `None` when none is checked.
+fn weekdays(days: &[&str]) -> Option<ScheduleDays> {
+    let mut numbers: Vec<String> = DAYS
         .iter()
-        .zip(0_u32..)
-        .filter(|((day, _), _)| days.contains(day))
-        .fold(0_u8, |field, (_, bit)| {
-            field | 1_u8.checked_shl(bit).unwrap_or(0)
-        });
-    (field != 0).then_some(field)
+        .filter(|(day, _, _)| days.contains(day))
+        .map(|(_, number, _)| number.to_string())
+        .collect();
+    numbers.sort_unstable();
+    numbers.join(",").parse().ok()
 }
 
 /// The add-action dialog of `schedule` on `router`, showing `(start, time, days)` as
@@ -85,7 +84,7 @@ fn action_dialog(
     ];
     let checks = DAYS
         .iter()
-        .map(|(day, label)| Choice::word(locale, day, *label).checked(days.contains(day)))
+        .map(|(day, _, label)| Choice::word(locale, day, *label).checked(days.contains(day)))
         .collect();
     FormDialog::titled(
         locale,
@@ -181,8 +180,8 @@ pub(crate) async fn add_action(
         Submission::new(action, &Params::default(), dialog, resubmit)
             .submit(
                 |_params| match (clock(time), weekdays(&checked)) {
-                    (Some((minute, hour)), Some(field)) => {
-                        Ok(ActionTime::new(kind, minute, hour, field))
+                    (Some((minute, hour)), Some(listed)) => {
+                        Ok(ActionTime::new(kind, minute, hour, listed))
                     }
                     (when, days) => {
                         let mut invalid = Vec::new();
@@ -196,7 +195,7 @@ pub(crate) async fn add_action(
                     }
                 },
                 async |at, ctx| {
-                    let operation = schedules::plan_action(ctx, &name, at)?;
+                    let operation = schedules::plan_action(ctx, &name, &at)?;
                     let request = schedules::change_request(&operation)?;
                     Ok(Planned::of(&[operation], Change::Cli(request)))
                 },
@@ -212,6 +211,8 @@ pub(crate) async fn add_action(
     reason = "test code is not rendered API documentation"
 )]
 mod tests {
+    use kcc_domain::schedules::weekdays::ScheduleDays;
+
     use super::{clock, weekdays};
 
     #[test]
@@ -220,9 +221,9 @@ mod tests {
         assert_eq!(clock("24:00"), None, "hour");
         assert_eq!(clock("8"), None, "no minute");
         assert_eq!(
-            weekdays(&["mon", "sun"]),
-            Some(0b100_0001),
-            "Monday and Sunday"
+            weekdays(&["mon", "sun"]).as_ref().map(ScheduleDays::as_str),
+            Some("0,1"),
+            "Sunday and Monday"
         );
         assert_eq!(weekdays(&[]), None, "no day");
     }

@@ -113,7 +113,7 @@ Network reads and writes: interfaces, WAN, Wi-Fi, mesh, clients, DHCP, segments,
 | `kcc_wifi_write` | write | no | no | `ssid`, `wpa_psk`, `encryption_enable`, `encryption_wpa2`, `encryption_wpa3`, `hide_ssid`, `up`, `schedule`, `channel`, `channel_width`, `power`, `country_code`, `band_steering`, `standard`, `tx_burst`, `beamforming_explicit`, `beamforming_implicit`, `downlink_mumimo`, `uplink_mumimo`, `downlink_ofdma`, `uplink_ofdma`, `target_waketime`, `spatial_reuse`, `network_add`, `network_remove`, `network_band_steering`, `network_ft`, `network_ft_mdid`, `network_ft_key`, `network_mlo`, `network_isolation`, `network_rrm`, `network_wps`, `acl_type`, `acl_address`, `acl_clear`, `uplink_connect`, `uplink_forget`, `uplink_wps` | Change Wi-Fi access point, radio and network settings, add or remove a network, and connect, forget or start WPS on a Wi-Fi uplink station |
 | `kcc_ntce_write` | write | no | no | `qos`, `qos_priority`, `analyser_flag`, `upstream_limit`, `profile_add`, `profile_edit`, `profile_remove`, `assign_host`, `assign_interface`, `keyword_profile_add`, `keyword_profile_edit`, `keyword_profile_remove`, `keyword_assign_host`, `keyword_assign_interface` | Change IntelliQoS and the upstream rate limits, or add, change or remove application and keyword filter profiles and their assignments |
 | `kcc_nvox_write` | write | no | yes | `option`, `line_add`, `line_remove`, `history_clear`, `filter_add`, `filter_remove`, `filter_edit` | Change telephony options (SIP lines, DECT base, phone ports, forwarding, dial rules, call history), add or remove a SIP line, add, edit or remove a number of a SIP line's incoming call filter, or clear the call history |
-| `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `update_check`, `update_start`, `backhaul_shutdown`, `auto_ap_shutdown`, `member_update_channel` | Acquire, update or reboot mesh members; set the backhaul, conditional broadcast and member channels |
+| `kcc_mesh_write` | write | no | yes | `acquire`, `member_reboot`, `member_remove`, `update_check`, `update_start`, `backhaul_shutdown`, `auto_ap_shutdown`, `member_update_channel` | Acquire, update, reboot or remove mesh members; set the backhaul, conditional broadcast and member channels |
 | `kcc_clients_write` | write | no | no | `register`, `remove`, `access`, `schedule`, `policy`, `priority`, `default_policy`, `interface_policy`, `wake`, `speed_limit`, `unregistered_speed_limit` | Register clients, change their access, policies and speed limits |
 | `kcc_dhcp_write` | write | no | no | `pool`, `static_lease` | Change or remove DHCP pools and static leases |
 | `kcc_segments_write` | write | no | no | `create`, `delete`, `mdns`, `igmp_proxy`, `igmp_role`, `pppoe_pass`, `ipv6_subnet`, `speed_limit` | Create or delete network segments and change their options and speed limits |
@@ -130,7 +130,7 @@ VPN clients and servers.
 |---|---|---|---|---|---|
 | `kcc_vpn_clients_read` | read | yes | no | `interfaces`, `tunnels` | Read VPN client tunnels |
 | `kcc_vpn_servers_read` | read | yes | no | `configuration` | Read VPN server configuration |
-| `kcc_vpn_clients_write` | write | no | no | `create`, `delete`, `enabled`, `wireguard_generate_key`, `wireguard_listen_port`, `wireguard_peer`, `wireguard_endpoint`, `wireguard_allowed_ip`, `wireguard_keepalive`, `zerotier_network`, `zerotier_routes`, `openvpn_routes`, `openconnect_protocol`, `proxy_protocol`, `proxy_upstream`, `ike_policy`, `ike_proposal`, `ipsec_profile`, `ipsec_transform`, `crypto_map`, `ppp_password`, `ipsec_psk`, `ike_psk`, `profile_psk`, `profile_xauth`, `tunnel_add`, `tunnel_remove`, `tunnel_switch` | Create and configure VPN client tunnels, or remove a WireGuard peer |
+| `kcc_vpn_clients_write` | write | no | no | `create`, `delete`, `enabled`, `wireguard_generate_key`, `wireguard_listen_port`, `wireguard_peer`, `wireguard_endpoint`, `wireguard_allowed_ip`, `wireguard_keepalive`, `zerotier_network`, `zerotier_routes`, `openvpn_routes`, `openconnect_protocol`, `proxy_protocol`, `proxy_upstream`, `ike_policy`, `ike_proposal`, `ipsec_profile`, `ipsec_transform`, `crypto_map`, `ppp_password`, `ipsec_psk`, `ike_psk`, `profile_psk`, `profile_xauth`, `tunnel_add`, `tunnel_remove`, `tunnel_switch` | Create and configure VPN client tunnels, or remove a WireGuard peer or one allowed address |
 | `kcc_vpn_servers_write` | write | no | no | `vpn_service`, `sstp_service`, `ipsec_service`, `openconnect_service`, `vpn_interface`, `vpn_pool`, `sstp_interface`, `sstp_pool`, `wireguard_interface`, `wireguard_listen_port`, `wireguard_peer_routing`, `openconnect_interface`, `openconnect_pool`, `ipsec_virtual_ip`, `ike_psk`, `password` | Configure VPN servers |
 
 ## Toolset `dns` (6 tools)
@@ -146,7 +146,7 @@ DNS proxy and KeenDNS.
 | `kcc_keendns_write` | write | no | no | `book_name`, `drop_name`, `proxy_add`, `proxy_remove`, `proxy_options`, `cloud_security_level`, `proxy_access` | Change KeenDNS names, published web applications and remote access |
 | `kcc_dyndns_write` | write | no | no | `create`, `remove`, `service`, `domain`, `username`, `password`, `url`, `send_address`, `update_interval` | Create, change or remove dynamic DNS profiles; the profile password is never returned |
 
-## Toolset `system-admin` (18 tools)
+## Toolset `system-admin` (19 tools)
 
 System changes, diagnostics, router users, services, components, storage, schedules, logging and backups.
 
@@ -155,6 +155,7 @@ System changes, diagnostics, router users, services, components, storage, schedu
 | `kcc_backup_create` | write | no | no | - | Store the router's startup configuration as an encrypted backup |
 | `kcc_backup_list` | read | yes | no | - | List the router's encrypted backups |
 | `kcc_backup_diff` | read | yes | no | - | Diff two backups with secrets redacted |
+| `kcc_backup_delete` | destructive | no | yes | - | Delete one of the router's encrypted backups (requires Destructive, allow_destructive and confirm) |
 | `kcc_diagnostics_read` | read | yes | no | `system_log`, `rules`, `status`, `self_test`, `cable_result` | Read the system log, the packet capture rules and status, an Ethernet port's last cable test and the router's self-test |
 | `kcc_router_users_read` | read | yes | no | `list` | Read router login accounts |
 | `kcc_services_read` | read | yes | no | `list` | Read router services |
@@ -223,4 +224,4 @@ Entware packages and services over the enrolled router's pinned SSH session; eve
 | `kcc_entware_packages` | destructive | no | yes | `list`, `upgradable`, `update`, `install`, `remove`, `upgrade` | List installed or upgradable Entware packages, or update the package lists, install, remove or upgrade one package over the router's pinned SSH session; mutations run as jobs; every operation is destructive |
 | `kcc_entware_services` | destructive | no | yes | `list`, `status`, `start`, `stop`, `restart`, `log` | List Entware services, read one's state or its log records (none found and a log the router answers as text both read as no records), or start, stop or restart it over the router's pinned SSH session; actions run as jobs; every operation is destructive |
 
-Total: 82 tools.
+Total: 83 tools.

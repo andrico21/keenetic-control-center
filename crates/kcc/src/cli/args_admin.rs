@@ -27,6 +27,12 @@ pub enum UserCommand {
         #[arg(long, value_name = "PATH")]
         current_password_file: Option<PathBuf>,
     },
+    /// Delete an account (`--confirm-destructive <username>`); your own account and the
+    /// last enabled administrator are refused.
+    Delete {
+        /// Login name.
+        username: String,
+    },
     /// List accounts.
     List,
     /// Disable an account, or enable it again with `--enable`.

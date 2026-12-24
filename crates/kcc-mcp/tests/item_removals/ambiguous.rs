@@ -33,7 +33,7 @@ fn written(lab: &Lab) -> TestResult<Vec<String>> {
 #[tokio::test]
 async fn a_lease_and_an_action_listed_twice_are_validation_failed_and_nothing_is_sent() -> TestResult
 {
-    let stop = json!({"action": "stop", "min": "30", "hour": "6", "dow": "62"});
+    let stop = json!({"action": "stop", "min": "30", "hour": "6", "dow": "1,2,3,4,5"});
     let faults = FaultInjection::default()
         .rc_override(
             "/ip/dhcp/host",
@@ -56,7 +56,7 @@ async fn a_lease_and_an_action_listed_twice_are_validation_failed_and_nothing_is
         ),
         (
             "kcc_schedules_write",
-            json!({"host":"lab-1","op":"action","name":"night","value":"stop","at":[30_u8,6_u8,62_u8],"remove":true}),
+            json!({"host":"lab-1","op":"action","name":"night","value":"stop","at":[30_u8,6_u8],"days":"1,2,3,4,5","remove":true}),
         ),
     ] {
         let reply = lab.call(tool, call.clone(), false).await?;

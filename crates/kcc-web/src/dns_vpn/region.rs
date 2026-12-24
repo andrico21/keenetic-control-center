@@ -27,8 +27,8 @@ pub(crate) struct Panel {
     note: String,
     /// Settings: id, label, value, Edit dialog.
     rows: Vec<(String, String, Option<String>, Option<String>)>,
-    /// Identifiers listed under the settings.
-    items: Vec<String>,
+    /// Identifiers listed under the settings, each with its action when it has one.
+    items: Vec<(String, Option<Act>)>,
     /// The panel's actions.
     actions: Vec<Act>,
 }
@@ -85,6 +85,12 @@ impl Panel {
 
     /// Lists `items` under the settings.
     pub(crate) fn items(mut self, items: Vec<String>) -> Self {
+        self.items = items.into_iter().map(|item| (item, None)).collect();
+        self
+    }
+
+    /// Lists `items` under the settings, each with its own action.
+    pub(crate) fn acted_items(mut self, items: Vec<(String, Option<Act>)>) -> Self {
         self.items = items;
         self
     }

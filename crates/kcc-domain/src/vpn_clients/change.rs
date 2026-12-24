@@ -74,6 +74,16 @@ pub(super) async fn plan(router: &RouterCtx, change: &VpnClientChange) -> Result
         require_vpn_client(router, name).await?;
     }
     let mut operation = unclassified(router, change)?;
+    // After the catalog accepted the pair: a malformed one is its refusal, not an absent row.
+    if let VpnClientChange::WireGuardAllowedIpRemove {
+        name,
+        public_key,
+        address,
+        mask,
+    } = change
+    {
+        peer_removal::require_address(router, (name, public_key), (address, mask)).await?;
+    }
     if let VpnClientChange::RemoveWireGuardPeer { name, public_key } = change {
         operation.verify = peer_removal::verification(router, &operation, name, public_key).await?;
     } else {

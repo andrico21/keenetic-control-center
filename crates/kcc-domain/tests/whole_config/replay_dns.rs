@@ -117,6 +117,9 @@ fn removals() -> Vec<DnsChange> {
         DnsChange::RemoveFqdnGroup {
             name: named("group-31"),
         },
+        DnsChange::RemoveFilterProfile {
+            name: named("profile-31"),
+        },
         DnsChange::RemoveFqdnInclude {
             name: named("group-31"),
             address: named("host-31.example.invalid"),

@@ -44,6 +44,11 @@ pub(crate) enum Target {
         /// Egress interface.
         interface: String,
     },
+    /// A custom filter profile.
+    Profile(
+        /// Profile name.
+        String,
+    ),
     /// The filter assigned to one client.
     Assignment {
         /// The client's MAC address.
@@ -85,6 +90,7 @@ impl Target {
                 list: text("list")?.to_owned(),
                 interface: text("interface")?.to_owned(),
             },
+            "profile" => Self::Profile(text("name")?.to_owned()),
             "assignment" => Self::Assignment {
                 host: text("host")?.to_owned(),
                 profile: match text("kind")? {
@@ -116,6 +122,7 @@ impl Target {
                 list: _,
                 interface: _,
             } => "route",
+            Self::Profile(_) => "profile",
             Self::Assignment {
                 host: _,
                 profile: _,
@@ -139,6 +146,7 @@ impl Target {
                 ("domain", domain),
             ],
             Self::Route { list, interface } => vec![("list", list), ("interface", interface)],
+            Self::Profile(name) => vec![("name", name)],
             Self::Assignment {
                 host,
                 profile,
@@ -167,6 +175,7 @@ impl Target {
                 excluded: _,
             } => domain,
             Self::List { list } | Self::Route { list, interface: _ } => list,
+            Self::Profile(name) => name,
             Self::Assignment {
                 host,
                 profile: _,
@@ -203,6 +212,7 @@ impl Target {
             Self::Route { list, interface } => state.routes()?.iter().any(|route| {
                 route.group == *list && route.interface.as_deref() == Some(interface.as_str())
             }),
+            Self::Profile(name) => state.profiles().iter().any(|entry| entry.name() == name),
             Self::Assignment {
                 host,
                 profile,
@@ -236,6 +246,7 @@ impl Target {
                 name: list,
                 address: domain,
             },
+            Self::Profile(name) => DnsChange::RemoveFilterProfile { name },
             Self::Route { list, interface } => DnsChange::RemoveRoute {
                 group: list,
                 interface,

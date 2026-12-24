@@ -103,7 +103,7 @@ const WRITES: &[&[&str]] = &[
         "--hour",
         "7",
         "--days",
-        "127",
+        "0,1,2,3,4,5,6",
     ],
     &["--yes", "keendns", "cloud-level", "private"],
     &["--confirm-destructive", "lab-1", "components", "commit"],
@@ -142,7 +142,7 @@ const WRITES: &[&[&str]] = &[
         "--hour",
         "7",
         "--days",
-        "127",
+        "0,1,2,3,4,5,6",
     ],
     &[
         "vpn",

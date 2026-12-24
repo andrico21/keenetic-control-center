@@ -114,6 +114,7 @@ fn request(command: DnsCommand) -> Request {
             exclude,
         } => fqdn_removal(name, (include, exclude)),
         DnsCommand::NameServer { address } => DnsChange::NameServer { address },
+        DnsCommand::RemoveFilterProfile { name } => DnsChange::RemoveFilterProfile { name },
         DnsCommand::RemoveNameServer {
             address,
             domain,

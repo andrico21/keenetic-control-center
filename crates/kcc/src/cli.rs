@@ -4,6 +4,7 @@
 //! `[cli] router_scope` globs, through the same `kcc-app` permission checks, change
 //! workflow and audit log as the Web UI and MCP.
 
+mod account_delete;
 mod accounts;
 mod api_keys;
 pub mod args;

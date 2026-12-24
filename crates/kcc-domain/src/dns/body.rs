@@ -18,6 +18,9 @@ pub(super) fn catalog_input(change: &DnsChange) -> (&'static str, Value) {
             json!({"engine":engine_name(*engine)}),
         ),
         DnsChange::FilterProfile { name } => ("dns-proxy filter profile", json!({"name":name})),
+        DnsChange::RemoveFilterProfile { name } => {
+            ("dns-proxy filter profile", json!({"no":true,"name":name}))
+        }
         DnsChange::FilterProfileDescription { name, description } => (
             "dns-proxy filter profile description",
             json!({"name":name,"description":description}),

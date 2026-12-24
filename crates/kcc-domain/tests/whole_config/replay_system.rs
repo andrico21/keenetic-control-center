@@ -213,9 +213,9 @@ async fn keendns_ops(fixture: &Fixture, out: &mut Outcomes) -> TestResult {
 /// A start action on every schedule of `rc`.
 async fn schedule_actions(fixture: &Fixture, rc: &Value, out: &mut Outcomes) -> TestResult {
     let router = fixture.context();
-    let action = schedules::ActionTime::new(schedules::ScheduleAction::Start, 0, 7, 1);
+    let action = schedules::ActionTime::new(schedules::ScheduleAction::Start, 0, 7, "1".parse()?);
     for name in keys(rc, "/schedule") {
-        let planned = schedules::plan_action(router, &name, action)
+        let planned = schedules::plan_action(router, &name, &action)
             .and_then(|planned_op| schedules::change_request(&planned_op));
         go(fixture, out, (DomainId::Schedules, "action"), planned).await?;
     }

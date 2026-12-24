@@ -5,6 +5,7 @@ use kcc_domain::dns::host_filters::HostFilterKind;
 use kcc_i18n::{
     bundle::{MessageKey, tr},
     keys,
+    locale::Locale,
 };
 
 use super::{
@@ -78,16 +79,20 @@ pub(crate) fn filtering(state: &DnsState, viewer: &Viewer) -> (Region, Vec<Act>)
         ));
     }
     let profiles = state.profiles();
-    let mut listed = Panel::new(locale, "dns-profiles", keys::WEB_DNS_PROFILES).items(
+    let assigns = viewer.allows("filter_profile");
+    let mut listed = Panel::new(locale, "dns-profiles", keys::WEB_DNS_PROFILES).acted_items(
         profiles
             .iter()
-            .map(|entry| entry.name().to_owned())
+            .map(|entry| {
+                let name = entry.name().to_owned();
+                let act = assigns.then(|| removal(locale, viewer, &Target::Profile(name.clone())));
+                (name, act)
+            })
             .collect(),
     );
     if profiles.is_empty() {
         listed = listed.note(tr(locale, keys::WEB_DNS_PROFILES_EMPTY, None));
     }
-    let assigns = viewer.allows("filter_profile");
     if assigns {
         let href = viewer.href("dns/form/profile");
         listed = listed.act(Act::open(locale, keys::WEB_DNS_PROFILE_ADD, href));
@@ -107,18 +112,7 @@ pub(crate) fn filtering(state: &DnsState, viewer: &Viewer) -> (Region, Vec<Act>)
                     profile: row.kind == HostFilterKind::Profile,
                     name: row.name.clone(),
                 };
-                let (label, _, _) = target.texts();
-                line.with(
-                    Act::open(
-                        locale,
-                        label,
-                        viewer.href(&with_query(
-                            &format!("dns/remove/{}", target.slug()),
-                            &target.pairs(),
-                        )),
-                    )
-                    .danger(),
-                )
+                line.with(removal(locale, viewer, &target))
             } else {
                 line
             }
@@ -141,4 +135,18 @@ pub(crate) fn filtering(state: &DnsState, viewer: &Viewer) -> (Region, Vec<Act>)
         .panel(listed)
         .table(table_view(&Assignments, &table, locale));
     (region, actions)
+}
+
+/// The action opening the confirmation that removes `target`.
+fn removal(locale: Locale, viewer: &Viewer, target: &Target) -> Act {
+    let (label, _, _) = target.texts();
+    Act::open(
+        locale,
+        label,
+        viewer.href(&with_query(
+            &format!("dns/remove/{}", target.slug()),
+            &target.pairs(),
+        )),
+    )
+    .danger()
 }

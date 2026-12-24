@@ -6,7 +6,7 @@ use kcc_app::permissions::Permission;
 use rmcp::handler::server::{common::schema_for_type, router::tool::ToolRoute};
 
 use super::{
-    backups::{self, DiffInput, RouterInput},
+    backups::{self, DeleteInput, DiffInput, RouterInput},
     state,
 };
 use crate::{
@@ -28,16 +28,19 @@ enum Tool {
     BackupList,
     /// `kcc_backup_diff`.
     BackupDiff,
+    /// `kcc_backup_delete`.
+    BackupDelete,
 }
 
 impl Tool {
     /// Every tool, in registry order.
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
         Self::ConfigState,
         Self::ConfigSave,
         Self::BackupCreate,
         Self::BackupList,
         Self::BackupDiff,
+        Self::BackupDelete,
     ];
 
     /// The tool's registry description.
@@ -77,6 +80,13 @@ impl Tool {
                 "system-admin",
                 Permission::Read,
                 (true, false, true),
+            ),
+            Self::BackupDelete => ToolDescription::single(
+                "kcc_backup_delete",
+                "Delete one of the router's encrypted backups (requires Destructive, allow_destructive and confirm)",
+                "system-admin",
+                Permission::Destructive,
+                (false, true, false),
             ),
         }
     }
@@ -118,6 +128,13 @@ impl Tool {
                 schema_for_type::<DiffInput>(),
                 |server, arguments, _progress| -> ToolFuture<'_> {
                     Box::pin(ready(backups::diff(server, arguments)))
+                },
+            ),
+            Self::BackupDelete => route(
+                &description,
+                schema_for_type::<DeleteInput>(),
+                |server, arguments, _progress| -> ToolFuture<'_> {
+                    Box::pin(backups::delete(server, arguments))
                 },
             ),
         }

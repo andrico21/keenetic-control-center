@@ -131,7 +131,8 @@ const fn exact(prefix: &'static [&'static str], minimum: usize) -> LeafRule {
 /// Schedule context shapes.
 const SCHEDULE_RULES: &[LeafRule] = &[
     leaf(&["description"], 2, Some(2), 1),
-    leaf(&["action"], 2, None, 2),
+    // A schedule keeps several actions, each removed by all its words.
+    leaf(&["action"], 2, None, usize::MAX),
     leaf(&["weekly"], 2, None, 2),
 ];
 

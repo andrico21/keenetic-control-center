@@ -1,6 +1,8 @@
-//! `kcc_backup_create`, `kcc_backup_list`, and `kcc_backup_diff` with secrets redacted.
+//! `kcc_backup_create`, `kcc_backup_list`, `kcc_backup_diff` with secrets redacted, and
+//! `kcc_backup_delete`.
 
 use kcc_app::{backups::BackupError, permissions::Permission};
+use kcc_catalog::Risk;
 use kcc_config::{
     config_text::{flatten, parse},
     mask::redacted_config,
@@ -46,6 +48,19 @@ pub(crate) struct DiffInput {
     from: String,
     /// Newer backup file name.
     to: String,
+}
+
+/// Arguments of `kcc_backup_delete`.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DeleteInput {
+    /// Router profile id.
+    host: String,
+    /// Backup file name, as `kcc_backup_list` gives it.
+    name: String,
+    /// Confirms the deletion.
+    #[serde(default)]
+    confirm: bool,
 }
 
 /// Maps a backup store failure.
@@ -117,6 +132,31 @@ pub(crate) fn list(server: &KccMcp, arguments: Value) -> Result<Value, McpFailur
         .map(|info| json!({ "name": info.name, "created_at": info.created_at, "reason": info.reason }))
         .collect::<Vec<_>>();
     Ok(json!({ "backups": backups }))
+}
+
+/// Deletes one stored backup; a name the router has none of is `invalid_arguments`.
+///
+/// # Errors
+///
+/// Returns an `McpFailure` naming the refusal or failure to report to the client.
+// NOT cancel-safe: the backup is deleted before its audit entry is queued, and that entry may
+// be written after the future is dropped.
+pub(crate) async fn delete(server: &KccMcp, arguments: Value) -> Result<Value, McpFailure> {
+    let input: DeleteInput = parse_arguments(arguments)?;
+    valid_text(&input.name, MAX_NAME_CHARS)?;
+    let (_identity, router) = server.authorize_host(Permission::Destructive, input.host)?;
+    server.require_destructive(Risk::Destructive, input.confirm)?;
+    server
+        .workflow
+        .backups()
+        .delete(router.as_str(), &input.name)
+        .map_err(|error| map_backup(&error))?;
+    let result = json!({ "name": input.name, "deleted": true });
+    Ok(Success::new("kcc_backup_delete")
+        .on_router(router.as_str())
+        .with_target(input.name)
+        .record(server, result)
+        .await)
 }
 
 /// Diffs two backups line by line; changed secrets show as changed redacted lines.

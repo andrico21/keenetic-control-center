@@ -25,6 +25,8 @@ pub mod log;
 /// Tolerant mesh response models.
 pub mod models;
 mod plan;
+/// Removing a member.
+pub mod removal;
 /// The mesh settings and their plans.
 pub mod settings;
 
@@ -60,6 +62,12 @@ const WRITES: &[OperationDescriptor] = &[
     descriptor::operation(
         "member_reboot",
         "mws member reboot",
+        Risk::Destructive,
+        Permission::Destructive,
+    ),
+    descriptor::operation(
+        "member_remove",
+        "mws member",
         Risk::Destructive,
         Permission::Destructive,
     ),
@@ -209,6 +217,14 @@ pub fn change_request(operation: &ChangeOp) -> Result<CliChangeRequest> {
         .requests
         .first()
         .ok_or(DomainError::InvalidResponse)?;
+    if !operation.commands.is_empty() {
+        return Ok(CliChangeRequest::new(
+            operation.commands.clone(),
+            operation.verify.clone(),
+            operation.permission,
+            json!({"operation": validated.path}),
+        ));
+    }
     let line = match validated.path.as_str() {
         "mws acquire" => format!("mws acquire {}", quoted(validated.value(), "candidate")?),
         "mws member update check" => format!(

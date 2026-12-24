@@ -102,3 +102,38 @@ pub(super) async fn verification(
     }
     Ok(checks)
 }
+
+/// Refuses the removal of an allowed-address pair the peer `public_key` of the interface
+/// `name` does not hold, spelled as the router lists it.
+///
+/// # Errors
+///
+/// Returns [`DomainError::ItemAbsent`] when the interface, the peer or the pair is not listed,
+/// and the read's error.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read-only requests; cancellation changes nothing on the router.
+pub(super) async fn require_address(
+    router: &RouterCtx,
+    (name, public_key): (&str, &str),
+    (address, mask): (&str, &str),
+) -> Result<()> {
+    let held = read::clients(router, Keys::Hidden)
+        .await?
+        .iter()
+        .filter(|client| client.id == name)
+        .filter_map(|client| client.wireguard.as_ref())
+        .filter_map(|wireguard| wireguard.peers.get(public_key))
+        .filter_map(|peer| peer.allowed_ips.as_deref())
+        .any(|parts| {
+            parts
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .any(|[at, width]| at == address && width == mask)
+        });
+    if held {
+        Ok(())
+    } else {
+        Err(DomainError::ItemAbsent)
+    }
+}

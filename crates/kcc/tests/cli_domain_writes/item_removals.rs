@@ -102,8 +102,8 @@ async fn holding() -> Result<Lab, Box<dyn Error>> {
         "ip dhcp pool pool-36".to_owned(),
         "ip dhcp pool pool-37".to_owned(),
         "schedule night".to_owned(),
-        "schedule night action start 0 22 62".to_owned(),
-        "schedule night action stop 30 6 62".to_owned(),
+        "schedule night action start 0 22 1,2,3,4,5".to_owned(),
+        "schedule night action stop 30 6 1,2,3,4,5".to_owned(),
         "schedule day".to_owned(),
         "interface Wireguard7".to_owned(),
         format!("interface Wireguard7 wireguard peer {first}"),
@@ -143,7 +143,7 @@ async fn each_item_is_removed_by_its_key() -> Result<(), Box<dyn Error>> {
             "--hour",
             "6",
             "--days",
-            "62",
+            "1,2,3,4,5",
         ],
         vec![
             "vpn",
@@ -193,7 +193,7 @@ async fn each_item_is_removed_by_its_key() -> Result<(), Box<dyn Error>> {
         "ip dhcp host 02:00:00:00:36:01",
         "ip dhcp pool pool-36",
         "schedule day",
-        "action stop 30 6 62",
+        "action stop 30 6 1,2,3,4,5",
         &format!("wireguard peer {first}"),
         "ip static",
     ] {
@@ -203,7 +203,7 @@ async fn each_item_is_removed_by_its_key() -> Result<(), Box<dyn Error>> {
         "ip dhcp host 02:00:00:00:36:02",
         "ip dhcp pool pool-37",
         "schedule night",
-        "action start 0 22 62",
+        "action start 0 22 1,2,3,4,5",
         &format!("wireguard peer {}", key(2)),
     ] {
         assert!(running.contains(kept), "{kept}: {running}");

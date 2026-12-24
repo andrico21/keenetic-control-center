@@ -209,6 +209,17 @@ fn request(command: VpnCommand) -> Request {
             address,
             mask,
         },
+        VpnCommand::RemoveWireguardAllowedIp {
+            name,
+            public_key,
+            address,
+            mask,
+        } => VpnClientChange::WireGuardAllowedIpRemove {
+            name,
+            public_key,
+            address,
+            mask,
+        },
         VpnCommand::WireguardKeepalive {
             name,
             public_key,
@@ -246,13 +257,18 @@ fn request(command: VpnCommand) -> Request {
         VpnCommand::ProxyUpstream { name, host, port } => {
             VpnClientChange::ProxyUpstream { name, host, port }
         }
-        VpnCommand::Crypto { kind, name } => match kind {
-            CryptoKind::IkePolicy => VpnClientChange::IkePolicy { name },
-            CryptoKind::IkeProposal => VpnClientChange::IkeProposal { name },
-            CryptoKind::IpsecProfile => VpnClientChange::IpsecProfile { name },
-            CryptoKind::IpsecTransform => VpnClientChange::IpsecTransformSet { name },
-            CryptoKind::CryptoMap => VpnClientChange::CryptoMap { name },
-        },
+        VpnCommand::Crypto { kind, name } => crypto(kind, name),
     };
     Request::Change(change)
+}
+
+/// The change that creates the crypto object `name` of `kind`.
+const fn crypto(kind: CryptoKind, name: String) -> VpnClientChange {
+    match kind {
+        CryptoKind::IkePolicy => VpnClientChange::IkePolicy { name },
+        CryptoKind::IkeProposal => VpnClientChange::IkeProposal { name },
+        CryptoKind::IpsecProfile => VpnClientChange::IpsecProfile { name },
+        CryptoKind::IpsecTransform => VpnClientChange::IpsecTransformSet { name },
+        CryptoKind::CryptoMap => VpnClientChange::CryptoMap { name },
+    }
 }

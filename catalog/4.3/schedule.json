@@ -196,7 +196,7 @@
           ]
         },
         "dow": {
-          "type": "Integer"
+          "type": "String"
         },
         "hour": {
           "type": "Integer"
