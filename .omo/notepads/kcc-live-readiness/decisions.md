@@ -1010,16 +1010,14 @@ Landed: KeeneticOS 5.2 command catalog (manuals + release notes + router part fr
 ## 2026-12-23 Owner: CI policy
 Do not check macOS each time; batch changes; Linux and Windows gate landings; macOS rare (now opt-in input `macos`, on for releases, f9df3c55). CI runs on push to master, PR and workflow_dispatch.
 
-<<<<<<< Updated upstream
 ## [2026-12-23] Todo 43 A1b + A3 (value-free)
 - Source: 5.1.10 descriptions come from the 2026-12-02 discovery crawl (private completion-tree.json, keyword -> text); the 5.2.2 crawl dropped them, so `catalog/5.2` has no descriptions file and needs a new `kcc-capture --complete` run with a fresh checkpoint (old checkpoints are refused: children are now an object).
 - `cargo xtask catalog descriptions --version <line> --tree <tree.json>` writes `catalog/<line>/descriptions.json` (notice header; keys restricted to the line's catalog command paths and their word prefixes; 12-word cut). `generated.rs` has a separate `DESCRIPTIONS` table, so no `FILES` consumer changed; `is_shard` excludes the file from shard reads and from the rebuild's cleanup.
 - Shown by `Catalog::description`: offline completion and `kcc catalog search`. MCP `kcc_catalog_search` and the web Explorer search were not in the item and are unchanged.
 - A3 already existed for 5.1.10; added the 5.2.2 fixture and rows `oc-server`, `opkg`, `track`.
-=======
+
 ## [2026-12-23] rm49 decisions
 - Mesh member removal is `no mws member <id>` (manual: the member is left pending a factory reset): Destructive, never sent without an id, read back by the member list.
 - `no mws acquire` only stops a running join; it is not offered (not the removal of an added item).
 - DNS filter profile removal is Write like the other DNS removals, refused while a client or interface is assigned it.
 - `kcc user delete` uses the kcc-object confirmation (`--confirm-destructive <name>`) and the Web's rules (not yourself, dominated role, not the last admin).
->>>>>>> Stashed changes

@@ -828,11 +828,12 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | fix(app,mcp): mask secrets in every log line unless the operator opts in
   Recommended task executor category: unspecified-high
 
-- [x] 49. Remaining removals and raw-request hardening (follow-ups accepted during the 2026-12 verification rounds)
+- [~] 49. Remaining removals and raw-request hardening (follow-ups accepted during the 2026-12 verification rounds)
   What to do / Must NOT do:
   - Removals still missing (todo 36 deferred list): DNS filter profile, KeenDNS proxy entry on the Web, schedule action row on the Web, allowed-address removal on the CLI and MCP (today refused, never performed as an add), `mesh acquire`, `user add`, `kcc_backup_create`; IKE/IPsec/crypto map need a router that has them (capture first). Restore of a vanished neighbour after a port-forward removal (today the removal fails loudly and reports it).
   - Raw request cost (docs/BACKLOG.md "Raw request cost"): run the Web console check/send validation on the blocking pool with a localized "could not check" message (six locales), rewrite the MCP `kcc_rci_batch` loop per item keeping "authorize item N before validating item N+1", lower the per-validation cost (`Catalog::risk` pattern matching, secret classification in `ValidatedRequest::capture`, path allocations), optional byte budget per MCP batch.
   - Smaller items: USB/modem blocks are default-copied without evidence; a hand-written base-port map does not rename VLAN lines; the read-back wording when a removal took a neighbour; the CLI message of a blocked management line; a localized sentence for a lowercase `show rc` CLI line and "too large" versus "too deep"; MCP stdio drops a request nested over the JSON limit without an answer; `kcc_rci_execute` of a `show rc` path sends the REST form; the kcc-config registry masks exactly one word after a secret path; URL userinfo in logs; the typed MCP tools `kcc_diagnostics_write` and `kcc_components_read` start Write-class commands for a Read role (owner question open); the Network page shows neither bridge members nor WireGuard status; import secrets (`private-key`, `obfs-key`) are read back at flat pointers a real 5.1.10 answer does not have; oversized files (`record.rs`, `validate.rs`, `runtime.rs`, `report.rs`).
+  - 2026-12-24: the missing removals are built and on master (055a5a41). Raw-request hardening and the smaller items are NOT built (orchestrator skipped them as hardening nobody asked for; owner told, may ask for them).
   Parallelization: Wave W14 | Blocked by: owner decision on scope | Blocks: none
   Commit: Y (one commit per item)
   Recommended task executor category: unspecified-high

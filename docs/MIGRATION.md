@@ -409,15 +409,8 @@ Until then the DECT and phone lines stay `not-asked` and are included by hand.
   such a handset as `1`, `2` or text it cannot check, so an included mask line is still left out
   as unsupported and is set by hand. A SIP line is
   sent whole or not at all: when its password line is not sent (the target holds another password
-   for the line and you have not chosen), every other line of that SIP line is held too, so a line
-   never arrives without its password. A SIP line's incoming call filter (the blacklist and whitelist
-   options and their enable switches) is treated the same way: a list of several numbers holds a `|`,
-   which the catalog refuses as unsupported, so the list line is left out as unsupported and set by hand,
-   and its switches (`enable-blacklist`, `enable-whitelist`, `enable-whitelist-phonebook`) are held with
-   it. When you exclude a filter list from the plan (via `--exclude` on the CLI, `exclude` on MCP, or by
-   deselecting on the Web wizard), the switches are held whether or not the excluded list appears in the
-   migrated lines, so a list never arrives enabled without its numbers. The switches are held only: they
-   cannot be included by number, as hardware lines can be.
+  for the line and you have not chosen), every other line of that SIP line is held too, so a line
+  never arrives without its password.
 - **Embedded save commands**: the plan never contains a save; finishing is your choice.
 
 ### Lines that wait for you
