@@ -77,14 +77,14 @@ impl Vocabulary {
     /// The number of words.
     #[inline]
     #[must_use]
-    pub fn len(&self) -> usize {
+    pub const fn len(&self) -> usize {
         self.words.len()
     }
 
     /// Whether there is no word.
     #[inline]
     #[must_use]
-    pub fn is_empty(&self) -> bool {
+    pub const fn is_empty(&self) -> bool {
         self.words.is_empty()
     }
 }

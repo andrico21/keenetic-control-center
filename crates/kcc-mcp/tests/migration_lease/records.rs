@@ -137,7 +137,7 @@ mod tests {
             );
             tokio::pin!(commit);
             tokio::select! {
-                answered = &mut commit => panic!("committed while the router was held: {:?}", answered.map(|reply| reply.error().map(str::to_owned))),
+                answered = &mut commit => return Err(format!("committed while the router was held: {:?}", answered.map(|reply| reply.error().map(str::to_owned))).into()),
                 held = stall.held() => assert!(held, "the commit reached the router"),
             }
             let report = timeout(

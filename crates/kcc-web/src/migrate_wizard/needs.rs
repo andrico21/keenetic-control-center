@@ -92,7 +92,7 @@ impl Needs {
     }
 
     /// Whether nothing is needed.
-    pub(super) fn none(&self) -> bool {
+    pub(super) const fn none(&self) -> bool {
         self.users.is_empty()
             && self.components.is_empty()
             && !self.reconnect

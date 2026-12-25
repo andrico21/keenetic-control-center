@@ -31,7 +31,7 @@ pub(super) async fn add(ctx: &Ctx, args: ScheduledAddArgs) -> Outcome {
         parse::zone(
             args.tz
                 .as_deref()
-                .unwrap_or(&ctx.config().schedules.default_timezone),
+                .unwrap_or_else(|| &ctx.config().schedules.default_timezone),
         )?,
     )?;
     let name = parse::name(&args.name)?;

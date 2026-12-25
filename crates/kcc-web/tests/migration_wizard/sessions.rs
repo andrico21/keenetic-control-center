@@ -42,7 +42,7 @@ mod tests {
         let applying = fixture.post_form(&path, &admin, &[("confirm", "yes")]);
         tokio::pin!(applying);
         tokio::select! {
-            answered = &mut applying => panic!("answered while the target was held: {:?}", answered.map(|response| response.status())),
+            answered = &mut applying => return Err(format!("answered while the target was held: {:?}", answered.map(|response| response.status())).into()),
             held = stall.held() => assert!(held, "the apply reached the target"),
         }
         for visit in 0_u32..65 {

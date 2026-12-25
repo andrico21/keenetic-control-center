@@ -126,7 +126,7 @@ impl Tests {
     }
 
     /// Whether none is waiting.
-    pub(super) fn is_empty(&self) -> bool {
+    pub(super) const fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 

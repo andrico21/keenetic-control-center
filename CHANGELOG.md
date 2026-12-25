@@ -8,6 +8,9 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- **Rust 1.101.0** is the minimum supported version and the toolchain CI and releases build
+  with. The container builder's base image follows once the official `rust:1.101.0-alpine`
+  image is published.
 - **Dependency updates.** The MCP library `rmcp` moves from 3.11.0 to 3.15.0, which writes the
   arguments and answers of a call to the log at trace only, no longer at debug; kcc masks them as
   before. Also hyper 1.13.0, ipnet 2.12.3, clap 4.6.10 and toml 1.2.3.

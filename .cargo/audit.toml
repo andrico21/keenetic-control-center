@@ -28,7 +28,8 @@
 # key from the configured identity provider's JWKS. 4.1.3 compiles its AVX-512 code only
 # under cfg(all(curve25519_dalek_backend = "simd", nightly)) and its build script sets
 # `nightly` only for a nightly rustc; every kcc build (CI, release, container) compiles
-# with stable 1.100.0 and sets no RUSTFLAGS, target-cpu or backend cfg, so the affected
+# with a stable toolchain (1.101.0; the container builder 1.100.0 until its 1.101.0 image is
+# published) and sets no RUSTFLAGS, target-cpu or backend cfg, so the affected
 # backend is in no kcc binary. The advisory's worst case for ed25519-dalek is a valid
 # signature under an attacker-chosen key reported invalid. There is no 4.x fix (patched
 # >= 5.1.0); the 5.x copy (russh -> kcc-ssh and kcc-testkit) is on 5.1.0. owner

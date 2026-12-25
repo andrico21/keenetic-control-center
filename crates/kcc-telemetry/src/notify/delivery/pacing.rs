@@ -91,7 +91,7 @@ impl ChatQueue {
     }
 
     /// Waiting lines.
-    pub(super) fn queued(&self) -> usize {
+    pub(super) const fn queued(&self) -> usize {
         self.lines.len()
     }
 

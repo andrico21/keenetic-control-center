@@ -35,10 +35,9 @@ impl Selection {
         let include = input.include.iter().copied().collect::<BTreeSet<_>>();
         let exclude = input.exclude.iter().copied().collect::<BTreeSet<_>>();
         let both = include.intersection(&exclude).next().copied();
-        both.map_or_else(
-            || Ok(Self { include, exclude }),
-            |index| Err(refusal(keys::CLI_PLAN_INDEX_BOTH, index)),
-        )
+        both.map_or(Ok(Self { include, exclude }), |index| {
+            Err(refusal(keys::CLI_PLAN_INDEX_BOTH, index))
+        })
     }
 
     /// `source` without the excluded lines; it keeps the numbers its lines have in the whole

@@ -77,8 +77,8 @@ fn the_jwks_listener_binds_one_port_on_the_loopback_addresses_only() -> TestResu
     Ok(())
 }
 
-/// Regression (todo 31): five candidate ports each taken on [::1] refuse kcc sign-in with
-/// the reason; skipped (reason logged) where [::1] cannot be bound.
+/// Regression (todo 31): five candidate ports each taken on `[::1]` refuse kcc sign-in with
+/// the reason; skipped (reason logged) where `[::1]` cannot be bound.
 #[tokio::test]
 async fn five_ports_taken_on_ipv6_refuse_kcc_sign_in() -> TestResult {
     if !ipv6() {

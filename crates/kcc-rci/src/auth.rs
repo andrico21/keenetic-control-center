@@ -290,30 +290,15 @@ impl SchemeBuilder {
     /// Converts the parser representation to a typed scheme where possible.
     fn finish(self) -> Scheme {
         let Self { name, params } = self;
-        match name.to_ascii_lowercase().as_str() {
-            "x-ndw2-interactive" => typed_ndw2(&params).map_or_else(
-                || {
-                    Scheme::Unknown(OpaqueAuthScheme {
-                        name,
-                        parameters: params,
-                    })
-                },
-                Scheme::Ndw2,
-            ),
-            NDW4_SCHEME => typed_ndw4(&params).map_or_else(
-                || {
-                    Scheme::Unknown(OpaqueAuthScheme {
-                        name,
-                        parameters: params,
-                    })
-                },
-                Scheme::Ndw4,
-            ),
-            _ => Scheme::Unknown(OpaqueAuthScheme {
-                name,
-                parameters: params,
-            }),
-        }
+        let typed = match name.to_ascii_lowercase().as_str() {
+            "x-ndw2-interactive" => typed_ndw2(&params).map(Scheme::Ndw2),
+            NDW4_SCHEME => typed_ndw4(&params).map(Scheme::Ndw4),
+            _ => None,
+        };
+        typed.unwrap_or(Scheme::Unknown(OpaqueAuthScheme {
+            name,
+            parameters: params,
+        }))
     }
 }
 
