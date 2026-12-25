@@ -599,3 +599,9 @@ crates/kcc-web/src/net_interface_detail.rs:243 `async fn dsl` has no cancel-safe
 
 ## [2026-12-23] rm49
 - KeenDNS proxy entry removal on the Web already existed; the docs/BACKLOG line saying otherwise was stale (fixed).
+- [rb2 verify] batch2 f8fc5426 truncated CHANGELOG.md (3422 -> 1169 lines). Check `git diff --numstat` for unexpected deletions before landing a wave.
+
+## [2026-12-24] F3 manual QA on a86a33ec (value-free)
+- D1 (medium): /system/device "Indicator power mode" row has Edit and Reset in two `dd.settings__action` cells of one `.settings__row`; the grid puts both in the single `action` area, so Reset covers Edit (elementFromPoint at Edit's centre = Reset, 1440 and 390). Fix: one action cell holding both buttons (or a grid that allows several).
+- D2 (low): the same row's value is a hard-coded "Not reported"; kcc never reads `system led power shutdown <mode>` (running config holds it after `kcc system led-power all`).
+- Hardware tour (local debug `kcc serve`, ndw2, viewer + Read+Diagnostics role): 29 pages + 1 ping PASS, dhcp pools and firewall not run (GET /ci/), 0 WARN, 0 /ci/ requests. Report `.omo/evidence/F3-kcc-live-readiness.md`, VERDICT REJECT on D1/D2.

@@ -582,7 +582,17 @@
         "opencode:ses_d5b15447affeRGl7zyt625RfyN",
         "opencode:ses_d5a079180ffe5iSNfK9mEs66we",
         "opencode:ses_d592771c5ffem5Whptgd88PnqS",
-        "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA"
+        "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA",
+        "opencode:ses_d585ad638ffeYYTlS0wzCorZIp",
+        "opencode:ses_d585a94aaffeaM69633AB3LnCU",
+        "opencode:ses_d585a73ecffeXfulR6E9uZQXCq",
+        "opencode:ses_d57c306abffed8P1MA6pZj3W4H",
+        "opencode:ses_d57c2e149fferbg41AjmhhdxL6",
+        "opencode:ses_d5732da18ffeatjgimtq81aaS3",
+        "opencode:ses_d5683f0fbffeun40YqxrDfpAPw",
+        "opencode:ses_d56400894ffeBGfC6z4V9wdOPE",
+        "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW",
+        "opencode:ses_d559e5867ffevwyQ3yfVh9vgmI"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -1019,26 +1029,36 @@
         "opencode:ses_d5b15447affeRGl7zyt625RfyN": "appended",
         "opencode:ses_d5a079180ffe5iSNfK9mEs66we": "appended",
         "opencode:ses_d592771c5ffem5Whptgd88PnqS": "appended",
-        "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA": "appended"
+        "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA": "appended",
+        "opencode:ses_d585ad638ffeYYTlS0wzCorZIp": "appended",
+        "opencode:ses_d585a94aaffeaM69633AB3LnCU": "appended",
+        "opencode:ses_d585a73ecffeXfulR6E9uZQXCq": "appended",
+        "opencode:ses_d57c306abffed8P1MA6pZj3W4H": "appended",
+        "opencode:ses_d57c2e149fferbg41AjmhhdxL6": "appended",
+        "opencode:ses_d5732da18ffeatjgimtq81aaS3": "appended",
+        "opencode:ses_d5683f0fbffeun40YqxrDfpAPw": "appended",
+        "opencode:ses_d56400894ffeBGfC6z4V9wdOPE": "appended",
+        "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW": "appended",
+        "opencode:ses_d559e5867ffevwyQ3yfVh9vgmI": "appended"
       },
       "status": "active",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-12-24T07:46:48.391Z",
+      "updated_at": "2026-12-24T23:27:52.740Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
           "task_key": "todo:1",
           "task_label": "1",
-          "task_title": "`kcc-web --test explorer_pages` (complete::a_router_without_help_is_answered_from_the_catalog_and_labelled) and `kcc-mcp --test rci_help` (tests::a_router_without_help_is_answered_from_the_catalog) pass by asserting the 5.1 description (not by disabling the lookup).",
-          "session_id": "opencode:ses_d5b15447affeRGl7zyt625RfyN",
+          "task_title": "system_device/region.rs:86-87: a failed indicators/usb read renders 'The router reports none'.",
+          "session_id": "opencode:ses_d57c2e149fferbg41AjmhhdxL6",
           "agent": "Sisyphus-Junior",
-          "category": "unspecified-low",
+          "category": "deep-low",
           "started_at": "2026-11-26T05:39:52.261Z",
           "ended_at": "2026-12-23T15:26:18.270Z",
           "elapsed_ms": 2367986009,
           "status": "completed",
-          "updated_at": "2026-12-23T21:59:56.960Z"
+          "updated_at": "2026-12-24T13:28:36.335Z"
         },
         "todo:2": {
           "task_key": "todo:2",
@@ -1117,12 +1137,12 @@
           "task_key": "todo:27",
           "task_label": "27",
           "task_title": "Release 1.0.1 (after F1-F4 approve and the owner says okay)",
-          "session_id": "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA",
+          "session_id": "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW",
           "agent": "Sisyphus-Junior",
           "category": "unspecified-high",
           "started_at": "2026-12-05T16:59:14.002Z",
           "status": "running",
-          "updated_at": "2026-12-24T07:46:48.391Z"
+          "updated_at": "2026-12-24T23:27:42.623Z"
         }
       }
     }
@@ -1130,7 +1150,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "active",
-  "updated_at": "2026-12-24T07:46:48.391Z",
+  "updated_at": "2026-12-24T23:27:52.740Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -1566,7 +1586,17 @@
     "opencode:ses_d5b15447affeRGl7zyt625RfyN",
     "opencode:ses_d5a079180ffe5iSNfK9mEs66we",
     "opencode:ses_d592771c5ffem5Whptgd88PnqS",
-    "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA"
+    "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA",
+    "opencode:ses_d585ad638ffeYYTlS0wzCorZIp",
+    "opencode:ses_d585a94aaffeaM69633AB3LnCU",
+    "opencode:ses_d585a73ecffeXfulR6E9uZQXCq",
+    "opencode:ses_d57c306abffed8P1MA6pZj3W4H",
+    "opencode:ses_d57c2e149fferbg41AjmhhdxL6",
+    "opencode:ses_d5732da18ffeatjgimtq81aaS3",
+    "opencode:ses_d5683f0fbffeun40YqxrDfpAPw",
+    "opencode:ses_d56400894ffeBGfC6z4V9wdOPE",
+    "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW",
+    "opencode:ses_d559e5867ffevwyQ3yfVh9vgmI"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -2003,22 +2033,32 @@
     "opencode:ses_d5b15447affeRGl7zyt625RfyN": "appended",
     "opencode:ses_d5a079180ffe5iSNfK9mEs66we": "appended",
     "opencode:ses_d592771c5ffem5Whptgd88PnqS": "appended",
-    "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA": "appended"
+    "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA": "appended",
+    "opencode:ses_d585ad638ffeYYTlS0wzCorZIp": "appended",
+    "opencode:ses_d585a94aaffeaM69633AB3LnCU": "appended",
+    "opencode:ses_d585a73ecffeXfulR6E9uZQXCq": "appended",
+    "opencode:ses_d57c306abffed8P1MA6pZj3W4H": "appended",
+    "opencode:ses_d57c2e149fferbg41AjmhhdxL6": "appended",
+    "opencode:ses_d5732da18ffeatjgimtq81aaS3": "appended",
+    "opencode:ses_d5683f0fbffeun40YqxrDfpAPw": "appended",
+    "opencode:ses_d56400894ffeBGfC6z4V9wdOPE": "appended",
+    "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW": "appended",
+    "opencode:ses_d559e5867ffevwyQ3yfVh9vgmI": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
     "todo:1": {
       "task_key": "todo:1",
       "task_label": "1",
-      "task_title": "`kcc-web --test explorer_pages` (complete::a_router_without_help_is_answered_from_the_catalog_and_labelled) and `kcc-mcp --test rci_help` (tests::a_router_without_help_is_answered_from_the_catalog) pass by asserting the 5.1 description (not by disabling the lookup).",
-      "session_id": "opencode:ses_d5b15447affeRGl7zyt625RfyN",
+      "task_title": "system_device/region.rs:86-87: a failed indicators/usb read renders 'The router reports none'.",
+      "session_id": "opencode:ses_d57c2e149fferbg41AjmhhdxL6",
       "agent": "Sisyphus-Junior",
-      "category": "unspecified-low",
+      "category": "deep-low",
       "started_at": "2026-11-26T05:39:52.261Z",
       "ended_at": "2026-12-23T15:26:18.270Z",
       "elapsed_ms": 2367986009,
       "status": "completed",
-      "updated_at": "2026-12-23T21:59:56.960Z"
+      "updated_at": "2026-12-24T13:28:36.335Z"
     },
     "todo:2": {
       "task_key": "todo:2",
@@ -2097,12 +2137,12 @@
       "task_key": "todo:27",
       "task_label": "27",
       "task_title": "Release 1.0.1 (after F1-F4 approve and the owner says okay)",
-      "session_id": "opencode:ses_d58fbc42cffemq9Qs3g78IGeHA",
+      "session_id": "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW",
       "agent": "Sisyphus-Junior",
       "category": "unspecified-high",
       "started_at": "2026-12-05T16:59:14.002Z",
       "status": "running",
-      "updated_at": "2026-12-24T07:46:48.391Z"
+      "updated_at": "2026-12-24T23:27:42.623Z"
     }
   },
   "agent": "atlas",

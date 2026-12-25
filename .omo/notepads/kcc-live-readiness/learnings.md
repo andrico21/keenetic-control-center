@@ -1400,3 +1400,28 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 ## batch1 (ci/batch1)
 - A removal read-back test must change the router AFTER planning and BEFORE `fixture.changes()`: a change after the session opens is refused as `Conflict` and never reaches the read-back.
 - Mutants must compile under the workspace lints (unused consts/vars are errors): use `.take(N * 0)`, not `.take(0)`; an exit 101 without a failed test proves nothing.
+
+## 2026-12-24 Dependabot batch (branch ci/deps, 96b94c69)
+- rmcp 3.15.0: request/response payloads are logged at TRACE only (3.11.0: DEBUG). Its peer queue type names `OwnedSemaphorePermit`, so `clippy::significant_drop_tightening` fires on any named binding holding a Peer (route.rs inlined; 72 MCP test fns carry `#[expect]`). Clippy stops at the first failing target: use `--keep-going` to collect every site.
+- `cargo-vet` must run as `cargo vet` (kcc-cargo vet); the bare `cargo-vet` binary panics without `$CARGO`.
+
+## [2026-12-24] todo 51: captured shapes and run-11 replay
+- `show rc` answers a VPN server's `interface` as a string and `pool-range.size` as text (SSTP 5.1.10 and 5.2.2, OpenConnect 5.2.2).
+- KeeneticOS 5.2.2 `show rc user` carries `tag` only (no `password`): never require a hash there; `VerificationSpec::replaced` (running configuration) is the proof.
+- Both owner captures were taken with `--no-config-download`: a replay check of the running configuration text must go through `decodes_text`/`capture::text_absent`.
+
+## todo 52 (failed reads shown as facts)
+- Router detection reads `show system mode` and `show interface` by GET: to fail only a page's own read use `show_requires_post(path)` with `fail_read_matching`, or the whole page errors and a red test passes vacuously.
+
+## Never resolve conflicts with a DOTALL regex
+`.*` with re.S ate CHANGELOG.md to EOF. Use `git merge-file --union` and compare line counts per side.
+
+## [2026-12-24] F3 QA technique (value-free)
+- Fault classes without code changes: a tiny Python HTTP proxy in front of kcc-fake-router with runtime-switchable rules (500/404/close/garbage/9 MiB body/rci error status/sleep 35 s/401) reproduces every read-failure class on the Web; a 404 on GET alone is retried by POST, so a not-found test must fault both methods. The Web answers 408 at 30 s (`REQUEST_TIMEOUT`) for a page whose read stalls, while the read itself shows "The operation timed out." when it finishes first.
+- 5.2 behaviour on the fake binary (which only knows 5.0/5.1/4.3 lines): the same proxy rewrites `title`/`release` of `show version`, matching the `.firmware("5.2.2", ..)` tests.
+- A local `kcc serve` debug build replaces kcc-diag for the hardware tour (no container); a custom role {read, diagnostics} runs the one ping without write rights.
+
+## todo 53 (D1/D2)
+- `.settings__row` puts every `.settings__action` in one grid area: a row's actions must share ONE `settings__action` cell (now a flex group). Rows switch to three columns by `@container (min-width: 32rem)` on `.settings`, so 22rem panels at 1440 use the two-row layout.
+- The indicator power mode is not in `show led*`; captured `show rc system led` is `{}` when unset. It is read from the running-config line `system led power shutdown <mode>` (`Indicators.power`).
+- Authenticated Web pages use the account locale (`kcc user add --locale ru`), not the `kcc_lang` cookie or Accept-Language. Under bun, Playwright `waitForFunction` hits the CSP (`unsafe-eval`): wait on locators instead.

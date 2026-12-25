@@ -849,15 +849,21 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
 
 - Deferred, not in this release (E1): modem, eSIM, SMS, USSD, DSL, ISP provisioning, IPsec site-to-site and crypto map, Entware disk form, `chilli` hotspot: the router cannot show them; to be built when a device that has them can be captured. `easyconfig` stays unmodelled (setup-wizard state) with a catalog row only.
 
+- [x] 51. VPN server interface and pool read-backs accept the router's real shapes; replay the 5.2.2 captures (final wave F4: N3, N2)
+  - `vpn_servers/verification.rs`: `interface` is a string and `pool-range.size` is text on real routers; the fake serves the captured shape; red test first. Replay `live/run11` through `live_capture_decode`, classify each failure, fix kcc decode and planner faults.
+- [x] 52. Failed reads are never shown as facts; `system mode` keeps its `mode` key; FIRMWARE.md claims only recorded hardware facts (final wave F2 F1-F3, F1 V1, F4 N1)
+
+- [x] 53. Device page: the power-mode Edit button is clickable and the configured power mode is shown (final wave F3: D1, D2)
+
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
-- [ ] F1. Plan compliance audit
+- [x] F1. Plan compliance audit
   Oracle reads this plan and the commits of todos 1-26, 28 and 29 (`git log --oneline <start>..master`) and checks every todo's acceptance evidence file exists and shows the stated commands passing, every "Must NOT" holds (no router data in git: the leak scan of "Execution strategy" over `git log -p <start>..master` and every tracked file under `.omo/` finds nothing; no `#[allow]`; metrics labels unchanged; MCP and CLI JSON keys only added), and the dependency order was respected. Evidence `.omo/evidence/F1-kcc-live-readiness.md`. Recommended category: unspecified-high.
-- [ ] F2. Code quality review
+- [x] F2. Code quality review
   Runs G1 on `master` and reviews the diff for error handling (no swallowed errors, typed errors), cancel-safety annotations, test quality (no fixed sleeps, no paused clocks over TCP, tests that fail when the rule is removed: one mutation per new rule in todos 1-3, 8, 9, 17, 19, 22 with the red result recorded). Evidence `.omo/evidence/F2-kcc-live-readiness.log`. Recommended category: unspecified-high.
-- [ ] F3. Real manual QA
+- [x] F3. Real manual QA
   Playwright against `kcc serve` on the fake router (KN-1811): every page of IS-9 renders the real shapes, the Diagnostics ping runs through the continuation protocol; the failure classes of todo 8 via fault injection; the account page mismatch; adding `Home Office` and a Cyrillic name; the Segments text; the destructive dialog asking for the id; the dashboard client count. Then the todo-23 read-only tour again on `kcc-diag` rebuilt from the final `master`. Screenshots `.omo/evidence/F3-kcc-live-readiness-<area>.png` (fake router) and `.omo/evidence/live/F3/` (hardware, gitignored). Recommended category: visual-engineering.
-- [ ] F4. Ideal-state fidelity
+- [x] F4. Ideal-state fidelity
   Checks IS-1 to IS-16 one by one against the "Success criteria" evidence; any shortfall becomes a new `- [ ] N.` todo before the release. Evidence `.omo/evidence/F4-kcc-live-readiness.md`. Recommended category: unspecified-high.
 
 ## Commit strategy
