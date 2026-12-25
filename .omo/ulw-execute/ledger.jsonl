@@ -1260,3 +1260,4 @@
 {"event":"landed","note":"ci/batch1 b453bc2e (ndw4 fallback, command descriptions, missing removals) on master; CI 51538663972 green 25/25 Linux+Windows"}
 {"event":"final-wave","note":"F1, F2, F4 REJECT on 7b18239c (landed, CI green): new todos 51, 52; F3 after fixes"}
 {"event":"final-wave","note":"F1-F4 re-review on f825cc15: all APPROVE; CI 51686042245 green 25/25; landed. Follow-up: indicators read must not depend on the config download"}
+{"event":"landed","note":"ci/n1 bf4488f2 on master; CI 51733494269 green 25/25 after one rerun (clippy kcc-domain hit 45 min timeout once)"}

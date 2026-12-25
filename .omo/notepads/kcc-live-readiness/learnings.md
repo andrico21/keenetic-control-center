@@ -1425,3 +1425,7 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 - `.settings__row` puts every `.settings__action` in one grid area: a row's actions must share ONE `settings__action` cell (now a flex group). Rows switch to three columns by `@container (min-width: 32rem)` on `.settings`, so 22rem panels at 1440 use the two-row layout.
 - The indicator power mode is not in `show led*`; captured `show rc system led` is `{}` when unset. It is read from the running-config line `system led power shutdown <mode>` (`Indicators.power`).
 - Authenticated Web pages use the account locale (`kcc user add --locale ru`), not the `kcc_lang` cookie or Accept-Language. Under bun, Playwright `waitForFunction` hits the CSP (`unsafe-eval`): wait on locators instead.
+
+## n1 (indicators power mode)
+- Split a composed read into per-source reads and let the web use `or_problem` on each; a bool flag loses the error class.
+- A gate script started with plain nohup died mid-run (cause unknown) and left a mutant in the tree; start long scripts with `setsid nohup` and check `git status` after.

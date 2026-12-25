@@ -580,7 +580,8 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: Y | docs: troubleshooting, logging and the first hardware-confirmed firmware
   Recommended task executor category: writing - documentation only
 
-- [ ] 27. Release 1.0.1 (after F1-F4 approve and the owner says okay)
+- [~] 27. Release 1.0.1 (after F1-F4 approve and the owner says okay)
+  - 2026-12-25: F1-F4 approve. Blocked: waits for the owner's okay (only the owner can give it).
   What to do / Must NOT do:
   - Precondition: F1-F4 approved and an explicit owner okay from a `question` ("Publish 1.0.1 now?").
   - The Release workflow requires the tag to equal the version in `crates/kcc/Cargo.toml` (`.github/workflows/release.yml:53-60`). Version bump exactly like `d2652e75` (`git show --stat d2652e75`): every `crates/*/Cargo.toml` package version and inter-crate dependency version to `1.0.1`, `Cargo.lock`, `Containerfile` `ARG VERSION="1.0.1"`, `CHANGELOG.md` `[1.0.1] - <date>` with the `[Unreleased]` entries moved under it and the compare links updated.
