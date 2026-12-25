@@ -205,7 +205,12 @@ async fn refused_explicit_rollbacks_report_armed() -> TestResult {
     let mut failures = Vec::new();
     for mode in ["router"] {
         for path in ["preset", "migrate", "config"] {
-            let command = "fail-safe rollback";
+            // A run is finished by turning its mode off and rebooting.
+            let command = if path == "config" {
+                "fail-safe rollback"
+            } else {
+                "no system configuration fail-safe"
+            };
             let (env, handle) = target(
                 mode,
                 FaultInjection::default().fail_parse_matching(command, 1),

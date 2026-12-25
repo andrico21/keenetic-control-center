@@ -27,8 +27,9 @@ All notable changes to this project are documented in this file. The format is b
   mode that was already on is never disabled or re-armed, and when only the arm's answer
   reveals it, kcc sends no change and no disarm. A failed turn-off names the command to run.
 - **A half-made router account is removed.** When the router refuses, or does not apply, the
-  password of an account that the same change created, the account is removed again (Web,
-  CLI and MCP), and the answer says so, or names the command if the removal failed.
+  password of an account that the same change created, the account is removed again (the Web
+  add dialog; the CLI and MCP create accounts without a password and set one as a separate
+  step, which creates nothing), and the answer says so, or names the command if it could not.
 
 - **Dependency updates.** The MCP library `rmcp` moves from 3.11.0 to 3.15.0, which writes the
   arguments and answers of a call to the log at trace only, no longer at debug; kcc masks them as

@@ -12,11 +12,9 @@
 )]
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 mod tests {
-    use core::time::Duration;
     use std::{fs, path::PathBuf, time::UNIX_EPOCH};
 
     use axum::http::StatusCode;
-    use tokio::time::{advance, pause, resume};
 
     use crate::{
         flow::{
@@ -28,6 +26,7 @@ mod tests {
             page::text,
             web::{Browser, Fixture},
         },
+        window,
     };
 
     /// A day, in seconds.
@@ -110,7 +109,7 @@ mod tests {
     // NOT cancel-safe: the fixture applies router settings.
     #[tokio::test]
     async fn an_expired_migration_deletes_its_sealed_parts() -> TestResult {
-        let (fixture, clock) = setup::with_router_clock().await?;
+        let (fixture, clock) = window::with_router_clock().await?;
         let (admin, page) = sealed_run(&fixture).await?;
         moved(
             &fixture
@@ -123,7 +122,7 @@ mod tests {
                 .await?
                 .contains("event: done")
         );
-        setup::outlast_window(&clock).await;
+        window::outlast_window(&clock).await;
         assert_eq!(
             fixture.get(&page, &admin).await?.status(),
             StatusCode::OK,

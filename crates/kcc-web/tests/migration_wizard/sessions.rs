@@ -19,6 +19,7 @@ mod tests {
             outcome::TestResult,
             page::{en, text},
         },
+        window,
     };
 
     /// W2-02, W5-12: while an Apply holds its run's turn, another user's visits to 64
@@ -75,7 +76,7 @@ mod tests {
     // NOT cancel-safe: the fixture applies router settings.
     #[tokio::test]
     async fn an_unfinished_apply_ends_with_the_recovery_timer() -> TestResult {
-        let (fixture, clock) = setup::with_router_clock().await?;
+        let (fixture, clock) = window::with_router_clock().await?;
         seed_source(&fixture).await?;
         let admin = fixture.login("admin").await?;
         let first = to_review(&fixture, &admin).await?;
@@ -96,7 +97,7 @@ mod tests {
             "armed"
         );
 
-        setup::outlast_window(&clock).await;
+        window::outlast_window(&clock).await;
         // The run's page is answered once the expiry is done with the run.
         let report = text(fixture.get(&first, &admin).await?).await?;
         assert_eq!(

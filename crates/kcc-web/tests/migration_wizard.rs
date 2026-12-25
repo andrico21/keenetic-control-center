@@ -65,6 +65,8 @@ mod strangers;
 mod support;
 #[path = "migration_wizard/switch_ports.rs"]
 mod switch_ports;
+#[path = "migration_wizard/window.rs"]
+mod window;
 
 use axum::response::Response;
 

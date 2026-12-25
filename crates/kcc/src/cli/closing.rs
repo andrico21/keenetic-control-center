@@ -88,8 +88,13 @@ pub(crate) async fn end_left_run(
     let left = match (step, timer) {
         (Close::Rollback, Some(mode @ SafetyMode::Router)) => {
             let off = (Close::KeepUnsaved, permission);
-            let disarmed = close(changes, router, Some(mode), off).await;
-            let _: Closed = reported(out, off.0, disarmed)?;
+            // A refused disarm leaves the router as it was: nothing is rolled back.
+            let _: Closed = close(changes, router, Some(mode), off)
+                .await
+                .map_err(|refused| {
+                    let exit = Failure::from(refused.into_source()).exit();
+                    Failure::armed(exit, ArmedFate::Unknown)
+                })?;
             None
         }
         _ => timer,
