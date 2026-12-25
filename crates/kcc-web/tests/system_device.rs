@@ -161,18 +161,48 @@ mod tests {
         assert!(!after.contains(&en(keys::WEB_KIT_NOT_REPORTED)), "{after}");
         assert!(after.contains(reset), "the configured mode can be reset");
 
+        Ok(())
+    }
+
+    /// The part of `page` under the heading `id`.
+    fn panel<'page>(page: &'page str, id: &str) -> &'page str {
+        let under = page
+            .split_once(&format!("aria-labelledby=\"{id}\""))
+            .map_or("", |(_, rest)| rest);
+        under
+            .split_once("</section>")
+            .map_or(under, |(body, _)| body)
+    }
+
+    /// Only the configuration download failing costs the power mode alone: the LED and
+    /// button rows and their dialogs stay, the power panel and dialog say the failure.
+    #[tokio::test]
+    async fn a_failed_configuration_read_costs_the_power_mode_only() -> TestResult {
         let faults = FaultInjection::default().fail_read_matching("running-config.txt", 100);
-        let failing = Fixture::with_faults(faults).await?;
-        let signed_in = failing.login("operator").await?;
-        let failed = text(failing.get(page, &signed_in).await?).await?;
-        assert!(
-            failed.contains(&en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")])),
-            "{failed}"
-        );
-        assert!(
-            !failed.contains(&en(keys::WEB_KIT_NOT_REPORTED)),
-            "{failed}"
-        );
+        let fixture = Fixture::with_faults(faults).await?;
+        let operator = fixture.login("operator").await?;
+        let failed = en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")]);
+        let page = text(fixture.get("/ui/r/home/system/device", &operator).await?).await?;
+        let power = panel(&page, "device-power-title");
+        assert!(power.contains(&failed), "{power}");
+        assert!(!power.contains(&en(keys::WEB_KIT_NOT_REPORTED)), "{power}");
+        for (id, row) in [
+            ("device-leds-title", "FN_1"),
+            ("device-buttons-title", "FN1"),
+        ] {
+            let table = panel(&page, id);
+            assert!(table.contains(row), "{id}: {table}");
+            assert!(!table.contains(&failed), "{id}: {table}");
+        }
+        for dialog in ["led?name=FN_1", "button?name=FN1&action=hold"] {
+            let path = format!("/ui/r/home/system/device/{dialog}");
+            let answer = text(fixture.get(&path, &operator).await?).await?;
+            assert!(answer.contains("<form"), "{path}: {answer}");
+        }
+        let path = "/ui/r/home/system/device/power";
+        let answer = text(fixture.get(path, &operator).await?).await?;
+        assert!(answer.contains(&failed), "{answer}");
+        assert!(!answer.contains("<form"), "{answer}");
         Ok(())
     }
 
@@ -180,9 +210,13 @@ mod tests {
     /// and its dialog offers no form filled from nothing.
     #[tokio::test]
     async fn a_failed_read_is_not_shown_as_none_reported() -> TestResult {
-        for (read, dialog) in [
-            ("show/led", "led?name=FN_1"),
-            (r#""rc":{"system":{"set""#, "usb?name=usb.synthetic_3"),
+        for (read, dialog, maps) in [
+            ("show/led", "led?name=FN_1", true),
+            (
+                r#""rc":{"system":{"set""#,
+                "usb?name=usb.synthetic_3",
+                false,
+            ),
         ] {
             let faults = FaultInjection::default().fail_read_matching(read, 100);
             let fixture = Fixture::with_faults(faults).await?;
@@ -190,6 +224,8 @@ mod tests {
             let failed = en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")]);
             let page = text(fixture.get("/ui/r/home/system/device", &operator).await?).await?;
             assert!(page.contains(&failed), "{read}: {page}");
+            let power = panel(&page, "device-power-title");
+            assert_eq!(power.contains(&failed), maps, "{read}: {power}");
             assert!(
                 !page.contains(&en(keys::WEB_SYSTEM_DEVICE_NONE)),
                 "{read}: {page}"

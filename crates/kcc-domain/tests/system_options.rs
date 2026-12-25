@@ -11,11 +11,22 @@
 
 mod support;
 
+use std::fs;
+
 use kcc_domain::system::{self, caption, conntrack, performance};
-use kcc_testkit::model::Firmware;
+use kcc_testkit::{FaultInjection, model::Firmware};
 use serde_json::{Value, json};
 
 use crate::support::{PROFILES, TestResult, served};
+
+/// The real-shape fixture of the capture item `name`.
+fn captured(name: &str) -> TestResult<Value> {
+    let text = fs::read_to_string(format!(
+        "{}/../kcc-testkit/fixtures/KN-1811/real-5.1.10/{name}.json",
+        env!("CARGO_MANIFEST_DIR")
+    ))?;
+    Ok(serde_json::from_str(&text)?)
+}
 
 /// A real-shape fixture's JSON.
 fn parsed(text: &str) -> TestResult<Value> {
@@ -216,5 +227,46 @@ async fn the_operating_mode_keeps_its_mode_key() -> TestResult {
         let shown = serde_json::to_value(read?)?;
         assert_eq!(shown.get("mode"), Some(&expected), "{shown}");
     }
+    Ok(())
+}
+
+/// The maps and the power mode are read apart: a failed configuration download fails the
+/// power mode alone, and the composed read says so with `power_read_failed`.
+#[tokio::test]
+async fn a_failed_configuration_read_fails_the_power_mode_only() -> TestResult {
+    let (leds, buttons) = (
+        captured("show-led-bindings")?,
+        captured("show-button-bindings")?,
+    );
+    let (router, handle) = served(
+        Firmware::V5_1,
+        |builder| {
+            builder
+                .show_fixture("led/bindings", leds)
+                .show_fixture("button/bindings", buttons)
+                .faults(FaultInjection::default().fail_read_matching("running-config", 100))
+        },
+        "wb5-indicators-fail-config",
+    )
+    .await?;
+    let maps = system::indicators::maps(&router).await;
+    let power = system::indicators::power(&router).await;
+    let answer = system::indicators::read(&router).await;
+    handle.shutdown().await?;
+
+    assert!(power.is_err(), "{power:?}");
+    assert_eq!(maps?.leds.first().map(|row| row.led.as_str()), Some("FN_1"));
+    let read = answer?;
+    assert_eq!(
+        read.buttons.first().map(|row| row.button.as_str()),
+        Some("FN1")
+    );
+    let shown = serde_json::to_value(&read)?;
+    assert_eq!(shown.get("power"), Some(&Value::Null), "{shown}");
+    assert_eq!(
+        shown.get("power_read_failed"),
+        Some(&json!(true)),
+        "{shown}"
+    );
     Ok(())
 }

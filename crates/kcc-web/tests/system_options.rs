@@ -319,4 +319,21 @@ mod tests {
         }
         Ok(())
     }
+
+    /// The operating mode's read failing on its own is still said: no other failure on the
+    /// page carries the notice for it.
+    #[tokio::test]
+    async fn a_failed_operating_mode_read_alone_is_told() -> TestResult {
+        let faults = FaultInjection::default()
+            .show_requires_post("show/system/mode")
+            .fail_read_matching("show/system/mode", 100);
+        let fixture = Fixture::with_faults(faults).await?;
+        let operator = fixture.login("operator").await?;
+        let failed = en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")]);
+
+        let page = text(fixture.get(PAGE, &operator).await?).await?;
+
+        assert!(page.contains(&failed), "{page}");
+        Ok(())
+    }
 }

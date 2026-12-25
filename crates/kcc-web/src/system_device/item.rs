@@ -128,20 +128,18 @@ impl Item {
         let choice = |value: &str, label: MessageKey| Choice::word(locale, value, label);
         let form = FormDialog::new(locale, self.title(), post_to).refusing_in_dialog();
         Ok(match self {
-            Self::Power => form.with_input(
-                Input::new(
-                    "value",
-                    keys::WEB_SYSTEM_DEVICE_POWER,
-                    params.text("value").to_owned(),
+            Self::Power => {
+                let current = indicators::power(domain).await?.unwrap_or_default();
+                form.with_input(
+                    Input::new("value", keys::WEB_SYSTEM_DEVICE_POWER, current).select(vec![
+                        choice("all", keys::WEB_SYSTEM_DEVICE_POWER_ALL),
+                        choice("back", keys::WEB_SYSTEM_DEVICE_POWER_BACK),
+                        choice("front", keys::WEB_SYSTEM_DEVICE_POWER_FRONT),
+                    ]),
                 )
-                .select(vec![
-                    choice("all", keys::WEB_SYSTEM_DEVICE_POWER_ALL),
-                    choice("back", keys::WEB_SYSTEM_DEVICE_POWER_BACK),
-                    choice("front", keys::WEB_SYSTEM_DEVICE_POWER_FRONT),
-                ]),
-            ),
+            }
             Self::Led => {
-                let held = indicators::read(domain).await?;
+                let held = indicators::maps(domain).await?;
                 let allowed = catalog_values(domain, "system led", "control");
                 let shown = held
                     .controls
@@ -162,7 +160,7 @@ impl Item {
                     )
             }
             Self::Button => {
-                let held = indicators::read(domain).await?;
+                let held = indicators::maps(domain).await?;
                 let allowed = catalog_values(domain, "system button", "handler");
                 let shown = held
                     .handlers

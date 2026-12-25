@@ -18,7 +18,7 @@ mod lab;
     reason = "acceptance assertions establish the MCP tool contract"
 )]
 mod tests {
-    use kcc_testkit::{FakeRouter, model::Profile};
+    use kcc_testkit::{FakeRouter, FaultInjection, model::Profile};
     use serde_json::{Value, json};
 
     use super::lab::{Lab, TestResult, admin};
@@ -50,6 +50,31 @@ mod tests {
             drop(members.insert("host".to_owned(), json!("lab-1")));
         }
         lab.call("kcc_system_write", call, false).await
+    }
+
+    #[tokio::test]
+    async fn the_indicators_say_when_the_power_mode_could_not_be_read() -> TestResult {
+        let faults = FaultInjection::default().fail_read_matching("running-config", 100);
+        let router = FakeRouter::builder(Profile::default())
+            .faults(faults)
+            .build()?;
+        let lab = Lab::start(vec![("lab-1", router)], admin()).await?;
+
+        let read = lab
+            .call(
+                "kcc_system_read",
+                json!({"host": "lab-1", "op": "indicators"}),
+                false,
+            )
+            .await?;
+
+        assert_eq!(read.error(), None, "{read:?}");
+        assert_eq!(
+            read.value()?.pointer("/value/power_read_failed"),
+            Some(&json!(true))
+        );
+        drop(lab);
+        Ok(())
     }
 
     #[tokio::test]

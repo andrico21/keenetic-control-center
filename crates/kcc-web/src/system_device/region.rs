@@ -117,7 +117,8 @@ impl Region {
         router: &str,
         controls: &Controls,
     ) -> Self {
-        let (maps, maps_problem) = or_problem(indicators::read(domain).await);
+        let (maps, maps_problem) = or_problem(indicators::maps(domain).await);
+        let (shutdown, shutdown_problem) = or_problem(indicators::power(domain).await);
         let (usb_options, usb_problem) = or_problem(usb::read(domain).await);
         let say = |key: MessageKey| tr(locale, key, None);
         let none = || say(keys::WEB_SYSTEM_DEVICE_NONE);
@@ -203,13 +204,13 @@ impl Region {
             empty: none(),
             problem: usb_problem,
         };
-        let power = maps.power.as_deref().map(|mode| power_label(locale, mode));
+        let power = shutdown.map(|mode| power_label(locale, &mode));
         Self {
             shell: fragment_shell(locale),
             power_reset: (may("led_power") && power.is_some())
                 .then(|| url(router, Item::Power, "/reset", "", "")),
             power,
-            power_problem: maps_problem,
+            power_problem: shutdown_problem.or(maps_problem),
             power_edit: may("led_power").then(|| url(router, Item::Power, "", "", "")),
             tables: vec![leds, buttons, usb_table],
             oob: false,

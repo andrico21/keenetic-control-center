@@ -1179,6 +1179,10 @@ All notable changes to this project are documented in this file. The format is b
   is now proven by the stored password line of the running configuration changing (not yet run on a
   real router).
 
+- **A failed configuration download no longer takes the LEDs and buttons with it.** The tables,
+  their dialogs, `kcc system indicators` and the MCP `indicators` read work as before; only the
+  indicator power mode reports the failure (`power_read_failed` in CLI and MCP output).
+
 - **A failed router read is no longer shown as "none" or "Router default".** The device page,
   the options on the general page, the cable page, the ping-check profiles, the IntelliQoS
   counters and an access point's settings now say that the router could not be read, and why,

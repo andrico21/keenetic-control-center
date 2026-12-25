@@ -95,8 +95,12 @@ pub struct Indicators {
     /// The indicator power modes the hardware supports.
     pub power_modes: Vec<String>,
     /// The indicator power mode the running configuration holds (`system led power
-    /// shutdown <mode>`), in the router's word; `None` when it holds none.
+    /// shutdown <mode>`), in the router's word; `None` when it holds none or could not be
+    /// read.
     pub power: Option<String>,
+    /// Whether the power mode's read failed, so `power` says nothing about the router.
+    #[serde(skip_serializing_if = "core::ops::Not::not")]
+    pub power_read_failed: bool,
 }
 
 /// How much of the indicators the front panel switches off.
@@ -136,9 +140,52 @@ impl PowerShutdown {
 
 /// Reads the LED and button maps and the configured indicator power mode.
 ///
+/// A failed [`power`] read does not take the maps with it: `power_read_failed` says it.
+///
+/// # Errors
+///
+/// As [`maps`].
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, read requests only; cancellation changes nothing on the router.
+#[inline]
+pub async fn read(router: &RouterCtx) -> Result<Indicators> {
+    let mut indicators = maps(router).await?;
+    match power(router).await {
+        Ok(mode) => indicators.power = mode,
+        Err(error) => {
+            tracing::warn!(
+                router = router.client.log_id(),
+                error = %error,
+                "indicator power mode read failed"
+            );
+            indicators.power_read_failed = true;
+        }
+    }
+    Ok(indicators)
+}
+
+/// Reads the indicator power mode the running configuration holds, in the router's word.
+///
 /// `show led` does not report the power mode, and the captured `show rc system led` of a
 /// router without one is `{}`, so the mode is read from the line the write itself is proven
 /// by: `system led power shutdown <mode>` in the running configuration.
+///
+/// # Errors
+///
+/// Returns an error when the running configuration cannot be read.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, a read request; cancellation changes nothing on the router.
+#[inline]
+pub async fn power(router: &RouterCtx) -> Result<Option<String>> {
+    let lines = setting::running_lines(router).await?;
+    Ok(
+        setting::starting(&lines, &["system", "led", "power", "shutdown"])
+            .find_map(|line| line.get(4).cloned()),
+    )
+}
+
+/// Reads the LED and button maps and the hardware's power modes; the power mode in effect is
+/// [`power`]'s and stays unset.
 ///
 /// # Errors
 ///
@@ -148,22 +195,7 @@ impl PowerShutdown {
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, read requests only; cancellation changes nothing on the router.
 #[inline]
-pub async fn read(router: &RouterCtx) -> Result<Indicators> {
-    let mut indicators = maps(router).await?;
-    let lines = setting::running_lines(router).await?;
-    indicators.power = setting::starting(&lines, &["system", "led", "power", "shutdown"])
-        .find_map(|line| line.get(4).cloned());
-    Ok(indicators)
-}
-
-/// Reads the LED and button maps, without the power mode.
-///
-/// # Errors
-///
-/// As [`read`], without the configuration's errors.
-// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, read requests only; cancellation changes nothing on the router.
-async fn maps(router: &RouterCtx) -> Result<Indicators> {
+pub async fn maps(router: &RouterCtx) -> Result<Indicators> {
     let log = router.client.log_id();
     let leds: Value = read_show(&router.client, &["show", "led", "bindings"]).await?;
     let controls: Value = read_show(&router.client, &["show", "led", "controls"]).await?;
@@ -197,6 +229,7 @@ async fn maps(router: &RouterCtx) -> Result<Indicators> {
             None => Vec::new(),
         },
         power: None,
+        power_read_failed: false,
     })
 }
 
