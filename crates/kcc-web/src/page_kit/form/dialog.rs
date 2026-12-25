@@ -11,7 +11,7 @@ use super::{Choice, Errors, FormDialog, Input, Kind, Problem, Refusal};
 use crate::{
     errors,
     page::Localize as _,
-    page_kit::{context::fragment_shell, request::Params, respond},
+    page_kit::{confirm::fail_safe_label, context::fragment_shell, request::Params, respond},
 };
 
 impl FormDialog {
@@ -34,6 +34,7 @@ impl FormDialog {
             prefix: "form",
             network: false,
             refusal: Refusal::Region,
+            opt_in: None,
         }
     }
 
@@ -67,6 +68,13 @@ impl FormDialog {
     /// Shows `text` above the form.
     pub(crate) fn intro(mut self, text: MessageKey) -> Self {
         self.intro = self.t(text);
+        self
+    }
+
+    /// The unchecked box asking for the recovery timer, when `offered`, for a form that
+    /// carries its own confirmation.
+    pub(crate) fn offering_fail_safe(mut self, offered: bool) -> Self {
+        self.opt_in = offered.then(|| fail_safe_label(self.shell.locale()));
         self
     }
 

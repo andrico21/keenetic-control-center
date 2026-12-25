@@ -22,6 +22,7 @@ use super::{
     plan::Planned,
 };
 use crate::cli::{
+    change::note_timer,
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome, denied},
     migrate_apply::{apply_failure, reserve, stopped_report, stopped_unsaved},
@@ -83,6 +84,7 @@ async fn confirm_apply(
     target: &str,
     finish: Option<Finish>,
 ) -> Outcome {
+    note_timer(ctx);
     let confirmation = confirm(ctx.out(), ctx.globals(), Risk::Management, target, false);
     ctx.confirmed(services, target, confirmation).await?;
     if matches!(finish, Some(Finish::Rollback)) {

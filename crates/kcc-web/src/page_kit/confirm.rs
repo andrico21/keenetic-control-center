@@ -26,6 +26,7 @@ mod prompt;
 mod stakes;
 
 use askama::Template;
+pub(crate) use dialog::fail_safe_label;
 use kcc_catalog::Risk;
 use kcc_domain::configuration::MANAGEMENT_SECONDS;
 use kcc_i18n::{bundle::MessageKey, keys};

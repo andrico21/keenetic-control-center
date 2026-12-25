@@ -86,6 +86,8 @@ pub(crate) struct FormDialog {
     network: bool,
     /// Where a change the domain could not plan shows.
     refusal: Refusal,
+    /// The offer of the recovery timer in a form that carries its own confirmation.
+    opt_in: Option<String>,
 }
 
 localized!(FormDialog);

@@ -181,12 +181,14 @@ fn an_ended_claim_refuses_the_hold() {
     let ended = Claim {
         state: AtomicU8::new(OPEN),
         fail_safe: AtomicBool::new(false),
+        offers: AtomicBool::new(false),
     };
     ended.end();
     assert!(!ended.hold(), "ended");
     let cancelled = Claim {
         state: AtomicU8::new(OPEN),
         fail_safe: AtomicBool::new(false),
+        offers: AtomicBool::new(false),
     };
     assert!(cancelled.cancel(), "an open request may be cancelled");
     assert!(!cancelled.hold(), "cancelled");

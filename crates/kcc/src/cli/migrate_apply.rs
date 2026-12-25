@@ -14,6 +14,7 @@ use tokio::fs::read;
 
 use super::{
     args_migrate::{FinishAction, PlanInput},
+    change::note_timer,
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome},
     files,
@@ -46,6 +47,7 @@ pub(crate) async fn apply(
         ));
     }
     let (target, role, plan, source, management_password) = planned.into_parts();
+    note_timer(ctx);
     let confirmation = secret::confirm(ctx.out(), ctx.globals(), Risk::Management, &target, false);
     ctx.confirmed(services, &target, confirmation).await?;
     if finish == FinishAction::Rollback {

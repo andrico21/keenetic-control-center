@@ -10,7 +10,7 @@ use kcc_i18n::{
 
 use super::{Ask, Dialog, FAIL_SAFE_MINUTES, Resubmit, Saved, Typed, Words};
 use crate::{
-    errors,
+    brackets, errors,
     page_kit::{context::fragment_shell, respond},
 };
 
@@ -73,7 +73,7 @@ impl Typed {
 impl Dialog {
     /// The dialog in `locale` saying `words`, whose confirm button sends `confirm=yes` by
     /// `resubmit`.
-    pub(crate) const fn new(locale: Locale, words: Words, resubmit: Resubmit) -> Self {
+    pub(crate) fn new(locale: Locale, words: Words, resubmit: Resubmit) -> Self {
         Self {
             shell: fragment_shell(locale),
             words,
@@ -82,7 +82,7 @@ impl Dialog {
             lists: Vec::new(),
             resubmit,
             ask: Ask::Acknowledge,
-            opt_in: None,
+            opt_in: brackets::fail_safe_offered().then(|| fail_safe_label(locale)),
         }
     }
 
@@ -108,13 +108,7 @@ impl Dialog {
 
     /// Offers the recovery timer: an unchecked box saying what it does.
     pub(crate) fn offering_fail_safe(mut self) -> Self {
-        let mut args = FluentArgs::new();
-        args.set("minutes", FAIL_SAFE_MINUTES.to_string());
-        self.opt_in = Some(tr(
-            self.shell.locale(),
-            keys::WEB_FAIL_SAFE_OPT_IN,
-            Some(&args),
-        ));
+        self.opt_in = Some(fail_safe_label(self.shell.locale()));
         self
     }
 
@@ -161,4 +155,12 @@ impl Dialog {
     pub(crate) fn show(&self) -> Response {
         respond::in_dialog(errors::render(self))
     }
+}
+
+/// The label of the unchecked box that asks for the recovery timer: what it does, and
+/// what happens without it.
+pub(crate) fn fail_safe_label(locale: Locale) -> String {
+    let mut args = FluentArgs::new();
+    args.set("minutes", FAIL_SAFE_MINUTES.to_string());
+    tr(locale, keys::WEB_FAIL_SAFE_OPT_IN, Some(&args))
 }

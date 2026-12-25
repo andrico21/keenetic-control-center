@@ -106,7 +106,7 @@ where
         drop(turn);
     };
     let timed = applier.uses_fail_safe();
-    drop(applier);
+    release(applier, &target).await;
     session.set_live(None);
     wizards.release(&target, &id);
     tracing::warn!(id, target, "apply not finished in its window; released");
@@ -117,6 +117,20 @@ where
     };
     end::<F>(&state, &user, (&id, how)).await;
     drop(turn);
+}
+
+/// Turns off what the run of `applier` left on `target` once its window passed, and frees
+/// the router's write lease.
+// NOT cancel-safe: the disarm can reach the router before the caller receives its result.
+async fn release(mut applier: Applier, target: &str) {
+    if let Err(error) = applier.expire().await {
+        tracing::error!(
+            %error,
+            target,
+            "the router's fail-safe mode may still be on; turn it off on the router with: \
+             no system configuration fail-safe timer"
+        );
+    }
 }
 
 /// Ends run `id`, started by `user`, as `how`, and deletes what it sealed for its apply.

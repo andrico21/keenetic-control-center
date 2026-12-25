@@ -29,12 +29,7 @@
   {%- endif %}
   {{ ui::field("confirm-name", "confirm_name", typed.label, "", typed.error, "text", "off", typed.help) }}
 {%- endmatch %}
-{%- if let Some(label) = opt_in %}
-  <div class="check">
-    <input class="check__input" type="checkbox" id="confirm-fail-safe" name="fail_safe" value="on">
-    <label class="check__label" for="confirm-fail-safe">{{ label }}</label>
-  </div>
-{%- endif %}
+{%- include "partials/fail_safe_box.html" %}
   <div class="dialog__actions">
     <button class="button {% if ask.danger() %}button--danger{% else %}button--primary{% endif %}" type="submit">{{ words.button }}</button>
   </div>

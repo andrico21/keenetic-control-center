@@ -100,6 +100,7 @@
   {%- if !closing.is_empty() %}
   <p class="dialog__text">{{ closing }}</p>
   {%- endif %}
+{%- include "partials/fail_safe_box.html" %}
   <div class="dialog__actions">
     <button class="button button--{{ button }}" type="submit">{{ submit }}</button>
   </div>

@@ -279,9 +279,9 @@ async fn failed_verification_reports_the_completed_automatic_rollback() -> TestR
 async fn finishing_a_kept_migration_says_what_the_router_did() -> TestResult {
     for (step, headline, locale, lang) in [
         ("commit", keys::CLI_MIGRATE_COMMITTED, Locale::En, "en"),
-        ("rollback", keys::CLI_MIGRATE_ROLLED_BACK, Locale::En, "en"),
+        ("rollback", keys::MIGRATE_ROLLBACK_SAVED, Locale::En, "en"),
         ("commit", keys::CLI_MIGRATE_COMMITTED, Locale::Kk, "kk"),
-        ("rollback", keys::CLI_MIGRATE_ROLLED_BACK, Locale::Kk, "kk"),
+        ("rollback", keys::MIGRATE_ROLLBACK_SAVED, Locale::Kk, "kk"),
     ] {
         let (env, handle) = target(Firmware::V5_1).await?;
         let source = format!("file:{}", env.path("source.txt").display());

@@ -39,6 +39,7 @@ use super::{
 use crate::{
     WebState,
     authz::CurrentUser,
+    brackets,
     errors::{self, Kind},
 };
 
@@ -162,6 +163,9 @@ impl Operation {
                 return Err(outcome.render(locale).into());
             }
         };
+        if self.timed && descriptor.risk == Risk::Management {
+            brackets::offer_fail_safe();
+        }
         Ok(Action {
             state,
             user,

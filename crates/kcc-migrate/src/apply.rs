@@ -221,6 +221,28 @@ impl Applier {
         execute::keep_alive(self).await
     }
 
+    /// Ends a run nobody finished within its window.
+    ///
+    /// A run with a recovery timer has been restored by the router by then: waits for the
+    /// router and turns the fail-safe mode the run turned on off. A run without one is
+    /// left as it is, unsaved.
+    ///
+    /// # Errors
+    /// [`ApplyError::Unreachable`] when the restored router was not seen,
+    /// [`ApplyError::FinishFailed`] when its fail-safe mode was not read back as off.
+    // NOT cancel-safe: the disarm can reach the router before the caller receives its
+    // result.
+    #[inline]
+    pub async fn expire(&mut self) -> Result<(), ApplyError> {
+        if self.report.finished || self.timer.is_none() {
+            return Ok(());
+        }
+        match finish::recover(self).await {
+            Err(ApplyError::RolledBackByRouter) => Ok(()),
+            other => other,
+        }
+    }
+
     /// How long the run stays open for finishing, on the apply's clock: from the last
     /// renewal, the interval and one second more, zero once it ran out.
     ///

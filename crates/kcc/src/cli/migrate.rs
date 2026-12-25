@@ -3,9 +3,9 @@
 use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::configuration::{
-    SafetyMode, SafetyNet,
+    SafetyNet,
     apply_needs::ApplyNeeds,
-    close::{Close, Closed, close},
+    close::{Close, Closed},
 };
 use kcc_i18n::keys;
 use kcc_migrate::{
@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use super::{
     args_migrate::{FinishAction, FinishStep, MigrateCommand, PlanInput, ReportFormat},
     change::{Gate, applied, recovery_mode, run as run_change},
-    closing::{reported, stays_on},
+    closing::end_left_run,
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome},
     files, migrate_apply,
@@ -175,11 +175,7 @@ async fn finish(ctx: &Ctx, services: &Services, action: FinishStep) -> Outcome {
         ),
         FinishStep::Rollback => (
             Gate::new(Risk::Destructive, Permission::Destructive, false),
-            if timer == Some(SafetyMode::Router) {
-                keys::CLI_MIGRATE_ROLLED_BACK
-            } else {
-                keys::MIGRATE_ROLLBACK_SAVED
-            },
+            keys::MIGRATE_ROLLBACK_SAVED,
         ),
     };
     let step = match action {
@@ -187,10 +183,7 @@ async fn finish(ctx: &Ctx, services: &Services, action: FinishStep) -> Outcome {
         FinishStep::Rollback => (Close::Rollback, SafetyNet::CONTROL_PERMISSION),
     };
     let document = run_change(ctx, services, &target, gate, async |changes, router| {
-        let _: Closed = reported(ctx.out(), step.0, close(changes, router, timer, step).await)?;
-        if step.0 == Close::Rollback && timer == Some(SafetyMode::Router) {
-            stays_on(ctx.out());
-        }
+        let _: Closed = end_left_run(ctx.out(), changes, router, timer, step).await?;
         Ok(applied(false))
     })
     .await?;

@@ -66,6 +66,8 @@ const FORM_LIMIT: usize = 64 * 1024;
 struct Claim {
     /// Whether its form asked for the recovery timer.
     fail_safe: AtomicBool,
+    /// Whether it opened a management write, whose confirmation offers the timer.
+    offers: AtomicBool,
     /// [`OPEN`], [`HELD`] or [`ENDED`].
     state: AtomicU8,
 }
@@ -132,6 +134,7 @@ pub(crate) async fn own(request: Request, next: Next) -> Response {
     let claim = Arc::new(Claim {
         state: AtomicU8::new(OPEN),
         fail_safe: AtomicBool::new(false),
+        offers: AtomicBool::new(false),
     });
     let ending = Ending(Arc::clone(&claim));
     let task = tokio::spawn(CLAIM.scope(Arc::clone(&claim), async move {
@@ -199,6 +202,25 @@ async fn take_opt_in(request: Request) -> Result<Request, StatusCode> {
 pub(crate) fn fail_safe_asked() -> bool {
     CLAIM
         .try_with(|claim| claim.fail_safe.load(Ordering::Acquire))
+        .unwrap_or(false)
+}
+
+/// Records that the current request opened a management write, so that the confirmation
+/// it shows offers the recovery timer.
+pub(crate) fn offer_fail_safe() {
+    if CLAIM
+        .try_with(|claim| claim.offers.store(true, Ordering::Release))
+        .is_err()
+    {
+        // An unowned request offers nothing, so it can ask for nothing.
+        tracing::debug!("no request to offer the recovery timer on");
+    }
+}
+
+/// Whether the current request's confirmation offers the recovery timer.
+pub(crate) fn fail_safe_offered() -> bool {
+    CLAIM
+        .try_with(|claim| claim.offers.load(Ordering::Acquire))
         .unwrap_or(false)
 }
 

@@ -63,6 +63,9 @@ pub const CLI_SECRET_MISSING: MessageKey = MessageKey::new("cli-secret-missing")
 /// `cli-confirm-ask` in `cli.ftl`.
 pub const CLI_CONFIRM_ASK: MessageKey = MessageKey::new("cli-confirm-ask");
 
+/// `cli-confirm-fail-safe` in `cli.ftl`.
+pub const CLI_CONFIRM_FAIL_SAFE: MessageKey = MessageKey::new("cli-confirm-fail-safe");
+
 /// `cli-confirm-type` in `cli.ftl`.
 pub const CLI_CONFIRM_TYPE: MessageKey = MessageKey::new("cli-confirm-type");
 
@@ -297,9 +300,6 @@ pub const CLI_FAILSAFE_ROLLED_BACK: MessageKey = MessageKey::new("cli-failsafe-r
 
 /// `cli-migrate-committed` in `cli.ftl`.
 pub const CLI_MIGRATE_COMMITTED: MessageKey = MessageKey::new("cli-migrate-committed");
-
-/// `cli-migrate-rolled-back` in `cli.ftl`.
-pub const CLI_MIGRATE_ROLLED_BACK: MessageKey = MessageKey::new("cli-migrate-rolled-back");
 
 /// `cli-done-terminal` in `cli.ftl`.
 pub const CLI_DONE_TERMINAL: MessageKey = MessageKey::new("cli-done-terminal");
@@ -13558,6 +13558,7 @@ pub static ALL: [MessageKey; 4147] = [
     CLI_APPLY_RECOVERY_FORBIDDEN,
     CLI_SECRET_MISSING,
     CLI_CONFIRM_ASK,
+    CLI_CONFIRM_FAIL_SAFE,
     CLI_CONFIRM_TYPE,
     CLI_CONFIRM_MISSING,
     CLI_COL_ID,
@@ -13636,7 +13637,6 @@ pub static ALL: [MessageKey; 4147] = [
     CLI_FAILSAFE_MODE_STAYS_ON,
     CLI_FAILSAFE_ROLLED_BACK,
     CLI_MIGRATE_COMMITTED,
-    CLI_MIGRATE_ROLLED_BACK,
     CLI_DONE_TERMINAL,
     CLI_ERROR_FIREWALL_VERIFICATION,
     FAILSAFE_ROLLBACK_REBOOTING,

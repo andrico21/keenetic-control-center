@@ -9,8 +9,8 @@ use std::io::{self, BufRead as _, IsTerminal as _, Write as _};
 use kcc_app::{jobs::JobRunner, permissions::Permission};
 use kcc_catalog::Risk;
 use kcc_domain::configuration::{
-    SafetyMode, SafetyNet,
-    close::{Close, Closed, close},
+    SafetyNet,
+    close::{Close, Closed},
 };
 use kcc_i18n::keys;
 use kcc_migrate::apply::Applier;
@@ -20,7 +20,7 @@ use tokio::{task::spawn_blocking, time::sleep};
 use super::args::Finish;
 use crate::cli::{
     change::{Gate, recovery_mode, run as run_change},
-    closing::{reported, stays_on},
+    closing::end_left_run,
     context::{Ctx, Services, Target},
     exit::{Exit, Failure, Outcome},
     migrate_apply::apply_failure,
@@ -126,10 +126,7 @@ pub(super) async fn finalize(
         Finish::Rollback => (Close::Rollback, SafetyNet::CONTROL_PERMISSION),
     };
     run_change(ctx, services, target, gate, async |changes, router| {
-        let _: Closed = reported(ctx.out(), step.0, close(changes, router, timer, step).await)?;
-        if step.0 == Close::Rollback && timer == Some(SafetyMode::Router) {
-            stays_on(ctx.out());
-        }
+        let _: Closed = end_left_run(ctx.out(), changes, router, timer, step).await?;
         Ok(json!({ "router": target.id(), "finish": name(action) }))
     })
     .await

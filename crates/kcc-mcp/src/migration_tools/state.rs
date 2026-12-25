@@ -113,11 +113,6 @@ impl Migration {
         &self.id
     }
 
-    /// Whether the record holds the target's write lease.
-    pub(crate) const fn leased(&self) -> bool {
-        self.applier.is_some()
-    }
-
     /// How long the router's recovery timer still runs, while the lease is held.
     pub(crate) fn recovery_left(&self) -> Option<Duration> {
         self.applier.as_ref().map(Applier::window_left)

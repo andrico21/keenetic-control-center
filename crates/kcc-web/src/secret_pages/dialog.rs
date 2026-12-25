@@ -20,6 +20,7 @@ use crate::{
     errors,
     page::{Localize as _, Shell},
     page_kit::{
+        confirm::fail_safe_label,
         context::fragment_shell,
         request::last,
         respond::{self, Answer},
@@ -184,9 +185,8 @@ pub(crate) struct SecretDialog {
     refusal: String,
     /// Where the form posts: the page action with the object in its query string.
     post_to: String,
-    /// The fail-safe note of a management change, whose Apply confirms it; empty for a
-    /// plain write.
-    fail_safe: String,
+    /// The offer of the recovery timer; set for a management change, which Apply confirms.
+    opt_in: Option<String>,
     /// The non-secret field, when the dialog has one.
     plain: Option<Plain>,
     /// Localized error under the non-secret field.
@@ -222,7 +222,7 @@ impl SecretDialog {
             intro: String::new(),
             refusal: String::new(),
             post_to,
-            fail_safe: String::new(),
+            opt_in: None,
             plain: None,
             plain_error: String::new(),
             label: tr(locale, label, None),
@@ -245,9 +245,9 @@ impl SecretDialog {
         self
     }
 
-    /// A management change: the fail-safe note, and Apply confirms it.
+    /// A management change: the offer of the recovery timer, and Apply confirms it.
     pub(crate) fn management(mut self) -> Self {
-        self.fail_safe = tr(self.shell.locale(), keys::WEB_SYSTEM_USERS_FAIL_SAFE, None);
+        self.opt_in = Some(fail_safe_label(self.shell.locale()));
         self
     }
 

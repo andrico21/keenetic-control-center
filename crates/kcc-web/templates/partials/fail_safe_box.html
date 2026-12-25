@@ -1,0 +1,6 @@
+{%- if let Some(label) = opt_in %}
+  <div class="check">
+    <input class="check__input" type="checkbox" id="confirm-fail-safe" name="fail_safe" value="on">
+    <label class="check__label" for="confirm-fail-safe">{{ label }}</label>
+  </div>
+{%- endif %}

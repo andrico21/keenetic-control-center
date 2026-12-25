@@ -26,6 +26,7 @@ use super::{
 use crate::{
     WebState,
     authz::CurrentUser,
+    brackets,
     net_change::unusable,
     page_kit::{
         form::{Choice, FormDialog, Input},
@@ -110,7 +111,12 @@ impl UserDialog {
     /// The dialog's form: the confirmation, the name, the tags, a new account's password
     /// in two write-only fields and the fail-safe note.
     fn form(self) -> FormDialog {
-        let fail_safe = tr(self.locale, keys::WEB_SYSTEM_USERS_FAIL_SAFE, None);
+        // A new account is never made under the timer; its note says so instead.
+        let note = if self.fixed_name.is_none() {
+            tr(self.locale, keys::WEB_SYSTEM_USERS_FAIL_SAFE, None)
+        } else {
+            String::new()
+        };
         let dialog = FormDialog::titled(self.locale, self.title, self.post_to)
             .ids("user")
             .submit(self.submit)
@@ -147,7 +153,9 @@ impl UserDialog {
         } else {
             tagged
         };
-        secured.closing(fail_safe)
+        secured
+            .closing(note)
+            .offering_fail_safe(brackets::fail_safe_offered())
     }
 
     /// The dialog, the answer to its `GET`.

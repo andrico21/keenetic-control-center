@@ -206,6 +206,9 @@ where
         ctx.out()
             .note(&ctx.out().tr(keys::CLI_PERSISTS_IMMEDIATELY, &[]));
     }
+    if matches!(gate.timer, Timer::Runner) && gate.risk == Risk::Management {
+        note_timer(ctx);
+    }
     let confirmation = confirm(
         ctx.out(),
         ctx.globals(),
@@ -307,6 +310,15 @@ pub(crate) async fn recovery_mode(target: &Target) -> Outcome<SafetyMode> {
         target.info().system_mode.as_ref(),
         &baseline,
     )?)
+}
+
+/// Before a lock-out-risk change is confirmed, says what `--fail-safe` does and what
+/// happens without it.
+pub(crate) fn note_timer(ctx: &Ctx) {
+    if !ctx.globals().yes() {
+        ctx.out()
+            .note(&ctx.out().tr(keys::CLI_CONFIRM_FAIL_SAFE, &[]));
+    }
 }
 
 #[cfg(test)]

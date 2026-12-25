@@ -143,7 +143,15 @@ async fn expire(weak: Weak<Entry>, left: Duration) {
         return;
     };
     let mut migration = entry.lock().await;
-    if migration.leased() {
+    if let Some(applier) = migration.applier_mut() {
+        if let Err(error) = applier.expire().await {
+            tracing::error!(
+                %error,
+                target = entry.target,
+                "the router's fail-safe mode may still be on; turn it off on the router with: \
+                 no system configuration fail-safe timer"
+            );
+        }
         tracing::warn!(
             target = entry.target,
             "migration not finished in the recovery window; lease released"
