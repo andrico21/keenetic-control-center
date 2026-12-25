@@ -1,4 +1,8 @@
 //! An apply's recovery window passing, for the router and for kcc alike.
+#![expect(
+    clippy::missing_errors_doc,
+    reason = "test support is not rendered API documentation; every error fails the test"
+)]
 
 use alloc::sync::Arc;
 use core::time::Duration;
@@ -15,8 +19,9 @@ use crate::{
     support::{outcome::TestResult, web::Fixture},
 };
 
-/// The fixture whose target `ultra` keeps time by the returned clock, so that its
-/// recovery timer can be outlasted.
+/// The fixture whose target `ultra` keeps time by the returned clock.
+///
+/// Its recovery timer can then be outlasted.
 // NOT cancel-safe: fixture services may start before cancellation.
 pub(crate) async fn with_router_clock() -> TestResult<(Fixture, Arc<MockClock>)> {
     let clock = Arc::new(MockClock::new());

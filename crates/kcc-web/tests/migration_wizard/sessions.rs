@@ -69,10 +69,11 @@ mod tests {
         Ok(())
     }
 
-    /// E-03: an applied migration nobody finishes holds the router only as long as the
-    /// router's recovery timer runs: then the run ends as rolled back by the router and
-    /// the target is free for another run. The fail-safe mode the run turned on, which the
-    /// router keeps across its rollback, is turned off.
+    /// E-03: an applied migration nobody finishes ends with the router's recovery timer.
+    ///
+    /// The run then ends as rolled back by the router and the target is free for another
+    /// run. The fail-safe mode the run turned on, which the router keeps across its
+    /// rollback, is turned off.
     // NOT cancel-safe: the fixture applies router settings.
     #[tokio::test]
     async fn an_unfinished_apply_ends_with_the_recovery_timer() -> TestResult {

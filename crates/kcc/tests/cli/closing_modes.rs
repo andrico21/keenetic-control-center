@@ -91,10 +91,12 @@ const ROWS: [Row; 8] = [
     ),
 ];
 
+/// Every closing step sends the lines of the target's recovery mode.
+///
 /// Rollback reboots in scheduled-reboot mode. In router mode `config failsafe rollback`
 /// uses the native rollback, and finishing a run turns its mode off and then reboots, so
-/// that nothing is left on; a router-mode commit sends the native commit alone (it saves); keep-unsaved cancels
-/// the scheduled reboot.
+/// that nothing is left on. A router-mode commit sends the native commit alone (it saves);
+/// keep-unsaved cancels the scheduled reboot.
 // NOT cancel-safe: arms, changes and closes each fixture router.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn closing_steps_send_the_mode_command() -> TestResult {
