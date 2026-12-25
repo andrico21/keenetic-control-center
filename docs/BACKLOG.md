@@ -900,3 +900,17 @@ The owner kept these commands off a real router, so everything below was run onl
 - Only the exact IPv4 default range (`0.0.0.0 0.0.0.0`) reads as all traffic: a peer that covers the whole IPv4 space with two halves (`0.0.0.0/1` and `128.0.0.0/1`) or a range that merely starts at `0.0.0.0` reads as local and custom networks, so "local and custom" is refused as already held for such a peer although it routes all IPv4 traffic, and "all traffic" adds the default range next to the halves. Whether the router's own mode treats the halves as all traffic has to be checked on hardware.
 - A KeeneticOS 5.2.2 router lists IPv6 allowed ranges of a WireGuard peer as `{address, mask}` with the prefix length as the mask (run-11 capture). kcc reads them, but cannot remove or add them: the catalog's `mask` is an IPv4 netmask and the command form for an IPv6 range is unverified, so their removal is refused as an invalid `mask`.
 - kcc writes IPv4 allowed ranges only, so a peer that routes all IPv6 traffic through `::/0` still reads as local and custom networks only when it has no IPv4 default range, and a change of the mode never touches its IPv6 ranges.
+
+## Recovery timer opt-in: open points
+
+- On the owner's KeeneticOS 5.2.2 it is not proven what `show last-change` says for a
+  fail-safe mode that is on and idle, what an arm answers when it was already on, or whether a
+  disarm over RCI turns the mode off across a reboot. Confirm on a spare router.
+- Why the router rebooted on 2026-12-25 (about 21 s after an accepted disarm) is not
+  explained by kcc's log; the router's own log is needed.
+- MCP migrations and preset applies that asked for the timer are not renewed after the apply.
+- A CLI `migrate finish` / `preset finish` relies on the operator repeating `--fail-safe`;
+  the run record does not say whether a timer was armed.
+- `system reboot <n>` outside router mode replaces a reboot someone else scheduled; kcc
+  cannot read one reliably.
+

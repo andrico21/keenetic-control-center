@@ -35,19 +35,19 @@ common-duration-hours = { $count } h
 common-duration-minutes = { $count } min
 common-duration-seconds = { $count } s
 
-management-disarm-failed = The management change was applied, but its recovery timer could not be disarmed. Treat the timer as still armed: the router may roll back to the configuration saved to startup and discard every change that is applied but not saved. Check the router before making further changes.
+management-disarm-failed = The management change was applied, but its recovery timer could not be disarmed. Treat the timer as still armed: the router may roll back to the configuration saved to startup and discard every change that is applied but not saved. Check the router before making further changes. To turn it off, run on the router: no system configuration fail-safe timer (outside router mode: no system reboot).
 
-management-outcome-unknown-armed = The management change may or may not have been applied. Its recovery timer stays armed and will roll the router back to the configuration saved to startup, discarding every change that is applied but not saved.
+management-outcome-unknown-armed = The management change may or may not have been applied. Its recovery timer stays armed and will roll the router back to the configuration saved to startup, discarding every change that is applied but not saved. To turn it off, run on the router: no system configuration fail-safe timer (outside router mode: no system reboot).
 
 management-mode-unknown = kcc can't tell how this router would recover from a lost connection: it reports no usable system mode and no fail-safe timer. Nothing was sent.
 
-management-not-sent-armed = Nothing was changed, but the router may still be counting down to a rollback or reboot. Check the recovery timer before trying again.
+management-not-sent-armed = Nothing was changed, but the router may still be counting down to a rollback or reboot. Check the recovery timer before trying again. To turn it off, run on the router: no system configuration fail-safe timer (outside router mode: no system reboot).
 
 management-not-applied = Nothing was applied, and the recovery timer is off.
 
 audit-entry-pending = Done. The audit log is busy; this change's entry will be written as soon as it is free.
 
-management-timer-in-use = Nothing was sent: the router's recovery timer is already running, armed by someone else. kcc leaves that timer to its owner. Commit or disarm it first, then try again.
+management-timer-in-use = Nothing was changed: the router's fail-safe mode was already on, or a recovery timer was running, set by someone other than this change. kcc leaves it on. If the router only revealed this when kcc asked for its timer, the timer length is now 300 seconds. To turn it off, run on the router: no system configuration fail-safe timer. To restore your own length: system configuration fail-safe timer reboot <seconds>.
 
 notify-router-down = [kcc] Router { $router } is offline since { $time }.
 notify-router-up = [kcc] Router { $router } is back online after { $duration } offline.
@@ -90,9 +90,7 @@ notify-scheduled-reason-not-ready = the preset needs input or conflicts with the
 notify-scheduled-reason-management-lines = the preset changes how kcc reaches or signs in to the router
 notify-scheduled-reason-wireguard-key = the preset sets a WireGuard private key
 notify-scheduled-reason-preset-failed = the preset could not be applied
-notify-scheduled-reason-preset-failed-armed = the preset could not be applied; the router's fail-safe timer may still be armed and then restarts the router with its saved configuration
-notify-scheduled-reason-preset-rolled-back = the changes did not verify and were rolled back to the saved configuration
-notify-scheduled-reason-preset-restored = the run could not finish; the router restored its saved configuration
+notify-scheduled-reason-preset-stopped-unsaved = the preset stopped before every setting was verified; what was sent stays on the router, not saved to startup
 notify-scheduled-reason-preset-state-unknown = the run could not finish and the router's state is unknown; check the router
 
 write-cause-refused = Cause: the router refused the change.

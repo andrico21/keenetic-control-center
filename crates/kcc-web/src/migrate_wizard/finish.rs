@@ -37,6 +37,7 @@ impl Finishing for Record {
     );
     const ROLLBACK_RESTARTING: Finish = Finish::RollbackRestarting;
     const ROLLED_BACK_BY_ROUTER: Finish = Finish::RolledBackByRouter;
+    const LEFT_UNSAVED: Finish = Finish::Closed;
 
     fn choice(choice: Choice) -> Option<(&'static str, Vec<Permission>, Finish)> {
         match choice {

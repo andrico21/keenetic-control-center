@@ -42,6 +42,20 @@ pub(crate) fn workflow_failure(family: Family, locale: Locale, error: &WorkflowE
         WorkflowError::RecoveryTimerInUse => {
             Failure::new(tr(locale, keys::MANAGEMENT_TIMER_IN_USE, None), "conflict")
         }
+        WorkflowError::AccountIncomplete {
+            name,
+            removed,
+            cause,
+        } => {
+            let said = if *removed {
+                tr(locale, keys::WEB_SYSTEM_USERS_REMOVED, None)
+            } else {
+                let mut args = FluentArgs::new();
+                args.set("name", name.clone());
+                tr(locale, keys::WEB_SYSTEM_USERS_NOT_REMOVED, Some(&args))
+            };
+            workflow_failure(family, locale, cause).with_sentence(&said)
+        }
         WorkflowError::Unowned => {
             Failure::new(tr(locale, keys::WEB_BRACKET_UNOWNED, None), "failed")
         }

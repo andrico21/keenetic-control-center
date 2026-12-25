@@ -18,6 +18,7 @@ pub(super) const fn failure_text(failure: ApplyError) -> MessageKey {
         | ApplyError::Job
         | ApplyError::HardwareMismatch => keys::WEB_PRESETS_FAILURE_FAILED,
         other @ (ApplyError::ReplanRequired
+        | ApplyError::TimerInUse
         | ApplyError::UnverifiedFirmwareTier
         | ApplyError::Drift
         | ApplyError::ModeUnknown

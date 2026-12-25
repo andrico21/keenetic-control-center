@@ -24,7 +24,7 @@ use super::{
 use crate::cli::{
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome, denied},
-    migrate_apply::{apply_failure, reserve, stopped_report},
+    migrate_apply::{apply_failure, reserve, stopped_report, stopped_unsaved},
     secret::confirm,
 };
 
@@ -95,7 +95,8 @@ async fn confirm_apply(
 /// Plans `preset` onto `target`, prints the plan, asks (or `--yes`), applies, verifies,
 /// and ends the run as `finish` says or as chosen on the terminal.
 ///
-/// A failed apply is rolled back. Without a choice the fail-safe timer stays armed.
+/// A failed apply is rolled back only under `--fail-safe` or `--finish rollback`; otherwise
+/// its lines stay unsaved. Without a choice an armed timer keeps running.
 ///
 /// # Errors
 ///
@@ -129,6 +130,7 @@ pub(super) async fn apply(
     }
     let mut protected = request(input).map_err(request_failure)?;
     protected.options.locale = out.locale();
+    protected.options.fail_safe = ctx.globals().fail_safe();
     reserve(ctx, services, &mut protected).await?;
     let runner = JobRunner::open(
         ctx.state().clone(),
@@ -147,10 +149,13 @@ pub(super) async fn apply(
         .map_err(apply_failure)?;
     let report = applier.report().clone();
     if let Some(failure) = report.failure {
+        if !applier.uses_fail_safe() && finish != Some(Finish::Rollback) {
+            return Err(stopped_unsaved(failure, report.applied.len()));
+        }
         let restarting = roll_back(ctx, services, target, &mut applier).await?;
         return Err(stopped_report(failure, report.applied.len(), restarting));
     }
-    let action = choose(ctx, finish, (target, &run))?;
+    let action = choose(ctx, finish, (target, &run), &mut applier).await?;
     let mut rollback_restarting = false;
     match action {
         Finish::Save => applier.commit().await.map_err(apply_failure)?,

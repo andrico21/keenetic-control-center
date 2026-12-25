@@ -219,12 +219,16 @@ pub(crate) struct Dialog {
     resubmit: Resubmit,
     /// What the form sends.
     ask: Ask,
+    /// The label of the unchecked box that asks for the recovery timer, when offered.
+    opt_in: Option<String>,
 }
 
 localized!(Dialog);
 
 /// A request waiting for its confirmation: the dialog asking for what its guard checks.
 pub(crate) struct Prompt {
+    /// Whether a management change may offer the recovery timer.
+    timed: bool,
     /// The page family's words.
     family: Family,
     /// What the dialog asks for and explains, as the gate decided it.

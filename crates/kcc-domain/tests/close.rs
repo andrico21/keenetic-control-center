@@ -18,7 +18,7 @@ use kcc_domain::{
     },
     system,
 };
-use kcc_testkit::FaultInjection;
+use kcc_testkit::{FaultInjection, model::Firmware};
 
 use crate::support::{Fixture, PROFILES, TestResult};
 
@@ -33,7 +33,18 @@ type Row = (
     Result<(bool, bool), (bool, bool)>,
 );
 
-const ROWS: [Row; 8] = [
+const ROWS: [Row; 9] = [
+    // Saved, but the mode stays on: reported as saved with recovery still armed.
+    (
+        Close::Save,
+        SafetyMode::Router,
+        Some("no system configuration fail-safe timer"),
+        &[
+            "system configuration fail-safe commit",
+            "no system configuration fail-safe timer",
+        ],
+        Err((true, true)),
+    ),
     (
         Close::KeepUnsaved,
         SafetyMode::Router,
@@ -52,7 +63,11 @@ const ROWS: [Row; 8] = [
         Close::Save,
         SafetyMode::Router,
         None,
-        &["system configuration fail-safe commit"],
+        // The commit only stops the countdown; the mode the bracket turned on is turned off.
+        &[
+            "system configuration fail-safe commit",
+            "no system configuration fail-safe timer",
+        ],
         Ok((true, false)),
     ),
     (
@@ -94,6 +109,41 @@ const ROWS: [Row; 8] = [
     ),
 ];
 
+/// A run that armed no timer closes without a single timer line.
+#[tokio::test]
+async fn close_without_a_timer_sends_no_timer_line() -> TestResult {
+    for (step, sent) in [
+        (Close::KeepUnsaved, &[][..]),
+        (Close::Save, &["system configuration save"][..]),
+        (Close::Rollback, &["system reboot"][..]),
+    ] {
+        let fixture = Fixture::spawn(Firmware::V5_1).await?;
+        let mut changes = fixture.changes().await?;
+        let before = fixture.handle().request_log().len();
+
+        let closed = close(
+            &mut changes,
+            fixture.context(),
+            None,
+            (step, SafetyNet::CONTROL_PERMISSION),
+        )
+        .await;
+
+        assert!(closed.is_ok(), "{step:?}");
+        let commands = fixture
+            .handle()
+            .request_log()
+            .into_iter()
+            .skip(before)
+            .filter_map(|record| record.command().map(str::to_owned))
+            .collect::<Vec<_>>();
+        assert_eq!(commands, sent, "{step:?}");
+        drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
 /// C-15: a router-mode save sends the fail-safe commit alone.
 ///
 /// The commit already waits for the startup configuration to be saved; no second save
@@ -124,7 +174,7 @@ async fn close_sends_the_step_of_the_armed_mechanism() -> TestResult {
             let closed = close(
                 &mut changes,
                 fixture.context(),
-                mode,
+                Some(mode),
                 (step, SafetyNet::CONTROL_PERMISSION),
             )
             .await;

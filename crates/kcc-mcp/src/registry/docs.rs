@@ -41,13 +41,17 @@ pub fn markdown() -> String {
          inside an object `value`.\n\n\
          Every mutating raw tool, including `kcc_cli_parse`, requires confirmation and the server\n\
          switch for management or destructive requests, and the `Destructive` role permission for\n\
-         destructive ones. The recovery timer kcc arms around a management change is authorized\n\
+         destructive ones. kcc arms no reboot timer on its own: a changing tool takes `fail_safe`\n\
+         (boolean, default false), which arms the router's timer around a change that can cut kcc\n\
+         off. If it fires, the router reboots and drops every unsaved change; without it a change\n\
+         that cuts access stays until the router is power-cycled. That timer is authorized\n\
          by the change's own permission; the server switch stays required for raw management\n\
          changes even when the role holds `Destructive`.\n\
-         Negative `no` commands are destructive. Management nodes retain their recovery timer\n\
+         Negative `no` commands are destructive. A requested recovery timer covers management nodes\n\
           even when a destructive sibling raises the maximum request risk.\n\n\
          `kcc_migration_apply` and `kcc_preset_apply` need `Read`, `Migrate`, `Write` and `Save`\n\
-         and arm the recovery timer under `Migrate`. A `rollback` with `kcc_migration_finish`\n\
+         and arm a requested timer under `Migrate`; kcc does not renew it after the apply.\n\
+         Without `fail_safe`, a failed apply stays unsaved. A `rollback` with `kcc_migration_finish`\n\
          also needs the `Destructive` role permission (otherwise `forbidden`, with nothing sent)\n\
          and the server switch.\n\n\
          A management change on a router whose recovery mechanism cannot be determined (it\n\

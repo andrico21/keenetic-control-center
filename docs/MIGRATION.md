@@ -10,7 +10,7 @@ kcc moves configuration between routers in two ways:
 Both read the source's **startup** configuration (from a router, a kcc backup or a
 saved file), so changes applied on a source router but not saved to its startup
 configuration aren't copied. Both apply under the
-target's fail-safe timer and verify what they wrote. Neither saves to the startup configuration
+target and verify what they wrote (under its fail-safe timer only when you ask for it). Neither saves to the startup configuration
 until you choose to. The Web UI pages are described in [USER_GUIDE.md](USER_GUIDE.md); this document
 explains the rules.
 
@@ -81,7 +81,7 @@ the results.
 After apply and verification you choose:
 
 - **Keep on the router, not saved** (`keep-unsaved` on the command line): stop the
-  fail-safe timer and keep the changes applied on the router only; they are not saved to
+  fail-safe timer, if the run asked for one, and keep the changes applied on the router only; they are not saved to
   the startup configuration, so a reboot undoes them.
 - **Save to startup** (`save`): write them to the startup configuration; they survive a
   reboot.
@@ -108,22 +108,13 @@ interactive one:
   acknowledgement (`documentation_tier`), firmware older than the preset's (`firmware`),
   or a preset that is gone (`preset_unavailable`). Component installation is never part
   of a preset apply.
-- **Never saved.** A verified apply ends with "keep on the router, not saved": the
-  fail-safe timer is stopped and the changes stay applied on the router only, so a
-  reboot undoes them. Every message about the run says so, and the run records the router's
-  `show last-change` checksum.
-- **Rolled back** when a line fails or verification fails: the router returns to its
-  saved configuration (`preset_rolled_back`).
-- **When the rollback or the keep-on-the-router step itself fails**, the run keeps the
-  router's lease until the fail-safe timer has run out, then reads `show last-change`: it
-  reports that the router restored its saved configuration (`preset_restored`), or, when
-  changes are still applied but not saved or the router does not answer, that the state is unknown
-  (`preset_state_unknown`); check the router then.
-- An apply that fails before any line is sent is not rolled back; when the fail-safe
-  timer's arming could not be confirmed, the message says the timer may still be armed
-  (`preset_failed_armed`), and the run keeps the router's lease until the timer's
-  interval plus one second has passed, then ends. Interactive applies free the lease at
-  once.
+- **Never saved, no timer.** A scheduled apply arms no recovery timer: nobody watches it,
+  and a timer that fired would drop every unsaved change on the router. A verified apply
+  keeps the changes applied on the router only, so a reboot undoes them. Every message
+  about the run says so, and the run records the router's `show last-change` checksum.
+- **Stopped, not rolled back.** When a line or verification fails, what was sent stays
+  unsaved and the run reports `preset_stopped_unsaved`; check the router, then fix or
+  restart it.
 - A busy router (lease or job) is tried again like any scheduled action, with a new
   plan each time. The run is the migration job of the applier.
 
@@ -472,26 +463,37 @@ remove that password is refused.
 
 ### Fail-safe behaviour
 
-- kcc arms the target's fail-safe timer (900 s by default, 300 to 3600) before the
-  first migrated line and renews it while it works. A factory-fresh target gets its
-  admin password first.
-- If a step before the first migrated line fails (accepting an agreement, installing a
-  component), kcc disarms the timer again; when it can't confirm the disarm, it reports
-  that the timer may still be armed (MCP `management_not_sent_fail_safe_armed`). Installing components reboots the target onto its
-  saved configuration, which clears the timer, and the run ends asking for a fresh plan.
+kcc arms no timer unless you ask for it: the checkbox in the wizard's Apply confirmation,
+`--fail-safe` on the command line, `fail_safe: true` over MCP.
+
+Without it (the default):
+
 - Lines are sent one at a time, so a rejected line stops the run before later lines
-  execute.
-- On failure, or Stop, kcc rolls back. If kcc stops or loses the router, the timer
-  restores the saved configuration by itself.
-- Encrypted (`ns3`) secrets are sent as they are; only an explicit rejection makes kcc
-  retry with the decoded value.
-- After a kcc restart the wizard can't resume an apply: it ends as interrupted and the
-  router's timer restores the saved configuration.
-- An applied run nobody finishes holds the target only while the router's timer runs.
-  When the timer's interval has passed since its last renewal, the router has restored
-  its saved configuration, so kcc lets the target go: the Web run ends as rolled back by
-  the router, and an MCP migration or preset apply is closed (its report stays readable
-  for an hour). Other writes to the target are refused until then.
+  execute. What was sent stays on the router, not saved; kcc reboots nothing on its own.
+- Commit saves; keep-unsaved sends nothing; an explicit roll back restarts the router into
+  its saved configuration, dropping every unsaved change, unrelated ones included.
+- A change that cuts access stays until the router is power-cycled.
+- An applied run nobody finishes holds the target for the run's interval (900 s by
+  default), then kcc lets it go; the changes stay as they are, unsaved.
+
+With it:
+
+- kcc arms the target's fail-safe timer (900 s by default, 300 to 3600) before the first
+  migrated line and renews it while it works. If it fires, the router reboots and drops
+  every unsaved change.
+- While the Web results page is open, or the CLI waits at its finish prompt, kcc renews the
+  timer every minute; after that it runs out. MCP does not renew after the apply.
+- A failed run is rolled back. After the rollback or the timer's reboot kcc turns off the
+  fail-safe mode it turned on and reads that back; if it cannot, it says so with the
+  command to run: `no system configuration fail-safe timer`.
+- A router whose fail-safe mode is already on is refused with nothing applied; kcc never
+  turns off or re-arms a mode it did not turn on. (If only the arm's answer reveals the
+  mode, its length has been replaced with kcc's; the message says so.)
+
+In both cases: a factory-fresh target gets its admin password first; installing components
+reboots the target onto its saved configuration and the run ends asking for a fresh plan;
+encrypted (`ns3`) secrets are sent as they are, and only an explicit rejection makes kcc
+retry with the decoded value.
 
 ### Raw restore caveats
 
@@ -531,9 +533,10 @@ kcc migrate report --from router:home --router home --format markdown --out repo
 `kcc migrate apply --from <source> --plan plan.json --finish commit|rollback|keep`
 re-plans from the same inputs and refuses if the plan changed. Apply asks for confirmation
 on the terminal (or accepts `--yes` for automation); refusal exits 10. `kcc migrate finish
-commit|rollback` finishes a kept migration through the router's fail-safe timer.
+commit|rollback` finishes a kept migration; add `--fail-safe` if the apply used it, so
+that the timer is committed, rolled back and turned off.
 Applying, keeping and saving need `Read`, `Migrate`, `Write` and `Save`, which the built-in
-`operator` role holds: the recovery timer around the run is armed, kept alive and disarmed
+`operator` role holds: a recovery timer you ask for is armed, kept alive and disarmed
 under the run's `Migrate`. A rollback finish (chosen with `--finish rollback`, `finish
 rollback` or a rollback button) and a plan that installs components also need
 `Destructive`, checked before any router request. `--finish rollback` of `migrate apply`,

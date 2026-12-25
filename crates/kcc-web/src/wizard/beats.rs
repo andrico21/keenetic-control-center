@@ -92,6 +92,12 @@ localized!(End);
 /// The heartbeat at unix time `now` for a fail-safe timer of `seconds` that kcc last
 /// surely renewed at `active`, and whether the timer still runs.
 pub(super) fn heartbeat(locale: Locale, (active, seconds): (u64, u64), now: u64) -> (Event, bool) {
+    if seconds == 0 {
+        // The run armed no timer: there is nothing to count down.
+        let shell = fragment_shell(locale);
+        let text = String::new();
+        return (fragment("heartbeat", &Heartbeat { shell, text }), false);
+    }
     let left = active
         .saturating_add(seconds)
         .saturating_sub(RENEWAL)

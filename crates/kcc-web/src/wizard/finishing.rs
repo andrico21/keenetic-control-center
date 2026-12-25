@@ -21,7 +21,7 @@ pub(crate) const ROLLBACK: [Permission; 2] = [Permission::Migrate, Permission::D
 /// A choice that finishes applied changes on the router.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Choice {
-    /// Disarm the router's timer and save nothing.
+    /// Disarm the run's timer, if it armed one, and save nothing.
     Keep,
     /// Save the verified changes.
     Commit,
@@ -66,6 +66,8 @@ pub(crate) trait Finishing: Flow {
     const ROLLBACK_RESTARTING: Self::Finish;
     /// The finish of changes the router's timer rolled back.
     const ROLLED_BACK_BY_ROUTER: Self::Finish;
+    /// The finish of a run without a timer that nobody finished: its changes stay unsaved.
+    const LEFT_UNSAVED: Self::Finish;
 
     /// The audit action, the permissions and the finish of `choice`; none when the
     /// wizard does not offer it.

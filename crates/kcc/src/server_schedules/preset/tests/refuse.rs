@@ -6,17 +6,12 @@ use kcc_app::schedules::{
     model::{PauseReason, ScheduleState},
     store::SchedulesDocument,
 };
-use kcc_domain::configuration::LastChangeState;
-use kcc_migrate::apply::ApplyError;
 use kcc_testkit::model::{Firmware, Model, Profile};
 
 use super::{Bench, FIRST, OFFICE, Setup, admin};
 use crate::server_schedules::{
     actions::ActionResult,
-    preset::{
-        PresetRefusal, Target, eligible,
-        finish::{recovered, unprepared},
-    },
+    preset::{PresetRefusal, Target, eligible},
     run::Report,
     tests::rig::{ROUTER, TestResult},
 };
@@ -185,29 +180,4 @@ fn refusals_fail_or_skip_under_their_code() {
     for (refusal, expected) in cases {
         assert_eq!(refusal.result(), expected, "{refusal:?}");
     }
-}
-
-/// Todo 14: failures name what the router was left with.
-///
-/// A failed preparation says the fail-safe timer may be armed only when its arming went
-/// unconfirmed; a failed finish is restored only when the router answers that nothing is
-/// unsaved.
-#[test]
-fn failures_name_what_the_router_was_left_with() {
-    assert_eq!(
-        unprepared(ApplyError::ArmUnconfirmed),
-        "preset_failed_armed"
-    );
-    assert_eq!(unprepared(ApplyError::Workflow), "preset_failed");
-    let mut saved = LastChangeState::default();
-    saved.unsaved = Some(false);
-    let mut changed = LastChangeState::default();
-    changed.unsaved = Some(true);
-    assert_eq!(recovered(Some(&saved)), "preset_restored");
-    assert_eq!(recovered(Some(&changed)), "preset_state_unknown");
-    assert_eq!(
-        recovered(Some(&LastChangeState::default())),
-        "preset_state_unknown"
-    );
-    assert_eq!(recovered(None), "preset_state_unknown");
 }

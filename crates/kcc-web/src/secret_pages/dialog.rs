@@ -20,7 +20,6 @@ use crate::{
     errors,
     page::{Localize as _, Shell},
     page_kit::{
-        confirm::FAIL_SAFE_MINUTES,
         context::fragment_shell,
         request::last,
         respond::{self, Answer},
@@ -248,13 +247,7 @@ impl SecretDialog {
 
     /// A management change: the fail-safe note, and Apply confirms it.
     pub(crate) fn management(mut self) -> Self {
-        let mut args = FluentArgs::new();
-        args.set("minutes", FAIL_SAFE_MINUTES.to_string());
-        self.fail_safe = tr(
-            self.shell.locale(),
-            keys::WEB_SYSTEM_USERS_FAIL_SAFE,
-            Some(&args),
-        );
+        self.fail_safe = tr(self.shell.locale(), keys::WEB_SYSTEM_USERS_FAIL_SAFE, None);
         self
     }
 

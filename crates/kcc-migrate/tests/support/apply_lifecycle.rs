@@ -78,10 +78,15 @@ mod tests {
             .position(|line| line == "components commit")
             .ok_or("components commit was not sent")?;
         let rearmed = commands.iter().skip(commit).find(|line| {
-            line.contains("system configuration fail-safe timer")
+            line.contains("system configuration fail-safe timer reboot")
                 || line.starts_with("system reboot ")
         });
         assert_eq!(rearmed, None);
+        assert_eq!(
+            fixture.handle.fail_safe_setting(),
+            None,
+            "the mode survived the reboot and was turned off"
+        );
         fixture.handle.shutdown().await?;
         Ok(())
     }

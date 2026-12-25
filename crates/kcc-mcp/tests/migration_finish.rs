@@ -124,10 +124,8 @@ mod tests {
             "{mode} lost_reply={lost_reply}: {reply:?}"
         );
         assert!(lab.requests("lab-1")? > before, "finish reaches the router");
-        assert_eq!(
-            lab.router("lab-1")?.recovery_armed(),
-            !(mode == "router" && lost_reply)
-        );
+        // A commit leaves the fail-safe mode on until the disarm that never followed.
+        assert!(lab.router("lab-1")?.recovery_armed(), "{mode} {lost_reply}");
         let entries = lab.audit()?;
         let failed = entries
             .iter()

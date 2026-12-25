@@ -1,14 +1,15 @@
-//! The end of an apply nobody finishes: the router's recovery timer runs out, the router
-//! restores its startup configuration on its own, and kcc lets go of the target.
+//! The end of an apply nobody finishes: its window runs out and kcc lets go of the target.
 //!
 //! The settler hands the applier to the run's live view and starts one [`expire`] per
-//! apply. Once the timer's window has passed, it drops the applier (which releases the
-//! router's write lease), frees the target and ends the run as rolled back by the
-//! router; a choice made before then has taken the applier, and nothing happens.
+//! apply. A kept-alive run moves its window on. Once the window has passed, it drops the
+//! applier (which releases the router's write lease), frees the target and ends the run:
+//! as rolled back by the router when the run armed a timer, else as closed with the changes
+//! left unsaved. A choice made before then has taken the applier, and nothing happens.
 
 use alloc::sync::Arc;
 use core::time::Duration;
 
+use kcc_migrate::apply::Applier;
 use tokio::time::sleep;
 
 use super::{
@@ -63,15 +64,15 @@ where
     }
 }
 
-/// Waits `left`, the rest of the router's recovery window, then ends the apply of
-/// `watched` unless a choice ended it first.
+/// Waits `left`, the rest of the run's window, and for as long as renewals move it on,
+/// then ends the apply of `watched` unless a choice ended it first.
 // NOT cancel-safe: the record write may be abandoned; cancelled while waiting, the
 // applier stays where it was.
 pub(crate) async fn expire<F>(watched: Watched<F>, left: Duration)
 where
     F: Finishing,
 {
-    sleep(left).await;
+    let mut wait = left;
     let Watched {
         state,
         user,
@@ -81,31 +82,46 @@ where
         id,
         target,
     } = watched;
-    let _turn = session.turn().await;
-    if !session
-        .live()
-        .is_some_and(|current| Arc::ptr_eq(&current, &live))
-    {
-        return;
-    }
-    let Some(applier) = live.applier().await.take() else {
-        return;
+    let (turn, applier) = loop {
+        sleep(wait).await;
+        let turn = session.turn().await;
+        if !session
+            .live()
+            .is_some_and(|current| Arc::ptr_eq(&current, &live))
+        {
+            return;
+        }
+        let mut slot = live.applier().await;
+        match slot.as_ref().map(Applier::window_left) {
+            None => return,
+            Some(more) if more.is_zero() => {
+                let Some(applier) = slot.take() else {
+                    return;
+                };
+                break (turn, applier);
+            }
+            Some(more) => wait = more,
+        }
+        drop(slot);
+        drop(turn);
     };
+    let timed = applier.uses_fail_safe();
     drop(applier);
     session.set_live(None);
     wizards.release(&target, &id);
-    tracing::warn!(
-        id,
-        target,
-        "apply not finished in the recovery window; released"
-    );
-    end::<F>(&state, &user, &id).await;
+    tracing::warn!(id, target, "apply not finished in its window; released");
+    let how = if timed {
+        F::ROLLED_BACK_BY_ROUTER
+    } else {
+        F::LEFT_UNSAVED
+    };
+    end::<F>(&state, &user, (&id, how)).await;
+    drop(turn);
 }
 
-/// Ends run `id`, started by `user`, as rolled back by the router, and deletes what it
-/// sealed for its apply.
+/// Ends run `id`, started by `user`, as `how`, and deletes what it sealed for its apply.
 // NOT cancel-safe: dropped, a record write or deletion in flight still completes.
-async fn end<F>(state: &WebState, user: &CurrentUser, id: &str)
+async fn end<F>(state: &WebState, user: &CurrentUser, (id, how): (&str, F::Finish))
 where
     F: Finishing,
 {
@@ -113,19 +129,19 @@ where
         return;
     };
     match services.store().load::<F>(id).await {
-        Ok(Some(record)) => close(services, record).await,
+        Ok(Some(record)) => close(services, record, how).await,
         Ok(None) => tracing::error!(id, "run record missing at its apply's expiry"),
         Err(error) => tracing::error!(%error, "run record unreadable at its apply's expiry"),
     }
 }
 
-/// Saves `record` ended as rolled back by the router and deletes what its run sealed.
+/// Saves `record` ended as `how` and deletes what its run sealed.
 // NOT cancel-safe: dropped, a record write or deletion in flight still completes.
-async fn close<F>(services: Services<'_>, mut record: F)
+async fn close<F>(services: Services<'_>, mut record: F, how: F::Finish)
 where
     F: Finishing,
 {
-    record.finish(F::ROLLED_BACK_BY_ROUTER, services.state().unix_seconds());
+    record.finish(how, services.state().unix_seconds());
     if let Err(error) = services.store().save(&record).await {
         tracing::error!(%error, "expired apply could not be recorded");
     }

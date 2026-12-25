@@ -5,6 +5,7 @@
 
 use axum::http::StatusCode;
 use kcc_i18n::keys;
+use kcc_testkit::FaultInjection;
 use serde_json::{Value, json};
 
 use crate::{
@@ -145,7 +146,7 @@ async fn an_account_is_added_with_its_tags_inside_the_fail_safe_timer() -> TestR
         .into_iter()
         .filter(|target| target == "system configuration fail-safe timer")
         .count();
-    assert_eq!(fail_safe, 2, "armed, then disarmed");
+    assert_eq!(fail_safe, 0, "adding an account never arms a timer");
     assert!(
         fixture.audited("web.router_user_create", "success")?,
         "audited"
@@ -188,4 +189,99 @@ async fn an_invalid_name_is_refused_before_anything_is_sent() -> TestResult {
         "audited"
     );
     Ok(())
+}
+
+/// Adds the account `lab` with a typed password as `admin`, confirmed.
+async fn add_with_password(fixture: &Fixture) -> TestResult<String> {
+    let admin = fixture.login("admin").await?;
+    let password = format!("{}-{}", "dummy", 7_u8);
+    let fields = [
+        ("name", "lab"),
+        ("tag", "cli"),
+        ("secret", password.as_str()),
+        ("secret_again", password.as_str()),
+        ("confirm", "yes"),
+    ];
+    text(fixture.post(PAGE, &admin, &form(&fields)).await?).await
+}
+
+/// A password the router refuses, or accepts without applying, leaves no half-made account:
+/// the account this request created is removed and the answer says so.
+#[tokio::test]
+async fn an_account_whose_password_fails_is_removed_again() -> TestResult {
+    for faults in [
+        FaultInjection::default().fail_parse_matching("user lab password", 1),
+        // The fake ignores whole lines; kcc quotes the typed password.
+        FaultInjection::default()
+            .silent_noop_path(format!("user lab password plain \"{}-{}\"", "dummy", 7_u8)),
+    ] {
+        let fixture = Fixture::with_faults(faults).await?;
+
+        let body = add_with_password(&fixture).await?;
+
+        assert!(
+            configured(&fixture).await?.is_empty(),
+            "no account is left: {body}"
+        );
+        assert!(
+            body.contains(&en(keys::WEB_SYSTEM_USERS_REMOVED)),
+            "says it was removed: {body}"
+        );
+        assert!(!fixture.handle().recovery_armed(), "the timer is off");
+    }
+    Ok(())
+}
+
+/// When the removal fails too, the answer says the account is left and how to remove it.
+#[tokio::test]
+async fn a_half_made_account_that_cannot_be_removed_is_reported() -> TestResult {
+    let faults = FaultInjection::default()
+        .fail_parse_matching("user lab password", 1)
+        .fail_parse_matching("no user lab", 1);
+    let fixture = Fixture::with_faults(faults).await?;
+
+    let body = add_with_password(&fixture).await?;
+
+    assert_eq!(configured(&fixture).await?.len(), 1, "the account is left");
+    assert!(body.contains("no user lab"), "the command to run: {body}");
+    Ok(())
+}
+
+/// Without the dialog's box ticked a management change sends no timer line; with it the
+/// change runs inside the timer. The dialog offers the box, unchecked.
+#[tokio::test]
+async fn a_management_change_arms_no_timer_unless_the_box_is_ticked() -> TestResult {
+    let fixture = Fixture::new().await?;
+    drop(add_lab(&fixture).await?);
+    let admin = fixture.login("admin").await?;
+    let tags = format!("{PAGE}/tags");
+    let kind = "application/x-www-form-urlencoded";
+    let asked = fixture
+        .post(&tags, &admin, &form(&[("name", "lab"), ("tag", "cli")]))
+        .await?;
+    let dialog = text(asked).await?;
+    assert!(
+        dialog.contains("name=\"fail_safe\" value=\"on\">"),
+        "offered, unchecked: {dialog}"
+    );
+    for (ticked, timer_lines) in [(None, 0), (Some(("fail_safe", "on")), 2)] {
+        let before = timer_targets(&fixture)?;
+        let tag = if ticked.is_none() { "cli" } else { "readonly" };
+        let mut fields = vec![("name", "lab"), ("tag", tag), ("confirm", "yes")];
+        fields.extend(ticked);
+        let sent = fixture
+            .post_body(&tags, &admin, (kind, form(&fields).into_bytes()))
+            .await?;
+        assert_eq!(sent.status(), StatusCode::OK);
+        assert_eq!(timer_targets(&fixture)? - before, timer_lines, "{ticked:?}");
+    }
+    Ok(())
+}
+
+/// How many timer lines the router received.
+fn timer_targets(fixture: &Fixture) -> TestResult<usize> {
+    Ok(cli_targets(fixture)?
+        .into_iter()
+        .filter(|target| target == "system configuration fail-safe timer")
+        .count())
 }

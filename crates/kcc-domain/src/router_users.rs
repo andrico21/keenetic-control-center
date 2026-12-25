@@ -1,13 +1,17 @@
 //! Router login accounts and service tags.
 
 use alloc::{collections::BTreeMap, vec};
+use core::result::Result as CoreResult;
 
 pub mod protection;
 mod verification;
 
 use kcc_app::{
     permissions::Permission,
-    workflow::{CliChangeRequest, CliCommand as ValidatedCli, VerificationSpec},
+    workflow::{
+        ChangeSet, CliChangeRequest, CliChangeResult, CliCommand as ValidatedCli, VerificationSpec,
+        WorkflowError, write_cause::WriteCause,
+    },
 };
 use kcc_catalog::{Risk, ValidatedRequest};
 use secrecy::SecretString;
@@ -145,6 +149,79 @@ pub fn plan_create(router: &RouterCtx, name: &str, tags: &[&str]) -> Result<Chan
         requests.push(validate(router, "user tag", &json!({"tag":tag}))?);
     }
     Ok(change(requests))
+}
+
+/// Adds the account `name` by sending `request`, its creation with a password, and removes
+/// the account again when the router refuses a part of it or its read-back fails.
+///
+/// Only an account that was absent right before the request is removed: a half-made
+/// account may be able to sign in without a password.
+///
+/// # Errors
+///
+/// Returns the failure of the change; [`WorkflowError::AccountIncomplete`] when the router
+/// was left with the new account, which then was removed or could not be.
+// NOT cancel-safe: cancelled after the request is sent, a half-made account may remain.
+#[inline]
+pub async fn create_account(
+    changes: &mut ChangeSet,
+    router: &RouterCtx,
+    name: &str,
+    request: CliChangeRequest,
+) -> CoreResult<CliChangeResult, WorkflowError> {
+    let existed = exists(router, name).await?;
+    let cause = match changes.apply_cli(request).await {
+        Ok(applied) => return Ok(applied),
+        Err(cause) => cause,
+    };
+    // A failure that is not the router's answer (audit, permission) says nothing of the
+    // password, and an account that was there before is not this change's to remove.
+    if existed || WriteCause::of(&cause).is_none() {
+        return Err(cause);
+    }
+    let found = exists(router, name).await;
+    if matches!(found, Ok(false)) {
+        return Err(cause);
+    }
+    let removed = remove(changes, router, name).await.is_ok();
+    Err(WorkflowError::AccountIncomplete {
+        name: name.to_owned(),
+        removed,
+        cause: Box::new(cause),
+    })
+}
+
+/// Whether the router has the account `name`.
+///
+/// # Errors
+///
+/// Returns [`WorkflowError::InvalidResponse`] when the accounts cannot be read.
+// NOT cancel-safe: it may sign in first; apart from that, one read.
+async fn exists(router: &RouterCtx, name: &str) -> CoreResult<bool, WorkflowError> {
+    let users = read_users(router)
+        .await
+        .map_err(|_error| WorkflowError::InvalidResponse)?;
+    Ok(users.iter().any(|user| user.name.as_deref() == Some(name)))
+}
+
+/// Removes the account `name` that the failed change of this set added.
+///
+/// # Errors
+///
+/// Returns the failure of the removal or of its read-back.
+// NOT cancel-safe: the removal may reach the router before the caller receives its result.
+async fn remove(
+    changes: &mut ChangeSet,
+    router: &RouterCtx,
+    name: &str,
+) -> CoreResult<(), WorkflowError> {
+    // The part that applied moved the state the conflict check compares.
+    changes.adopt_current_state().await?;
+    let deletion = validate(router, "user", &json!({"name":name,"no":true}))
+        .map_err(|_error| WorkflowError::InvalidResponse)?;
+    let request =
+        change_request(&change(vec![deletion])).map_err(|_error| WorkflowError::InvalidResponse)?;
+    changes.apply_cli(request).await.map(drop)
 }
 
 /// Plans adding or removing one account tag; removing a tag from an account kcc signs in

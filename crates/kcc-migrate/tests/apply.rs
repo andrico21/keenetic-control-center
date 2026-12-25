@@ -71,6 +71,11 @@ mod tests {
         for line in expected {
             assert!(startup.contains(&line), "planned line missing after commit");
         }
+        assert_eq!(
+            fixture.handle.fail_safe_setting(),
+            None,
+            "the mode the run turned on is off again"
+        );
         drop(applier);
         fixture.handle.shutdown().await?;
         Ok(())
@@ -97,8 +102,60 @@ mod tests {
         );
         applier.rollback().await?;
         assert_eq!(fixture.handle.startup_config_text(), before);
+        assert_eq!(
+            fixture.handle.fail_safe_setting(),
+            None,
+            "the mode survives the rollback reboot and is turned off again"
+        );
         assert!(!fixture.handle.running_config_text().contains("migrated-"));
         drop(applier);
+        fixture.handle.shutdown().await?;
+        Ok(())
+    }
+
+    /// Without the opt-in an apply sends no timer line; commit saves and a failed run is
+    /// not undone by a reboot.
+    #[tokio::test]
+    async fn an_apply_arms_no_timer_by_default() -> Result<(), Box<dyn Error>> {
+        let fixture = Fixture::spawn(Profile::default(), FaultInjection::default()).await?;
+        let mut request = fixture.request(3).await?;
+        request.options.fail_safe = false;
+        let (_id, done) = Applier::start(&fixture.runner, request).await?;
+        let mut applier = done.await??;
+        assert!(applier.report().verified);
+        applier.commit().await?;
+        assert!(fixture.handle.startup_config_text().contains("migrated-"));
+        let timer = fixture
+            .handle
+            .request_log()
+            .into_iter()
+            .filter_map(|record| record.command().map(str::to_owned))
+            .find(|line| line.contains("fail-safe") || line.starts_with("system reboot"));
+        assert_eq!(timer, None);
+        drop(applier);
+        fixture.handle.shutdown().await?;
+        Ok(())
+    }
+
+    /// A fail-safe mode the owner enabled is neither replaced nor turned off.
+    #[tokio::test]
+    async fn a_target_with_fail_safe_already_on_is_refused() -> Result<(), Box<dyn Error>> {
+        let fixture = Fixture::spawn(
+            Profile::default(),
+            FaultInjection::default().fail_safe_on(180),
+        )
+        .await?;
+        let request = fixture.request(1).await?;
+        let outcome = Applier::prepare(request).await;
+        assert!(
+            matches!(outcome, Err(ApplyError::TimerInUse)),
+            "unexpected outcome: {outcome:?}"
+        );
+        assert_eq!(
+            fixture.handle.fail_safe_setting(),
+            Some(180),
+            "left as it was"
+        );
         fixture.handle.shutdown().await?;
         Ok(())
     }

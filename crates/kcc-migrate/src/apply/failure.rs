@@ -36,6 +36,9 @@ pub enum ApplyError {
     /// The target reports neither a system mode kcc knows nor a fail-safe timer; nothing was sent.
     #[error("target recovery mechanism unknown")]
     ModeUnknown,
+    /// The target's fail-safe mode was already on; it was left on and nothing was applied.
+    #[error("the target's recovery timer is already on")]
+    TimerInUse,
     /// Agreements require confirmation of their current text.
     #[error("router agreement confirmation required")]
     AgreementRequired,
@@ -112,6 +115,7 @@ impl ApplyError {
             Self::ArmUnconfirmed => Some(ArmedFate::NotSent),
             Self::FinishFailed => Some(ArmedFate::Unknown),
             Self::ReplanRequired
+            | Self::TimerInUse
             | Self::UnverifiedFirmwareTier
             | Self::Drift
             | Self::SameRouter
@@ -148,6 +152,7 @@ impl ApplyError {
             Self::Drift => keys::CLI_PLAN_CHANGED,
             Self::UnverifiedFirmwareTier => keys::MIGRATE_APPLY_TIER,
             Self::ModeUnknown => keys::MANAGEMENT_MODE_UNKNOWN,
+            Self::TimerInUse => keys::MANAGEMENT_TIMER_IN_USE,
             Self::AgreementRequired => keys::MIGRATE_APPLY_AGREEMENT,
             Self::RollbackRestarting => keys::MIGRATE_ROLLBACK_SAVED,
             Self::CommittedSaveFailed => keys::MIGRATE_COMMITTED_NOT_SAVED,
@@ -189,7 +194,8 @@ mod tests {
     use super::ApplyError;
 
     /// Every variant with the message and recovery fate every surface reports for it.
-    const ROWS: [(ApplyError, MessageKey, Option<ArmedFate>); 25] = [
+    const ROWS: [(ApplyError, MessageKey, Option<ArmedFate>); 26] = [
+        (ApplyError::TimerInUse, keys::MANAGEMENT_TIMER_IN_USE, None),
         (ApplyError::ReplanRequired, keys::MIGRATE_APPLY_REPLAN, None),
         (
             ApplyError::UnverifiedFirmwareTier,
@@ -264,31 +270,32 @@ mod tests {
     /// The row of `error`; the exhaustive match makes a new variant fail to compile here.
     const fn row(error: ApplyError) -> usize {
         match error {
-            ApplyError::ReplanRequired => 0,
-            ApplyError::UnverifiedFirmwareTier => 1,
-            ApplyError::Drift => 2,
-            ApplyError::SameRouter => 3,
-            ApplyError::Source => 4,
-            ApplyError::Firmware => 5,
-            ApplyError::ModeUnknown => 6,
-            ApplyError::AgreementRequired => 7,
-            ApplyError::PasswordRequired => 8,
-            ApplyError::Validation => 9,
-            ApplyError::Workflow => 10,
-            ApplyError::DisarmFailed => 11,
-            ApplyError::SavedDisarmFailed => 12,
-            ApplyError::ArmUnconfirmed => 13,
-            ApplyError::FinishFailed => 14,
-            ApplyError::RollbackRestarting => 15,
-            ApplyError::CommittedSaveFailed => 16,
-            ApplyError::Stopped => 17,
-            ApplyError::Verification => 18,
-            ApplyError::RolledBackByRouter => 19,
-            ApplyError::Unreachable => 20,
-            ApplyError::Cancelled => 21,
-            ApplyError::Job => 22,
-            ApplyError::JobStart => 23,
-            ApplyError::HardwareMismatch => 24,
+            ApplyError::TimerInUse => 0,
+            ApplyError::ReplanRequired => 1,
+            ApplyError::UnverifiedFirmwareTier => 2,
+            ApplyError::Drift => 3,
+            ApplyError::SameRouter => 4,
+            ApplyError::Source => 5,
+            ApplyError::Firmware => 6,
+            ApplyError::ModeUnknown => 7,
+            ApplyError::AgreementRequired => 8,
+            ApplyError::PasswordRequired => 9,
+            ApplyError::Validation => 10,
+            ApplyError::Workflow => 11,
+            ApplyError::DisarmFailed => 12,
+            ApplyError::SavedDisarmFailed => 13,
+            ApplyError::ArmUnconfirmed => 14,
+            ApplyError::FinishFailed => 15,
+            ApplyError::RollbackRestarting => 16,
+            ApplyError::CommittedSaveFailed => 17,
+            ApplyError::Stopped => 18,
+            ApplyError::Verification => 19,
+            ApplyError::RolledBackByRouter => 20,
+            ApplyError::Unreachable => 21,
+            ApplyError::Cancelled => 22,
+            ApplyError::Job => 23,
+            ApplyError::JobStart => 24,
+            ApplyError::HardwareMismatch => 25,
         }
     }
 

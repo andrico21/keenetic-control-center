@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use super::{
     args_migrate::{FinishAction, FinishStep, MigrateCommand, PlanInput, ReportFormat},
     change::{Gate, applied, recovery_mode, run as run_change},
-    closing::reported,
+    closing::{reported, stays_on},
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome},
     files, migrate_apply,
@@ -150,7 +150,8 @@ async fn inventory(ctx: &Ctx, services: &Services) -> Outcome {
         .emit(&document, &serde_json::to_string_pretty(&document)?)
 }
 
-/// Commits or rolls back a kept migration through the router's fail-safe timer.
+/// Commits or rolls back a kept migration; through the router's fail-safe timer only when
+/// `--fail-safe` says the run armed it.
 ///
 /// # Errors
 ///
@@ -162,7 +163,11 @@ async fn finish(ctx: &Ctx, services: &Services, action: FinishStep) -> Outcome {
         FinishStep::Rollback => &[Permission::Migrate, SafetyNet::CONTROL_PERMISSION][..],
     };
     let target = ctx.target(services, needed).await?;
-    let mode = recovery_mode(&target).await?;
+    let timer = if ctx.globals().fail_safe() {
+        Some(recovery_mode(&target).await?)
+    } else {
+        None
+    };
     let (gate, outcome) = match action {
         FinishStep::Commit => (
             Gate::new(Risk::Write, Permission::Save, false),
@@ -170,10 +175,10 @@ async fn finish(ctx: &Ctx, services: &Services, action: FinishStep) -> Outcome {
         ),
         FinishStep::Rollback => (
             Gate::new(Risk::Destructive, Permission::Destructive, false),
-            if mode == SafetyMode::ScheduledReboot {
-                keys::MIGRATE_ROLLBACK_SAVED
-            } else {
+            if timer == Some(SafetyMode::Router) {
                 keys::CLI_MIGRATE_ROLLED_BACK
+            } else {
+                keys::MIGRATE_ROLLBACK_SAVED
             },
         ),
     };
@@ -182,7 +187,10 @@ async fn finish(ctx: &Ctx, services: &Services, action: FinishStep) -> Outcome {
         FinishStep::Rollback => (Close::Rollback, SafetyNet::CONTROL_PERMISSION),
     };
     let document = run_change(ctx, services, &target, gate, async |changes, router| {
-        let _: Closed = reported(ctx.out(), step.0, close(changes, router, mode, step).await)?;
+        let _: Closed = reported(ctx.out(), step.0, close(changes, router, timer, step).await)?;
+        if step.0 == Close::Rollback && timer == Some(SafetyMode::Router) {
+            stays_on(ctx.out());
+        }
         Ok(applied(false))
     })
     .await?;

@@ -34,14 +34,18 @@ inside an object `value`.
 
 Every mutating raw tool, including `kcc_cli_parse`, requires confirmation and the server
 switch for management or destructive requests, and the `Destructive` role permission for
-destructive ones. The recovery timer kcc arms around a management change is authorized
+destructive ones. kcc arms no reboot timer on its own: a changing tool takes `fail_safe`
+(boolean, default false), which arms the router's timer around a change that can cut kcc
+off. If it fires, the router reboots and drops every unsaved change; without it a change
+that cuts access stays until the router is power-cycled. That timer is authorized
 by the change's own permission; the server switch stays required for raw management
 changes even when the role holds `Destructive`.
-Negative `no` commands are destructive. Management nodes retain their recovery timer
+Negative `no` commands are destructive. A requested recovery timer covers management nodes
 even when a destructive sibling raises the maximum request risk.
 
 `kcc_migration_apply` and `kcc_preset_apply` need `Read`, `Migrate`, `Write` and `Save`
-and arm the recovery timer under `Migrate`. A `rollback` with `kcc_migration_finish`
+and arm a requested timer under `Migrate`; kcc does not renew it after the apply.
+Without `fail_safe`, a failed apply stays unsaved. A `rollback` with `kcc_migration_finish`
 also needs the `Destructive` role permission (otherwise `forbidden`, with nothing sent)
 and the server switch.
 
@@ -180,7 +184,7 @@ Configuration migration between routers.
 |---|---|---|---|---|---|
 | `kcc_migration_inventory` | migrate | yes | no | - | Read a target router's migration inventory |
 | `kcc_migration_plan` | migrate | yes | no | - | Plan migrating a source router's configuration onto a target |
-| `kcc_migration_apply` | migrate | no | yes | - | Apply a reviewed migration plan under the router safety timer |
+| `kcc_migration_apply` | migrate | no | yes | - | Apply a reviewed migration plan; a router safety timer only with fail_safe |
 | `kcc_migration_finish` | migrate | no | yes | - | Commit or roll back an applied migration |
 | `kcc_migration_report` | migrate | yes | no | - | Read a migration's plan counts, items, and apply outcome |
 
@@ -193,7 +197,7 @@ Settings presets: capture settings groups from a router or backup and apply them
 | `kcc_preset_list` | read | yes | no | - | List settings presets or read one by id, secrets redacted |
 | `kcc_preset_capture` | migrate | no | no | - | Capture settings groups from a router or backup as a stored or transient preset |
 | `kcc_preset_delete` | migrate | no | no | - | Delete a stored preset or forget a transient one |
-| `kcc_preset_apply` | migrate | no | yes | - | Plan (dry run) or apply a preset onto a router under the router safety timer |
+| `kcc_preset_apply` | migrate | no | yes | - | Plan (dry run) or apply a preset onto a router; a safety timer only with fail_safe |
 
 ## Toolset `raw` (4 tools)
 

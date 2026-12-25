@@ -716,6 +716,17 @@ pub enum WorkflowError {
     /// leaves it to its owner and sends nothing.
     #[error("the router's recovery timer is already armed")]
     RecoveryTimerInUse,
+    /// An account was added, but the rest of its change failed. `removed` says whether the
+    /// account this change added was removed again.
+    #[error("the new account was not completed: {cause}")]
+    AccountIncomplete {
+        /// The added account.
+        name: String,
+        /// Whether it was removed again.
+        removed: bool,
+        /// Why the change failed.
+        cause: Box<Self>,
+    },
     /// The request that would make the change no longer has an owner; nothing was sent.
     #[error("the change has no owner any more")]
     Unowned,

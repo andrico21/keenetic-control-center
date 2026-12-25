@@ -161,6 +161,8 @@ pub struct FaultInjection {
     fail_safe_ignored: failsafe::Ignored,
     /// How `show last-change` reports the fail-safe timer.
     fail_safe_shape: failsafe::FailSafeShape,
+    /// The period of a fail-safe mode that is already on when the router starts.
+    fail_safe_on: Option<u64>,
     /// Root batch items containing this JSON pointer return an error without applying.
     refuse_batch_pointer: Option<String>,
     /// Show resources whose `GET` answers 404 while `POST` answers normally.
@@ -518,6 +520,15 @@ impl FaultInjection {
     #[must_use]
     pub fn fail_safe_shape(mut self, shape: failsafe::FailSafeShape) -> Self {
         self.fail_safe_shape = shape;
+        self
+    }
+
+    /// Starts with the fail-safe mode already on with a `seconds` timer and no countdown,
+    /// as an owner who enabled it left it.
+    #[inline]
+    #[must_use]
+    pub const fn fail_safe_on(mut self, seconds: u64) -> Self {
+        self.fail_safe_on = Some(seconds);
         self
     }
 
@@ -1144,7 +1155,14 @@ pub struct Handle {
 }
 
 impl Handle {
-    /// Whether either simulated recovery timer remains armed.
+    /// The period of the simulated fail-safe mode; `None` while it is off.
+    #[inline]
+    #[must_use]
+    pub fn fail_safe_setting(&self) -> Option<u64> {
+        self.router.as_ref()?.fail_safe_setting()
+    }
+
+    /// Whether the fail-safe mode is on or a scheduled reboot is pending.
     #[inline]
     #[must_use]
     pub fn recovery_armed(&self) -> bool {

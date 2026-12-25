@@ -28,7 +28,6 @@ use crate::{
     authz::CurrentUser,
     net_change::unusable,
     page_kit::{
-        confirm::FAIL_SAFE_MINUTES,
         form::{Choice, FormDialog, Input},
         request::missing,
         respond::Answer,
@@ -111,9 +110,7 @@ impl UserDialog {
     /// The dialog's form: the confirmation, the name, the tags, a new account's password
     /// in two write-only fields and the fail-safe note.
     fn form(self) -> FormDialog {
-        let mut args = FluentArgs::new();
-        args.set("minutes", FAIL_SAFE_MINUTES.to_string());
-        let fail_safe = tr(self.locale, keys::WEB_SYSTEM_USERS_FAIL_SAFE, Some(&args));
+        let fail_safe = tr(self.locale, keys::WEB_SYSTEM_USERS_FAIL_SAFE, None);
         let dialog = FormDialog::titled(self.locale, self.title, self.post_to)
             .ids("user")
             .submit(self.submit)

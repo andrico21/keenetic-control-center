@@ -1,9 +1,10 @@
 //! Explicit persistence, rollback, and timer-loss recovery.
 //!
-//! A verified, unfinished apply runs under its armed recovery timer. Every failure of a
-//! finish before its closing step is sent (a change made after verification, a lost
-//! router detection) leaves that timer armed, so it is [`ApplyError::FinishFailed`],
-//! which every surface reports as still armed.
+//! A run arms a recovery timer only when the operator asked for it. Under that timer every
+//! failure of a finish before its closing step is sent (a change made after verification, a
+//! lost router detection) leaves the timer armed, so it is [`ApplyError::FinishFailed`],
+//! which every surface reports as still armed. Without one, commit saves, keep-unsaved
+//! sends nothing and a rollback reboots the router, only when the operator chooses it.
 
 use alloc::sync::Arc;
 use core::time::Duration;
@@ -13,7 +14,7 @@ use kcc_catalog::Catalog;
 use kcc_domain::{
     RouterCtx,
     configuration::{
-        SafetyNet,
+        SafetyMode, SafetyNet,
         bracket::ArmedFate,
         close::{Close, Closed, close},
     },
@@ -38,11 +39,14 @@ pub(super) async fn commit(applier: &mut Applier) -> Result<(), ApplyError> {
     }
     let ctx = armed_context(applier).await?;
     let save = (Close::Save, Permission::Migrate);
-    let _: Closed = close(&mut applier.changes, &ctx, applier.mode, save)
+    let timed = applier.timer.is_some();
+    let _: Closed = close(&mut applier.changes, &ctx, applier.timer, save)
         .await
         .map_err(|error| match error.fate() {
             Some(ArmedFate::Saved) => ApplyError::SavedDisarmFailed,
-            Some(_) | None => ApplyError::FinishFailed,
+            Some(_) => ApplyError::FinishFailed,
+            None if timed => ApplyError::FinishFailed,
+            None => ApplyError::CommittedSaveFailed,
         })?;
     applier.report.finished = true;
     Ok(())
@@ -58,9 +62,13 @@ pub(super) async fn keep_unsaved(applier: &mut Applier) -> Result<(), ApplyError
     if !applier.report.verified || applier.report.finished {
         return Err(ApplyError::Verification);
     }
+    if applier.timer.is_none() {
+        applier.report.finished = true;
+        return Ok(());
+    }
     let ctx = armed_context(applier).await?;
     let keep = (Close::KeepUnsaved, Permission::Migrate);
-    let _: Closed = close(&mut applier.changes, &ctx, applier.mode, keep)
+    let _: Closed = close(&mut applier.changes, &ctx, applier.timer, keep)
         .await
         .map_err(|_error| ApplyError::DisarmFailed)?;
     applier.report.finished = true;
@@ -93,26 +101,35 @@ pub(super) async fn rollback(applier: &mut Applier) -> Result<(), ApplyError> {
     } else {
         SafetyNet::CONTROL_PERMISSION
     };
-    let ctx = context(applier)
-        .await
-        .map_err(|_error| ApplyError::FinishFailed)?;
+    let failed = unfinished(applier);
+    let ctx = context(applier).await.map_err(|_error| failed)?;
     let closed = close(
         &mut applier.changes,
         &ctx,
-        applier.mode,
+        applier.timer,
         (Close::Rollback, permission),
     )
     .await
-    .map_err(|_error| ApplyError::FinishFailed)?;
+    .map_err(|_error| failed)?;
     if wait_restored(applier).await.is_err() {
         return Err(if closed.restarting {
             ApplyError::RollbackRestarting
         } else {
-            ApplyError::FinishFailed
+            failed
         });
     }
+    release(applier).await?;
     applier.report.finished = true;
     Ok(())
+}
+
+/// The failure of a finish that did not complete: still armed under a timer.
+const fn unfinished(applier: &Applier) -> ApplyError {
+    if applier.timer.is_some() {
+        ApplyError::FinishFailed
+    } else {
+        ApplyError::Workflow
+    }
 }
 
 /// Proves that nothing changed the router since verification and returns the context of
@@ -124,14 +141,13 @@ pub(super) async fn rollback(applier: &mut Applier) -> Result<(), ApplyError> {
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
 // session. Apart from that, two reads.
 async fn armed_context(applier: &Applier) -> Result<RouterCtx, ApplyError> {
+    let failed = unfinished(applier);
     applier
         .changes
         .ensure_unchanged()
         .await
-        .map_err(|_error| ApplyError::FinishFailed)?;
-    context(applier)
-        .await
-        .map_err(|_error| ApplyError::FinishFailed)
+        .map_err(|_error| failed)?;
+    context(applier).await.map_err(|_error| failed)
 }
 
 /// The router context of the applier's current connection.
@@ -160,13 +176,37 @@ async fn context(applier: &Applier) -> Result<RouterCtx, ApplyError> {
 // back to the original connection when dropped, and dropped before the end it leaves
 // `report.finished` unset although the router may have rolled back.
 pub(super) async fn recover(applier: &mut Applier) -> Result<(), ApplyError> {
+    if applier.timer.is_none() {
+        // Nothing restores the router by itself: the lines stay as they are, unsaved.
+        return Err(ApplyError::Unreachable);
+    }
     let elapsed = applier.options.clock.now().saturating_sub(applier.armed_at);
     let remaining = Duration::from_secs(applier.options.safety_seconds.saturating_add(1))
         .saturating_sub(elapsed);
     applier.options.clock.wait(remaining).await;
     wait_restored(applier).await?;
+    release(applier).await?;
     applier.report.finished = true;
     Err(ApplyError::RolledBackByRouter)
+}
+
+/// Turns off the fail-safe mode the run turned on, which the router keeps across the
+/// rollback reboot. A scheduled reboot is gone with the restart.
+///
+/// # Errors
+/// [`ApplyError::FinishFailed`] (still armed) when the disarm was not read back.
+// NOT cancel-safe: the disarm can reach the router before the caller receives its result.
+async fn release(applier: &mut Applier) -> Result<(), ApplyError> {
+    let Some(mode @ SafetyMode::Router) = applier.timer else {
+        return Ok(());
+    };
+    let ctx = context(applier)
+        .await
+        .map_err(|_error| ApplyError::FinishFailed)?;
+    SafetyNet::disarm(&mut applier.changes, &ctx, mode, Permission::Migrate)
+        .await
+        .map(drop)
+        .map_err(|_error| ApplyError::FinishFailed)
 }
 
 /// Waits for original credentials and startup state after an explicit or timed rollback.

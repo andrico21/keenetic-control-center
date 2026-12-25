@@ -1,29 +1,19 @@
-//! The scheduled preset apply: a stored preset, in Merge mode, onto the schedule's router;
-//! kept unsaved after verification, rolled back after a failure.
+//! The scheduled preset apply: a stored preset, in Merge mode, onto the schedule's router,
+//! kept unsaved.
 //!
 //! What holds the router at each stage of a run:
 //!
 //! - The whole run holds a workflow bracket guard, from planning to its last read.
 //! - Planning reads the router with the owner's role narrowed to the router and the
 //!   preset's source router, against a fresh inventory, and refuses a plan that needs
-//!   input, has a management-phase line or sets a WireGuard private key. Nothing is leased,
-//!   armed or sent.
+//!   input, has a management-phase line or sets a WireGuard private key. Nothing is leased
+//!   or sent.
 //! - The router's lease is reserved before the applier's job starts; a busy lease or job
 //!   slot makes the run busy, and the scheduler tries again with a new plan.
-//! - The applier backs the router up, arms its fail-safe timer, sends the lines and
-//!   verifies them, all under the lease.
-//! - Verified: the timer is disarmed and the changes stay unsaved (`keep_unsaved`); the
-//!   lease ends with the applier.
-//! - Not verified: the run rolls the router back to its saved configuration (`rollback`,
-//!   under `Migrate`); the lease ends with the applier.
-//! - A rollback or disarm that fails keeps the applier, and so the lease, until the
-//!   fail-safe timer has run out on the apply clock; `show last-change` then tells whether
-//!   the router restored its saved configuration.
-//! - A preparation that failed leaves no applier, and nothing is rolled back. When the
-//!   fail-safe timer may still be armed (its arming or its cleanup was not confirmed), it
-//!   is reported as possibly armed and the applier's job keeps the lease until the timer
-//!   has run out on the apply clock; the run ends with the job. Otherwise the lease ends
-//!   with the preparation.
+//! - The applier backs the router up, sends the lines and verifies them, all under the
+//!   lease. It arms no recovery timer: nobody watches the run, and a timer that fired
+//!   would drop every unsaved change on the router.
+//! - Verified or not, the lines sent stay unsaved; the lease ends with the applier.
 //!
 //! Nothing is ever saved, and Mirror mode is never used.
 

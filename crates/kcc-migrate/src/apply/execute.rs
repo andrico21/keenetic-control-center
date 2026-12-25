@@ -130,6 +130,9 @@ async fn management(
 /// Returns a protected workflow error.
 // NOT cancel-safe: a transmitted keep-alive may renew the timer before cancellation.
 pub(super) async fn keep_alive(applier: &mut Applier) -> Result<(), ApplyError> {
+    let Some(mode) = applier.timer else {
+        return Ok(());
+    };
     let client = applier.changes.client();
     let catalog = Catalog::for_router(
         &client
@@ -139,7 +142,7 @@ pub(super) async fn keep_alive(applier: &mut Applier) -> Result<(), ApplyError> 
     )
     .map_err(|_error| ApplyError::Validation)?;
     let ctx = RouterCtx::new(Arc::clone(&client), catalog);
-    match applier.mode {
+    match mode {
         SafetyMode::Router => {
             drop(
                 SafetyNet::keep_alive(&mut applier.changes, &ctx, Permission::Migrate)
@@ -152,7 +155,7 @@ pub(super) async fn keep_alive(applier: &mut Applier) -> Result<(), ApplyError> 
                 SafetyNet::arm(
                     &mut applier.changes,
                     &ctx,
-                    applier.mode,
+                    mode,
                     applier.options.safety_seconds,
                     Permission::Migrate,
                 )

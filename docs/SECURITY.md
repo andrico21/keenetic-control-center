@@ -348,15 +348,15 @@ open, apply, delete or recapture (replace) it, a damaged record only a role scop
 every router, and to every other role it answers like a missing preset. Every
 apply is authorized before any router request by one function shared by the CLI, the Web
 UI and MCP: `Read`, `Migrate`, `Write` and `Save` cover the initial workflow read, the
-replay, the keep or save finish, and the recovery timer, which the engine arms, keeps
-alive and disarms under the run's `Migrate`. `Destructive` is added only when the apply
+replay, the keep or save finish, and a requested recovery timer, which the engine arms,
+keeps alive and disarms under the run's `Migrate`. `Destructive` is added only when the apply
 installs components (the component commit reboots the router), restores a saved
 configuration as it is (the router restarts), or is told up front to finish with a
 rollback. The built-in `operator` role can therefore apply and keep or save; a role
 without `Migrate` still cannot apply. Recovery after a failed apply (a rejected or
-indeterminate line, a failed verification) needs nothing more: kcc either waits out the
-armed timer and verifies the restored configuration by reads, or rolls the failed run
-back under its own `Migrate`.
+indeterminate line, a failed verification) needs nothing more: under a requested timer
+kcc either waits it out and verifies the restored configuration by reads, or rolls the
+failed run back under its own `Migrate`; without one nothing is rebooted.
 
 `Destructive` stays required for an explicit, user-chosen rollback finish (`kcc migrate
 finish rollback`, `kcc preset finish <run> rollback`, `--finish rollback`, the Web UI's
@@ -402,7 +402,7 @@ management or destructive request also needs explicit confirmation and the serve
 switch. A role that may make a management change may also arm and disarm the recovery
 timer around it, so management risk alone never needs `Destructive`. Preliminary authorization uses the maximum risk
 from every embedded firmware catalog that accepts the input; router-specific validation
-still runs afterwards. A management node always requires the recovery timer, including
+still runs afterwards. A management node is what a requested recovery timer covers, including
 when a destructive sibling determines the request's maximum risk. This applies to raw
 MCP, CLI and Web requests; curated operations retain their domain plans and gates.
 
@@ -414,7 +414,7 @@ costs CPU in proportion to its size, so the raw tools belong to administrator ro
 The catalog itself sets two floors, so no front end has to: every DELETE is Destructive,
 and a CLI line the catalog cannot map, which only a role holding `RawRci` and
 `ManageRouters` may send unvalidated (MCP `kcc_cli_parse`, the Web CLI console's "Send
-without catalog validation" box), is Destructive and runs under the recovery timer. Such a
+without catalog validation" box), is Destructive and may run under a requested recovery timer. Such a
 line therefore also needs the `Destructive` permission; over MCP the server switch and
 `confirm: true`, in the Web console the router ID typed in the dialog.
 
@@ -428,14 +428,14 @@ must not be automatically disarmed by an enclosing management bracket. IPv6 acce
 and IPv6 bindings (5.1 catalog) are management commands in the catalog; kcc's planners lower a
 change to Write only when the list is applied to no interface that carries kcc's connection (an
 interface the topology cannot place fails closed), so changing a list applied to the segment kcc
-uses, or applying a list to it, asks first and runs inside the fail-safe timer. A pinhole
+uses, or applying a list to it, asks first and may run inside a requested recovery timer. A pinhole
 (`ipv6 static`) lets traffic reach one host of the network and is a plain write.
 
 Wireless ISP changes (`kcc wifi uplink connect|forget|wps`, the Wireless ISP table of the Wi-Fi
 page, the `uplink_*` operations of `kcc_wifi_write`) configure a station of the router's own radio.
 The station is named exactly as the router lists it, and a connection is refused for a station that
 already holds one. The change is a write when the topology shows that the station carries none of
-kcc's connection to the router, and a management change (confirmation and the recovery timer)
+kcc's connection to the router, and a management change (confirmation; the recovery timer is optional)
 when the station owns the address kcc is connected to or is a member of the bridge that does; a
 router whose topology cannot be read fails closed to management. A station's password is a secret
 at the catalog, in the configuration redaction and in the request log; it is never read back.
@@ -451,21 +451,29 @@ role, IPv4 or IPv6 address, DHCP-client route, global-route priority, MAC addres
 IPv4 static route changes are also Management because any of them can replace the address,
 return route or link identity through which kcc reaches the router. The raw classification
 works on the command path, so it cannot tell a default route from any other static route:
-every raw `ip route` item has Management risk and runs under the recovery timer, while the
+every raw `ip route` item has Management risk and may run under a requested recovery timer, while the
 curated routing operation remains an ordinary Write. The `no`, DELETE or CLI-removal
 spellings of all of these keep the Destructive floor (they need `Destructive` and the
-server switch) while still running under the recovery timer. Client hotspot deny/policy selection and DNS-proxy assignment remain ordinary Write:
+server switch) while still run under a requested recovery timer. Client hotspot deny/policy selection and DNS-proxy assignment remain ordinary Write:
 they affect client forwarding or name resolution, not kcc's management path. Interface
 description, SSID, radio/RF settings, MAC band/BSSID/VHT tuning and other non-address
 interface writes likewise remain ordinary Write and run without the recovery timer; the
 `interface` command is only their structured ancestor and does not raise their risk. The
-deliberate raw over-classification as Management, which runs under the recovery timer, therefore covers
+deliberate raw over-classification as Management, which run under a requested recovery timer, therefore covers
 every interface creation/removal and up/down operation, every static route, and the raw
 interface security, address, route, identity, membership, role, access-group and schedule
 families listed above, even when runtime topology could prove a particular target ordinary.
 Interface schedules
 are Management on the raw route because applying a schedule can disable the management access
 point, and the CLI-line and structured spellings receive the same verdict.
+
+**No timer unasked.** kcc arms no reboot timer on its own, on any surface or flow. A timer
+is used only when the operator asks for it for that operation (Web confirmation checkbox,
+`--fail-safe`, MCP `fail_safe: true`; default off) or through `kcc config failsafe arm`.
+Scheduled actions and account creation never use one. A fail-safe mode already on is
+never disarmed or re-armed (a request for a timer is then refused), and a mode kcc turned
+on is turned off again and read back, or reported with the command that turns it off.
+The rest of this section applies to operations that asked for a timer.
 
 The recovery mechanism of every bracket (Web, CLI, MCP, migration, presets) comes from one
 rule applied to the system mode and `show last-change` that the change set read when it

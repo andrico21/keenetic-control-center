@@ -125,7 +125,9 @@ impl Fixture {
         .await
     }
 
-    /// A same-origin form `POST` of the encoded `form` as `browser`.
+    /// A same-origin form `POST` of the encoded `form` as `browser`. A confirmed form also
+    /// ticks the dialog's recovery-timer box, so that the bracket suites run under the
+    /// timer; [`Self::post_body`] sends a form as written.
     pub(crate) async fn post(
         &self,
         path: &str,
@@ -133,7 +135,13 @@ impl Fixture {
         form: &str,
     ) -> TestResult<Response> {
         let kind = "application/x-www-form-urlencoded";
-        self.post_body(path, browser, (kind, form.as_bytes().to_vec()))
+        let confirmed = form.split('&').any(|field| field == "confirm=yes");
+        let ticked = if confirmed {
+            format!("{form}&fail_safe=on")
+        } else {
+            form.to_owned()
+        };
+        self.post_body(path, browser, (kind, ticked.into_bytes()))
             .await
     }
 

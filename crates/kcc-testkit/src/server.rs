@@ -27,10 +27,10 @@ use zeroize::Zeroizing;
 use crate::{
     FaultInjection, HelpSource, RequestRecord,
     components::Components,
-    config_state::ConfigState,
+    config_state::{ConfigState, unknown},
     connection_fault,
     entware_install::Installer,
-    failsafe::{FailSafe, ScheduledReboot},
+    failsafe::{Armed, FailSafe, ScheduledReboot},
     firmware_update::FirmwareUpdate,
     help, help_catalog,
     inflight::Counter,
@@ -406,7 +406,7 @@ impl Shared {
             config: Mutex::new(config),
             components: Mutex::new(components),
             migration: Mutex::new(MigrationState::default()),
-            fail_safe: Mutex::new(FailSafe::default()),
+            fail_safe: Mutex::new(FailSafe::on(faults.fail_safe_on)),
             scheduled_reboot: Mutex::new(ScheduledReboot::default()),
             rebooted_at: Mutex::new(None),
             backup_restored: Mutex::new(None),
@@ -445,9 +445,14 @@ impl Shared {
         Arc::clone(&self.connection_lost)
     }
 
+    /// The period of the fail-safe mode; `None` while it is off.
+    pub(crate) fn fail_safe_setting(&self) -> Option<u64> {
+        lock(&self.fail_safe).setting()
+    }
+
     /// Whether native or scheduled recovery remains armed.
     pub(crate) fn recovery_armed(&self) -> bool {
-        lock(&self.fail_safe).armed() || lock(&self.scheduled_reboot).active()
+        lock(&self.fail_safe).setting().is_some() || lock(&self.scheduled_reboot).active()
     }
 
     /// The session cookie name.
@@ -653,7 +658,7 @@ impl Shared {
         *lock(&self.accounts) = restored_accounts;
         lock(&self.migration).reboot();
         lock(&self.config).reboot();
-        lock(&self.fail_safe).disarm();
+        lock(&self.fail_safe).reboot();
         lock(&self.scheduled_reboot).disarm();
         lock(&self.sessions).clear();
         *lock(&self.rebooted_at) = Some(self.clock.now());
@@ -742,41 +747,10 @@ impl Shared {
             ["interface", "Bridge0", "down"] if self.faults.refuse_management_bridge_down => {
                 tree::status("error", "management bridge cannot be disabled.")
             }
-            [
-                "system",
-                "configuration",
-                "fail-safe",
-                "timer",
-                "reboot",
-                seconds,
-            ] => match seconds.parse::<u64>() {
-                Ok(value)
-                    if self.faults.fail_safe_ignored.arm()
-                        || lock(&self.fail_safe).arm(self.clock.now(), value) =>
-                {
-                    tree::status("message", "fail-safe armed.")
-                }
-                Ok(_) | Err(_) => tree::status("error", "invalid fail-safe timeout."),
-            },
-            ["system", "configuration", "fail-safe", "keep-alive"] => {
-                if lock(&self.fail_safe).keep_alive(self.clock.now()) {
-                    tree::status("message", "fail-safe timer restarted.")
-                } else {
-                    tree::status("error", "fail-safe is not active.")
-                }
+            ["system", "configuration", "fail-safe", ..]
+            | ["no", "system", "configuration", "fail-safe", "timer"] => {
+                self.fail_safe_command(&words, line)
             }
-            ["system", "configuration", "fail-safe", "commit"] => {
-                let saved_accounts = lock(&self.accounts).clone();
-                *lock(&self.startup_accounts) = saved_accounts;
-                lock(&self.config).save();
-                lock(&self.fail_safe).disarm();
-                tree::status("message", "committed.")
-            }
-            ["system", "configuration", "fail-safe", "rollback"] => {
-                self.reboot();
-                tree::status("message", "rolling back.")
-            }
-            ["no", "system", "configuration", "fail-safe", "timer"] => self.disarm_fail_safe(),
             ["ndns", "get-update", ..] => self.issue_transfer_code(),
             ["nvox", "call-history", "clear"] => tree::status("message", "call history cleared."),
             _ => {
@@ -790,6 +764,61 @@ impl Shared {
                 }
                 result
             }
+        }
+    }
+
+    /// Answers the `system configuration fail-safe` commands.
+    fn fail_safe_command(&self, words: &[&str], line: &str) -> Value {
+        match words {
+            [
+                "system",
+                "configuration",
+                "fail-safe",
+                "timer",
+                "reboot",
+                seconds,
+            ] => {
+                let armed = seconds.parse::<u64>().ok().and_then(|value| {
+                    if self.faults.fail_safe_ignored.arm() {
+                        Some(Armed::Enabled)
+                    } else {
+                        lock(&self.fail_safe).arm(self.clock.now(), value)
+                    }
+                });
+                match armed {
+                    Some(Armed::Enabled) => tree::status(
+                        "message",
+                        &format!("Enabled a {seconds}-second fail-safe \"reboot\" timer."),
+                    ),
+                    Some(Armed::Bumped) => {
+                        tree::status("message", &format!("Bumped up to {seconds} seconds."))
+                    }
+                    None => tree::status("error", "invalid fail-safe timeout."),
+                }
+            }
+            ["system", "configuration", "fail-safe", "keep-alive"] => {
+                if lock(&self.fail_safe).keep_alive(self.clock.now()) {
+                    tree::status("message", "fail-safe timer restarted.")
+                } else {
+                    tree::status("error", "fail-safe is not active.")
+                }
+            }
+            ["system", "configuration", "fail-safe", "commit"] => {
+                if !lock(&self.fail_safe).commit() {
+                    return tree::status("error", "fail-safe commit is blocked.");
+                }
+                let saved_accounts = lock(&self.accounts).clone();
+                *lock(&self.startup_accounts) = saved_accounts;
+                lock(&self.config).save();
+                tree::status("message", "committed.")
+            }
+            ["system", "configuration", "fail-safe", "rollback"] => {
+                lock(&self.fail_safe).rolled_back();
+                self.reboot();
+                tree::status("message", "rolling back.")
+            }
+            ["no", "system", "configuration", "fail-safe", "timer"] => self.disarm_fail_safe(),
+            _ => unknown(line),
         }
     }
 

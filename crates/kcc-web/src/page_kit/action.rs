@@ -60,6 +60,8 @@ pub(crate) struct Operation {
     source: Source,
     /// Stable audit action id, such as `web.system_hostname`.
     action: &'static str,
+    /// Whether an operator may ask for the recovery timer around it.
+    timed: bool,
 }
 
 impl Operation {
@@ -72,6 +74,7 @@ impl Operation {
         Self {
             source: Source::Listed(domain, name),
             action,
+            timed: true,
         }
     }
 
@@ -90,7 +93,14 @@ impl Operation {
                 risk,
             }),
             action,
+            timed: true,
         }
+    }
+
+    /// A write that never runs under the recovery timer, so it is never offered.
+    pub(crate) const fn untimed(mut self) -> Self {
+        self.timed = false;
+        self
     }
 
     /// The description of the write; `None` is a page bug.
@@ -160,6 +170,7 @@ impl Operation {
             descriptor,
             record,
             family: Family::Changes,
+            timed: self.timed,
         })
     }
 }
@@ -180,6 +191,8 @@ pub(crate) struct Action<'call> {
     record: Record,
     /// The words of the domain pages.
     family: Family,
+    /// Whether the operator may ask for the recovery timer.
+    timed: bool,
 }
 
 impl<'call> Action<'call> {
@@ -230,9 +243,11 @@ impl<'call> Action<'call> {
         self.effective(stakes)
             .ask(self.family, confirmation, self.router())
             .map(|prompt| {
-                prompt
-                    .named(self.state.router_name(self.router()))
-                    .render(resubmit, self.locale())
+                let mut named = prompt.named(self.state.router_name(self.router()));
+                if !self.timed {
+                    named = named.untimed();
+                }
+                named.render(resubmit, self.locale())
             })
     }
 
@@ -290,6 +305,13 @@ impl<'call> Action<'call> {
                     return ending::finished(self, params, refused).await;
                 }
             },
+            Change::Account(request, name) => match verification::complete(request) {
+                Ok(verified) => Change::Account(verified, name),
+                Err(error) => {
+                    let refused = Err(Refused::verification(error));
+                    return ending::finished(self, params, refused).await;
+                }
+            },
             Change::Batch(..) => {
                 tracing::error!("a domain page planned a batch; nothing was sent");
                 let message = tr(self.locale(), keys::WEB_ERROR_INTERNAL_TEXT, None);
@@ -298,7 +320,7 @@ impl<'call> Action<'call> {
             }
             other @ (Change::Request(_) | Change::Delete(_)) => other,
         };
-        if let Change::Cli(request) = &verified_change
+        if let Change::Cli(request) | Change::Account(request, _) = &verified_change
             && let Err(error) = verification::require(request)
         {
             return ending::finished(self, params, Err(Refused::verification(error))).await;
@@ -330,7 +352,9 @@ impl<'call> Action<'call> {
     /// The change-workflow plan at `stakes` (never below the operation's own risk), when
     /// the role holds what they need.
     fn plan(&self, stakes: Stakes) -> Option<Plan<'_>> {
-        self.may_take(stakes)
-            .then(|| Plan::new(self.target, &self.facts, self.user).at(self.effective(stakes)))
+        self.may_take(stakes).then(|| {
+            let plan = Plan::new(self.target, &self.facts, self.user).at(self.effective(stakes));
+            if self.timed { plan } else { plan.untimed() }
+        })
     }
 }

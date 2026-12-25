@@ -134,6 +134,7 @@ pub(crate) const fn failure_text(failure: ApplyError) -> MessageKey {
         ApplyError::Unreachable => keys::WEB_MIGRATE_FAILURE_UNREACHABLE,
         ApplyError::Cancelled => keys::WEB_MIGRATE_FAILURE_CANCELLED,
         other @ (ApplyError::ReplanRequired
+        | ApplyError::TimerInUse
         | ApplyError::UnverifiedFirmwareTier
         | ApplyError::Firmware
         | ApplyError::ModeUnknown

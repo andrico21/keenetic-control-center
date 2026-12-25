@@ -64,6 +64,7 @@ pub(crate) async fn apply(
     request.options.ack_documentation_tier = input.ack_documentation_tier;
     request.options.management_password = management_password;
     request.options.safety_seconds = safety_seconds;
+    request.options.fail_safe = ctx.globals().fail_safe();
     request.options.locale = ctx.out().locale();
     reserve(ctx, services, &mut request).await?;
     let runner = JobRunner::open(
@@ -108,13 +109,15 @@ pub(crate) async fn apply(
     } else {
         report.message(out.locale())
     };
-    if action == "keep" {
+    if action == "keep" && report.failure.is_none() {
         human.push('\n');
         human.push_str(&out.tr(keys::CLI_MIGRATE_KEPT, &[]));
     }
     out.emit(&document, &human)?;
     report.failure.map_or(Ok(()), |failure| {
-        if action == "rollback" && failure == ApplyError::Verification && !rollback_restarting {
+        if action == "keep" {
+            Err(stopped_unsaved(failure, report.applied.len()))
+        } else if failure == ApplyError::Verification && !rollback_restarting {
             Err(Failure::headline_only(
                 Exit::Router,
                 keys::MIGRATE_APPLY_RESTORED,
@@ -150,6 +153,20 @@ pub(crate) fn stopped_report(
     Failure::message(
         mapped.exit(),
         keys::MIGRATE_APPLY_STOPPED_AFTER,
+        &[("count", &applied.to_string())],
+    )
+}
+
+/// The failure of a run without a timer that stopped after `applied` lines, which stay on
+/// the router unsaved: kcc reboots no router unasked.
+pub(crate) fn stopped_unsaved(failure: ApplyError, applied: usize) -> Failure {
+    let mapped = apply_failure(failure);
+    if failure.fate().is_some() {
+        return mapped;
+    }
+    Failure::message(
+        mapped.exit(),
+        keys::MIGRATE_APPLY_STOPPED_UNSAVED,
         &[("count", &applied.to_string())],
     )
 }
@@ -193,7 +210,9 @@ pub(crate) fn apply_failure(error: ApplyError) -> Failure {
         | ApplyError::AgreementRequired
         | ApplyError::Firmware
         | ApplyError::ModeUnknown => (Exit::Policy, false),
-        ApplyError::Drift | ApplyError::ReplanRequired => (Exit::Conflict, false),
+        ApplyError::Drift | ApplyError::ReplanRequired | ApplyError::TimerInUse => {
+            (Exit::Conflict, false)
+        }
         ApplyError::Validation
         | ApplyError::PasswordRequired
         | ApplyError::SameRouter

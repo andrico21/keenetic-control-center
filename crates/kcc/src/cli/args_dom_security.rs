@@ -41,7 +41,7 @@ pub enum SecurityCommand {
     Lockouts,
     /// Set a service's lockout policy from all three numbers, or `--reset` it to the router's
     /// default (5 failed sign-ins, 15 minutes, 3 minutes; it does not switch the protection off). A
-    /// management change: it asks first and runs under the recovery timer.
+    /// management change: it asks first.
     Lockout {
         /// The login service.
         #[arg(value_enum, ignore_case = true)]

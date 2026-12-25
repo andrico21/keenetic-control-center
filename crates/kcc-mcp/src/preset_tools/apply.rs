@@ -23,7 +23,10 @@ use crate::{
         apply::{follow, map_apply, map_start},
         state::Migration,
     },
-    support::route::{Progress, parse},
+    support::{
+        call,
+        route::{Progress, parse},
+    },
 };
 
 /// Maps a preset apply refusal.
@@ -73,7 +76,8 @@ pub(crate) async fn apply(
         inventory,
     );
     reviewed.options = input.options();
-    let protected = request(reviewed).map_err(map_request)?;
+    let mut protected = request(reviewed).map_err(map_request)?;
+    protected.options.fail_safe = call::fail_safe_requested();
     let migration_plan = protected.plan.clone();
     let report = MigrationReport::from_plan(&migration_plan, Locale::En);
     let mut events = server.jobs.subscribe();

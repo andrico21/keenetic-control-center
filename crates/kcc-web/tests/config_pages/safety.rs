@@ -3,6 +3,7 @@
 
 use axum::http::StatusCode;
 use kcc_i18n::keys;
+use kcc_testkit::{FaultInjection, failsafe::FailSafeShape};
 
 use crate::{
     PAGE,
@@ -73,7 +74,11 @@ async fn save_writes_the_running_configuration() -> TestResult {
 
 #[tokio::test]
 async fn keep_changes_commits_only_while_the_timer_runs() -> TestResult {
-    let fixture = Fixture::new().await?;
+    // A commit leaves the mode on; this router names its action only while counting down.
+    let fixture = Fixture::with_faults(
+        FaultInjection::default().fail_safe_shape(FailSafeShape::ActionWhileCounting),
+    )
+    .await?;
     change_and_arm(&fixture, "guarded-change").await?;
     let operator = fixture.login("operator").await?;
     let page = text(fixture.get(PAGE, &operator).await?).await?;

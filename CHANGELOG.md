@@ -8,6 +8,27 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- **kcc no longer arms a reboot timer on its own.** The router's fail-safe timer (and the
+  scheduled reboot used outside router mode) is armed only when you ask for it for that
+  operation: the checkbox in the Web confirmation, `--fail-safe` on the command line,
+  `fail_safe: true` over MCP; default off. When a timer fires the router drops every unsaved
+  change, including unrelated half-finished work. Without it, a change that cuts access
+  stays until the router is power-cycled. Scheduled actions and account creation never use
+  one; a failed migration or preset apply without a timer leaves its lines unsaved instead
+  of rebooting the router; an open results page or CLI finish prompt keeps a requested
+  timer alive. `kcc migrate finish` and `kcc preset finish` take `--fail-safe` for runs
+  started with it.
+
+### Fixed
+
+- **A requested fail-safe timer leaves the router's setting as it was.** Saving under the
+  timer committed it and left the fail-safe mode on; it is now turned off and read back. A
+  mode that was already on is never disabled or re-armed, and when only the arm's answer
+  reveals it, kcc sends no change and no disarm. A failed turn-off names the command to run.
+- **A half-made router account is removed.** When the router refuses, or does not apply, the
+  password of an account that the same change created, the account is removed again (Web,
+  CLI and MCP), and the answer says so, or names the command if the removal failed.
+
 - **Dependency updates.** The MCP library `rmcp` moves from 3.11.0 to 3.15.0, which writes the
   arguments and answers of a call to the log at trace only, no longer at debug; kcc masks them as
   before. Also hyper 1.13.0, ipnet 2.12.3, clap 4.6.10 and toml 1.2.3.

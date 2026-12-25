@@ -141,6 +141,14 @@ impl Failure {
     }
 
     /// The failure of a change that may have left the recovery timer armed.
+    /// Adds `sentence` after the explanation.
+    pub(crate) fn with_sentence(mut self, sentence: &str) -> Self {
+        self.message.push(' ');
+        self.message.push_str(sentence);
+        self
+    }
+
+    /// The same failure with the recovery timer possibly still armed.
     pub(crate) const fn with_fail_safe_armed(mut self) -> Self {
         self.fail_safe_armed = true;
         self

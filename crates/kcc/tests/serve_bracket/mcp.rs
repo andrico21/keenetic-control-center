@@ -53,7 +53,7 @@ pub(crate) async fn open(client: &Client, (base, key): (&str, &str)) -> TestResu
 
 /// The `tools/call` request, id 2, that sends `line`, confirmed, through `kcc_cli_parse`.
 pub(crate) fn cli_call(line: &str) -> Value {
-    json!({"jsonrpc":"2.0","id":2_u32,"method":"tools/call","params":{"name":"kcc_cli_parse","arguments":{"host":"router","line":line,"confirm":true}}})
+    json!({"jsonrpc":"2.0","id":2_u32,"method":"tools/call","params":{"name":"kcc_cli_parse","arguments":{"host":"router","line":line,"confirm":true,"fail_safe":true}}})
 }
 
 /// Opens a session with `key` and sends `line`, confirmed, through `kcc_cli_parse` to

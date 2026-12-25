@@ -44,6 +44,11 @@ pub struct Cli {
     /// Confirm a destructive operation by naming its router id.
     #[arg(long, global = true, value_name = "ROUTER-ID")]
     pub confirm_destructive: Option<String>,
+    /// Arm the router's fail-safe timer around a change that can cut kcc off: if it fires,
+    /// the router reboots and drops every unsaved change. kcc arms no timer without it. On
+    /// `migrate finish` and `preset finish`, say that the run was started with it.
+    #[arg(long, global = true)]
+    pub fail_safe: bool,
     /// Read the secret this command needs from a file (else `KCC_PASSWORD`, else a prompt).
     #[arg(long, global = true, value_name = "PATH")]
     pub password_file: Option<PathBuf>,

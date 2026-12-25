@@ -31,7 +31,10 @@ mod tests {
         let path = format!("{first}/apply");
         let abandoned = fixture.post_form(&path, &admin, &[("confirm", "yes")]);
         tokio::select! {
-            answered = abandoned => panic!("answered while the target was held: {:?}", answered.map(|response| response.status())),
+            answered = abandoned => {
+                let status = answered.map(|response| response.status());
+                return Err(format!("answered while the target was held: {status:?}").into());
+            }
             held = stall.held() => assert!(held, "the apply reached the target"),
         }
         drop(stall);

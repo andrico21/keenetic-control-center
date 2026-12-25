@@ -267,7 +267,7 @@ described in [docs/PRIVACY.md](docs/PRIVACY.md).
 - **Permissions.** Built-in roles `viewer`, `operator` and `admin`, plus custom roles
   with router scopes. The Web UI, MCP and the CLI check the same permission before any
   router request. Migration, preset and settings-copy applies need `Read`, `Migrate`,
-  `Write` and `Save` before any router request; the recovery timer kcc arms around a
+  `Write` and `Save` before any router request; a recovery timer you ask for around a
   change is authorized by that change's own permission. The built-in `operator` can
   apply these operations and finish them by keeping or saving the changes.
   `Destructive` is needed only for a rollback finish, a component install, a raw
@@ -286,11 +286,15 @@ described in [docs/PRIVACY.md](docs/PRIVACY.md).
 - **Change workflow.** Each write takes a per-router lease, makes an encrypted backup of
   the startup configuration, refuses if someone else changed the router in between,
   verifies the result by reading it back and appends a hash-chained audit entry.
-- **Fail-safe.** Changes that can cut kcc off (management interface, the internet
-  connection kcc uses, firewall on it) run under the router's fail-safe timer, which
-  rolls the router back to the configuration saved to startup if kcc loses the router. Migration and preset applies
-  always do. Moving, closing or redirecting the HTTP or HTTPS listener kcc's router URL
-  uses is refused: change it on the router, then the URL in kcc.
+- **No reboot timer unless you ask.** kcc never arms the router's fail-safe timer (or a
+  scheduled reboot) on its own: when it fires, the router reboots and drops every change not
+  saved to startup, unrelated half-finished work included. Changes that can cut kcc off ask
+  for confirmation; you may then opt in per operation (the checkbox in the Web
+  confirmation, `--fail-safe` on the CLI, `fail_safe: true` over MCP). Without it, a change
+  that cuts access stays until the router is power-cycled. A timer you set on the router
+  yourself is never disabled, re-armed or extended by kcc. Scheduled actions and account
+  creation never use a timer. Moving, closing or redirecting the HTTP or HTTPS listener
+  kcc's router URL uses is refused: change it on the router, then the URL in kcc.
 - **Nothing is saved implicitly.** A change is applied on the router now (its running
   configuration, effective at once) and a reboot undoes it until you save it to the
   startup configuration, a separate, explicit step. Operations the router saves itself
@@ -338,7 +342,7 @@ The threat model is in [docs/SECURITY.md](docs/SECURITY.md).
   share, but the `no` form of an IPv6 rule and binding is taken from kcc's catalog overlay and is
   unchecked on hardware.
 - MCP migration plans, transient MCP presets and unsaved preset drafts in the Web UI live
-  in memory and are lost on restart. An armed router timer still rolls the router back.
+  in memory and are lost on restart. A router timer you asked for still rolls the router back.
 - Wide tables scroll sideways on phones without a visual cue.
 - A change of the MCP sign-in or dedicated-listener settings restarts the listener it
   affects: while the main listener restarts, the Web UI is unreachable for up to

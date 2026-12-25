@@ -114,7 +114,17 @@ async fn migration_rollback_uses_the_selected_mode() -> TestResult {
 
         assert_eq!(finished.code, 0_i32, "{mode}: {finished:?}");
         assert!(!handle.running_config_text().contains("rollback-migration"));
-        assert!(!handle.recovery_armed(), "rollback resolves recovery");
+        if mode == "router" {
+            // The mode survives the rollback's reboot; the command to turn it off is named.
+            assert!(
+                finished
+                    .stderr
+                    .contains("no system configuration fail-safe timer"),
+                "{finished:?}"
+            );
+        } else {
+            assert!(!handle.recovery_armed(), "the reboot cancelled the timer");
+        }
         assert!(
             handle
                 .request_log()

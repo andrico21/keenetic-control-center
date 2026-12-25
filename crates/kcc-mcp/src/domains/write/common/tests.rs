@@ -2,7 +2,6 @@
 #![expect(
     clippy::missing_errors_doc,
     clippy::missing_panics_doc,
-    clippy::panic_in_result_fn,
     clippy::absolute_paths,
     reason = "test fixture and acceptance assertions are local to this test module"
 )]
@@ -15,13 +14,24 @@ use kcc_catalog::Risk;
 use kcc_domain::{services, system};
 
 use super::{apply, apply_cli, apply_registered, open};
-use crate::{McpFailure, domains::table::Area, support::errors::map_workflow, tests::fixture};
+use crate::{
+    McpFailure,
+    domains::table::Area,
+    support::{call::asking_fail_safe, errors::map_workflow},
+    tests::fixture,
+};
 
 /// A new management operation is bracketed regardless of its domain descriptor.
 // NOT cancel-safe: the fixture owns router tasks and transmitted changes.
 #[tokio::test]
 async fn synthetic_management_operation_brackets_both_apply_entries()
 -> Result<(), Box<dyn core::error::Error>> {
+    Box::pin(asking_fail_safe(true, apply_entries_under_the_timer())).await
+}
+
+/// Runs every apply entry of a management operation; each must bracket it.
+// NOT cancel-safe: the fixture owns router tasks and transmitted changes.
+async fn apply_entries_under_the_timer() -> Result<(), Box<dyn core::error::Error>> {
     let mut missing = Vec::new();
     for entry in ["direct", "cli", "registered"] {
         let mut config = McpConfig::default();

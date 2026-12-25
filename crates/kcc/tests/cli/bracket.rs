@@ -40,6 +40,28 @@ pub(crate) async fn lab(
     Ok((env, handle))
 }
 
+/// Without `--fail-safe` a management change sends no timer line in either mode.
+// NOT cancel-safe: fixture writes may apply before cancellation.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_timer_is_armed_unless_asked_for() -> TestResult {
+    for mode in ["router", "extender"] {
+        let (env, handle) = lab(reporting(mode), FaultInjection::default(), "admin").await?;
+
+        let run = env.kcc_as_written(&["--yes", "wan", "priority", "Bridge0", "7"])?;
+
+        assert_eq!(run.code, 0_i32, "{run:?}");
+        let commands = commands_after(&handle, 0);
+        assert!(
+            commands.iter().all(|line| !line.contains("fail-safe")
+                && !line.starts_with("system reboot")
+                && line != "no system reboot"),
+            "{mode}: {commands:?}"
+        );
+        handle.shutdown().await?;
+    }
+    Ok(())
+}
+
 /// A raw change needs `RawRci`, not `Write`, for its whole bracket.
 // NOT cancel-safe: fixture writes may apply before cancellation.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

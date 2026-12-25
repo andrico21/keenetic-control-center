@@ -241,6 +241,7 @@ async fn rehearse(target: &Target, allow_loopback: bool) -> TestResult {
         "--mode",
         "merge",
         "--yes",
+        "--fail-safe",
         "--finish",
         "rollback",
     ];

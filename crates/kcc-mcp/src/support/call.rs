@@ -21,6 +21,26 @@ tokio::task_local! {
     static REQUEST_ID: String;
     /// Whether the tool call the current task serves returns WireGuard key values.
     static KEYS_SHOWN: Cell<bool>;
+    /// Whether the caller of the tool call asked for the router's recovery timer.
+    static FAIL_SAFE: bool;
+}
+
+/// The argument of a changing tool that asks for the router's recovery timer.
+pub(crate) const FAIL_SAFE_ARGUMENT: &str = "fail_safe";
+
+/// Runs a tool call whose caller `asked` for the router's recovery timer, or did not.
+// cancel-safe: it only scopes a task-local around `work`.
+pub(crate) async fn asking_fail_safe<Work>(asked: bool, work: Work) -> Work::Output
+where
+    Work: Future,
+{
+    FAIL_SAFE.scope(asked, work).await
+}
+
+/// Whether the caller of the tool call being served asked for the router's recovery timer;
+/// kcc arms none otherwise.
+pub(crate) fn fail_safe_requested() -> bool {
+    FAIL_SAFE.try_with(|asked| *asked).unwrap_or(false)
 }
 
 /// Records that the result of the tool call being served carries WireGuard key values, read

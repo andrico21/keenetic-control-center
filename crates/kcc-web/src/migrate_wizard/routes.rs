@@ -51,6 +51,10 @@ pub(crate) fn router(state: &WebState) -> Router<WebState> {
         .route("/ui/migrate/{id}/results", post(resume::results::<Record>))
         .route("/ui/migrate/{id}/commit", post(finish::commit::<Record>))
         .route(
+            "/ui/migrate/{id}/keep-alive",
+            post(finish::keep_alive::<Record>),
+        )
+        .route(
             "/ui/migrate/{id}/rollback",
             post(finish::rollback::<Record>),
         )

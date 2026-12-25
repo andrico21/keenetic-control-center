@@ -47,6 +47,8 @@ pub(crate) struct Globals {
     yes: bool,
     /// `--confirm-destructive`.
     confirm_destructive: Option<String>,
+    /// `--fail-safe`.
+    fail_safe: bool,
     /// `--password-file`.
     password_file: Option<PathBuf>,
 }
@@ -59,6 +61,7 @@ impl Globals {
             router: cli.router.clone(),
             yes: cli.yes,
             confirm_destructive: cli.confirm_destructive.clone(),
+            fail_safe: cli.fail_safe,
             password_file: cli.password_file.clone(),
         }
     }
@@ -81,6 +84,11 @@ impl Globals {
     /// `--confirm-destructive`.
     pub(crate) fn confirm_destructive(&self) -> Option<&str> {
         self.confirm_destructive.as_deref()
+    }
+
+    /// Whether the operator asked for the router's recovery timer.
+    pub(crate) const fn fail_safe(&self) -> bool {
+        self.fail_safe
     }
 
     /// `--password-file`.

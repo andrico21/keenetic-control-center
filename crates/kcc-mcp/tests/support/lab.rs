@@ -309,8 +309,25 @@ impl Lab {
             .ok_or_else(|| format!("no router {id}").into())
     }
 
-    /// Calls `tool`, optionally with a progress token.
+    /// Calls `tool`, optionally with a progress token. A confirmed change also asks for the
+    /// recovery timer, so that the bracket suites run under it; [`Self::call_as_written`]
+    /// sends the arguments untouched.
     pub(crate) async fn call(
+        &self,
+        tool: &str,
+        mut arguments: Value,
+        progress: bool,
+    ) -> TestResult<Reply> {
+        if let Value::Object(object) = &mut arguments
+            && object.get("confirm") == Some(&Value::Bool(true))
+        {
+            drop(object.insert("fail_safe".to_owned(), Value::Bool(true)));
+        }
+        self.call_as_written(tool, arguments, progress).await
+    }
+
+    /// Calls `tool` with exactly `arguments`.
+    pub(crate) async fn call_as_written(
         &self,
         tool: &str,
         arguments: Value,

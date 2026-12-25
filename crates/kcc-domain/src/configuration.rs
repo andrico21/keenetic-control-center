@@ -8,7 +8,7 @@ use kcc_app::{
     workflow::{ChangeSet, CliChangeResult, LastChange, WorkflowError, fail_safe},
 };
 use kcc_catalog::Risk;
-use kcc_rci::capabilities::SystemMode;
+use kcc_rci::{RciBody, capabilities::SystemMode};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use thiserror::Error;
@@ -314,6 +314,25 @@ impl SafetyNet {
         let request = cli_request(router, Timer::KeepAlive, permission)?;
         changes.apply_recovery(request).await
     }
+}
+
+/// Whether the router answered an arm with `Bumped up to N seconds`: its fail-safe mode was
+/// on before the arm, whatever `show last-change` said while it was idle.
+///
+/// The arm replaced that mode's timer length, which the router does not report; a disarm
+/// would turn off a setting that was there before.
+#[must_use]
+#[inline]
+pub fn was_already_on(armed: &CliChangeResult) -> bool {
+    const BUMPED: &str = "Bumped up";
+    armed.responses.iter().any(|response| match response {
+        RciBody::Json(answer) => answer
+            .statuses
+            .iter()
+            .any(|(_pointer, status)| status.message.contains(BUMPED)),
+        RciBody::Text(text) => text.contains(BUMPED),
+        _ => false,
+    })
 }
 
 /// Reads `show last-change`, including its fail-safe object.

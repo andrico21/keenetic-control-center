@@ -289,6 +289,9 @@ pub const CLI_FAILSAFE_RUNNING: MessageKey = MessageKey::new("cli-failsafe-runni
 /// `cli-failsafe-committed` in `cli.ftl`.
 pub const CLI_FAILSAFE_COMMITTED: MessageKey = MessageKey::new("cli-failsafe-committed");
 
+/// `cli-failsafe-mode-stays-on` in `cli.ftl`.
+pub const CLI_FAILSAFE_MODE_STAYS_ON: MessageKey = MessageKey::new("cli-failsafe-mode-stays-on");
+
 /// `cli-failsafe-rolled-back` in `cli.ftl`.
 pub const CLI_FAILSAFE_ROLLED_BACK: MessageKey = MessageKey::new("cli-failsafe-rolled-back");
 
@@ -1335,17 +1338,9 @@ pub const NOTIFY_SCHEDULED_REASON_WIREGUARD_KEY: MessageKey =
 pub const NOTIFY_SCHEDULED_REASON_PRESET_FAILED: MessageKey =
     MessageKey::new("notify-scheduled-reason-preset-failed");
 
-/// `notify-scheduled-reason-preset-failed-armed` in `common.ftl`.
-pub const NOTIFY_SCHEDULED_REASON_PRESET_FAILED_ARMED: MessageKey =
-    MessageKey::new("notify-scheduled-reason-preset-failed-armed");
-
-/// `notify-scheduled-reason-preset-rolled-back` in `common.ftl`.
-pub const NOTIFY_SCHEDULED_REASON_PRESET_ROLLED_BACK: MessageKey =
-    MessageKey::new("notify-scheduled-reason-preset-rolled-back");
-
-/// `notify-scheduled-reason-preset-restored` in `common.ftl`.
-pub const NOTIFY_SCHEDULED_REASON_PRESET_RESTORED: MessageKey =
-    MessageKey::new("notify-scheduled-reason-preset-restored");
+/// `notify-scheduled-reason-preset-stopped-unsaved` in `common.ftl`.
+pub const NOTIFY_SCHEDULED_REASON_PRESET_STOPPED_UNSAVED: MessageKey =
+    MessageKey::new("notify-scheduled-reason-preset-stopped-unsaved");
 
 /// `notify-scheduled-reason-preset-state-unknown` in `common.ftl`.
 pub const NOTIFY_SCHEDULED_REASON_PRESET_STATE_UNKNOWN: MessageKey =
@@ -1834,6 +1829,10 @@ pub const FINISH_SAVED_ARMED: MessageKey = MessageKey::new("finish-saved-armed")
 
 /// `migrate-committed-not-saved` in `migrate.ftl`.
 pub const MIGRATE_COMMITTED_NOT_SAVED: MessageKey = MessageKey::new("migrate-committed-not-saved");
+
+/// `migrate-apply-stopped-unsaved` in `migrate.ftl`.
+pub const MIGRATE_APPLY_STOPPED_UNSAVED: MessageKey =
+    MessageKey::new("migrate-apply-stopped-unsaved");
 
 /// `migrate-commit-not-sent-armed` in `migrate.ftl`.
 pub const MIGRATE_COMMIT_NOT_SENT_ARMED: MessageKey =
@@ -3364,6 +3363,9 @@ pub const WEB_KIT_CONFIRM_MANAGEMENT_TITLE: MessageKey =
 /// `web-kit-confirm-management-text` in `web.ftl`.
 pub const WEB_KIT_CONFIRM_MANAGEMENT_TEXT: MessageKey =
     MessageKey::new("web-kit-confirm-management-text");
+
+/// `web-fail-safe-opt-in` in `web.ftl`.
+pub const WEB_FAIL_SAFE_OPT_IN: MessageKey = MessageKey::new("web-fail-safe-opt-in");
 
 /// `web-kit-confirm-destructive-title` in `web.ftl`.
 pub const WEB_KIT_CONFIRM_DESTRUCTIVE_TITLE: MessageKey =
@@ -5028,6 +5030,13 @@ pub const WEB_SYSTEM_USERS_FAIL_SAFE: MessageKey = MessageKey::new("web-system-u
 
 /// `web-system-users-protected` in `web.ftl`.
 pub const WEB_SYSTEM_USERS_PROTECTED: MessageKey = MessageKey::new("web-system-users-protected");
+
+/// `web-system-users-removed` in `web.ftl`.
+pub const WEB_SYSTEM_USERS_REMOVED: MessageKey = MessageKey::new("web-system-users-removed");
+
+/// `web-system-users-not-removed` in `web.ftl`.
+pub const WEB_SYSTEM_USERS_NOT_REMOVED: MessageKey =
+    MessageKey::new("web-system-users-not-removed");
 
 /// `web-system-users-delete-title` in `web.ftl`.
 pub const WEB_SYSTEM_USERS_DELETE_TITLE: MessageKey =
@@ -13528,7 +13537,7 @@ pub const WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TEXT: MessageKey =
 pub const WEB_MESH_REMOVE: MessageKey = MessageKey::new("web-mesh-remove");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4144] = [
+pub static ALL: [MessageKey; 4147] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13624,6 +13633,7 @@ pub static ALL: [MessageKey; 4144] = [
     CLI_ACCOUNT_ENABLED,
     CLI_FAILSAFE_RUNNING,
     CLI_FAILSAFE_COMMITTED,
+    CLI_FAILSAFE_MODE_STAYS_ON,
     CLI_FAILSAFE_ROLLED_BACK,
     CLI_MIGRATE_COMMITTED,
     CLI_MIGRATE_ROLLED_BACK,
@@ -13950,9 +13960,7 @@ pub static ALL: [MessageKey; 4144] = [
     NOTIFY_SCHEDULED_REASON_MANAGEMENT_LINES,
     NOTIFY_SCHEDULED_REASON_WIREGUARD_KEY,
     NOTIFY_SCHEDULED_REASON_PRESET_FAILED,
-    NOTIFY_SCHEDULED_REASON_PRESET_FAILED_ARMED,
-    NOTIFY_SCHEDULED_REASON_PRESET_ROLLED_BACK,
-    NOTIFY_SCHEDULED_REASON_PRESET_RESTORED,
+    NOTIFY_SCHEDULED_REASON_PRESET_STOPPED_UNSAVED,
     NOTIFY_SCHEDULED_REASON_PRESET_STATE_UNKNOWN,
     WRITE_CAUSE_REFUSED,
     WRITE_CAUSE_NOT_APPLIED,
@@ -14095,6 +14103,7 @@ pub static ALL: [MessageKey; 4144] = [
     MIGRATE_APPLY_AGREEMENT,
     FINISH_SAVED_ARMED,
     MIGRATE_COMMITTED_NOT_SAVED,
+    MIGRATE_APPLY_STOPPED_UNSAVED,
     MIGRATE_COMMIT_NOT_SENT_ARMED,
     MIGRATE_ROLLBACK_SAVED,
     MIGRATE_APPLY_REPLAN,
@@ -14584,6 +14593,7 @@ pub static ALL: [MessageKey; 4144] = [
     WEB_KIT_CONFIRM_WRITE_TEXT,
     WEB_KIT_CONFIRM_MANAGEMENT_TITLE,
     WEB_KIT_CONFIRM_MANAGEMENT_TEXT,
+    WEB_FAIL_SAFE_OPT_IN,
     WEB_KIT_CONFIRM_DESTRUCTIVE_TITLE,
     WEB_KIT_CONFIRM_DESTRUCTIVE_TEXT,
     WEB_KIT_DONE,
@@ -15133,6 +15143,8 @@ pub static ALL: [MessageKey; 4144] = [
     WEB_SYSTEM_USERS_EMPTY,
     WEB_SYSTEM_USERS_FAIL_SAFE,
     WEB_SYSTEM_USERS_PROTECTED,
+    WEB_SYSTEM_USERS_REMOVED,
+    WEB_SYSTEM_USERS_NOT_REMOVED,
     WEB_SYSTEM_USERS_DELETE_TITLE,
     WEB_SYSTEM_USERS_DELETE_TEXT,
     WEB_SYSTEM_SERVICES_LIST,

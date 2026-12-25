@@ -17,11 +17,16 @@ use rmcp::{
     tool_handler,
 };
 use rmcp_server_kit::rbac::current_identity;
+use serde_json::Value;
 
 use crate::{
     KccMcp, McpFailure,
     prompts::PROMPTS,
-    support::{errors::failure_error, gates, principal},
+    support::{
+        call::{FAIL_SAFE_ARGUMENT, asking_fail_safe},
+        errors::failure_error,
+        gates, principal,
+    },
 };
 
 #[tool_handler(router = self.tool_router.clone())]
@@ -46,9 +51,18 @@ impl ServerHandler for KccMcp {
     // queue an audit entry before the future is dropped.
     async fn call_tool(
         &self,
-        request: CallToolRequestParams,
+        mut request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
+        // The one argument every changing tool shares is taken here, before the tool's own
+        // strict parsing; anything but a boolean stays and is refused there.
+        let asked = request.arguments.as_mut().is_some_and(|arguments| {
+            let asked = arguments.get(FAIL_SAFE_ARGUMENT).and_then(Value::as_bool);
+            if asked.is_some() {
+                drop(arguments.remove(FAIL_SAFE_ARGUMENT));
+            }
+            asked == Some(true)
+        });
         let method = principal::of_request(&context);
         principal::scoped(self.principals.clone(), method, async move {
             self.record_key_use().await;
@@ -62,12 +76,13 @@ impl ServerHandler for KccMcp {
                     return Err(failure_error(McpFailure::Forbidden));
                 }
             }
-            gates::scoped(
+            // Boxed: the tool futures would otherwise grow every session future.
+            let call = Box::pin(gates::scoped(
                 gates,
                 self.tool_router
                     .call(ToolCallContext::new(self, request, context)),
-            )
-            .await
+            ));
+            asking_fail_safe(asked, call).await
         })
         .await
     }

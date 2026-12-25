@@ -50,6 +50,19 @@ mod tests {
     /// A raw management line: it moves the router's own web port.
     const LINE: &str = "ip http port 8082";
 
+    /// Without `fail_safe` a management change sends no timer line.
+    // NOT cancel-safe: the fixture owns router and MCP tasks.
+    #[tokio::test]
+    async fn no_timer_is_armed_unless_asked_for() -> TestResult {
+        let fake = router("router", FaultInjection::default())?;
+        let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;
+        let change = json!({"host":"lab-1","line":LINE,"confirm":true});
+        let reply = lab.call_as_written("kcc_cli_parse", change, false).await?;
+        assert_eq!(reply.error(), None, "{reply:?}");
+        assert_eq!(commands(&lab)?, [LINE]);
+        lab.stop().await
+    }
+
     /// A role without `Destructive` makes a raw management change in a bracket once the
     /// server switch and the confirmation allow it.
     // NOT cancel-safe: the fixture owns router and MCP tasks.

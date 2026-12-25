@@ -1021,3 +1021,9 @@ Do not check macOS each time; batch changes; Linux and Windows gate landings; ma
 - `no mws acquire` only stops a running join; it is not offered (not the removal of an added item).
 - DNS filter profile removal is Write like the other DNS removals, refused while a client or interface is assigned it.
 - `kcc user delete` uses the kcc-object confirmation (`--confirm-destructive <name>`) and the Web's rules (not yourself, dominated role, not the last admin).
+
+## Todo 54 (owner decision): kcc arms no reboot timer unasked
+- Opt-in per operation (Web checkbox, CLI `--fail-safe`, MCP `fail_safe`, `ApplyOptions::fail_safe`), default off; schedules and account creation never. Overrides every earlier "management changes run inside the timer" note.
+- Without a timer: finish = save / nothing / explicit `system reboot`; no automatic rollback.
+- A commit only stops the countdown; the mode is persistent and is turned off separately.
+- Test harnesses (web `post`, MCP `Lab::call`, CLI `Env::kcc`) opt in for confirmed changes; `post_body`, `call_as_written`, `kcc_as_written` do not.

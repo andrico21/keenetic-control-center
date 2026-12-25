@@ -14,11 +14,11 @@ use kcc_config::mask::mask_reply;
 use kcc_domain::RouterCtx;
 use rmcp::model::Tool;
 use rmcp_server_kit::rbac::{current_identity, current_role};
-use serde_json::Value;
+use serde_json::{Value, json};
 use tokio::task;
 
 use super::{
-    call::current_request_id,
+    call::{FAIL_SAFE_ARGUMENT, current_request_id},
     errors::map_workflow,
     gates::{McpGates, of_call},
     principal,
@@ -85,6 +85,15 @@ impl KccMcp {
         if principal::is_kcc_account() {
             let identity = self.identity()?;
             tools.retain(|tool| self.permits(&identity.role, &tool.name));
+        }
+        for tool in &mut tools {
+            // The Entware SSH tools reach no router command, so no timer applies to them.
+            let over_ssh = self.definitions.iter().any(|definition| {
+                definition.name == tool.name && definition.toolset == "entware-ssh"
+            });
+            if !over_ssh {
+                offer_fail_safe(tool);
+            }
         }
         Ok(tools)
     }
@@ -267,4 +276,28 @@ pub(crate) fn reply_for(identity: &McpIdentity, host: &RouterId, mut reply: Valu
         mask_reply(&mut reply, "<redacted>");
     }
     reply
+}
+
+/// Adds the `fail_safe` argument to the listed schema of a tool that can change a router.
+fn offer_fail_safe(tool: &mut Tool) {
+    if tool
+        .annotations
+        .as_ref()
+        .and_then(|annotations| annotations.read_only_hint)
+        == Some(true)
+    {
+        return;
+    }
+    let mut schema = tool.input_schema.as_ref().clone();
+    if let Some(Value::Object(properties)) = schema.get_mut("properties") {
+        drop(properties.insert(
+            FAIL_SAFE_ARGUMENT.to_owned(),
+            json!({
+                "type": "boolean",
+                "default": false,
+                "description": "Arm the router's fail-safe timer around a change that can cut kcc off. If it fires, the router reboots and drops every unsaved change. Without it kcc arms no timer.",
+            }),
+        ));
+        tool.input_schema = Arc::new(schema);
+    }
 }

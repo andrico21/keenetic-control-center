@@ -27,6 +27,7 @@ use super::records::{Applying, Entry};
 use crate::{
     KccMcp, McpFailure, RouterId, authorize_routers,
     support::{
+        call,
         errors::armed,
         route::{Progress, parse},
         validate::valid_job_id,
@@ -66,7 +67,8 @@ pub(crate) const fn map_apply(error: ApplyError) -> McpFailure {
         | ApplyError::ReplanRequired
         | ApplyError::Workflow
         | ApplyError::Cancelled
-        | ApplyError::Stopped => McpFailure::Conflict,
+        | ApplyError::Stopped
+        | ApplyError::TimerInUse => McpFailure::Conflict,
         ApplyError::JobStart => McpFailure::JobUnavailable,
         ApplyError::SameRouter
         | ApplyError::Firmware
@@ -171,6 +173,7 @@ pub(crate) async fn apply(
         },
     );
     request.options.ack_documentation_tier = input.ack_documentation_tier;
+    request.options.fail_safe = call::fail_safe_requested();
     let mut events = server.jobs.subscribe();
     let (job, done) = Applier::start(&server.jobs, request)
         .await

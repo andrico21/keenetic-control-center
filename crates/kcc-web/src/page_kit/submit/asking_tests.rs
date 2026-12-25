@@ -143,7 +143,10 @@ mod tests {
         let app = Router::new()
             .route("/", post(move || mixed(web.clone(), admin.clone())))
             .layer(middleware::from_fn(own));
-        let answer = app.oneshot(Request::post("/").body(Body::empty())?).await?;
+        let ticked = Request::post("/")
+            .header("content-type", "application/x-www-form-urlencoded")
+            .body(Body::from("fail_safe=on"))?;
+        let answer = app.oneshot(ticked).await?;
         assert_eq!(answer.status(), StatusCode::OK, "ran");
         let sent = commands(&world);
         assert_eq!(

@@ -26,7 +26,6 @@ mod raw;
 mod reconnect;
 mod settle;
 mod types;
-mod unprepared;
 mod verify;
 
 use alloc::sync::Arc;
@@ -48,6 +47,10 @@ use kcc_rci::{RciClient, SecretBytes};
 pub use raw::RawRestore;
 use serde_json::json;
 use tokio::sync::oneshot;
+#[expect(
+    clippy::module_name_repetitions,
+    reason = "the task specifies ApplyError and matching public apply types"
+)]
 pub use types::{
     ApplyOptions, ApplyReport, ApplyRequest, ApplySource, ApplyWarning, Clock, SystemClock,
     WireGuardPublicKey,
@@ -65,7 +68,7 @@ pub(crate) fn supports_line(catalog: &kcc_catalog::Catalog, line: &str) -> bool 
 
 use crate::planner::MigrationPlan;
 
-/// Migration prepared under a router safety timer; dropping leaves router recovery armed.
+/// A prepared migration; dropping one that armed a recovery timer leaves it armed.
 #[derive(Debug)]
 #[non_exhaustive]
 pub struct Applier {
@@ -79,8 +82,8 @@ pub struct Applier {
     backup: SecretBytes,
     /// Running configuration at preflight, retained for unplanned-difference checks.
     baseline: SecretBytes,
-    /// Selected safety mechanism.
-    mode: SafetyMode,
+    /// The recovery timer the run armed; `None` when the operator did not ask for one.
+    timer: Option<SafetyMode>,
     /// Execution choices and injected clock.
     options: ApplyOptions,
     /// Login credential valid after the lines applied so far.
@@ -94,10 +97,7 @@ pub struct Applier {
 impl Applier {
     /// Starts the complete apply as a persisted job, returning the lease through a completion channel.
     ///
-    /// A preflight failure arrives on the channel at once. With
-    /// [`ApplyOptions::hold_armed_failure`], one that leaves the recovery timer possibly
-    /// armed ([`ApplyError::recovery_armed`]) keeps the job running, and with it the
-    /// router's lease, until the timer has run out on the apply's clock.
+    /// A preflight failure arrives on the channel at once.
     ///
     /// # Errors
     /// Returns job admission or persistence errors; preflight failures arrive on the channel.
@@ -129,16 +129,13 @@ impl Applier {
                             drop(sender.send(Ok(applier)));
                             job_result
                         }
-                        Err(failed) => {
+                        Err(error) => {
                             let report = ApplyReport {
-                                failure: Some(failed.error()),
+                                failure: Some(error),
                                 ..ApplyReport::default()
                             };
                             let message = report.message(locale);
-                            drop(sender.send(Err(failed.error())));
-                            // The caller has the failure; a lease kept for a timer that may
-                            // be armed ends, with the job, once the timer has run out.
-                            failed.hold().await;
+                            drop(sender.send(Err(error)));
                             Err(message)
                         }
                     }
@@ -170,16 +167,15 @@ impl Applier {
         Ok((id, receiver))
     }
 
-    /// Checks preflight, backs up the target, and arms recovery before configuration changes.
+    /// Checks preflight and backs up the target; arms recovery before configuration
+    /// changes only when [`ApplyOptions::fail_safe`] asks for it.
     ///
     /// # Errors
     /// Returns typed preflight, authorization, drift, or safety-arm failures.
     // NOT cancel-safe: after arming, cancellation leaves the router safety timer active.
     #[inline]
     pub async fn prepare(request: ApplyRequest) -> Result<Self, ApplyError> {
-        preflight::prepare(request)
-            .await
-            .map_err(|failed| failed.error())
+        preflight::prepare(request).await
     }
 
     /// Executes the reviewed plan, reporting each line through its job context.
@@ -204,14 +200,36 @@ impl Applier {
         &self.report
     }
 
-    /// How long the router's armed recovery timer still runs, on the apply's clock: from
-    /// the last renewal, the armed interval and one second more, zero once it ran out.
-    ///
-    /// After this the router has restored its startup configuration on its own, so
-    /// keeping the applier (and its write lease) longer protects nothing.
+    /// Whether this run armed a recovery timer.
     #[inline]
     #[must_use]
-    pub fn recovery_left(&self) -> Duration {
+    pub const fn uses_fail_safe(&self) -> bool {
+        self.timer.is_some()
+    }
+
+    /// Restarts the countdown of the run's recovery timer while the operator has not yet
+    /// kept or rolled back; sends nothing for a run without one or a finished run.
+    ///
+    /// # Errors
+    /// Returns a protected workflow error or unreachability.
+    // NOT cancel-safe: a transmitted keep-alive may renew the timer before cancellation.
+    #[inline]
+    pub async fn keep_alive(&mut self) -> Result<(), ApplyError> {
+        if self.report.finished {
+            return Ok(());
+        }
+        execute::keep_alive(self).await
+    }
+
+    /// How long the run stays open for finishing, on the apply's clock: from the last
+    /// renewal, the interval and one second more, zero once it ran out.
+    ///
+    /// A run with a recovery timer has been restored by the router after this; one
+    /// without stays as it is, unsaved. Keeping the applier (and its write lease) longer
+    /// protects nothing.
+    #[inline]
+    #[must_use]
+    pub fn window_left(&self) -> Duration {
         let elapsed = self.options.clock.now().saturating_sub(self.armed_at);
         Duration::from_secs(self.options.safety_seconds.saturating_add(1)).saturating_sub(elapsed)
     }

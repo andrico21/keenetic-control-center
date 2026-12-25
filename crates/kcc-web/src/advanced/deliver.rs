@@ -153,7 +153,9 @@ impl Dispatch<'_> {
                             .iter()
                             .all(|validated| validated.ordinary_paths.is_empty())
                 }
-                Change::Request(_) | Change::Cli(_) | Change::Delete(_) => change.persists(),
+                Change::Request(_) | Change::Cli(_) | Change::Account(..) | Change::Delete(_) => {
+                    change.persists()
+                }
             };
         let persisted_paths = change.persisted_paths(self.facts.catalog());
         let change_items = match &change {
@@ -163,7 +165,9 @@ impl Dispatch<'_> {
                     !validated.ordinary_paths.is_empty() || !validated.persisted_paths.is_empty()
                 })
                 .collect::<Vec<_>>(),
-            Change::Request(_) | Change::Cli(_) | Change::Delete(_) => Vec::new(),
+            Change::Request(_) | Change::Cli(_) | Change::Account(..) | Change::Delete(_) => {
+                Vec::new()
+            }
         };
         let left = |unsaved| Left::of(unsaved, persists, persisted_paths.clone());
         let locale = self.locale();

@@ -10,7 +10,6 @@ use axum::{
 };
 use fluent_bundle::FluentArgs;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
-use kcc_migrate::apply::ApplyOptions;
 use serde_json::json;
 
 use super::{
@@ -112,8 +111,6 @@ where
 {
     let mut args = FluentArgs::new();
     args.set("router", named.to_owned());
-    let minutes = ApplyOptions::default().safety_seconds.div_ceil(60);
-    args.set("minutes", u32::try_from(minutes).unwrap_or(u32::MAX));
     let (title, text, button) = F::CONFIRM;
     let words = Words::new(
         tr(locale, title, Some(&args)),
@@ -121,5 +118,7 @@ where
         tr(locale, button, None),
     );
     let resubmit = Resubmit::new(format!("{}/apply", screen::href::<F>(id)), "#wizard-step");
-    Dialog::new(locale, words, resubmit).show()
+    Dialog::new(locale, words, resubmit)
+        .offering_fail_safe()
+        .show()
 }

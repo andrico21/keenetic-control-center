@@ -57,8 +57,9 @@ pub(super) fn says(run: &Run, locale: Locale, headline: MessageKey) {
 /// Arm, keep-alive, commit and rollback say what the router did, in English and Russian.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn failsafe_steps_say_what_the_router_did() -> TestResult {
-    let (env, handle, _clock) = lab("router").await?;
     for (locale, lang) in [(Locale::En, "en"), (Locale::Ru, "ru")] {
+        // A rollback leaves the router in its rollback state: each language has its own.
+        let (env, handle, _clock) = lab("router").await?;
         let failsafe = |action: &str| {
             env.kcc(&[
                 "--lang",
@@ -95,8 +96,8 @@ async fn failsafe_steps_say_what_the_router_did() -> TestResult {
             running.contains(&kept) && !running.contains(&dropped),
             "rollback restored the saved configuration: {running}"
         );
+        handle.shutdown().await?;
     }
-    handle.shutdown().await?;
     Ok(())
 }
 

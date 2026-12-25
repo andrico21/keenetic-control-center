@@ -22,7 +22,12 @@ pub(super) async fn finish(
     finish: FinishAction,
     apply_failure_value: Option<ApplyError>,
 ) -> Outcome<(&'static str, bool)> {
+    // A failed run is undone on its own only under the timer the operator asked for:
+    // without one, undoing means rebooting the router and dropping every unsaved change.
     let result = match (finish, apply_failure_value) {
+        (FinishAction::Commit | FinishAction::Keep, Some(_)) if !applier.uses_fail_safe() => {
+            return Ok(("keep", false));
+        }
         (_, Some(_)) | (FinishAction::Rollback, None) => {
             applier.rollback().await.map(|()| ("rollback", false))
         }

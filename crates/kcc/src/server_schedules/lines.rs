@@ -190,9 +190,7 @@ pub(crate) fn reason(locale: Locale, code: &str) -> String {
         "management_lines" => Some(keys::NOTIFY_SCHEDULED_REASON_MANAGEMENT_LINES),
         "wireguard_key" => Some(keys::NOTIFY_SCHEDULED_REASON_WIREGUARD_KEY),
         "preset_failed" => Some(keys::NOTIFY_SCHEDULED_REASON_PRESET_FAILED),
-        "preset_failed_armed" => Some(keys::NOTIFY_SCHEDULED_REASON_PRESET_FAILED_ARMED),
-        "preset_rolled_back" => Some(keys::NOTIFY_SCHEDULED_REASON_PRESET_ROLLED_BACK),
-        "preset_restored" => Some(keys::NOTIFY_SCHEDULED_REASON_PRESET_RESTORED),
+        "preset_stopped_unsaved" => Some(keys::NOTIFY_SCHEDULED_REASON_PRESET_STOPPED_UNSAVED),
         "preset_state_unknown" => Some(keys::NOTIFY_SCHEDULED_REASON_PRESET_STATE_UNKNOWN),
         _ => None,
     };

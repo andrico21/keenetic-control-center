@@ -19,7 +19,7 @@ use axum::{
     response::{IntoResponse as _, Response},
 };
 use fluent_bundle::FluentArgs;
-use kcc_app::audit::Attempt;
+use kcc_app::{audit::Attempt, permissions::Permission};
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_migrate::apply::{Applier, ApplyError};
 
@@ -46,6 +46,9 @@ use crate::{
     },
 };
 
+/// The audit action of a renewal from an open results page.
+const KEEP_ALIVE_AUDIT: &str = "web.wizard_keep_alive";
+
 /// `POST {PREFIX}/{id}/commit`: saves the verified changes.
 ///
 /// # Errors
@@ -70,6 +73,56 @@ where
         return Ok(screen::moved(visit.record()));
     }
     finish(&state, &wizards, &user, (&id, visit, Choice::Commit)).await
+}
+
+/// `POST {PREFIX}/{id}/keep-alive`: restarts the countdown of the timer the run asked for,
+/// while its results page is open and nobody has kept or rolled back.
+///
+/// # Errors
+///
+/// Answers the refusal of the run, the audited 403, 409 without an apply waiting, and an
+/// internal error when the router did not take the renewal.
+// NOT cancel-safe: a renewal sent to the router may finish without its record.
+pub(crate) async fn keep_alive<F>(
+    State(state): State<WebState>,
+    Path(id): Path<String>,
+    Extension(wizards): Extension<Arc<Wizards<F>>>,
+    user: CurrentUser,
+) -> Result<Response, Answer>
+where
+    F: Finishing,
+{
+    let services = Services::of(&state, &user).map_err(Refusal::status)?;
+    let visit = Visit::open(services, &wizards, &id)
+        .await
+        .map_err(Refusal::status)?;
+    let locale = user.locale();
+    let target = visit.record().target().unwrap_or_default().to_owned();
+    let audit = Audit::on_router(KEEP_ALIVE_AUDIT, &target, id);
+    if !allowed(&user, &target, &[Permission::Migrate]) {
+        audit.append(&state, &user, "forbidden").await;
+        return Err(errors::response(Kind::Forbidden, fragment_shell(locale)).into());
+    }
+    let running = visit.session().live();
+    drop(visit);
+    let Some(live) = running else {
+        return Err(conflict(&state, &user, audit).await);
+    };
+    let mut slot = live.applier().await;
+    let Some(applier) = slot.as_mut() else {
+        drop(slot);
+        return Err(conflict(&state, &user, audit).await);
+    };
+    if !brackets::hold() {
+        return Err(errors::response(Kind::Internal, fragment_shell(locale)).into());
+    }
+    if let Err(error) = applier.keep_alive().await {
+        drop(slot);
+        return Err(errors::internal(&error, fragment_shell(locale)).into());
+    }
+    drop(slot);
+    live.renewed(state.unix_seconds());
+    Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 /// `POST {PREFIX}/{id}/rollback`: asks for the router name, then restores the

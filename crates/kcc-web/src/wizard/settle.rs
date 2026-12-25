@@ -85,14 +85,17 @@ where
     }
     let session = visit.session();
     let pending = match session.live() {
-        Some(live) => live
-            .applier()
-            .await
-            .as_ref()
-            .map(|applier| applier.report().finished),
+        Some(live) => live.applier().await.as_ref().map(|applier| {
+            // A failed run without a timer may be closed, its lines left unsaved.
+            let report = applier.report();
+            let leavable = !report.verified && !applier.uses_fail_safe();
+            (report.finished, leavable)
+        }),
         None => None,
     };
-    if pending == Some(false) {
+    if pending
+        .is_some_and(|(finished, leavable)| !(finished || leavable && how == Some(Settle::Close)))
+    {
         return Err(StatusCode::CONFLICT.into_response().into());
     }
     let target = visit.record().target().unwrap_or_default().to_owned();
@@ -103,10 +106,10 @@ where
         }
         Some(Settle::Retry) => visit.record_mut().plan_anew(false),
         Some(Settle::Close) => {
-            let finished = if pending == Some(true) {
-                F::ROLLED_BACK_BY_ROUTER
-            } else {
-                F::CLOSED
+            let finished = match pending {
+                Some((true, _)) => F::ROLLED_BACK_BY_ROUTER,
+                Some((false, _)) => F::LEFT_UNSAVED,
+                None => F::CLOSED,
             };
             visit.record_mut().finish(finished, state.unix_seconds());
         }

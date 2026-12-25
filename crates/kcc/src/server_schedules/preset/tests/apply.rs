@@ -1,4 +1,4 @@
-//! A preset that applies: kept unsaved, rolled back, busy, or failed before any change.
+//! A preset that applies: kept unsaved, stopped unsaved, or busy.
 
 extern crate alloc;
 
@@ -8,7 +8,7 @@ use kcc_app::{audit::ActorKind, schedules::ledger::RunOutcome, workflow::Workflo
 use kcc_testkit::FaultInjection;
 use tokio::time::timeout;
 
-use super::{Bench, FIRST, HandClock, ID, SECOND, Setup, WAIT, armed::held, lines, now};
+use super::{Bench, FIRST, ID, SECOND, Setup, WAIT, lines, now};
 use crate::server_schedules::{
     lines::LineKind,
     run::{Report, run_once},
@@ -17,7 +17,7 @@ use crate::server_schedules::{
 
 /// Todo 14: a ready preset is applied, verified and kept unsaved.
 ///
-/// The fail-safe timer is disarmed and the lines stay in the running configuration only;
+/// No timer line is sent and the lines stay in the running configuration only;
 /// the run is audited as a success and reported with the preset's name; nothing is saved.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_ready_preset_is_applied_and_kept_unsaved() -> TestResult {
@@ -31,7 +31,6 @@ async fn a_ready_preset_is_applied_and_kept_unsaved() -> TestResult {
         return Err(format!("{report:?}").into());
     };
     assert!(unsaved && checksum.is_some(), "{unsaved} {checksum:?}");
-    assert!(!bench.target.recovery_armed(), "the fail-safe timer is off");
     let running = lines(&bench.target.running_config_text())?;
     let startup = lines(&bench.target.startup_config_text())?;
     for line in [FIRST, SECOND] {
@@ -42,7 +41,7 @@ async fn a_ready_preset_is_applied_and_kept_unsaved() -> TestResult {
     assert!(
         !commands
             .iter()
-            .any(|command| command.contains("save") || command.contains("fail-safe commit")),
+            .any(|command| command.contains("save") || command.contains("fail-safe")),
         "{commands:?}"
     );
     let entries = bench.run_entries().await?;
@@ -80,12 +79,10 @@ async fn a_ready_preset_is_applied_and_kept_unsaved() -> TestResult {
     Ok(())
 }
 
-/// Todo 14: a failed verification is rolled back under the router's lease.
-///
-/// A line the router ignores fails verification and the run rolls the router back to its
-/// saved configuration; it holds the router's lease until it returned.
+/// A failed verification leaves the lines unsaved: an unattended run arms no timer and
+/// reboots nothing; it holds the router's lease until it ended.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_failed_verification_is_rolled_back_under_the_lease() -> TestResult {
+async fn a_failed_verification_stays_unsaved_under_the_lease() -> TestResult {
     let bench = Bench::start(Setup {
         faults: FaultInjection::default().silent_noop_path(SECOND),
         ..Setup::default()
@@ -113,20 +110,20 @@ async fn a_failed_verification_is_rolled_back_under_the_lease() -> TestResult {
     assert_eq!(
         report,
         Report::Finished(RunOutcome::Failed {
-            code: "preset_rolled_back".to_owned()
+            code: "preset_stopped_unsaved".to_owned()
         })
     );
-    assert_eq!(
-        lines(&bench.target.running_config_text())?,
-        lines(&bench.target.startup_config_text())?
+    let commands = bench.commands();
+    assert!(
+        !commands
+            .iter()
+            .any(|command| command.contains("fail-safe") || command.contains("system reboot")),
+        "{commands:?}"
     );
     assert!(
-        bench
-            .commands()
+        lines(&bench.target.running_config_text())?
             .iter()
-            .any(|command| command == "system configuration fail-safe rollback"),
-        "{:?}",
-        bench.commands()
+            .any(|line| line == FIRST)
     );
     drop(bench.reserve()?);
     Ok(())
@@ -152,44 +149,5 @@ async fn a_leased_router_is_busy() -> TestResult {
     );
     assert_eq!(bench.commands(), Vec::<String>::new());
     drop(held);
-    Ok(())
-}
-
-/// Todo 14: a failed preparation is not rolled back.
-///
-/// The fail-safe timer was refused, and so was its cleanup: the run fails saying that the
-/// timer may be armed and sends no rollback; it keeps the router's lease until the timer
-/// has run out on the apply clock (todo 21).
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_failed_preparation_is_not_rolled_back() -> TestResult {
-    let clock = Arc::new(HandClock::default());
-    let bench = Bench::start(Setup {
-        faults: FaultInjection::default()
-            .fail_parse_matching("system configuration fail-safe timer", 2),
-        clock: Arc::<HandClock>::clone(&clock),
-        ..Setup::default()
-    })
-    .await?;
-    bench.capture_office("dns-secure", &[FIRST]).await?;
-    bench.schedule(false)?;
-    let (running, left) = held(&bench, &clock).await?;
-
-    clock.advance(left);
-    let report = timeout(WAIT, running).await??;
-
-    assert_eq!(
-        report,
-        Report::Finished(RunOutcome::Failed {
-            code: "preset_failed_armed".to_owned()
-        })
-    );
-    let commands = bench.commands();
-    assert!(
-        !commands
-            .iter()
-            .any(|command| command.contains("rollback") || command == "system reboot"),
-        "{commands:?}"
-    );
-    drop(bench.reserve()?);
     Ok(())
 }

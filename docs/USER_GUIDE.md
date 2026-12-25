@@ -25,18 +25,20 @@ your role: pages and buttons you have no permission for are hidden or answer
   schedule, firewall rules on it, the MTU, identity, password, "connect via" or default
   route of the internet connection kcc reaches the router through, creating a segment on
   the interface or access point kcc uses, releasing the KeenDNS name kcc uses) ask first on every
-  page and run under the router's fail-safe timer, which the change's own permission
-  authorizes; nothing is sent before you confirm. When kcc cannot tell which interface
-  carries its connection (for example when it reaches the router through a relay or
-  address translation), it treats every interface as the one it reaches the router
-  through, so these changes ask first and run under the fail-safe timer on any interface;
-  the one exception is a bridge whose neighbours in the router's ARP or hotspot records are
-  all on other interfaces, which kcc counts as not carrying its connection.
-  Rolling the timer back yourself needs
-  the Destructive permission. While a fail-safe timer you (or a migration) armed is
-  running, a risky change is refused with nothing sent, so that it neither replaces
-  nor stops that timer: commit or disarm it first. A router that reports neither a system
-  mode kcc knows nor a fail-safe timer refuses risky changes before anything is sent. Deletions ask for confirmation; the most dangerous ones
+  page. kcc arms no reboot timer unless you ask for it: the confirmation has an unchecked box
+  "Use the router's fail-safe timer" (CLI `--fail-safe`, MCP `fail_safe: true`). With it, the
+  router reboots and drops every unsaved change if the timer runs out; without it, a change
+  that cuts access stays until the router is power-cycled. A migration or preset run that
+  asked for the timer is kept alive every minute while its results page (or the CLI's finish
+  prompt) is open and you have not kept or rolled back; once you leave, it runs out. MCP has
+  no open session, so it does not renew after the apply: finish within the interval. When
+  kcc cannot tell which interface carries its connection (for example when it reaches the
+  router through a relay or address translation), it treats every interface as the one it
+  reaches the router through, so these changes ask first on any interface; the one exception
+  is a bridge whose neighbours in the router's ARP or hotspot records are all on other
+  interfaces. Rolling the timer back yourself needs the Destructive permission. If you ask
+  for the timer while one is already on or running on the router, the change is refused
+  with nothing sent: kcc leaves that timer to you. Deletions ask for confirmation; the most dangerous ones
   need the router's ID (or the object's name) typed, and a destructive change from any page
   asks for the router ID unless the page already asked for a name.
 - **Tables** sort by a column header, filter with the search field and page at the
@@ -277,7 +279,7 @@ The network area has tabs:
   port's settings as they are, and a port's setting returns to the router's default
   through the same dialog. A link change renegotiates the port, and a router lists its
   ports behind VLANs without saying which port carries kcc's connection, so every link
-  change is a management change (confirmation and the fail-safe timer). The port may be
+  change is a management change (confirmation; the fail-safe timer is optional). The port may be
   named by its name or by the number its row is keyed by.
   `kcc interfaces speed|duplex|flow-control|link-group` and `kcc_interfaces_write` with
   `speed`, `duplex`, `flowcontrol` or `link_group` do the same.
@@ -342,7 +344,7 @@ The network area has tabs:
   running the addition is overwritten by it, and removed with it if a line is then refused: no
   client can close either, because the router has no create-if-absent and no conditional
   delete. Delete asks for the network's id and, when the network is bound to
-  the segment that carries kcc's own connection, arms the router's fail-safe timer; on the
+  the segment that carries kcc's own connection, asks for confirmation (the fail-safe timer is optional); on the
   command line and over MCP it asks for no typed id.
   `kcc wifi network ...` and `kcc wifi radio-option` / `radio-standard` and the MCP tool
   `kcc_wifi_write` (`network_*` ops) do the same. The router's 802.11v setting and airtime
@@ -357,7 +359,7 @@ The network area has tabs:
   provider name replaced it), and the message says what is left. Forget (typed station name) brings the
   station down and clears its network name, password, security and description. A station that may
   carry kcc's own connection to the router makes the change a management change: it asks for
-  confirmation and arms the fail-safe timer. WPS starts a push-button exchange, in which the
+  confirmation (the fail-safe timer is optional). WPS starts a push-button exchange, in which the
   station receives the access point's credentials, and WPS status shows what the router reports.
   The password is stored encoded by the router: the page shows only set or not set. kcc offers no
   scan for networks, because the router's command catalog has no scan command for a station.
@@ -374,7 +376,7 @@ The network area has tabs:
   to a blacklist, and removing from or clearing a whitelist can shut a client out: on an
   interface kcc may reach the router through, they ask first and run inside the fail-safe
   timer. A whitelist over a list with no address shuts out every client of its interface, so
-  setting one asks first and runs inside the fail-safe timer on any interface (`kcc wifi acl
+  setting one asks first and can run inside the fail-safe timer you ask for on any interface (`kcc wifi acl
   type` needs `--yes`, MCP `confirm`). Clearing sends one line per address and does not stop
   at a refused line: with three addresses, when the router refuses one of the three removals,
   the other two are gone, the refused one stays, and the page reports the router's refusal.
@@ -475,7 +477,7 @@ on the network, routing, NAT and firewall pages alike.
   lists (Set, Reset), the analyser's memory watcher and debug log, the upstream rate limits of
   Smart Queue Management (Add a limit, Remove) and the traffic monitor. A limit is a number in the
   router's unit from 1, or Automatic; setting one is a management change, so it asks for the
-  confirmation and runs inside the router's recovery timer, because a limit on the connection kcc
+  confirmation and can run inside the fail-safe timer you ask for, because a limit on the connection kcc
   uses can cut it off. The traffic monitor lists the clients the analyser knows with what each
   received and sent, 25 at a time, and the analyser's counters. Nothing here is saved to the
   startup configuration until you save the configuration.
@@ -757,7 +759,7 @@ wireguard-peer-routing <interface> <public-key> <all-traffic|local-and-custom>`,
 `wireguard_listen_port` and `wireguard_peer_routing` of `kcc_vpn_servers_write`; the interface, the
 peer's whole public key and the port are listed first, and a value the server already has, or a
 port another server has, is refused). Changing the listen port is a management change: the remote clients reach the router on that
-port, so the change is confirmed and runs under the recovery timer. The routing mode is derived from
+port, so the change is confirmed and can run under the fail-safe timer you ask for. The routing mode is derived from
 the peer's IPv4 default range (`0.0.0.0 0.0.0.0` among its allowed addresses); IPv6 ranges are not
 written by kcc. A peer's public key is shown whole; no private or preshared key is read here.
 
@@ -822,7 +824,7 @@ router does not list is refused with nothing sent. Removing a connection is clas
 the command line, and a role that may destroy where the surface checks it); only the removal that undoes
 a failed addition runs under the addition's own write permission. Bringing a connection up or down is a
 write, as `kcc vpn enable` is. They are
-management changes (confirmation and the recovery timer) when the connection may carry kcc's own
+management changes (confirmation; the recovery timer is optional) when the connection may carry kcc's own
 connection, and so is adding a tunnel with an address of its own interface.
 
 ## System
@@ -869,7 +871,7 @@ connection, and so is adding a tunnel with an address of its own interface.
   has no backup panel. A migration copies the lockout policies and leaves the backup password and state on
   the source.
 - **Router users**: router accounts and their tags; add (with an optional password),
-  set a password, and delete. These are risky changes run under the fail-safe timer.
+  set a password, and delete. These are risky changes that can run under the fail-safe timer you ask for.
   kcc refuses to delete the accounts it logs in with (the profile's login and its
   read-only login), to change their passwords or to remove their tags: change such a
   password on the router, then enter it in kcc with Edit router. An API token profile
@@ -916,7 +918,7 @@ connection, and so is adding a tunnel with an address of its own interface.
   lists the published web applications with who may reach each from the Internet (nobody,
   anybody, or anybody who signs in with a router account: `ip http proxy <name>
   security-level private|public` and `auth`), changes that mode (a management change: it
-  asks first and runs under the fail-safe timer), adds an entry (a destination and two options, as
+  asks first and can run under the fail-safe timer you ask for), adds an entry (a destination and two options, as
   the Add button, `kcc keendns add-proxy` and `proxy_add` do), changes its destination and
   options (`kcc keendns set-proxy`, `proxy_options`) and removes it; an entry the router
   does not list under exactly that spelling is refused for a change and an entry it lists in any
@@ -953,7 +955,7 @@ connection, and so is adding a tunnel with an address of its own interface.
   keeps it when you edit anything else; only "No service: stop updating" clears a service,
   and a service the catalog lacks cannot be chosen. An update URL is stored as typed, so do
   not put a password or token in it. A change to a profile whose domain is the name kcc reaches the
-  router by asks first and runs inside the fail-safe timer. `kcc dyndns` and MCP
+  router by asks first and can run inside the fail-safe timer you ask for. `kcc dyndns` and MCP
   `kcc_dyndns_read` and `kcc_dyndns_write` do the same.
 - **Packet capture** (`/system/capture`): the router's capture rules with how each capture
   stands. Set a rule gives an interface (spelled as the router lists it, such as `Bridge0`) a
@@ -1042,7 +1044,7 @@ router is asked).
 **Settings.** Chroot, time zone and DNS override need `Write`, the startup script and
 Remove Entware need `Destructive`. While **chroot** is on, Entware's start scripts run
 with `/opt` as their root and kcc refuses every SSH action that contacts the router.
-**DNS override** frees the router's DNS port 53 for a DNS server inside Entware and runs under the fail-safe timer:
+**DNS override** frees the router's DNS port 53 for a DNS server inside Entware and can run under the fail-safe timer you ask for:
 while it is on, every device at home resolves names only through that server, so nobody
 can open websites if it does not run. The page also says when the router's DNS filter
 uses the `opkg` engine, which stops with Entware. **Remove Entware** clears the drive
@@ -1136,8 +1138,8 @@ compare in order is refused with exit 4. `kcc preset delete <id>` is destructive
 or an uploaded file, encrypted at rest. Open a preset to see its redacted lines, reveal
 them (RevealSecrets, audited), apply it to a router, or delete it. Copy settings
 (`/ui/copy`) does the same without storing a preset. Both walk through source, target,
-options (Merge or Mirror, WireGuard keys), review, inputs, apply under the fail-safe
-timer, then "Keep on the router, not saved (a reboot undoes it)", "Save to startup" or "Roll back". Unsaved drafts of a new preset live in
+options (Merge or Mirror, WireGuard keys), review, inputs, apply
+(the fail-safe timer only if you tick it), then "Keep on the router, not saved (a reboot undoes it)", "Save to startup" or "Roll back". Unsaved drafts of a new preset live in
 memory for an hour and are lost on restart. [MIGRATION.md](MIGRATION.md) explains the
 groups and rules.
 

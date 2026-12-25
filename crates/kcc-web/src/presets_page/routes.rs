@@ -77,6 +77,10 @@ pub(crate) fn router(state: &WebState) -> Router<WebState> {
             get(downloads::download),
         )
         .route(
+            "/ui/presets/runs/{run}/keep-alive",
+            post(finish::keep_alive::<Record>),
+        )
+        .route(
             "/ui/presets/runs/{run}/{way}",
             post(finish::choose::<Record>),
         )

@@ -10,22 +10,21 @@ use kcc_catalog::HttpMethod;
 use kcc_domain::RouterCtx;
 use serde_json::json;
 
-use super::{ApplyError, ApplyRequest, settle::Stop};
+use super::{ApplyError, ApplyRequest};
 
 /// Installs approved prerequisites under recovery, then forces review of a new inventory.
 ///
 /// # Errors
-/// Returns prerequisite validation, workflow, or reconnect failures as [`Stop::Armed`] until
-/// `components commit` is sent, and as [`Stop::Rebooted`] after it. Success returns
-/// `ReplanRequired` with nothing armed: the commit reboots the router onto its saved
-/// configuration, which clears the recovery timer, and an earlier executable plan is never
-/// applied to the changed firmware.
+/// Returns prerequisite validation, workflow, or reconnect failures. Success returns
+/// `ReplanRequired`: the commit reboots the router onto its saved configuration and an
+/// earlier executable plan is never applied to the changed firmware. The caller turns the
+/// recovery it armed off, as the router keeps its fail-safe mode across a reboot.
 // NOT cancel-safe: component commit reboots the target and changes installed firmware.
 pub(super) async fn install(
     request: &ApplyRequest,
     changes: &mut ChangeSet,
     ctx: &RouterCtx,
-) -> Result<(), Stop> {
+) -> Result<(), ApplyError> {
     if request.options.install_components.is_empty() {
         return Ok(());
     }
@@ -36,7 +35,7 @@ pub(super) async fn install(
                 .bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
         {
-            return Err(Stop::Armed(ApplyError::Validation));
+            return Err(ApplyError::Validation);
         }
         let validated = ctx
             .catalog
@@ -45,16 +44,16 @@ pub(super) async fn install(
                 HttpMethod::Post,
                 &json!({"component":name}),
             )
-            .map_err(|_issues| Stop::Armed(ApplyError::Validation))?;
+            .map_err(|_issues| ApplyError::Validation)?;
         commands.push(
             ValidatedCli::new(format!("components install {name}"), validated)
-                .map_err(|_error| Stop::Armed(ApplyError::Validation))?,
+                .map_err(|_error| ApplyError::Validation)?,
         );
     }
     let validated = ctx
         .catalog
         .validate("components commit", HttpMethod::Post, &json!({}))
-        .map_err(|_issues| Stop::Armed(ApplyError::Validation))?;
+        .map_err(|_issues| ApplyError::Validation)?;
     for command in commands {
         drop(
             changes
@@ -65,7 +64,7 @@ pub(super) async fn install(
                     json!({"prerequisite":true}),
                 ))
                 .await
-                .map_err(|_error| Stop::Armed(ApplyError::Workflow))?,
+                .map_err(|_error| ApplyError::Workflow)?,
         );
     }
     // A refused or lost commit may not have rebooted the router, so its timer is still treated
@@ -75,13 +74,13 @@ pub(super) async fn install(
             .apply_cli(CliChangeRequest::terminal(
                 vec![
                     ValidatedCli::new("components commit".to_owned(), validated)
-                        .map_err(|_error| Stop::Armed(ApplyError::Validation))?,
+                        .map_err(|_error| ApplyError::Validation)?,
                 ],
                 Permission::Destructive,
                 json!({"prerequisite":true}),
             ))
             .await
-            .map_err(|_error| Stop::Armed(ApplyError::Workflow))?,
+            .map_err(|_error| ApplyError::Workflow)?,
     );
     for _attempt in 0..120_u16 {
         request.options.clock.wait(Duration::from_secs(1)).await;
@@ -96,16 +95,16 @@ pub(super) async fn install(
             .client()
             .detect()
             .await
-            .map_err(|_error| Stop::Rebooted(ApplyError::Unreachable))?;
+            .map_err(|_error| ApplyError::Unreachable)?;
         if !request
             .options
             .install_components
             .iter()
             .all(|name| info.components.contains(name))
         {
-            return Err(Stop::Rebooted(ApplyError::Verification));
+            return Err(ApplyError::Verification);
         }
-        return Err(Stop::Rebooted(ApplyError::ReplanRequired));
+        return Err(ApplyError::ReplanRequired);
     }
-    Err(Stop::Rebooted(ApplyError::Unreachable))
+    Err(ApplyError::Unreachable)
 }

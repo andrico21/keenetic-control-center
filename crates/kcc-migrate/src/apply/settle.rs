@@ -1,86 +1,65 @@
-//! Recovery outcome when preflight stops after the recovery timer was armed.
+//! Arming the run's recovery timer, and turning it off when preflight stops.
 
-use kcc_app::{
-    permissions::Permission,
-    workflow::{ChangeSet, fail_safe},
-};
+use kcc_app::{permissions::Permission, workflow::ChangeSet};
 use kcc_domain::{
     RouterCtx,
-    configuration::{SafetyMode, SafetyNet},
+    configuration::{SafetyMode, SafetyNet, was_already_on},
 };
 
 use super::ApplyError;
 
-/// Where preflight stopped relative to the rebooting component commit.
-#[derive(Debug)]
-pub(super) enum Stop {
-    /// The router has not rebooted, so the timer armed before this step is still pending.
-    Armed(ApplyError),
-    /// The component commit was sent and reboots the router onto its saved configuration.
-    Rebooted(ApplyError),
+/// Arms recovery for `seconds` under the run's `Migrate`; an arm whose result was lost
+/// is disarmed, and a mode that was already on is left on.
+///
+/// # Errors
+/// [`ApplyError::TimerInUse`] when the router answered that its mode was already on,
+/// [`ApplyError::Workflow`] when the disarm after a lost arm succeeded, otherwise
+/// [`ApplyError::ArmUnconfirmed`].
+// NOT cancel-safe: the arm or the disarm can reach the router before the caller receives
+// its result.
+pub(super) async fn arm(
+    changes: &mut ChangeSet,
+    ctx: &RouterCtx,
+    mode: SafetyMode,
+    seconds: u64,
+) -> Result<(), ApplyError> {
+    match SafetyNet::arm(changes, ctx, mode, seconds, Permission::Migrate).await {
+        Ok(armed) if was_already_on(&armed) => Err(ApplyError::TimerInUse),
+        Ok(_armed) => Ok(()),
+        // The arm may still have reached the router.
+        Err(_lost) => Err(match disarm(changes, ctx, mode).await {
+            Ok(()) => ApplyError::Workflow,
+            Err(()) => ApplyError::ArmUnconfirmed,
+        }),
+    }
 }
 
-impl Stop {
-    /// Arms recovery for `seconds` under the run's `Migrate`; an arm whose result was lost
-    /// is disarmed.
-    ///
-    /// # Errors
-    /// [`ApplyError::Workflow`] when the disarm after a lost arm succeeded, otherwise
-    /// [`ApplyError::ArmUnconfirmed`].
-    // NOT cancel-safe: the arm or the disarm can reach the router before the caller receives
-    // its result.
-    pub(super) async fn arm(
-        changes: &mut ChangeSet,
-        ctx: &RouterCtx,
-        mode: SafetyMode,
-        seconds: u64,
-    ) -> Result<(), ApplyError> {
-        if SafetyNet::arm(changes, ctx, mode, seconds, Permission::Migrate)
-            .await
-            .is_err()
-        {
-            return Err(Self::unconfirmed_arm(changes, ctx, mode).await);
-        }
-        Ok(())
+/// Turns off the recovery this run armed, also after a reboot: the router keeps its
+/// fail-safe mode across one.
+///
+/// The original error is kept only when the disarm was read back; otherwise the result is
+/// [`ApplyError::FinishFailed`], which reports recovery as still armed.
+// NOT cancel-safe: the disarm can reach the router before the caller receives its result.
+pub(super) async fn settle(
+    error: ApplyError,
+    changes: &mut ChangeSet,
+    ctx: &RouterCtx,
+    mode: SafetyMode,
+) -> ApplyError {
+    match disarm(changes, ctx, mode).await {
+        Ok(()) => error,
+        Err(()) => ApplyError::FinishFailed,
     }
+}
 
-    /// Disarms after an arm whose result was lost, since the arm may still have reached the
-    /// router, and returns the error to report.
-    // NOT cancel-safe: the disarm can reach the router before the caller receives its result.
-    async fn unconfirmed_arm(
-        changes: &mut ChangeSet,
-        ctx: &RouterCtx,
-        mode: SafetyMode,
-    ) -> ApplyError {
-        match SafetyNet::disarm(changes, ctx, mode, Permission::Migrate).await {
-            Ok(_receipt) => ApplyError::Workflow,
-            Err(_cleanup) => ApplyError::ArmUnconfirmed,
-        }
-    }
-
-    /// Disarms a pending timer, or checks that the reboot cleared it, and returns the
-    /// error to report.
-    ///
-    /// The original error is kept only when no timer is left; otherwise the result is
-    /// [`ApplyError::FinishFailed`], which reports recovery as still armed.
-    // NOT cancel-safe: the disarm can reach the router before the caller receives its result.
-    pub(super) async fn settle(
-        self,
-        changes: &mut ChangeSet,
-        ctx: &RouterCtx,
-        mode: SafetyMode,
-    ) -> ApplyError {
-        match self {
-            Self::Armed(error) => {
-                match SafetyNet::disarm(changes, ctx, mode, Permission::Migrate).await {
-                    Ok(_receipt) => error,
-                    Err(_cleanup) => ApplyError::FinishFailed,
-                }
-            }
-            Self::Rebooted(error) => match changes.current_last_change().await {
-                Ok(state) if fail_safe::armed(&state.fail_safe) != Some(true) => error,
-                Ok(_) | Err(_) => ApplyError::FinishFailed,
-            },
-        }
-    }
+/// Disarms under the run's `Migrate`.
+///
+/// # Errors
+/// A disarm that was not read back; the workflow logs why.
+// NOT cancel-safe: the disarm can reach the router before the caller receives its result.
+async fn disarm(changes: &mut ChangeSet, ctx: &RouterCtx, mode: SafetyMode) -> Result<(), ()> {
+    SafetyNet::disarm(changes, ctx, mode, Permission::Migrate)
+        .await
+        .map(drop)
+        .map_err(drop)
 }

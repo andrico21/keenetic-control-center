@@ -14,10 +14,8 @@ use crate::server_schedules::actions::{ActionDeps, ActionResult, failed};
 /// Reserves the router's lease for `request`, starts the applier's job, and ends the
 /// apply once its verdict is in; the result carries the job, which has ended by then.
 ///
-/// A preparation that failed with the fail-safe timer possibly armed keeps the job, and
-/// so the lease, until the timer has run out on the apply clock.
-// NOT cancel-safe: dropped after the job started, the applier runs on detached, and a
-// dropped applier leaves the router's fail-safe timer armed.
+/// The request asks for no recovery timer: nobody watches a scheduled run.
+// NOT cancel-safe: dropped after the job started, the applier runs on detached.
 pub(super) async fn run(deps: &ActionDeps, mut request: ApplyRequest) -> ActionResult {
     match deps
         .workflow()
@@ -27,7 +25,6 @@ pub(super) async fn run(deps: &ActionDeps, mut request: ApplyRequest) -> ActionR
         Err(WorkflowError::RouterBusy { actor: _ }) => return ActionResult::Busy,
         Err(_error) => return failed("router"),
     }
-    request.options.hold_armed_failure = true;
     let router = request.target.clone();
     let (id, done) = match Applier::start(deps.jobs(), request).await {
         Ok(started) => started,
@@ -41,13 +38,9 @@ pub(super) async fn run(deps: &ActionDeps, mut request: ApplyRequest) -> ActionR
     result.in_job(id)
 }
 
-/// Waits for the applier of `router` and ends its run.
-///
-/// A verified apply is kept unsaved, a failed one rolled back. When that finish fails,
-/// the applier and its lease are kept until the fail-safe timer has run out on the apply
-/// clock, and the router's `show last-change` tells how the run ended.
-// NOT cancel-safe: dropped while it finishes or waits, the applier is dropped with the
-// router's fail-safe timer possibly armed and the outcome lost.
+/// Waits for the applier of `router` and ends its run: a verified apply is kept unsaved,
+/// and so is what a failed one sent, as undoing it would reboot the router.
+// NOT cancel-safe: dropped while it waits, the outcome is lost.
 async fn conclude(
     deps: &ActionDeps,
     router: &str,
@@ -55,25 +48,16 @@ async fn conclude(
 ) -> ActionResult {
     let mut applier = match done.await {
         Ok(Ok(applier)) => applier,
-        Ok(Err(error)) => return failed(unprepared(error)),
+        Ok(Err(_error)) => return failed("preset_failed"),
         Err(_lost) => return failed("job_lost"),
     };
-    let verified = applier.report().failure.is_none();
-    let finished = if verified {
-        applier.keep_unsaved().await
-    } else {
-        applier.rollback().await
-    };
-    if finished.is_err() {
-        deps.apply_clock().wait(applier.recovery_left()).await;
-        let state = last_change(deps, router).await;
-        drop(applier);
-        return failed(recovered(state.as_ref()));
+    if applier.report().failure.is_some() {
+        return failed("preset_stopped_unsaved");
+    }
+    if applier.keep_unsaved().await.is_err() {
+        return failed("preset_state_unknown");
     }
     drop(applier);
-    if !verified {
-        return failed("preset_rolled_back");
-    }
     let checksum = last_change(deps, router)
         .await
         .and_then(|state| state.checksum);
@@ -81,29 +65,6 @@ async fn conclude(
         unsaved: true,
         checksum,
         job: None,
-    }
-}
-
-/// The error code of an apply whose preparation failed.
-///
-/// No applier exists, so nothing is rolled back; the fail-safe timer may still be armed
-/// when its arming or its cleanup went unconfirmed, and the job then keeps the lease until
-/// the timer has run out.
-pub(super) const fn unprepared(error: ApplyError) -> &'static str {
-    if error.recovery_armed() {
-        "preset_failed_armed"
-    } else {
-        "preset_failed"
-    }
-}
-
-/// The error code of a run whose finish failed, from `show last-change` once the fail-safe
-/// timer ran out: restored when the router answers that nothing is unsaved.
-pub(super) fn recovered(state: Option<&LastChangeState>) -> &'static str {
-    if state.and_then(|last| last.unsaved) == Some(false) {
-        "preset_restored"
-    } else {
-        "preset_state_unknown"
     }
 }
 

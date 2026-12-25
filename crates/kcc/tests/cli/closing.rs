@@ -99,7 +99,6 @@ async fn resumed_closing_failures_report_armed() -> TestResult {
                     .iter()
                     .find(|entry| entry.action == "cli.change" && entry.outcome == "failed")
                     .ok_or("missing failed finish audit")?;
-                let armed = !(mode == "router" && lost);
                 if run.code != 6_i32
                     || !run.stderr.contains(&tr(
                         Locale::En,
@@ -107,7 +106,7 @@ async fn resumed_closing_failures_report_armed() -> TestResult {
                         None,
                     ))
                     || failed.params_redacted.get("fail_safe_armed") != Some(&json!(true))
-                    || handle.recovery_armed() != armed
+                    || !handle.recovery_armed()
                 {
                     failures.push(format!(
                         "{path} {mode} lost={lost}: {run:?}; audit={failed:?}; armed={}",

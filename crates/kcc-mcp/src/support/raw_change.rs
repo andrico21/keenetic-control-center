@@ -7,7 +7,8 @@ use kcc_catalog::Risk;
 use kcc_domain::configuration::{SafetyMode, SafetyNet, bracket};
 
 use crate::{
-    KccMcp, McpFailure, McpIdentity, RouterId, authorize_routers, support::errors::map_recovery,
+    KccMcp, McpFailure, McpIdentity, RouterId, authorize_routers,
+    support::{call, errors::map_recovery},
 };
 
 /// Checks a raw change of `risk` before router discovery: the server switch and
@@ -36,8 +37,8 @@ pub(crate) fn authorize(
     Ok(())
 }
 
-/// Runs a change, inside the router's recovery timer when `target.2` names the permission
-/// of a management change.
+/// Runs a change; inside the router's recovery timer only when `target.2` names the
+/// permission of a management change and the caller asked for the timer.
 ///
 /// # Errors
 ///
@@ -73,7 +74,7 @@ where
 {
     let (host, identity, management) = target;
     let mut changes = server.begin_change(host, identity).await?;
-    let Some(permission) = management else {
+    let Some(permission) = management.filter(|_| call::fail_safe_requested()) else {
         return work(&mut changes).await.map(|(value, _applied)| value);
     };
     let mode =

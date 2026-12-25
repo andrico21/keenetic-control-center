@@ -15,11 +15,8 @@ use kcc_app::{
     registry::RouterRegistry,
     workflow::{ChangeSet, ChangeWorkflow},
 };
-use kcc_catalog::{Catalog, Risk};
-use kcc_domain::{
-    RouterCtx, clients,
-    configuration::{SafetyMode, bracket::guarded},
-};
+use kcc_catalog::Catalog;
+use kcc_domain::{RouterCtx, clients};
 
 use super::{ActionDeps, ActionResult, Call, failed, failure};
 use crate::server_schedules::eligible::registered;
@@ -100,30 +97,10 @@ async fn run(switch: Switch) -> ActionResult {
     ) else {
         return failed("plan");
     };
-    let applied = if operation.risk == Risk::Management {
-        let Ok(mode) = SafetyMode::for_change(&changes) else {
-            return failed("router");
-        };
-        guarded(
-            &mut changes,
-            &router,
-            mode,
-            operation.permission,
-            || true,
-            async |bracketed: &mut ChangeSet, context: &RouterCtx| {
-                clients::apply(bracketed, context, &operation)
-                    .await
-                    .map(|result| (result.unsaved, true))
-            },
-        )
+    // Nobody watches a scheduled run, so it arms no recovery timer.
+    let applied = clients::apply(&mut changes, &router, &operation)
         .await
-        .map_err(|_failure| ())
-    } else {
-        clients::apply(&mut changes, &router, &operation)
-            .await
-            .map(|result| result.unsaved)
-            .map_err(|_error| ())
-    };
+        .map(|result| result.unsaved);
     let Ok(unsaved) = applied else {
         return failed("router");
     };

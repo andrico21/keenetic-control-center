@@ -34,6 +34,11 @@ impl WriteCause {
     pub const fn of(error: &WorkflowError) -> Option<Self> {
         match error {
             WorkflowError::Rci(rci) => Some(Self::of_rci(rci)),
+            WorkflowError::AccountIncomplete {
+                name: _,
+                removed: _,
+                cause,
+            } => Self::of(cause),
             WorkflowError::VerificationFailed { field: _ } => Some(Self::NotApplied),
             WorkflowError::UndecodableConfig
             | WorkflowError::UnexpectedBody

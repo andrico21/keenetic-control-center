@@ -8,7 +8,7 @@ use kcc_i18n::{
     locale::Locale,
 };
 
-use super::{Ask, Dialog, Resubmit, Saved, Typed, Words};
+use super::{Ask, Dialog, FAIL_SAFE_MINUTES, Resubmit, Saved, Typed, Words};
 use crate::{
     errors,
     page_kit::{context::fragment_shell, respond},
@@ -82,6 +82,7 @@ impl Dialog {
             lists: Vec::new(),
             resubmit,
             ask: Ask::Acknowledge,
+            opt_in: None,
         }
     }
 
@@ -103,6 +104,18 @@ impl Dialog {
         );
         Self::new(locale, words, Resubmit::new(action, "#dialog-content"))
             .asking(Ask::Typed(Typed::object(locale, name)))
+    }
+
+    /// Offers the recovery timer: an unchecked box saying what it does.
+    pub(crate) fn offering_fail_safe(mut self) -> Self {
+        let mut args = FluentArgs::new();
+        args.set("minutes", FAIL_SAFE_MINUTES.to_string());
+        self.opt_in = Some(tr(
+            self.shell.locale(),
+            keys::WEB_FAIL_SAFE_OPT_IN,
+            Some(&args),
+        ));
+        self
     }
 
     /// The dialog sending `ask` along.

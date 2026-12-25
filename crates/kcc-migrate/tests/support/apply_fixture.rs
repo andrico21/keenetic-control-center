@@ -172,7 +172,7 @@ impl Fixture {
         let inventory =
             TargetInventory::collect(&inventory_client, Some(source_version("4.3.0")?)).await?;
         let plan = Planner::plan(&source, &inventory, &MigrationMaps::default(), choices)?;
-        Ok(ApplyRequest::new(
+        let mut request = ApplyRequest::new(
             Arc::clone(&self.workflow),
             self.audit.clone(),
             Actor::new(ActorKind::Cli, "operator".to_owned()),
@@ -180,7 +180,9 @@ impl Fixture {
             "target".to_owned(),
             plan,
             ApplySource::File(SecretBytes::from(text.into_bytes())),
-        ))
+        );
+        request.options.fail_safe = true;
+        Ok(request)
     }
 
     /// Reads normalized saved lines for exact executable-plan comparison.

@@ -4,7 +4,8 @@
 //! finish the verified changes; Roll back restores the saved configuration (the router
 //! name typed; it needs `Destructive`). The countdown shows how long the router's
 //! fail-safe timer still runs. An apply that changed nothing to keep offers to plan again
-//! (a migration that needs a new plan), go back to the preview, or finish.
+//! (a migration that needs a new plan), go back to the preview, or finish. While a run that
+//! asked for the timer waits, the open page keeps the countdown alive once a minute.
 
 use askama::Template;
 use kcc_i18n::{
@@ -72,8 +73,10 @@ pub(crate) struct Panel {
     message: String,
     /// What the apply did.
     facts: Vec<(String, String)>,
-    /// Whether the changes wait under the router's timer.
+    /// Whether the changes wait for the final choice.
     pending: bool,
+    /// Whether they wait under the router's timer, which this open page keeps alive.
+    timed: bool,
     /// The sentence under the counts while they wait, if the wizard has one.
     waiting: Option<String>,
     /// The note shown when they wait but the role may not roll them back.
@@ -98,14 +101,15 @@ impl Panel {
         let record = visit.record();
         let target = record.target().unwrap_or_default();
         let ended = record.run().and_then(|run| run.ended().cloned());
-        let held = match visit.session().live() {
-            Some(live) => live
-                .applier()
-                .await
-                .as_ref()
-                .map(|applier| (applier.report().verified, applier.report().finished)),
+        let waiting_on = match visit.session().live() {
+            Some(live) => live.applier().await.as_ref().map(|applier| {
+                let report = applier.report();
+                (report.verified, report.finished, applier.uses_fail_safe())
+            }),
             None => None,
         };
+        let timed = waiting_on.is_some_and(|(_, finished, timer)| timer && !finished);
+        let held = waiting_on.map(|(verified, finished, _)| (verified, finished));
         let failure = ended
             .as_ref()
             .and_then(|end| end.failure().map(str::to_owned));
@@ -142,7 +146,7 @@ impl Panel {
                 ("rollback", keys::MIGRATE_ROLLBACK, "danger-ghost", DIALOG),
             ),
             (
-                !pending && !replan,
+                (!pending || (!verified && !timed)) && !replan,
                 ("close", keys::WEB_MIGRATE_CLOSE, "ghost", STEP),
             ),
         ];
@@ -154,6 +158,7 @@ impl Panel {
             message: tr(locale, key, None),
             facts: ended.map_or_else(Vec::new, |end| facts(end.applied(), end.failed(), locale)),
             pending,
+            timed,
             waiting: F::WAITING.map(|text| tr(locale, text, None)),
             forbidden: (pending && !rollback).then(|| tr(locale, F::ROLLBACK_FORBIDDEN, None)),
             actions: keeping

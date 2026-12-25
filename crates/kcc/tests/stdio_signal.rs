@@ -151,7 +151,7 @@ async fn signalled_during_a_bracket(signal: Signal) -> TestResult {
     let mut stdio = StdioServer::start(directory.path(), &format!("http://{relay}"))?;
     stdio.send(&json!({"jsonrpc":"2.0","id":1_u32,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"signal","version":"1"}}}))?;
     stdio.send(&json!({"jsonrpc":"2.0","method":"notifications/initialized"}))?;
-    stdio.send(&json!({"jsonrpc":"2.0","id":2_u32,"method":"tools/call","params":{"name":"kcc_cli_parse","arguments":{"host":"router","line":"no interface Bridge0","confirm":true}}}))?;
+    stdio.send(&json!({"jsonrpc":"2.0","id":2_u32,"method":"tools/call","params":{"name":"kcc_cli_parse","arguments":{"host":"router","line":"no interface Bridge0","confirm":true,"fail_safe":true}}}))?;
     timeout(PROCESS_TIMEOUT, reached.notified()).await?;
 
     stdio.signal(signal)?;

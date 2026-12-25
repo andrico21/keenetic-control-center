@@ -2,9 +2,10 @@
 //!
 //! Every change runs inside a leased change set: permission and scope, one pre-change
 //! backup per window, the conflict check, the read-back the plan asks for, and the audit
-//! entry. A management change also runs inside the router's recovery timer, through the
-//! shared safety bracket ([`kcc_domain::configuration::bracket`]): armed before the
-//! change, disarmed afterwards, and reported as still armed when the disarm failed.
+//! entry. A management change whose operator asked for it also runs inside the router's
+//! recovery timer, through the shared safety bracket
+//! ([`kcc_domain::configuration::bracket`]): armed before the change, disarmed afterwards,
+//! and reported as still armed when the disarm failed. kcc arms no timer unasked.
 
 use kcc_app::{
     audit::{Actor, ActorKind},
@@ -18,6 +19,7 @@ use kcc_catalog::{Catalog, HttpMethod, ValidatedRequest};
 use kcc_domain::{
     DomainError, RouterCtx,
     configuration::{SafetyMode, bracket::guarded, recovery},
+    router_users,
 };
 use kcc_i18n::{
     bundle::{MessageKey, tr},
@@ -49,6 +51,9 @@ pub(crate) enum Change {
     Batch(BatchChangeRequest, Vec<ValidatedRequest>),
     /// CLI lines, sent with `parse`.
     Cli(CliChangeRequest),
+    /// The CLI lines that add the named account with its password; a failure removes the
+    /// account again.
+    Account(CliChangeRequest, String),
     /// One deletion.
     Delete(ChangeRequest),
 }
@@ -72,7 +77,7 @@ impl Change {
                     .flat_map(|validated| field_names(validated.value()))
                     .collect(),
             ),
-            Self::Cli(request) => lines(&request.commands),
+            Self::Cli(request) | Self::Account(request, _) => lines(&request.commands),
         };
         json!({ "operations": paths, "fields": fields })
     }
@@ -87,7 +92,7 @@ impl Change {
                         .iter()
                         .all(|validated| validated.persists_immediately)
             }
-            Self::Cli(request) => {
+            Self::Cli(request) | Self::Account(request, _) => {
                 !request.commands.is_empty()
                     && request
                         .commands
@@ -105,7 +110,7 @@ impl Change {
                 .iter()
                 .flat_map(|validated| validated.persisted_paths.iter().cloned())
                 .collect(),
-            Self::Cli(request) => request
+            Self::Cli(request) | Self::Account(request, _) => request
                 .commands
                 .iter()
                 .flat_map(|command| command.validated().persisted_paths.iter().cloned())
@@ -249,6 +254,15 @@ impl Refused {
         let message = failure.message_key();
         let error = failure.into_source();
         let said = match (&error, message) {
+            // The account's fate is the message; the armed timer is said by the flag.
+            (
+                WorkflowError::AccountIncomplete {
+                    name: _,
+                    removed: _,
+                    cause: _,
+                },
+                _,
+            ) if !armed => Said::Error,
             (WorkflowError::Unowned, _) => Said::Unowned,
             (_, Some(key)) => Said::Bracket { key, armed },
             (_, None) => Said::Error,
@@ -315,8 +329,10 @@ pub(crate) struct Plan<'call> {
     facts: &'call RouterFacts,
     /// The signed-in user.
     user: &'call CurrentUser,
-    /// Whether the change runs inside the router's recovery timer.
+    /// Whether the change may run inside the router's recovery timer.
     management: bool,
+    /// Whether it never does, whatever the request asked.
+    untimed: bool,
 }
 
 impl<'call> Plan<'call> {
@@ -331,10 +347,17 @@ impl<'call> Plan<'call> {
             facts,
             user,
             management: false,
+            untimed: false,
         }
     }
 
-    /// Sets the stakes of the change: a management change runs inside the recovery
+    /// A change that never runs inside the recovery timer.
+    pub(crate) const fn untimed(mut self) -> Self {
+        self.untimed = true;
+        self
+    }
+
+    /// Sets the stakes of the change: a management change may run inside the recovery
     /// timer, whatever risk its other operations raise it to.
     pub(crate) const fn at(mut self, stakes: Stakes) -> Self {
         self.management = stakes.management();
@@ -355,7 +378,7 @@ pub(crate) async fn apply(mut plan: Plan<'_>, change: Change) -> Result<Landed, 
                 && checks.iter().any(ValidatedRequest::contains_management),
             request.permission,
         ),
-        Change::Cli(request) => (
+        Change::Cli(request) | Change::Account(request, _) => (
             request.permission == Permission::RawRci
                 && request
                     .commands
@@ -379,16 +402,16 @@ pub(crate) async fn apply(mut plan: Plan<'_>, change: Change) -> Result<Landed, 
         Change::Request(request) => (false, request.permission),
     };
     plan.management |= management;
-    apply_with(plan, permission, async move |changes, _context| {
-        send(changes, change).await
+    apply_with(plan, permission, async move |changes, context| {
+        send(changes, context, change).await
     })
     .await
 }
 
 /// Runs `work` in a leased change set for `plan`, with the router's domain context.
 ///
-/// A management change runs inside the router's recovery timer, through the shared
-/// bracket, authorized by `permission`, the permission of the change.
+/// A management change whose request asked for it runs inside the router's recovery
+/// timer, through the shared bracket, authorized by `permission`, the permission of the change.
 ///
 /// Before the first change reaches the router it holds its request (`brackets::hold`),
 /// so that neither the request budget nor a browser that leaves cancels a write the
@@ -424,7 +447,7 @@ where
         .map_err(|error| Refused::plain(error.into()))?;
     let context = RouterCtx::new(client, plan.facts.catalog().clone());
     let mode =
-        if plan.management {
+        if plan.management && !plan.untimed && brackets::fail_safe_asked() {
             Some(SafetyMode::for_change(&changes).map_err(|_unknown| {
                 Refused::said(WorkflowError::InvalidResponse, Said::ModeUnknown)
             })?)
@@ -490,8 +513,20 @@ where
 ///
 /// Returns the workflow error of the request.
 // NOT cancel-safe: see `apply_with`.
-async fn send(changes: &mut ChangeSet, change: Change) -> Result<Applied, WorkflowError> {
+async fn send(
+    changes: &mut ChangeSet,
+    context: &RouterCtx,
+    change: Change,
+) -> Result<Applied, WorkflowError> {
     match change {
+        Change::Account(request, name) => {
+            router_users::create_account(changes, context, &name, request)
+                .await
+                .map(|result| Applied::Cli {
+                    unsaved: result.unsaved,
+                    responses: result.responses,
+                })
+        }
         Change::Request(request) => changes.apply(request).await.map(|result| Applied::Done {
             unsaved: result.unsaved,
         }),

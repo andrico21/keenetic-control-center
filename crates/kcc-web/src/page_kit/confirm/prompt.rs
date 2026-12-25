@@ -12,6 +12,7 @@ impl Prompt {
     /// gate's own decision makes one (`Stakes::ask`).
     pub(in crate::page_kit) fn new(family: Family, guard: Guard, router: &str) -> Self {
         Self {
+            timed: true,
             family,
             guard,
             router: router.to_owned(),
@@ -26,6 +27,12 @@ impl Prompt {
     #[must_use]
     pub(crate) fn named(mut self, name: String) -> Self {
         self.name = name;
+        self
+    }
+
+    /// A change that never runs under the recovery timer, such as adding an account.
+    pub(crate) const fn untimed(mut self) -> Self {
+        self.timed = false;
         self
     }
 
@@ -103,10 +110,14 @@ impl Prompt {
             tr(locale, text, Some(&args)),
             tr(locale, button, None),
         );
-        Dialog::new(locale, words, resubmit)
+        let dialog = Dialog::new(locale, words, resubmit)
             .with_text_key(text)
             .saying(saved)
-            .asking(ask)
-            .show()
+            .asking(ask);
+        if self.timed && matches!(self.guard, Guard::Management | Guard::DestructiveManagement) {
+            dialog.offering_fail_safe().show()
+        } else {
+            dialog.show()
+        }
     }
 }

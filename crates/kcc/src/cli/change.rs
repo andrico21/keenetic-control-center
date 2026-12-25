@@ -2,7 +2,7 @@
 //!
 //! Every change runs in a leased change set (permission and scope, one pre-change backup
 //! per window, the conflict check, read-back, audit with `actor=cli:<user>`). A
-//! management change also runs inside the router's fail-safe timer, armed before and
+//! management change run with `--fail-safe` also runs inside the router's timer, armed before and
 //! disarmed after it while the router still answers. An attempt that fails after the
 //! confirmation leaves a `cli.change` audit entry with outcome `failed` and the error
 //! kind. A change the router applied while another process holds the audit append lock
@@ -220,7 +220,11 @@ where
             .begin(target.id(), ctx.principal().actor(), &role, false)
             .await?
             .with_request_id(ctx.request_id());
-        let document = match gate.timer {
+        let timer = match gate.timer {
+            Timer::Runner if ctx.globals().fail_safe() => Timer::Runner,
+            Timer::Runner | Timer::Off => Timer::Off,
+        };
+        let document = match timer {
             Timer::Off => work(&mut changes, target.router())
                 .await
                 .map(|(document, _applied)| labelled(document, gate.persists))?,

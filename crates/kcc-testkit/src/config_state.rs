@@ -200,7 +200,7 @@ fn message(text: &str) -> Value {
 }
 
 /// Exact missing-command status expected from the firmware parser.
-fn unknown(line: &str) -> Value {
+pub(crate) fn unknown(line: &str) -> Value {
     json!({"status":[{
         "status":"error",
         "code":"7405600",

@@ -5,7 +5,7 @@ use alloc::sync::Arc;
 use kcc_app::{
     permissions::Permission,
     registry::authorize,
-    workflow::{ChangeSet, ReplayOutcome, ReplayPolicy},
+    workflow::{ChangeSet, ReplayOutcome, ReplayPolicy, fail_safe},
 };
 use kcc_catalog::Catalog;
 use kcc_domain::{
@@ -20,8 +20,7 @@ use secrecy::ExposeSecret as _;
 
 use super::{
     Applier, ApplyError, ApplyReport, ApplyRequest, ApplySource, agreements, agreements::audit,
-    bootstrap, command, components, credential::LoginCredential, drift, settle::Stop,
-    unprepared::Unprepared,
+    bootstrap, command, components, credential::LoginCredential, drift, settle,
 };
 use crate::{
     planner::{LoginPassword, plain_password},
@@ -35,9 +34,9 @@ use crate::{
 /// Returns typed source, firmware, drift, agreement, or workflow failures; a failure that
 /// leaves the recovery timer possibly armed keeps the lease when the request asks for it.
 // NOT cancel-safe: cancellation after arming leaves router recovery active.
-pub(super) async fn prepare(mut request: ApplyRequest) -> Result<Applier, Unprepared> {
+pub(super) async fn prepare(mut request: ApplyRequest) -> Result<Applier, ApplyError> {
     if !TIMER_RANGE.contains(&request.options.safety_seconds) {
-        return Err(ApplyError::Validation.into());
+        return Err(ApplyError::Validation);
     }
     authorize(&request.role, Permission::Migrate, &request.target)
         .map_err(|_error| ApplyError::Workflow)?;
@@ -65,7 +64,7 @@ pub(super) async fn prepare(mut request: ApplyRequest) -> Result<Applier, Unprep
         .firmware_or(request.options.source_firmware)
         .ok_or(ApplyError::Firmware)?;
     if info.firmware.is_none_or(|target| target < firmware) {
-        return Err(ApplyError::Firmware.into());
+        return Err(ApplyError::Firmware);
     }
     let backup = original
         .download_config(ConfigKind::Startup)
@@ -77,7 +76,7 @@ pub(super) async fn prepare(mut request: ApplyRequest) -> Result<Applier, Unprep
         .map_err(|_error| ApplyError::Unreachable)?;
     drift::check(&request, &source, &backup, &running)?;
     if changes.baseline().checksum != request.plan.target_fingerprint.last_change_checksum {
-        return Err(ApplyError::Drift.into());
+        return Err(ApplyError::Drift);
     }
     let agreements = agreements::pending(&request, &original).await?;
     let catalog = Catalog::for_router(&info).map_err(|_error| ApplyError::Validation)?;
@@ -92,22 +91,18 @@ pub(super) async fn prepare(mut request: ApplyRequest) -> Result<Applier, Unprep
         drop(command::build(&catalog, line.expose_command())?);
     }
     validate_credentials(&request, &original).await?;
-    let mode = SafetyMode::decide(info.system_mode.as_ref(), changes.baseline())
+    let timer = request
+        .options
+        .fail_safe
+        .then(|| SafetyMode::decide(info.system_mode.as_ref(), changes.baseline()))
+        .transpose()
         .map_err(|_unknown| ApplyError::ModeUnknown)?;
+    if timer.is_some() && fail_safe::armed(&changes.baseline().fail_safe) == Some(true) {
+        return Err(ApplyError::TimerInUse);
+    }
     let ctx = RouterCtx::new(Arc::clone(&original), catalog);
     bootstrap::initialize(&request, &mut changes, &ctx).await?;
-    let seconds = request.options.safety_seconds;
-    if let Err(error) = Stop::arm(&mut changes, &ctx, mode, seconds).await {
-        return Err(Unprepared::after_arm(error, changes, &request.options));
-    }
-    let prepared = match initialize(&request, &mut changes, agreements).await {
-        Ok(()) => components::install(&request, &mut changes, &ctx).await,
-        Err(error) => Err(Stop::Armed(error)),
-    };
-    if let Err(stop) = prepared {
-        let error = stop.settle(&mut changes, &ctx, mode).await;
-        return Err(Unprepared::after_arm(error, changes, &request.options));
-    }
+    protected_preparation(&request, &mut changes, &ctx, (agreements, timer)).await?;
     let armed_at = request.options.clock.now();
     let credential = LoginCredential::new(
         original.credentials().login,
@@ -123,12 +118,38 @@ pub(super) async fn prepare(mut request: ApplyRequest) -> Result<Applier, Unprep
         original,
         backup,
         baseline: running,
-        mode,
+        timer,
         options: request.options,
         credential,
         armed_at,
         report,
     })
+}
+
+/// Arms the recovery the operator asked for, then accepts agreements and installs
+/// components; a failed step turns that recovery off again.
+///
+/// # Errors
+/// Returns the arm's or the step's failure, or the still-armed failure of its cleanup.
+// NOT cancel-safe: the arm, an acceptance or a component commit may reach the router before
+// the caller receives its result.
+async fn protected_preparation(
+    request: &ApplyRequest,
+    changes: &mut ChangeSet,
+    ctx: &RouterCtx,
+    (agreements, timer): (Vec<&str>, Option<SafetyMode>),
+) -> Result<(), ApplyError> {
+    if let Some(mode) = timer {
+        settle::arm(changes, ctx, mode, request.options.safety_seconds).await?;
+    }
+    let prepared = match initialize(request, changes, agreements).await {
+        Ok(()) => components::install(request, changes, ctx).await,
+        Err(error) => Err(error),
+    };
+    match (prepared, timer) {
+        (Err(stopped), Some(mode)) => Err(settle::settle(stopped, changes, ctx, mode).await),
+        (outcome, _) => outcome,
+    }
 }
 
 /// Refuses a target firmware line the request does not accept; an acknowledged

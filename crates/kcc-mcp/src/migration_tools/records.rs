@@ -103,7 +103,7 @@ impl Entry {
         job: String,
         applier: Applier,
     ) {
-        let left = applier.recovery_left();
+        let left = applier.window_left();
         migration.record_apply(job, applier);
         *lock(&self.phase) = Phase::Leased;
         drop(tokio::spawn(expire(Arc::downgrade(self), left)));

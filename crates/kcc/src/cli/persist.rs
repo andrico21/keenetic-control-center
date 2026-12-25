@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use super::{
     args_fleet::{BackupCommand, FailsafeAction},
     change::{Gate, applied, recovery_mode, run as run_change},
-    closing::reported,
+    closing::{reported, stays_on},
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome},
     files,
@@ -130,11 +130,19 @@ pub(crate) async fn failsafe(ctx: &Ctx, action: FailsafeAction, seconds: u64) ->
                     );
                     return Ok(applied(true));
                 }
-                FailsafeAction::Commit => Close::Save,
+                FailsafeAction::Commit => Close::Commit,
                 FailsafeAction::Rollback => Close::Rollback,
             };
             let closing = (step, Permission::Destructive);
-            let _: Closed = reported(ctx.out(), step, close(changes, router, mode, closing).await)?;
+            let _: Closed = reported(
+                ctx.out(),
+                step,
+                close(changes, router, Some(mode), closing).await,
+            )?;
+            // The user armed this mode: keeping or rolling back leaves it on.
+            if mode == SafetyMode::Router {
+                stays_on(ctx.out());
+            }
             Ok(applied(false))
         },
     )

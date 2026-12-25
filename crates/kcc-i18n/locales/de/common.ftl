@@ -35,19 +35,19 @@ common-duration-hours = { $count } Std.
 common-duration-minutes = { $count } Min.
 common-duration-seconds = { $count } Sek.
 
-management-disarm-failed = Die Verwaltungsänderung wurde angewendet, aber ihr Wiederherstellungstimer ließ sich nicht abschalten. Betrachten Sie den Timer als weiter aktiv: Der Router kann zur in der Startkonfiguration gespeicherten Konfiguration zurückkehren und alle Änderungen verwerfen, die angewendet, aber nicht gespeichert sind. Prüfen Sie den Router, bevor Sie weitere Änderungen vornehmen.
+management-disarm-failed = Die Verwaltungsänderung wurde angewendet, aber ihr Wiederherstellungstimer ließ sich nicht abschalten. Betrachten Sie den Timer als weiter aktiv: Der Router kann zur in der Startkonfiguration gespeicherten Konfiguration zurückkehren und alle Änderungen verwerfen, die angewendet, aber nicht gespeichert sind. Prüfen Sie den Router, bevor Sie weitere Änderungen vornehmen. Zum Abschalten führen Sie auf dem Router aus: no system configuration fail-safe timer (außerhalb des Routermodus: no system reboot).
 
-management-outcome-unknown-armed = Die Verwaltungsänderung wurde möglicherweise angewendet, möglicherweise nicht. Ihr Wiederherstellungstimer bleibt aktiv und setzt den Router auf die in der Startkonfiguration gespeicherte Konfiguration zurück; alle Änderungen, die angewendet, aber nicht gespeichert sind, gehen verloren.
+management-outcome-unknown-armed = Die Verwaltungsänderung wurde möglicherweise angewendet, möglicherweise nicht. Ihr Wiederherstellungstimer bleibt aktiv und setzt den Router auf die in der Startkonfiguration gespeicherte Konfiguration zurück; alle Änderungen, die angewendet, aber nicht gespeichert sind, gehen verloren. Zum Abschalten führen Sie auf dem Router aus: no system configuration fail-safe timer (außerhalb des Routermodus: no system reboot).
 
 management-mode-unknown = kcc kann nicht erkennen, wie sich dieser Router nach einem Verbindungsverlust wiederherstellen würde: Er meldet weder einen verwendbaren Betriebsmodus noch einen Fail-safe-Timer. Es wurde nichts gesendet.
 
-management-not-sent-armed = Es wurde nichts geändert, aber der Router zählt möglicherweise noch bis zu einem Rollback oder Neustart herunter. Prüfen Sie den Wiederherstellungstimer, bevor Sie es erneut versuchen.
+management-not-sent-armed = Es wurde nichts geändert, aber der Router zählt möglicherweise noch bis zu einem Rollback oder Neustart herunter. Prüfen Sie den Wiederherstellungstimer, bevor Sie es erneut versuchen. Zum Abschalten führen Sie auf dem Router aus: no system configuration fail-safe timer (außerhalb des Routermodus: no system reboot).
 
 management-not-applied = Es wurde nichts übernommen, und der Wiederherstellungstimer ist aus.
 
 audit-entry-pending = Erledigt. Das Audit-Protokoll ist belegt; der Eintrag zu dieser Änderung wird geschrieben, sobald es frei ist.
 
-management-timer-in-use = Es wurde nichts gesendet: Der Wiederherstellungstimer des Routers läuft bereits, von jemand anderem gestellt. kcc überlässt diesen Timer seinem Besitzer. Bestätigen oder deaktivieren Sie ihn zuerst und versuchen Sie es dann erneut.
+management-timer-in-use = Es wurde nichts geändert: Der Fail-safe-Modus des Routers war bereits eingeschaltet oder ein Wiederherstellungstimer lief schon, nicht durch diese Änderung gestellt. kcc lässt ihn eingeschaltet. Falls der Router dies erst auf die Timer-Anforderung von kcc gemeldet hat, beträgt die Timerdauer jetzt 300 Sekunden. Zum Abschalten führen Sie auf dem Router aus: no system configuration fail-safe timer. Zum Wiederherstellen Ihrer Dauer: system configuration fail-safe timer reboot <Sekunden>.
 
 notify-router-down = [kcc] Router { $router } ist seit { $time } nicht erreichbar.
 notify-router-up = [kcc] Router { $router } ist wieder erreichbar; er war { $duration } nicht erreichbar.
@@ -90,9 +90,7 @@ notify-scheduled-reason-not-ready = die Vorlage braucht Eingaben oder widerspric
 notify-scheduled-reason-management-lines = die Vorlage ändert, wie kcc den Router erreicht oder sich dort anmeldet
 notify-scheduled-reason-wireguard-key = die Vorlage setzt einen privaten WireGuard-Schlüssel
 notify-scheduled-reason-preset-failed = die Vorlage konnte nicht angewendet werden
-notify-scheduled-reason-preset-failed-armed = die Vorlage konnte nicht angewendet werden; der Fail-safe-Timer des Routers ist womöglich noch aktiv und startet den Router dann mit seiner gespeicherten Konfiguration neu
-notify-scheduled-reason-preset-rolled-back = die Änderungen ließen sich nicht bestätigen und wurden auf die gespeicherte Konfiguration zurückgesetzt
-notify-scheduled-reason-preset-restored = der Lauf konnte nicht abgeschlossen werden; der Router hat seine gespeicherte Konfiguration wiederhergestellt
+notify-scheduled-reason-preset-stopped-unsaved = die Vorlage hielt an, bevor alle Einstellungen geprüft waren; das Gesendete bleibt ungespeichert auf dem Router
 notify-scheduled-reason-preset-state-unknown = der Lauf konnte nicht abgeschlossen werden, und der Zustand des Routers ist unbekannt; prüfen Sie den Router
 
 write-cause-refused = Ursache: Der Router hat die Änderung abgelehnt.

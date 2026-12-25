@@ -80,8 +80,16 @@ impl Env {
         )?)
     }
 
-    /// Runs `kcc --config <kcc.toml> <args>`.
+    /// Runs `kcc --config <kcc.toml> --fail-safe <args>`, so that the bracket suites run
+    /// under the recovery timer; [`Self::kcc_as_written`] leaves the flag out.
     pub(crate) fn kcc(&self, args: &[&str]) -> Result<Run, Box<dyn Error>> {
+        let mut all = vec!["--fail-safe"];
+        all.extend_from_slice(args);
+        self.kcc_as_written(&all)
+    }
+
+    /// Runs `kcc --config <kcc.toml> <args>`.
+    pub(crate) fn kcc_as_written(&self, args: &[&str]) -> Result<Run, Box<dyn Error>> {
         let config = self.path("kcc.toml");
         let mut all = vec!["--config", config.to_str().ok_or("non-UTF-8 path")?];
         all.extend_from_slice(args);

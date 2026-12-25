@@ -8,11 +8,12 @@
 //!   refused before anything is sent to the router. The arm's write preflight
 //!   ([`ChangeSet::prepare`]: permission, conflict check, backup) runs before the arm, so
 //!   its refusal sends no change and reads as nothing armed.
-//! - **A timer the bracket did not arm stays with its owner.** When the change set's
-//!   baseline shows the router's fail-safe timer already active (armed by an operator or
-//!   another run), the bracket is refused with [`WorkflowError::RecoveryTimerInUse`] before
-//!   anything is sent: it neither replaces that timer with its own nor disarms it
-//!   ([`recovery::Fate::TimerInUse`]).
+//! - **The router's fail-safe setting is left as it was.** When the change set's baseline
+//!   shows the mode already on (enabled by the owner, an operator or another run), the
+//!   bracket is refused with [`WorkflowError::RecoveryTimerInUse`] before anything is sent.
+//!   When only the arm's answer shows it ([`super::was_already_on`]), the bracket stops
+//!   there: it sends no change and no disarm ([`recovery::Fate::TimerInUse`]). A mode the
+//!   bracket turned on is turned off and read back.
 //! - **Every arm has an owner.** Once the arm is sent, the bracket returns only after a
 //!   disarm was sent: after a failed arm, and after the work, whatever the work returned.
 //!   A failure whose disarm was refused reports the timer as armed. Only a dropped future
@@ -52,6 +53,7 @@ use kcc_i18n::{bundle::MessageKey, keys};
 use super::{
     MANAGEMENT_SECONDS, SafetyMode, SafetyNet,
     recovery::{self, Failure},
+    was_already_on,
 };
 use crate::RouterCtx;
 
@@ -128,8 +130,16 @@ where
     changes.prepare(permission).await.map_err(refused)?;
     let _open = changes.enter_bracket();
     changes.defer_audit();
-    if let Err(error) = SafetyNet::arm(changes, router, mode, MANAGEMENT_SECONDS, permission).await
-    {
+    let armed = SafetyNet::arm(changes, router, mode, MANAGEMENT_SECONDS, permission).await;
+    if armed.as_ref().is_ok_and(was_already_on) {
+        // The mode belongs to whoever turned it on: nothing is sent and it is left on.
+        let source = match changes.settle_audit(BRACKET_AUDIT_WAIT).await {
+            Ok(()) => WorkflowError::RecoveryTimerInUse,
+            Err(audit) => audit,
+        };
+        return Err(recovery::timer_in_use(E::from(source)));
+    }
+    if let Err(error) = armed {
         let disarm = SafetyNet::disarm(changes, router, mode, permission).await;
         let source = match changes.settle_audit(BRACKET_AUDIT_WAIT).await {
             Ok(()) => error,

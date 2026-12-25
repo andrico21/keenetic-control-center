@@ -44,7 +44,7 @@ pub enum PresetCommand {
         #[command(flatten)]
         options: ApplyOptions,
     },
-    /// Apply a preset onto `--router` under its fail-safe timer.
+    /// Apply a preset onto `--router`; `--fail-safe` runs it under the router's timer.
     Apply {
         /// Preset id.
         id: String,
@@ -97,7 +97,7 @@ pub enum Mode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 #[non_exhaustive]
 pub enum Finish {
-    /// Stop the fail-safe timer and keep the changes on the router, not saved to the startup
+    /// Stop the run's timer, if any, and keep the changes on the router, not saved to the startup
     /// configuration (a reboot undoes them).
     KeepUnsaved,
     /// Save the changes to the startup configuration.

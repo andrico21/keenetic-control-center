@@ -152,6 +152,12 @@ impl Live {
         });
     }
 
+    /// Records that kcc renewed the run's timer at unix time `at`.
+    pub(crate) fn renewed(&self, at: u64) {
+        self.progress
+            .send_modify(|progress| progress.active_at = at);
+    }
+
     /// Copies the progress of job `id` from `events`, a subscription taken before the job
     /// started, until it ends; `now` tells the time.
     // cancel-safe: only local state changes.

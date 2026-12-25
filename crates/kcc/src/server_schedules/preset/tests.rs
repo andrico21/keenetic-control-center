@@ -2,14 +2,12 @@
 //! preset is captured from `office` and applied to `home`.
 
 mod apply;
-mod armed;
-mod recover;
 mod refuse;
 
 extern crate alloc;
 
 use alloc::sync::Arc;
-use core::{net::SocketAddr, pin::Pin, time::Duration};
+use core::{net::SocketAddr, time::Duration};
 
 use kcc_app::{
     accounts::{Clock, SystemClock},
@@ -24,7 +22,7 @@ use kcc_app::{
 };
 use kcc_config::config_text::{flatten, parse};
 use kcc_migrate::{
-    apply::{Clock as ApplyClock, SystemClock as ApplySystemClock},
+    apply::SystemClock as ApplySystemClock,
     presets::model::{CaptureRequest, PresetSource, PresetSourceKind},
 };
 use kcc_testkit::{
@@ -32,7 +30,7 @@ use kcc_testkit::{
 };
 use serde_json::json;
 use tempfile::TempDir;
-use tokio::{sync::watch, time::timeout};
+use tokio::time::timeout;
 use tokio_util::sync::CancellationToken;
 use url::Url;
 
@@ -86,59 +84,12 @@ fn lines(text: &str) -> TestResult<Vec<String>> {
         .collect())
 }
 
-/// An apply clock that moves only when the test advances it, and records every wait.
-#[derive(Debug, Default)]
-struct HandClock {
-    /// Time on this clock.
-    now: watch::Sender<Duration>,
-    /// Every wait asked for, in order.
-    waits: watch::Sender<Vec<Duration>>,
-}
-
-impl HandClock {
-    /// Moves the clock forward by `by`.
-    fn advance(&self, by: Duration) {
-        self.now.send_modify(|now| *now = now.saturating_add(by));
-    }
-
-    /// Waits until someone waits on the clock for longer than `than`, and answers how long.
-    async fn waiting_longer(&self, than: Duration) -> TestResult<Duration> {
-        let mut waits = self.waits.subscribe();
-        let seen = timeout(
-            WAIT,
-            waits.wait_for(|seen| seen.iter().any(|wait| *wait > than)),
-        )
-        .await??;
-        seen.iter()
-            .copied()
-            .find(|wait| *wait > than)
-            .ok_or_else(|| "no long wait".into())
-    }
-}
-
-impl ApplyClock for HandClock {
-    fn now(&self) -> Duration {
-        *self.now.borrow()
-    }
-
-    fn wait(&self, duration: Duration) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
-        let until = self.now().saturating_add(duration);
-        let mut now = self.now.subscribe();
-        self.waits.send_modify(|waits| waits.push(duration));
-        Box::pin(async move {
-            drop(now.wait_for(|moved| *moved >= until).await);
-        })
-    }
-}
-
 /// How a bench is built.
 struct Setup {
     /// The target's model and firmware.
     profile: Profile,
     /// The target's faults.
     faults: FaultInjection,
-    /// The preset applier's clock.
-    clock: Arc<dyn ApplyClock>,
     /// The router scope of alice's role `ops`, which holds every permission.
     scope: Vec<String>,
 }
@@ -148,7 +99,6 @@ impl Default for Setup {
         Self {
             profile: Profile::default(),
             faults: FaultInjection::default(),
-            clock: Arc::new(ApplySystemClock::default()),
             scope: vec!["*".to_owned()],
         }
     }
@@ -204,8 +154,14 @@ impl Bench {
         }
         let recorder = Arc::new(Recorder::default());
         let notices: Arc<dyn Notices> = Arc::<Recorder>::clone(&recorder);
-        let actions =
-            Arc::new(deps::actions((&state, registry), Arc::clone(&notices), setup.clock).await?);
+        let actions = Arc::new(
+            deps::actions(
+                (&state, registry),
+                Arc::clone(&notices),
+                Arc::new(ApplySystemClock::default()),
+            )
+            .await?,
+        );
         let known = Arc::new(Accounts::default());
         known.set("alice", Lookup::Role("ops".to_owned()));
         let accounts: Arc<dyn AccountLookup> = known;

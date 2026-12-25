@@ -151,6 +151,7 @@ impl Served {
                         ("line", "no interface Bridge0"),
                         ("confirm", "yes"),
                         ("confirm_name", "router"),
+                        ("fail_safe", "on"),
                     ],
                 ),
             )

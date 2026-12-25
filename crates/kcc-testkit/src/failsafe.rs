@@ -15,6 +15,9 @@ pub enum FailSafeShape {
     /// The shape of the firmware manuals before 5.1: a boolean `active` and `remaining`,
     /// no `action`.
     Active,
+    /// Like [`Self::Action`], but `action` names `reboot` only while a countdown runs: a
+    /// mode that is on and idle reads as off, and only the arm's `Bumped up` answer tells.
+    ActionWhileCounting,
     /// This `fail-safe` value whatever the timer's state.
     Fixed(Value),
 }
@@ -52,13 +55,26 @@ impl Ignored {
     }
 }
 
-/// Armed fail-safe timer state.
+/// The fail-safe mode as the command reference describes it: a setting that survives a
+/// reboot until `no system configuration fail-safe timer`, and a countdown.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct FailSafe {
-    /// Configured full timer period.
+    /// The configured timer period; `None` while the mode is off. Survives a reboot.
     period: Option<Duration>,
-    /// Monotonic time at which rollback occurs.
+    /// Monotonic time at which the running countdown reboots the router.
     deadline: Option<Duration>,
+    /// Whether an explicit rollback left the rollback state, which refuses commit and
+    /// timer reconfiguration until the timer is disabled.
+    rolled_back: bool,
+}
+
+/// What an accepted arm did.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Armed {
+    /// The mode was off.
+    Enabled,
+    /// The mode was already on; its period is replaced.
+    Bumped,
 }
 
 /// Armed scheduled-reboot timer state.
@@ -69,18 +85,32 @@ pub(crate) struct ScheduledReboot {
 }
 
 impl FailSafe {
-    /// Arms or re-arms the reboot timer.
-    pub(crate) fn arm(&mut self, now: Duration, seconds: u64) -> bool {
-        if !(60..=86_400).contains(&seconds) {
-            return false;
+    /// The mode already on with `period`, idle.
+    pub(crate) fn on(period: Option<u64>) -> Self {
+        Self {
+            period: period.map(Duration::from_secs),
+            ..Self::default()
         }
+    }
+
+    /// Configures the reboot timer and starts its countdown; `None` when the period is out
+    /// of range or the rollback state blocks it.
+    pub(crate) fn arm(&mut self, now: Duration, seconds: u64) -> Option<Armed> {
+        if self.rolled_back || !(60..=86_400).contains(&seconds) {
+            return None;
+        }
+        let answer = if self.period.is_some() {
+            Armed::Bumped
+        } else {
+            Armed::Enabled
+        };
         let period = Duration::from_secs(seconds);
         self.period = Some(period);
         self.deadline = Some(now.saturating_add(period));
-        true
+        Some(answer)
     }
 
-    /// Restarts an armed timer.
+    /// Restarts the countdown of a mode that is on.
     pub(crate) const fn keep_alive(&mut self, now: Duration) -> bool {
         let Some(period) = self.period else {
             return false;
@@ -89,43 +119,70 @@ impl FailSafe {
         true
     }
 
-    /// Disarms the timer.
+    /// Stops the countdown and leaves the mode on; `false` in the rollback state.
+    pub(crate) const fn commit(&mut self) -> bool {
+        if self.rolled_back {
+            return false;
+        }
+        self.deadline = None;
+        true
+    }
+
+    /// Turns the mode off.
     pub(crate) const fn disarm(&mut self) {
         self.period = None;
         self.deadline = None;
+        self.rolled_back = false;
     }
 
-    /// Whether an armed timer has expired.
+    /// Ends the countdown of a restarting router; the setting survives.
+    pub(crate) const fn reboot(&mut self) {
+        self.deadline = None;
+    }
+
+    /// Enters the rollback state after an explicit rollback of a mode that is on.
+    pub(crate) const fn rolled_back(&mut self) {
+        self.rolled_back = self.period.is_some();
+    }
+
+    /// Whether a running countdown has expired.
     pub(crate) fn take_expired(&mut self, now: Duration) -> bool {
         if self.deadline.is_some_and(|deadline| now >= deadline) {
-            self.disarm();
+            self.deadline = None;
             true
         } else {
             false
         }
     }
 
-    /// Whether the timer is armed.
-    pub(crate) const fn armed(self) -> bool {
-        self.deadline.is_some()
+    /// The configured period in seconds; `None` while the mode is off.
+    pub(crate) fn setting(self) -> Option<u64> {
+        self.period.map(|period| period.as_secs())
     }
 
     /// RCI fail-safe object exposed by `show last-change` in `shape`; by default a 5.1.10
-    /// router's: the armed timer's action (`reboot`) in `action`, empty when the timer is
-    /// off, and the seconds left in `time-left`.
+    /// router's: `reboot` in `action` while the mode is on, empty when it is off, and the
+    /// seconds left of a running countdown in `time-left`.
     pub(crate) fn as_json(self, now: Duration, shape: &FailSafeShape) -> Value {
         let remaining = self
             .deadline
             .map_or(0, |deadline| deadline.saturating_sub(now).as_secs());
-        match shape {
-            FailSafeShape::Action => json!({
-                "action": if self.armed() { "reboot" } else { "" },
+        let named = |on: bool| if on { "reboot" } else { "" };
+        let object = |word: &str| {
+            json!({
+                "action": word,
                 "unsaved": false,
                 "time-left": remaining,
-                "rollback": false,
-                "blocked": false,
-            }),
-            FailSafeShape::Active => json!({"active": self.armed(), "remaining": remaining}),
+                "rollback": self.rolled_back,
+                "blocked": self.rolled_back,
+            })
+        };
+        match shape {
+            FailSafeShape::Action => object(named(self.period.is_some())),
+            FailSafeShape::ActionWhileCounting => object(named(self.deadline.is_some())),
+            FailSafeShape::Active => {
+                json!({"active": self.period.is_some(), "remaining": remaining})
+            }
             FailSafeShape::Fixed(value) => value.clone(),
         }
     }

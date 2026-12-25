@@ -103,16 +103,15 @@ pub struct ApplyOptions {
     pub management_password: Option<SecretString>,
     /// Explicit firmware when the uploaded source has no usable version header.
     pub source_firmware: Option<FirmwareVersion>,
-    /// Router recovery interval, 300 through 3600 seconds.
+    /// Interval of the recovery timer when `fail_safe` is set, and how long an unfinished
+    /// run stays open for finishing; 300 through 3600 seconds.
     pub safety_seconds: u64,
     /// Time source.
     pub clock: Arc<dyn Clock>,
-    /// Keeps the job of [`Applier::start`](super::Applier::start), and with it the
-    /// router's lease, until the recovery timer has run out on `clock` when preparation
-    /// fails with the timer possibly armed
-    /// ([`ApplyError::recovery_armed`](super::ApplyError::recovery_armed)); the failure is
-    /// handed over at once. Off, the lease ends with the failed preparation.
-    pub hold_armed_failure: bool,
+    /// Arms the router's recovery timer around the run, only because the operator asked
+    /// for it: the countdown reboots the router, dropping every unsaved change, unless the
+    /// run is kept alive or finished in time. Off by default; nothing is armed then.
+    pub fail_safe: bool,
     /// Progress message language.
     pub locale: Locale,
     /// Warnings established while converting a reviewed specialized plan.
@@ -132,7 +131,7 @@ impl Default for ApplyOptions {
             source_firmware: None,
             safety_seconds: 900,
             clock: Arc::new(SystemClock::default()),
-            hold_armed_failure: false,
+            fail_safe: false,
             locale: Locale::En,
             initial_warnings: Vec::new(),
         }

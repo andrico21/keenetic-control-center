@@ -1,4 +1,4 @@
-{#- Step 8: the result and the final choice; the countdown follows the router's fail-safe timer while changes wait. -#}
+{#- Step 8: the result and the final choice; a run that asked for the fail-safe timer counts it down and keeps it alive while changes wait. -#}
 <h2 class="wizard-step__title" id="wizard-step-title">{{ t(keys::WEB_MIGRATE_RESULTS_TITLE) }}</h2>
 <div class="notice" data-tone="{{ tone }}">
   <p class="notice__title">{{ message }}</p>
@@ -14,7 +14,10 @@
 {%- if let Some(text) = waiting %}
 <p class="page__text">{{ text }}</p>
 {%- endif %}
+{%- if timed %}
+<div hx-post="{{ prefix }}/{{ id }}/keep-alive" hx-trigger="every 60s" hx-swap="none"></div>
 <p class="wizard-run__heartbeat" hx-ext="sse" sse-connect="{{ prefix }}/{{ id }}/events?view=countdown" sse-swap="heartbeat" sse-close="done" aria-live="polite"></p>
+{%- endif %}
 {%- endif %}
 {%- if !error.is_empty() %}
 <p class="notice" data-tone="error">{{ error }}</p>

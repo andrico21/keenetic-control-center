@@ -1,8 +1,8 @@
 //! The router-account dialogs and their changes: add an account with its service tags,
 //! and change the tags of one.
 //!
-//! Both are management changes: the dialog explains the fail-safe timer and its Apply
-//! confirms; the server checks the confirmation again and, without it, asks with the
+//! Both are management changes: the dialog's Apply confirms them and offers no recovery
+//! timer for a new account; the server checks the confirmation again and, without it, asks with the
 //! kit's dialog, which sends the request again with the submitted names in its query
 //! string (names and tags are not secrets).
 //!
@@ -55,7 +55,8 @@ pub(crate) const CREATE: Operation = Operation::write(
     &router_users::DESCRIPTOR,
     "create",
     "web.router_user_create",
-);
+)
+.untimed();
 
 /// Changing an account's tags, audited as `web.router_user_tags`.
 pub(crate) const SET_TAG: Operation =
@@ -231,7 +232,8 @@ pub(crate) async fn find(domain: &RouterCtx, name: &str) -> Result<Option<Accoun
 /// One change adding the account `name` with `tags` and, when typed, its password.
 ///
 /// The password comes with the login kcc signs in with, which the domain refuses; its
-/// protected write joins the same change, with its read-back.
+/// protected write joins the same change, with its read-back, and a failure of either
+/// removes the new account again.
 ///
 /// # Errors
 ///
@@ -258,7 +260,10 @@ fn plan_account(
         false,
     );
     let request = router_users::change_request(&operation)?;
-    Ok(Planned::of(&[operation], Change::Cli(request)))
+    Ok(Planned::of(
+        &[operation],
+        Change::Account(request, name.to_owned()),
+    ))
 }
 
 /// One change setting `changes` (tag, wanted) on the account `name`: the account's

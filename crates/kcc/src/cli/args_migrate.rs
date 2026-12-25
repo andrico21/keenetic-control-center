@@ -19,7 +19,7 @@ pub enum MigrateCommand {
         #[arg(long, value_name = "PATH")]
         out: PathBuf,
     },
-    /// Apply a reviewed plan under the router's fail-safe timer.
+    /// Apply a reviewed plan; `--fail-safe` runs it under the router's timer.
     Apply {
         /// Source and planning choices; they must reproduce the plan file.
         #[command(flatten)]
@@ -30,7 +30,8 @@ pub enum MigrateCommand {
         /// Finish right after applying: commit, roll back, or keep the timer running.
         #[arg(long, value_enum, default_value_t = FinishAction::Keep)]
         finish: FinishAction,
-        /// Fail-safe timer, 300..=3600 seconds.
+        /// Timer length with `--fail-safe`, and how long an unfinished run stays open:
+        /// 300..=3600 seconds.
         #[arg(long, default_value_t = 900)]
         safety_seconds: u64,
         /// Write the apply report (JSON) to this file.

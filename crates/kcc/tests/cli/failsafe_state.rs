@@ -24,7 +24,7 @@ fn timer_line(armed: bool) -> String {
 /// Todo 32: the state says the timer is armed after an arm and off after the commit.
 ///
 /// The router reports the armed timer by its `action`; the human line and the JSON document
-/// follow it, and the idle router reads as off.
+/// follow it, and a router with the mode off reads as off.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn config_state_reports_the_timer_the_router_shows() -> TestResult {
     let (env, handle, _clock) = lab("router").await?;
@@ -51,7 +51,8 @@ async fn config_state_reports_the_timer_the_router_shows() -> TestResult {
     let committed = env.kcc(&["config", "failsafe", "commit"])?;
     assert_eq!(committed.code, 0_i32, "{committed:?}");
     let after = state()?;
-    assert!(after.stdout.contains(&timer_line(false)), "{after:?}");
+    // The commit stops the countdown and leaves the mode the user armed on.
+    assert!(after.stdout.contains(&timer_line(true)), "{after:?}");
     handle.shutdown().await?;
     Ok(())
 }

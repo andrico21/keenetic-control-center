@@ -42,8 +42,15 @@ pub(crate) async fn start<F>(
 where
     F: Applying,
 {
-    let (request, texts) = F::prepare(visit, state).await?.into_parts();
-    let (safety, commands) = (request.options.safety_seconds, texts.len());
+    let (mut request, texts) = F::prepare(visit, state).await?.into_parts();
+    request.options.fail_safe = brackets::fail_safe_asked();
+    // A run without a timer records none, so no page counts one down.
+    let safety = if request.options.fail_safe {
+        request.options.safety_seconds
+    } else {
+        0
+    };
+    let commands = texts.len();
     let id = visit.record().id().to_owned();
     let target = visit.record().target().unwrap_or_default().to_owned();
     let claim = wizards
@@ -122,8 +129,8 @@ where
 
 /// Records how the apply ended once the job hands back its applier or its failure.
 ///
-/// Frees the target when nothing is left to finish, and otherwise when the router's
-/// recovery window ends unfinished.
+/// Frees the target when nothing is left to finish, and otherwise when the run's window
+/// ends unfinished.
 // NOT cancel-safe: the record write and the audit append may be abandoned.
 async fn settle<F>(context: Settling<F>, done: oneshot::Receiver<Result<Applier, ApplyError>>)
 where
@@ -154,7 +161,7 @@ where
     Audit::on_router(F::APPLY_END_AUDIT, &context.target, context.id.clone())
         .append(&context.state, &context.user, outcome)
         .await;
-    let window = applier.as_ref().map(Applier::recovery_left);
+    let window = applier.as_ref().map(Applier::window_left);
     context.live.settle(applier, now).await;
     drop(turn);
     if let Some(left) = window {
@@ -179,8 +186,7 @@ where
     }
 }
 
-/// Ends the apply of `context` once the router's recovery window, `left` from now, ran
-/// out unfinished.
+/// Ends the apply of `context` once its window, `left` from now, ran out unfinished.
 fn watch<F>(context: Settling<F>, left: Duration)
 where
     F: Applying,

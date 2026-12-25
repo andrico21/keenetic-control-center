@@ -13,6 +13,12 @@ use super::{
     output::Out,
 };
 
+/// Notes that the router's fail-safe mode is still on, with the command that turns it off:
+/// a rollback and a user's own commit leave the setting.
+pub(crate) fn stays_on(out: Out) {
+    out.note(&out.tr(keys::CLI_FAILSAFE_MODE_STAYS_ON, &[]));
+}
+
 /// Notes a persisted configuration and maps a failed closing step to its outcome.
 ///
 /// # Errors
@@ -26,7 +32,9 @@ pub(crate) fn reported(
 ) -> Result<Closed, Failure> {
     let saved = match &result {
         Ok(closed) => closed.saved,
-        Err(error) => step == Close::Save && error.applied() && error.is_armed(),
+        Err(error) => {
+            matches!(step, Close::Save | Close::Commit) && error.applied() && error.is_armed()
+        }
     };
     if saved {
         out.note(&out.tr(keys::CLI_SAVED, &[]));
@@ -35,8 +43,10 @@ pub(crate) fn reported(
         let (applied, armed) = (error.applied(), error.is_armed());
         let source = Failure::from(error.into_source());
         match (step, applied, armed) {
-            (Close::Save, true, true) => Failure::armed(Exit::Router, ArmedFate::Saved),
-            (Close::Save, true, false) => {
+            (Close::Save | Close::Commit, true, true) => {
+                Failure::armed(Exit::Router, ArmedFate::Saved)
+            }
+            (Close::Save | Close::Commit, true, false) => {
                 Failure::headline_only(Exit::Router, keys::MIGRATE_COMMITTED_NOT_SAVED)
             }
             (_, true, true) => Failure::armed(source.exit(), ArmedFate::Applied),

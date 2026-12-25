@@ -120,7 +120,7 @@ impl Migration {
 
     /// How long the router's recovery timer still runs, while the lease is held.
     pub(crate) fn recovery_left(&self) -> Option<Duration> {
-        self.applier.as_ref().map(Applier::recovery_left)
+        self.applier.as_ref().map(Applier::window_left)
     }
 
     /// Plan counts and the apply outcome, without command text.

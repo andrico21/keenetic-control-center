@@ -109,7 +109,7 @@ mod tests {
         assert!(body.contains(&tr(Locale::En, shown, None)), "{body}");
         assert_eq!(
             fixture.router(wizard.target())?.recovery_armed(),
-            !(lost && (mode == "router" || step == "no system reboot"))
+            !(lost && step == "no system reboot")
         );
         let entries = fixture.audit()?;
         let failed = entries

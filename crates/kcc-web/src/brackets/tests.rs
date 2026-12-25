@@ -7,7 +7,12 @@
 )]
 
 use alloc::sync::Arc;
-use core::{error::Error, future, sync::atomic::AtomicU8, time::Duration};
+use core::{
+    error::Error,
+    future,
+    sync::atomic::{AtomicBool, AtomicU8},
+    time::Duration,
+};
 use std::sync::Mutex;
 
 use axum::{
@@ -175,11 +180,13 @@ async fn an_unheld_request_keeps_the_budget() -> TestResult {
 fn an_ended_claim_refuses_the_hold() {
     let ended = Claim {
         state: AtomicU8::new(OPEN),
+        fail_safe: AtomicBool::new(false),
     };
     ended.end();
     assert!(!ended.hold(), "ended");
     let cancelled = Claim {
         state: AtomicU8::new(OPEN),
+        fail_safe: AtomicBool::new(false),
     };
     assert!(cancelled.cancel(), "an open request may be cancelled");
     assert!(!cancelled.hold(), "cancelled");
