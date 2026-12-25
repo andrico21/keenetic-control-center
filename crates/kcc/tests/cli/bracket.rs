@@ -40,6 +40,26 @@ pub(crate) async fn lab(
     Ok((env, handle))
 }
 
+/// A lock-out-risk change that asks for confirmation says first what `--fail-safe` does
+/// and what happens without it; unconfirmed, nothing is sent.
+// NOT cancel-safe: the fixture owns router tasks once served.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_confirmation_says_what_the_timer_does() -> TestResult {
+    let (env, handle) = lab(reporting("router"), FaultInjection::default(), "admin").await?;
+
+    let run = env.kcc_as_written(&["wan", "priority", "Bridge0", "7"])?;
+
+    assert_eq!(run.code, 10_i32, "{run:?}");
+    assert!(
+        run.stderr
+            .contains(&tr(Locale::En, keys::CLI_CONFIRM_FAIL_SAFE, None)),
+        "{run:?}"
+    );
+    assert_eq!(commands_after(&handle, 0), Vec::<String>::new());
+    handle.shutdown().await?;
+    Ok(())
+}
+
 /// Without `--fail-safe` a management change sends no timer line in either mode.
 // NOT cancel-safe: fixture writes may apply before cancellation.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

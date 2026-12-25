@@ -1,7 +1,8 @@
 //! Router users.
 //!
-//! Per-role controls, an account added with its tags inside the fail-safe timer, and a
-//! name refused before anything is sent.
+//! Per-role controls, an account added with its tags and no recovery timer, a half-made
+//! account removed, the timer only when asked for, and a name refused before anything is
+//! sent.
 
 use axum::http::StatusCode;
 use kcc_i18n::keys;
@@ -99,7 +100,7 @@ async fn each_role_sees_the_accounts_and_only_its_controls() -> TestResult {
 }
 
 #[tokio::test]
-async fn an_account_is_added_with_its_tags_inside_the_fail_safe_timer() -> TestResult {
+async fn an_account_is_added_with_its_tags_and_no_timer() -> TestResult {
     let fixture = Fixture::new().await?;
     let admin = fixture.login("admin").await?;
     let dialog = text(fixture.get(&format!("{PAGE}/new"), &admin).await?).await?;
@@ -259,11 +260,17 @@ async fn a_management_change_arms_no_timer_unless_the_box_is_ticked() -> TestRes
     let asked = fixture
         .post(&tags, &admin, &form(&[("name", "lab"), ("tag", "cli")]))
         .await?;
-    let dialog = text(asked).await?;
+    let prompt = text(asked).await?;
+    let edit = fixture.get(&format!("{tags}?name=lab"), &admin).await?;
+    let own_dialog = text(edit).await?;
+    let new = text(fixture.get(&format!("{PAGE}/new"), &admin).await?).await?;
+    let offered = "name=\"fail_safe\" value=\"on\">";
+    assert!(prompt.contains(offered), "offered, unchecked: {prompt}");
     assert!(
-        dialog.contains("name=\"fail_safe\" value=\"on\">"),
-        "offered, unchecked: {dialog}"
+        own_dialog.contains(offered),
+        "the dialog that confirms itself offers it: {own_dialog}"
     );
+    assert!(!new.contains(offered), "a new account has no timer: {new}");
     for (ticked, timer_lines) in [(None, 0), (Some(("fail_safe", "on")), 2)] {
         let before = timer_targets(&fixture)?;
         let tag = if ticked.is_none() { "cli" } else { "readonly" };

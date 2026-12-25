@@ -71,13 +71,17 @@ async fn migration_scheduled_commit_needs_no_destructive() -> TestResult {
     Ok(())
 }
 
-/// Scheduled rollback reboots directly while router mode retains native rollback.
+/// A rollback of a run made with `--fail-safe` turns its timer off and reboots the router
+/// into the saved configuration, so no fail-safe mode is left on in either mode.
 // NOT cancel-safe: the fixture arms recovery and rolls back configuration.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn migration_rollback_uses_the_selected_mode() -> TestResult {
+async fn migration_rollback_leaves_no_timer_behind() -> TestResult {
     for (mode, expected) in [
-        ("extender", "system reboot"),
-        ("router", "system configuration fail-safe rollback"),
+        ("extender", &["system reboot"][..]),
+        (
+            "router",
+            &["no system configuration fail-safe timer", "system reboot"][..],
+        ),
     ] {
         let mut scenario = migration::Fixture::default();
         scenario.mode = Some(mode.to_owned());
@@ -114,27 +118,59 @@ async fn migration_rollback_uses_the_selected_mode() -> TestResult {
 
         assert_eq!(finished.code, 0_i32, "{mode}: {finished:?}");
         assert!(!handle.running_config_text().contains("rollback-migration"));
-        if mode == "router" {
-            // The mode survives the rollback's reboot; the command to turn it off is named.
-            assert!(
-                finished
-                    .stderr
-                    .contains("no system configuration fail-safe timer"),
-                "{finished:?}"
-            );
-        } else {
-            assert!(!handle.recovery_armed(), "the reboot cancelled the timer");
-        }
-        assert!(
-            handle
-                .request_log()
-                .iter()
-                .skip(before)
-                .any(|record| record.command() == Some(expected)),
-            "{mode}: expected {expected}"
-        );
+        assert!(!handle.recovery_armed(), "{mode}: nothing is left armed");
+        let commands = handle
+            .request_log()
+            .into_iter()
+            .skip(before)
+            .filter_map(|record| record.command().map(str::to_owned))
+            .collect::<Vec<_>>();
+        assert_eq!(commands, expected, "{mode}");
         handle.shutdown().await?;
     }
+    Ok(())
+}
+
+/// Finishing without `--fail-safe` sends no timer line, and names the command for a mode
+/// that is still on.
+// NOT cancel-safe: the fixture arms recovery and saves configuration.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_finish_without_the_flag_names_a_mode_left_on() -> TestResult {
+    let (address, handle) = FakeRouter::builder(Profile::default())
+        .build()?
+        .with_migration(migration::Fixture::default())
+        .serve(([127, 0, 0, 1], 0).into())
+        .await?;
+    let env = Env::new("")?;
+    let password = env.write("router.password", DEFAULT_PASSWORD)?;
+    env.write_config(&router("target", address, &password))?;
+    let arm = env.kcc(&[
+        "--confirm-destructive",
+        "target",
+        "config",
+        "failsafe",
+        "arm",
+    ])?;
+    assert_eq!(arm.code, 0_i32, "{arm:?}");
+    let before = handle.request_log().len();
+
+    let finished = env.kcc_as_written(&["migrate", "finish", "commit"])?;
+
+    assert_eq!(finished.code, 0_i32, "{finished:?}");
+    assert!(
+        finished
+            .stderr
+            .contains("no system configuration fail-safe timer"),
+        "{finished:?}"
+    );
+    let commands = handle
+        .request_log()
+        .into_iter()
+        .skip(before)
+        .filter_map(|record| record.command().map(str::to_owned))
+        .collect::<Vec<_>>();
+    assert_eq!(commands, ["system configuration save"]);
+    handle.shutdown().await?;
     Ok(())
 }
 

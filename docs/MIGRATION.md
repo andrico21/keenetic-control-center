@@ -485,7 +485,12 @@ With it:
   timer every minute; after that it runs out. MCP does not renew after the apply.
 - A failed run is rolled back. After the rollback or the timer's reboot kcc turns off the
   fail-safe mode it turned on and reads that back; if it cannot, it says so with the
-  command to run: `no system configuration fail-safe timer`.
+  command to run: `no system configuration fail-safe timer`. The Web UI and MCP write that
+  to kcc's log when an unfinished run expires.
+- If the command line has already exited and the timer then fires, nobody is left to turn
+  the mode off: run that command on the router. `kcc migrate finish rollback --fail-safe`
+  and `kcc preset finish <job> rollback --fail-safe` turn the mode off first and then
+  restart the router into its saved configuration.
 - A router whose fail-safe mode is already on is refused with nothing applied; kcc never
   turns off or re-arms a mode it did not turn on. (If only the arm's answer reveals the
   mode, its length has been replaced with kcc's; the message says so.)

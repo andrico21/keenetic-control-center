@@ -110,7 +110,7 @@ mod tests {
     // NOT cancel-safe: the fixture applies router settings.
     #[tokio::test]
     async fn an_expired_migration_deletes_its_sealed_parts() -> TestResult {
-        let fixture = setup::fixture().await?;
+        let (fixture, clock) = setup::with_router_clock().await?;
         let (admin, page) = sealed_run(&fixture).await?;
         moved(
             &fixture
@@ -123,9 +123,7 @@ mod tests {
                 .await?
                 .contains("event: done")
         );
-        pause();
-        advance(Duration::from_secs(15 * 60 + 2)).await;
-        resume();
+        setup::outlast_window(&clock).await;
         assert_eq!(
             fixture.get(&page, &admin).await?.status(),
             StatusCode::OK,

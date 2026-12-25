@@ -9,11 +9,8 @@
 )]
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 mod tests {
-    use core::time::Duration;
-
     use axum::http::StatusCode;
     use kcc_i18n::keys;
-    use tokio::time::{advance, pause, resume};
 
     use crate::{
         flow::{moved, seed_source, stream, to_preview, to_review},
@@ -73,11 +70,12 @@ mod tests {
 
     /// E-03: an applied migration nobody finishes holds the router only as long as the
     /// router's recovery timer runs: then the run ends as rolled back by the router and
-    /// the target is free for another run.
+    /// the target is free for another run. The fail-safe mode the run turned on, which the
+    /// router keeps across its rollback, is turned off.
     // NOT cancel-safe: the fixture applies router settings.
     #[tokio::test]
     async fn an_unfinished_apply_ends_with_the_recovery_timer() -> TestResult {
-        let fixture = setup::fixture().await?;
+        let (fixture, clock) = setup::with_router_clock().await?;
         seed_source(&fixture).await?;
         let admin = fixture.login("admin").await?;
         let first = to_review(&fixture, &admin).await?;
@@ -93,20 +91,31 @@ mod tests {
         let events = stream(&fixture, &admin, &first).await?;
         assert!(events.contains("event: done"), "{events}");
 
-        pause();
-        advance(Duration::from_secs(15 * 60 + 2)).await;
-        resume();
+        assert!(
+            fixture.router("ultra")?.fail_safe_setting().is_some(),
+            "armed"
+        );
 
-        let busy = fixture
-            .post_form(&format!("{second}/apply"), &admin, &[("confirm", "yes")])
-            .await?;
-        assert_eq!(busy.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        setup::outlast_window(&clock).await;
+        // The run's page is answered once the expiry is done with the run.
+        let report = text(fixture.get(&first, &admin).await?).await?;
+        assert_eq!(
+            fixture.router("ultra")?.fail_safe_setting(),
+            None,
+            "turned off"
+        );
+
+        moved(
+            &fixture
+                .post_form(&format!("{second}/apply"), &admin, &[("confirm", "yes")])
+                .await?,
+            &second,
+        )?;
         assert_eq!(
             fixture.outcomes("web.migrate_apply")?,
-            ["started", "changed"],
+            ["started", "started"],
             "the target is no longer claimed"
         );
-        let report = text(fixture.get(&first, &admin).await?).await?;
         assert!(
             report.contains(&en(keys::MIGRATE_APPLY_ROUTER_ROLLBACK)),
             "{report}"

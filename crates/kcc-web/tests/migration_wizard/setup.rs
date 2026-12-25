@@ -4,11 +4,16 @@
     reason = "test support is not rendered API documentation; every error fails the test"
 )]
 
+use alloc::sync::Arc;
+use core::time::Duration;
+
 use kcc_app::permissions::{Permission, Role, built_in_roles};
 use kcc_testkit::{
     FakeRouter, FakeRouterBuilder, FaultInjection, migration,
     model::{Firmware, Model, Profile},
+    time::{Clock, MockClock},
 };
+use tokio::time::{advance, pause, resume};
 
 use crate::support::{
     base::Account,
@@ -136,4 +141,25 @@ fn routers(
                 .with_migration(managed),
         ),
     ])
+}
+
+/// The fixture whose target `ultra` keeps time by the returned clock, so that its
+/// recovery timer can be outlasted.
+// NOT cancel-safe: fixture services may start before cancellation.
+pub(crate) async fn with_router_clock() -> TestResult<(Fixture, Arc<MockClock>)> {
+    let clock = Arc::new(MockClock::new());
+    let concrete = Arc::clone(&clock);
+    let router_clock: Arc<dyn Clock> = concrete;
+    let target = FakeRouter::builder(Profile::default()).clock(router_clock);
+    Ok((with_target("router", target).await?, clock))
+}
+
+/// Lets the default recovery interval pass, on the router's `clock` and on kcc's.
+// NOT cancel-safe: dropped while paused, the runtime's time stays paused.
+pub(crate) async fn outlast_window(clock: &MockClock) {
+    let window = Duration::from_secs(15 * 60 + 2);
+    clock.advance(window);
+    pause();
+    advance(window).await;
+    resume();
 }

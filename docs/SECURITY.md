@@ -454,12 +454,12 @@ works on the command path, so it cannot tell a default route from any other stat
 every raw `ip route` item has Management risk and may run under a requested recovery timer, while the
 curated routing operation remains an ordinary Write. The `no`, DELETE or CLI-removal
 spellings of all of these keep the Destructive floor (they need `Destructive` and the
-server switch) while still run under a requested recovery timer. Client hotspot deny/policy selection and DNS-proxy assignment remain ordinary Write:
+server switch) while still running under a requested recovery timer. Client hotspot deny/policy selection and DNS-proxy assignment remain ordinary Write:
 they affect client forwarding or name resolution, not kcc's management path. Interface
 description, SSID, radio/RF settings, MAC band/BSSID/VHT tuning and other non-address
 interface writes likewise remain ordinary Write and run without the recovery timer; the
 `interface` command is only their structured ancestor and does not raise their risk. The
-deliberate raw over-classification as Management, which run under a requested recovery timer, therefore covers
+deliberate raw over-classification as Management, which runs under a requested recovery timer, therefore covers
 every interface creation/removal and up/down operation, every static route, and the raw
 interface security, address, route, identity, membership, role, access-group and schedule
 families listed above, even when runtime topology could prove a particular target ordinary.

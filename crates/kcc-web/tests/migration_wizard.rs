@@ -1,6 +1,8 @@
 //! The migration wizard over HTTP against fake routers: the steps from a KN-1010 to a
 //! KN-1811, resuming after a reload, and the guards around them.
 
+extern crate alloc;
+
 #[path = "migration_wizard/apply_abandoned.rs"]
 mod apply_abandoned;
 #[path = "migration_wizard/apply_failure.rs"]

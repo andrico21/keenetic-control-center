@@ -17,7 +17,8 @@ All notable changes to this project are documented in this file. The format is b
   one; a failed migration or preset apply without a timer leaves its lines unsaved instead
   of rebooting the router; an open results page or CLI finish prompt keeps a requested
   timer alive. `kcc migrate finish` and `kcc preset finish` take `--fail-safe` for runs
-  started with it.
+  started with it. The command line says before a lock-out-risk confirmation what
+  `--fail-safe` does.
 
 ### Fixed
 

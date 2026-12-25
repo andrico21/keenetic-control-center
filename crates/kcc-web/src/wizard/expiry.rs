@@ -1,10 +1,10 @@
 //! The end of an apply nobody finishes: its window runs out and kcc lets go of the target.
 //!
 //! The settler hands the applier to the run's live view and starts one [`expire`] per
-//! apply. A kept-alive run moves its window on. Once the window has passed, it drops the
-//! applier (which releases the router's write lease), frees the target and ends the run:
+//! apply. A kept-alive run moves its window on. Once the window has passed, it ends the run:
 //! as rolled back by the router when the run armed a timer, else as closed with the changes
-//! left unsaved. A choice made before then has taken the applier, and nothing happens.
+//! left unsaved. A run with a timer then has its fail-safe mode turned off, before the applier (and
+//! with it the router's write lease) is dropped and the target freed. A choice made before then has taken the applier, and nothing happens.
 
 use alloc::sync::Arc;
 use core::time::Duration;
@@ -106,9 +106,7 @@ where
         drop(turn);
     };
     let timed = applier.uses_fail_safe();
-    release(applier, &target).await;
     session.set_live(None);
-    wizards.release(&target, &id);
     tracing::warn!(id, target, "apply not finished in its window; released");
     let how = if timed {
         F::ROLLED_BACK_BY_ROUTER
@@ -116,6 +114,9 @@ where
         F::LEFT_UNSAVED
     };
     end::<F>(&state, &user, (&id, how)).await;
+    // The target stays claimed until the router is back and its fail-safe mode is off.
+    release(applier, &target).await;
+    wizards.release(&target, &id);
     drop(turn);
 }
 
