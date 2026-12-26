@@ -190,6 +190,8 @@ pub(crate) enum Finish {
     RolledBack,
     /// The router restored its saved configuration when its timer ran out.
     RolledBackByRouter,
+    /// The timer's window passed, but kcc could not verify the rollback.
+    RollbackUnverified,
     /// The router accepted the rollback and is restarting with its saved configuration.
     RollbackRestarting,
     /// The apply ended without changes to finish: it failed before the first change, or
@@ -204,6 +206,7 @@ impl Finish {
             Self::Committed => keys::WEB_MIGRATE_FINISH_COMMITTED,
             Self::RolledBack => keys::WEB_MIGRATE_FINISH_ROLLED_BACK,
             Self::RolledBackByRouter => keys::MIGRATE_APPLY_ROUTER_ROLLBACK,
+            Self::RollbackUnverified => keys::WEB_WIZARD_ROLLBACK_UNVERIFIED,
             Self::RollbackRestarting => keys::MIGRATE_ROLLBACK_SAVED,
             Self::Closed => keys::WEB_MIGRATE_FINISH_CLOSED,
         }

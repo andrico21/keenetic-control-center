@@ -3664,3 +3664,5 @@ web-system-schedules-no-times = Няма
 web-system-schedules-action-remove-title = Выдаліць дзеянне раскладу { $name }?
 web-system-schedules-action-remove-text = Астатнія дзеянні раскладу застаюцца. kcc правярае, што роўтар гэтае дзеянне больш не паказвае; змена ўжываецца на роўтары адразу і не захоўваецца ў стартавую канфігурацыю, пакуль вы не захаваеце.
 web-mesh-remove = Выдаліць вузел
+
+web-wizard-rollback-unverified = Час таймера fail-safe мінуў, але kcc не змог пераканацца, што роўтар адкаціў змены і выключыў рэжым fail-safe. Выканайце на роўтары: no system configuration fail-safe timer, потым праверце яго налады.

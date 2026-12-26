@@ -3636,3 +3636,5 @@ web-system-schedules-no-times = Жоқ
 web-system-schedules-action-remove-title = { $name } кестесінің әрекетін жою керек пе?
 web-system-schedules-action-remove-text = Кестенің басқа әрекеттері қалады. kcc роутер бұл әрекетті енді көрсетпейтінін тексереді; өзгеріс роутерде бірден қолданылады және сіз сақтамайынша бастапқы конфигурацияға сақталмайды.
 web-mesh-remove = Мүшені жою
+
+web-wizard-rollback-unverified = Fail-safe таймерінің уақыты өтті, бірақ kcc роутер өзгерістерді кері қайтарып, fail-safe режимін өшіргеніне көз жеткізе алмады. Роутерде орындаңыз: no system configuration fail-safe timer, содан кейін баптауларын тексеріңіз.

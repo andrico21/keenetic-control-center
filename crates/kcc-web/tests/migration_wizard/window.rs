@@ -8,7 +8,7 @@ use alloc::sync::Arc;
 use core::time::Duration;
 
 use kcc_testkit::{
-    FakeRouter,
+    FakeRouter, FaultInjection,
     model::Profile,
     time::{Clock, MockClock},
 };
@@ -23,11 +23,15 @@ use crate::{
 ///
 /// Its recovery timer can then be outlasted.
 // NOT cancel-safe: fixture services may start before cancellation.
-pub(crate) async fn with_router_clock() -> TestResult<(Fixture, Arc<MockClock>)> {
+pub(crate) async fn with_router_clock(
+    faults: FaultInjection,
+) -> TestResult<(Fixture, Arc<MockClock>)> {
     let clock = Arc::new(MockClock::new());
     let concrete = Arc::clone(&clock);
     let router_clock: Arc<dyn Clock> = concrete;
-    let target = FakeRouter::builder(Profile::default()).clock(router_clock);
+    let target = FakeRouter::builder(Profile::default())
+        .clock(router_clock)
+        .faults(faults);
     Ok((setup::with_target("router", target).await?, clock))
 }
 

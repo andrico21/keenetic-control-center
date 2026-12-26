@@ -3648,3 +3648,5 @@ web-system-schedules-no-times = None
 web-system-schedules-action-remove-title = Remove an action of { $name }?
 web-system-schedules-action-remove-text = The schedule keeps its other actions. kcc checks that the router no longer lists this one; the change is applied on the router now and not saved to the startup configuration until you save.
 web-mesh-remove = Remove member
+
+web-wizard-rollback-unverified = The fail-safe timer's window passed, but kcc could not verify that the router rolled back and turned its fail-safe mode off. Run on the router: no system configuration fail-safe timer, then check its settings.

@@ -10,7 +10,9 @@
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 mod tests {
     use axum::http::StatusCode;
+    use kcc_app::accounts::Clock as _;
     use kcc_i18n::keys;
+    use kcc_testkit::{FaultInjection, bracket::Recovery};
 
     use crate::{
         flow::{moved, seed_source, stream, to_preview, to_review},
@@ -18,6 +20,7 @@ mod tests {
         support::{
             outcome::TestResult,
             page::{en, text},
+            web::{Browser, Fixture},
         },
         window,
     };
@@ -77,7 +80,7 @@ mod tests {
     // NOT cancel-safe: the fixture applies router settings.
     #[tokio::test]
     async fn an_unfinished_apply_ends_with_the_recovery_timer() -> TestResult {
-        let (fixture, clock) = window::with_router_clock().await?;
+        let (fixture, clock) = window::with_router_clock(FaultInjection::default()).await?;
         seed_source(&fixture).await?;
         let admin = fixture.login("admin").await?;
         let first = to_review(&fixture, &admin).await?;
@@ -121,6 +124,123 @@ mod tests {
         assert!(
             report.contains(&en(keys::MIGRATE_APPLY_ROUTER_ROLLBACK)),
             "{report}"
+        );
+        Ok(())
+    }
+
+    /// Applies the previewed run of `page` with the confirmation as written: the
+    /// recovery-timer box is sent only when `ticked`.
+    // NOT cancel-safe: the fixture applies router settings.
+    async fn apply_as_written(
+        fixture: &Fixture,
+        browser: &Browser,
+        page: &str,
+        ticked: bool,
+    ) -> TestResult {
+        let form = if ticked {
+            "confirm=yes&fail_safe=on"
+        } else {
+            "confirm=yes"
+        };
+        let kind = "application/x-www-form-urlencoded";
+        let answer = fixture
+            .post_body(&format!("{page}/apply"), browser, (kind, form.into()))
+            .await?;
+        moved(&answer, page)?;
+        let events = stream(fixture, browser, page).await?;
+        assert!(events.contains("event: done"), "{events}");
+        Ok(())
+    }
+
+    /// An apply whose operator left the box unticked sends no timer line.
+    // NOT cancel-safe: the fixture applies router settings.
+    #[tokio::test]
+    async fn an_unticked_apply_arms_no_timer() -> TestResult {
+        let fixture = setup::fixture().await?;
+        seed_source(&fixture).await?;
+        let admin = fixture.login("admin").await?;
+        let page = to_review(&fixture, &admin).await?;
+        to_preview(&fixture, &admin, &page).await?;
+
+        apply_as_written(&fixture, &admin, &page, false).await?;
+
+        let timer = fixture
+            .router("ultra")?
+            .request_log()
+            .iter()
+            .filter_map(|record| record.command().map(str::to_owned))
+            .find(|line| Recovery::is_timer_line(line));
+        assert_eq!(timer, None);
+        Ok(())
+    }
+
+    /// An expiry that cannot verify the fail-safe mode is off does not record a rollback:
+    /// the run's page names the command to run on the router.
+    // NOT cancel-safe: the fixture applies router settings.
+    #[tokio::test]
+    async fn an_unverified_expiry_names_the_turn_off_command() -> TestResult {
+        let faults = FaultInjection::default().fail_safe_disarm_noop(true);
+        let (fixture, clock) = window::with_router_clock(faults).await?;
+        seed_source(&fixture).await?;
+        let admin = fixture.login("admin").await?;
+        let page = to_review(&fixture, &admin).await?;
+        to_preview(&fixture, &admin, &page).await?;
+        apply_as_written(&fixture, &admin, &page, true).await?;
+
+        window::outlast_window(&clock).await;
+        let report = text(fixture.get(&page, &admin).await?).await?;
+
+        assert!(
+            report.contains(Recovery::FailSafeTimer.disarm()),
+            "{report}"
+        );
+        assert!(
+            !report.contains(&en(keys::MIGRATE_APPLY_ROUTER_ROLLBACK)),
+            "{report}"
+        );
+        Ok(())
+    }
+
+    /// The open results page's renewals do not keep the session signed in, and stop
+    /// reaching the router once it idles out.
+    // NOT cancel-safe: the fixture applies router settings.
+    #[tokio::test]
+    async fn renewals_do_not_keep_an_idle_session_alive() -> TestResult {
+        // The fixture signs a session out after an hour without a request.
+        const STEP: u64 = 40 * 60;
+        let fixture = setup::fixture().await?;
+        seed_source(&fixture).await?;
+        let admin = fixture.login("admin").await?;
+        let page = to_review(&fixture, &admin).await?;
+        to_preview(&fixture, &admin, &page).await?;
+        apply_as_written(&fixture, &admin, &page, true).await?;
+        let renew = format!("{page}/keep-alive");
+        let renewals = || {
+            fixture.router("ultra").map(|router| {
+                router
+                    .request_log()
+                    .iter()
+                    .filter_map(|record| record.command().map(str::to_owned))
+                    .filter(|line| line == "system configuration fail-safe keep-alive")
+                    .count()
+            })
+        };
+        let start = fixture.clock().unix_seconds();
+
+        fixture.clock().set(start.saturating_add(STEP));
+        let live = fixture.post_form(&renew, &admin, &[]).await?;
+        assert_eq!(live.status(), StatusCode::NO_CONTENT);
+        let sent = renewals()?;
+        fixture
+            .clock()
+            .set(start.saturating_add(STEP.saturating_mul(2)));
+        let idle = fixture.post_form(&renew, &admin, &[]).await?;
+
+        assert_ne!(idle.status(), StatusCode::NO_CONTENT, "signed out");
+        assert_eq!(
+            renewals()?,
+            sent,
+            "nothing renewed for a signed-out browser"
         );
         Ok(())
     }

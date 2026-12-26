@@ -292,6 +292,7 @@ impl Flow for Record {
             Finish::KeptUnsaved | Finish::Saved => true,
             Finish::RolledBack
             | Finish::RolledBackByRouter
+            | Finish::RollbackUnverified
             | Finish::RollbackRestarting
             | Finish::Closed => false,
         }

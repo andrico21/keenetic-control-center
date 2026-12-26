@@ -66,6 +66,9 @@ pub(crate) trait Finishing: Flow {
     const ROLLBACK_RESTARTING: Self::Finish;
     /// The finish of changes the router's timer rolled back.
     const ROLLED_BACK_BY_ROUTER: Self::Finish;
+    /// The finish of a run whose window passed, but whose router could not be read back
+    /// with its fail-safe mode turned off.
+    const ROLLBACK_UNVERIFIED: Self::Finish;
     /// The finish of a run without a timer that nobody finished: its changes stay unsaved.
     const LEFT_UNSAVED: Self::Finish;
 

@@ -3664,3 +3664,5 @@ web-system-schedules-no-times = Нет
 web-system-schedules-action-remove-title = Удалить действие расписания { $name }?
 web-system-schedules-action-remove-text = Остальные действия расписания остаются. kcc проверяет, что роутер это действие больше не показывает; изменение применяется на роутере сразу и не сохраняется в стартовую конфигурацию, пока вы не сохраните.
 web-mesh-remove = Удалить узел
+
+web-wizard-rollback-unverified = Время таймера fail-safe истекло, но kcc не смог убедиться, что роутер откатил изменения и выключил режим fail-safe. Выполните на роутере: no system configuration fail-safe timer, затем проверьте его настройки.

@@ -1083,6 +1083,14 @@ pub const CLI_KEENDNS_TRANSFER_CODE: MessageKey = MessageKey::new("cli-keendns-t
 /// `cli-prompt-import-url` in `cli.ftl`.
 pub const CLI_PROMPT_IMPORT_URL: MessageKey = MessageKey::new("cli-prompt-import-url");
 
+/// `cli-failsafe-countdown-running` in `cli.ftl`.
+pub const CLI_FAILSAFE_COUNTDOWN_RUNNING: MessageKey =
+    MessageKey::new("cli-failsafe-countdown-running");
+
+/// `cli-rollback-timer-off-not-restarted` in `cli.ftl`.
+pub const CLI_ROLLBACK_TIMER_OFF_NOT_RESTARTED: MessageKey =
+    MessageKey::new("cli-rollback-timer-off-not-restarted");
+
 /// `common-app-name` in `common.ftl`.
 pub const COMMON_APP_NAME: MessageKey = MessageKey::new("common-app-name");
 
@@ -13543,8 +13551,12 @@ pub const WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TEXT: MessageKey =
 /// `web-mesh-remove` in `web.ftl`.
 pub const WEB_MESH_REMOVE: MessageKey = MessageKey::new("web-mesh-remove");
 
+/// `web-wizard-rollback-unverified` in `web.ftl`.
+pub const WEB_WIZARD_ROLLBACK_UNVERIFIED: MessageKey =
+    MessageKey::new("web-wizard-rollback-unverified");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4149] = [
+pub static ALL: [MessageKey; 4152] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13889,6 +13901,8 @@ pub static ALL: [MessageKey; 4149] = [
     CLI_PROMPT_TRANSFER_CODE,
     CLI_KEENDNS_TRANSFER_CODE,
     CLI_PROMPT_IMPORT_URL,
+    CLI_FAILSAFE_COUNTDOWN_RUNNING,
+    CLI_ROLLBACK_TIMER_OFF_NOT_RESTARTED,
     COMMON_APP_NAME,
     COMMON_YES,
     COMMON_NO,
@@ -17694,4 +17708,5 @@ pub static ALL: [MessageKey; 4149] = [
     WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TITLE,
     WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TEXT,
     WEB_MESH_REMOVE,
+    WEB_WIZARD_ROLLBACK_UNVERIFIED,
 ];

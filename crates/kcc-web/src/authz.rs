@@ -161,6 +161,16 @@ impl FromRequestParts<WebState> for CurrentUser {
     }
 }
 
+/// Whether an open results page sends `request` on its own: a run's renewal or its event
+/// stream.
+fn unattended(request: &Request) -> bool {
+    let path = request.uri().path();
+    ["/ui/migrate/", "/ui/presets/runs/"]
+        .iter()
+        .filter_map(|prefix| path.strip_prefix(prefix))
+        .any(|run| run.ends_with("/keep-alive") || run.ends_with("/events"))
+}
+
 /// Resolves the session cookie and redirects unauthenticated requests to login.
 // NOT cancel-safe: it awaits the rest of the request, whose handler may change the router or local
 // state, or queue an audit entry, before the future is dropped.
@@ -172,7 +182,16 @@ pub(crate) async fn authentication_middleware(
     let Some(id) = SessionStore::id_from_headers(request.headers(), state.cookie_security()) else {
         return Redirect::to("/ui/login").into_response();
     };
-    let Some(session) = state.sessions().get(&id).await else {
+    // What an open results page sends on its own (renewals, its event stream) must not
+    // count as the operator being there: the session idles out under it, and the renewals
+    // stop with it.
+    let sessions = state.sessions();
+    let found = if unattended(&request) {
+        sessions.peek(&id).await
+    } else {
+        sessions.get(&id).await
+    };
+    let Some(session) = found else {
         return Redirect::to("/ui/login").into_response();
     };
     // The role's live definition, so a role reduced or removed since sign-in (in the Web

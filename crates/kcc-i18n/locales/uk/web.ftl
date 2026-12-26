@@ -3664,3 +3664,5 @@ web-system-schedules-no-times = Немає
 web-system-schedules-action-remove-title = Видалити дію розкладу { $name }?
 web-system-schedules-action-remove-text = Інші дії розкладу залишаються. kcc перевіряє, що роутер цю дію більше не показує; зміну застосовують на роутері одразу, і вона не зберігається в стартову конфігурацію, доки ви не збережете.
 web-mesh-remove = Видалити вузол
+
+web-wizard-rollback-unverified = Час таймера fail-safe минув, але kcc не зміг переконатися, що роутер відкотив зміни та вимкнув режим fail-safe. Виконайте на роутері: no system configuration fail-safe timer, потім перевірте його налаштування.

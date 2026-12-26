@@ -1,10 +1,12 @@
 //! The end of an apply nobody finishes: its window runs out and kcc lets go of the target.
 //!
 //! The settler hands the applier to the run's live view and starts one [`expire`] per
-//! apply. A kept-alive run moves its window on. Once the window has passed, it ends the run:
-//! as rolled back by the router when the run armed a timer, else as closed with the changes
-//! left unsaved. A run with a timer then has its fail-safe mode turned off, before the applier (and
-//! with it the router's write lease) is dropped and the target freed. A choice made before then has taken the applier, and nothing happens.
+//! apply. A kept-alive run moves its window on. Once the window has passed, it ends the run: a
+//! run without a timer as closed with the changes left unsaved; a run with one has its
+//! fail-safe mode turned off first and ends as rolled back by the router, or, when that
+//! could not be verified, as unverified, naming the command that turns the mode off. The
+//! applier (and with it the router's write lease) is dropped and the target freed. A choice
+//! made before then has taken the applier, and nothing happens.
 
 use alloc::sync::Arc;
 use core::time::Duration;
@@ -105,32 +107,32 @@ where
         drop(slot);
         drop(turn);
     };
-    let timed = applier.uses_fail_safe();
     session.set_live(None);
     tracing::warn!(id, target, "apply not finished in its window; released");
-    let how = if timed {
-        F::ROLLED_BACK_BY_ROUTER
-    } else {
-        F::LEFT_UNSAVED
-    };
+    // The target stays claimed until the router is back and its fail-safe mode is off; the
+    // run records a rollback only after both were seen.
+    let how = release::<F>(applier, &target).await;
     end::<F>(&state, &user, (&id, how)).await;
-    // The target stays claimed until the router is back and its fail-safe mode is off.
-    release(applier, &target).await;
     wizards.release(&target, &id);
     drop(turn);
 }
 
-/// Turns off what the run of `applier` left on `target` once its window passed, and frees
-/// the router's write lease.
+/// Turns off what the run of `applier` left on `target` once its window passed, frees
+/// the router's write lease and returns how the run ended.
 // NOT cancel-safe: the disarm can reach the router before the caller receives its result.
-async fn release(mut applier: Applier, target: &str) {
-    if let Err(error) = applier.expire().await {
-        tracing::error!(
-            %error,
-            target,
-            "the router's fail-safe mode may still be on; turn it off on the router with: \
-             no system configuration fail-safe timer"
-        );
+async fn release<F>(mut applier: Applier, target: &str) -> F::Finish
+where
+    F: Finishing,
+{
+    if !applier.uses_fail_safe() {
+        return F::LEFT_UNSAVED;
+    }
+    match applier.expire().await {
+        Ok(()) => F::ROLLED_BACK_BY_ROUTER,
+        Err(error) => {
+            tracing::error!(%error, target, "the router's rollback was not verified");
+            F::ROLLBACK_UNVERIFIED
+        }
     }
 }
 

@@ -3636,3 +3636,5 @@ web-system-schedules-no-times = Keine
 web-system-schedules-action-remove-title = Eine Aktion von { $name } entfernen?
 web-system-schedules-action-remove-text = Die anderen Aktionen des Zeitplans bleiben. kcc prüft, dass der Router diese nicht mehr anzeigt; die Änderung wird sofort auf dem Router angewendet und erst gespeichert, wenn Sie in der Startkonfiguration speichern.
 web-mesh-remove = Mitglied entfernen
+
+web-wizard-rollback-unverified = Die Zeit des Fail-safe-Timers ist abgelaufen, aber kcc konnte nicht bestätigen, dass der Router zurückgesetzt und den Fail-safe-Modus ausgeschaltet hat. Führen Sie auf dem Router aus: no system configuration fail-safe timer, und prüfen Sie dann seine Einstellungen.
