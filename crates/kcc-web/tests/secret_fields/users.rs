@@ -3,10 +3,12 @@
 
 use axum::http::StatusCode;
 use kcc_i18n::keys;
+use kcc_testkit::{FakeRouter, model::Profile};
 
 use crate::{
     ROUTER, TraceCapture, dummy, nowhere, setup, stored,
     support::{
+        build::Setup,
         outcome::TestResult,
         page::{assert_native_post, en_with, text},
         web::{Browser, Fixture},
@@ -228,5 +230,51 @@ async fn an_operator_sees_no_password_control_and_is_refused() -> TestResult {
         "no dialog"
     );
     assert_eq!(digest(&fixture, "alice")?, None, "nothing written");
+    Ok(())
+}
+
+/// On a router that reports no account password (KeeneticOS 5.2.2) a set password cannot be
+/// read back: it succeeds, says so, and the new account is kept.
+#[tokio::test]
+async fn a_password_the_router_does_not_report_is_accepted_and_said_to_be_unread() -> TestResult {
+    let fake = FakeRouter::builder(Profile::default())
+        .hides_user_passwords()
+        .reached_directly()
+        .build()?;
+    let fixture = Setup {
+        routers: vec![(ROUTER, fake)],
+        ..Setup::default()
+    }
+    .build()
+    .await?;
+    let admin = fixture.login("admin").await?;
+    let (first, second) = (dummy("alice", 5), dummy("alice", 6));
+    let added = [
+        ("name", "alice"),
+        ("confirm", "yes"),
+        ("secret", first.as_str()),
+        ("secret_again", first.as_str()),
+    ];
+    let change = [
+        ("confirm", "yes"),
+        ("secret", second.as_str()),
+        ("secret_again", second.as_str()),
+    ];
+    let note = en_with(keys::PASSWORD_NOT_READ_BACK, &[]);
+
+    for (path, fields) in [
+        ("/ui/r/prod-1/system/users", &added[..]),
+        (ALICE, &change[..]),
+    ] {
+        let (status, page) = post(&fixture, &admin, (path, fields)).await?;
+
+        assert_eq!(status, StatusCode::OK, "{page}");
+        assert!(page.contains(&note), "says it was not read back: {page}");
+    }
+    let page = text(fixture.get("/ui/r/prod-1/system/users", &admin).await?).await?;
+    assert!(
+        page.contains(&format!("hx-get=\"{ALICE}\"")),
+        "kept: {page}"
+    );
     Ok(())
 }

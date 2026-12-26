@@ -134,9 +134,10 @@ pub(crate) fn verified(
     confirmed(outcome, tr(locale, done, Some(&args)))
 }
 
-/// `outcome` with `headline` when it succeeded, which keeps its unsaved state.
+/// `outcome` with `headline` when it succeeded, which keeps its unsaved state; a password
+/// that could not be read back keeps the words that say so.
 pub(crate) fn confirmed(outcome: Outcome, headline: String) -> Outcome {
-    if outcome.succeeded() {
+    if outcome.succeeded() && !outcome.password_unverified() {
         Outcome::done(headline, outcome.unsaved())
     } else {
         outcome

@@ -1,9 +1,21 @@
 //! Independent running and startup CLI configuration state.
 
-use kcc_config::config_text::{Ast, ConfigHeader, ParseError, Token, parse, print};
+use alloc::borrow::Cow;
+
+use kcc_config::config_text::{Ast, ConfigHeader, Node, ParseError, Token, parse, print};
 use serde_json::{Value, json};
 
 use crate::{cli_engine, projection, saved_config};
+
+/// What the configuration reads show of account passwords.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum UserPasswords {
+    /// The hashes, as KeeneticOS 5.1 shows them.
+    #[default]
+    Reported,
+    /// Nothing, as KeeneticOS 5.2.2.
+    Hidden,
+}
 
 /// Mutable CLI configuration state owned by one fake-router instance.
 #[derive(Clone, Debug)]
@@ -20,6 +32,8 @@ pub(crate) struct ConfigState {
     username: String,
     /// Last-changing agent reported by the simulator.
     agent: String,
+    /// What reads show of account passwords.
+    user_passwords: UserPasswords,
 }
 
 impl ConfigState {
@@ -37,7 +51,13 @@ impl ConfigState {
             version: version.to_owned(),
             username: "admin".to_owned(),
             agent: "http/rci".to_owned(),
+            user_passwords: UserPasswords::default(),
         })
+    }
+
+    /// Answers every later read with `shown` of the account passwords.
+    pub(crate) const fn show_user_passwords(&mut self, shown: UserPasswords) {
+        self.user_passwords = shown;
     }
 
     /// Adds seed membership to both stores so text and show-rc describe the same topology.
@@ -64,12 +84,12 @@ impl ConfigState {
 
     /// Canonical running configuration with router headers.
     pub(crate) fn running_text(&self) -> String {
-        render(&self.running, &self.model, &self.version)
+        render(&self.shown(&self.running), &self.model, &self.version)
     }
 
     /// Canonical startup configuration with router headers.
     pub(crate) fn startup_text(&self) -> String {
-        render(&self.startup, &self.model, &self.version)
+        render(&self.shown(&self.startup), &self.model, &self.version)
     }
 
     /// Whether running differs structurally from startup.
@@ -150,11 +170,22 @@ impl ConfigState {
 
     /// Projects mutable running or startup configuration into a secret-safe JSON tree.
     pub(crate) fn projection(&self, startup: bool) -> Value {
-        projection::configuration(if startup {
+        projection::configuration(&self.shown(if startup {
             &self.startup
         } else {
             &self.running
-        })
+        }))
+    }
+
+    /// `ast` as a read answers it: without its account password lines when the router
+    /// hides them.
+    fn shown<'ast>(&self, ast: &'ast Ast) -> Cow<'ast, Ast> {
+        if self.user_passwords == UserPasswords::Reported {
+            return Cow::Borrowed(ast);
+        }
+        let mut shown = ast.clone();
+        drop_user_passwords(&mut shown.nodes);
+        Cow::Owned(shown)
     }
 
     /// Projects one ordinary show answer from running configuration and an optional fixture.
@@ -179,6 +210,15 @@ fn body(ast: &Ast) -> String {
     let mut commands = ast.clone();
     commands.header = ConfigHeader::default();
     print(&commands)
+}
+
+/// Removes `user <name> password ..` lines, nested under the account or written flat.
+fn drop_user_passwords(nodes: &mut Vec<Node>) {
+    let word = |node: &Node, at: usize, wanted: &str| matches!(node.tokens.get(at), Some(Token::Word(found)) if found == wanted);
+    nodes.retain(|node| !(word(node, 0, "user") && word(node, 2, "password")));
+    for node in nodes.iter_mut().filter(|node| word(node, 0, "user")) {
+        node.children.retain(|child| !word(child, 0, "password"));
+    }
 }
 
 /// Lowercase MD5 of a configuration body.

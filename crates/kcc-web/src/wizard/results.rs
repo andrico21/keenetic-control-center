@@ -104,12 +104,18 @@ impl Panel {
         let waiting_on = match visit.session().live() {
             Some(live) => live.applier().await.as_ref().map(|applier| {
                 let report = applier.report();
-                (report.verified, report.finished, applier.uses_fail_safe())
+                (
+                    report.verified,
+                    report.finished,
+                    applier.uses_fail_safe(),
+                    report.passwords_not_read_back(),
+                )
             }),
             None => None,
         };
-        let timed = waiting_on.is_some_and(|(_, finished, timer)| timer && !finished);
-        let held = waiting_on.map(|(verified, finished, _)| (verified, finished));
+        let timed = waiting_on.is_some_and(|(_, finished, timer, _)| timer && !finished);
+        let held = waiting_on.map(|(verified, finished, ..)| (verified, finished));
+        let unread = waiting_on.is_some_and(|(.., unread)| unread);
         let failure = ended
             .as_ref()
             .and_then(|end| end.failure().map(str::to_owned));
@@ -150,12 +156,17 @@ impl Panel {
                 ("close", keys::WEB_MIGRATE_CLOSE, "ghost", STEP),
             ),
         ];
+        let mut message = tr(locale, key, None);
+        if unread {
+            message.push(' ');
+            message.push_str(&tr(locale, keys::PASSWORD_NOT_READ_BACK, None));
+        }
         Self {
             shell: fragment_shell(locale),
             prefix: F::PREFIX,
             id: record.id().to_owned(),
             tone,
-            message: tr(locale, key, None),
+            message,
             facts: ended.map_or_else(Vec::new, |end| facts(end.applied(), end.failed(), locale)),
             pending,
             timed,

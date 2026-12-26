@@ -24,6 +24,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **A router account password can be set on KeeneticOS 5.2.2.** That firmware reports no
+  account password, neither in its configuration nor in `show rc user`, so the read-back
+  could never pass: every password set ended `verification_failed` and a new account was
+  removed again. When the router reports no password of any account, its acceptance of the
+  command now counts, the account is kept, and Web, CLI and MCP
+  (`read_back_unreported: true`) and migration or preset results say the password could not
+  be read back. A refused command still fails, and a router that reports passwords is read
+  back as before.
 - **A requested fail-safe timer leaves the router's setting as it was.** Saving under the
   timer committed it and left the fail-safe mode on; it is now turned off and read back. A
   mode that was already on is never disabled or re-armed, and when only the arm's answer

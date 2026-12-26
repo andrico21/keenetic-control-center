@@ -1,13 +1,15 @@
 //! Normalized configuration and health verification.
 
 use alloc::collections::BTreeSet;
+use core::str::from_utf8;
 
+use kcc_app::workflow::reports_account_passwords;
 use kcc_config::config_text::{Ast, flatten};
 use kcc_rci::{ConfigKind, RciBody, RciClient, RciPath};
 use secrecy::ExposeSecret as _;
 use serde_json::Value;
 
-use super::{Applier, ApplyError, WireGuardPublicKey, normalize};
+use super::{Applier, ApplyError, ApplyWarning, WireGuardPublicKey, normalize};
 use crate::{
     management,
     refusal::PathKind,
@@ -32,7 +34,7 @@ pub(super) async fn run(applier: &mut Applier) -> Result<(), ApplyError> {
         .iter()
         .map(|line| normalize::line(&line.to_string()))
         .collect::<Result<BTreeSet<_>, _>>()?;
-    let expected = applier
+    let mut expected = applier
         .plan
         .expected_lines
         .iter()
@@ -44,9 +46,36 @@ pub(super) async fn run(applier: &mut Applier) -> Result<(), ApplyError> {
         .iter()
         .map(|line| normalize::line(&line.to_string()))
         .collect::<Result<BTreeSet<_>, _>>()?;
+    // A target that reports no account password (KeeneticOS 5.2.2) never lists the ones it
+    // accepted, so their lines cannot be read back, and an account without tags is listed
+    // as its bare `user <name>` line.
+    let mut bare_accounts = BTreeSet::new();
+    let is_password =
+        |line: &String| line.starts_with("user ") && line.contains(" password stored ");
+    if expected.iter().any(is_password) {
+        let configurations = [applier.baseline.expose_secret(), bytes.expose_secret()]
+            .map(|text| from_utf8(text).map_err(|_error| ApplyError::Verification));
+        let [before, after] = configurations;
+        if !reports_account_passwords(&client, &[before?, after?])
+            .await
+            .map_err(|_error| ApplyError::Verification)?
+        {
+            bare_accounts.extend(expected.iter().filter(|line| is_password(line)).filter_map(
+                |line| {
+                    line.split_once(" password ")
+                        .map(|(user, _)| user.to_owned())
+                },
+            ));
+            expected.retain(|line| !is_password(line));
+            applier
+                .report
+                .warnings
+                .push(ApplyWarning::PasswordsNotReadBack);
+        }
+    }
     let unexpected = actual
         .difference(&expected)
-        .filter(|line| !original_lines.contains(*line))
+        .filter(|line| !original_lines.contains(*line) && !bare_accounts.contains(*line))
         .any(|line| {
             !(applier.options.admin_password.is_some()
                 && line.starts_with("user admin password stored "))

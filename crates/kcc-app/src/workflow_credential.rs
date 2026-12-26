@@ -5,9 +5,19 @@ use core::str::from_utf8;
 
 use kcc_rci::{ConfigKind, RciClient, SecretBytes};
 use secrecy::ExposeSecret as _;
+use serde_json::{Value, json};
 use subtle::ConstantTimeEq as _;
 
 use super::{PresencePredicate, VerificationSpec, WorkflowError};
+
+/// What a satisfied expectation proved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Proof {
+    /// The router's state was read and holds what was expected.
+    ReadBack,
+    /// An account password the router accepted and reports nowhere.
+    Unreported,
+}
 
 /// The running configuration read before a write that replaces a credential, kept only
 /// in wiped storage; empty when no expectation of the write needs it.
@@ -27,10 +37,15 @@ impl Baseline {
         client: &RciClient,
         specs: &[VerificationSpec],
     ) -> Result<Self, WorkflowError> {
-        if !specs
-            .iter()
-            .any(|spec| spec.predicate == Some(PresencePredicate::ConfigSecretReplaced))
-        {
+        if !specs.iter().any(|spec| {
+            matches!(
+                spec.predicate,
+                Some(
+                    PresencePredicate::ConfigSecretReplaced
+                        | PresencePredicate::ConfigAccountPassword
+                )
+            )
+        }) {
             return Ok(Self(None));
         }
         Ok(Self(Some(
@@ -91,6 +106,72 @@ pub(super) fn replaced(
         return Err(unchanged());
     }
     Ok(())
+}
+
+/// Reads back the account password of `spec` as [`replaced`] does.
+///
+/// When that fails and the router reports no account password anywhere, there is nothing to
+/// compare: the command the router accepted stands, unverified.
+///
+/// # Errors
+/// [`WorkflowError::VerificationFailed`] when the router reports account passwords and this
+/// one is absent or unchanged, and the read's error when it cannot be read.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, only reads router state.
+pub(super) async fn account_password(
+    client: &RciClient,
+    spec: &VerificationSpec,
+    baseline: &Baseline,
+) -> Result<Proof, WorkflowError> {
+    let bytes = client.download_config(ConfigKind::Running).await?;
+    let text =
+        from_utf8(bytes.expose_secret()).map_err(|_error| WorkflowError::UndecodableConfig)?;
+    let Err(failure) = replaced(text, spec, baseline) else {
+        return Ok(Proof::ReadBack);
+    };
+    let Some(captured) = baseline.0.as_ref() else {
+        return Err(failure);
+    };
+    let before =
+        from_utf8(captured.expose_secret()).map_err(|_error| WorkflowError::UndecodableConfig)?;
+    if reports_account_passwords(client, &[before, text]).await? {
+        return Err(failure);
+    }
+    Ok(Proof::Unreported)
+}
+
+/// Whether the router reports the password of any account: in one of `configurations`, its
+/// configuration texts, or in `show rc user`. KeeneticOS 5.2.2 reports none, 5.1 reports
+/// each account's hashes.
+///
+/// # Errors
+/// [`WorkflowError`] when `show rc user` cannot be read.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, one read.
+#[inline]
+pub async fn reports_account_passwords(
+    client: &RciClient,
+    configurations: &[&str],
+) -> Result<bool, WorkflowError> {
+    let shows = |text: &&str| {
+        text.lines()
+            .filter_map(|line| line.trim_start().strip_prefix("user "))
+            .filter_map(|rest| rest.split_whitespace().next())
+            .any(|name| stored(text, &format!("user {name} password")).is_some())
+    };
+    if configurations.iter().any(shows) {
+        return Ok(true);
+    }
+    let reply = client.show_rc(json!({"user":{}})).await?;
+    let has_password = |user: &Value| user.get("password").is_some();
+    Ok(reply
+        .configuration_tree()
+        .get("user")
+        .is_some_and(|users| match users {
+            Value::Object(named) => named.values().any(has_password),
+            Value::Array(rows) => rows.iter().any(has_password),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => false,
+        }))
 }
 
 /// The bounded nonempty payload, without an `ns3 ` marker, of the line that continues the

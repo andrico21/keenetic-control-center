@@ -217,11 +217,17 @@ async fn an_account_whose_password_fails_is_removed_again() -> TestResult {
             .silent_noop_path(format!("user lab password plain \"{}-{}\"", "dummy", 7_u8)),
     ] {
         let fixture = Fixture::with_faults(faults).await?;
+        // As on a router that reports passwords: another account's hash is listed.
+        let other = format!("user user-1 password md5 {}", "0".repeat(32));
+        assert!(fixture.handle().configure(&other), "seeded");
 
         let body = add_with_password(&fixture).await?;
 
         assert!(
-            configured(&fixture).await?.is_empty(),
+            configured(&fixture)
+                .await?
+                .iter()
+                .all(|(name, _tags)| name != "lab"),
             "no account is left: {body}"
         );
         assert!(

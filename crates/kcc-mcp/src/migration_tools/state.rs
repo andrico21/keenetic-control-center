@@ -133,6 +133,7 @@ impl Migration {
                     "residual_count": report.residual_count,
                     "verified": report.verified,
                     "finished": report.finished,
+                    "warnings": report.warnings,
                     "failure": report.failure
                 })
             });

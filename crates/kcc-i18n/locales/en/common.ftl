@@ -98,3 +98,4 @@ notify-scheduled-reason-preset-state-unknown = the run could not finish and the 
 write-cause-refused = Cause: the router refused the change.
 write-cause-not-applied = Cause: the router accepted the change, but reading it back did not show it applied.
 write-cause-unreadable = Cause: kcc could not read the router's answer to the change.
+password-not-read-back = The router accepted the password. This firmware does not report passwords, so it cannot be read back.

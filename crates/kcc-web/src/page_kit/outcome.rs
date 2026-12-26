@@ -177,6 +177,15 @@ impl Failure {
     }
 }
 
+/// Whether an account password of a request could be read back.
+#[derive(Clone, Copy, Debug)]
+enum PasswordCheck {
+    /// It was, or the request set none.
+    ReadBack,
+    /// The router accepted it and reports no password.
+    Unreported,
+}
+
 /// The outcome of one request.
 #[derive(Debug)]
 pub(crate) struct Outcome {
@@ -203,6 +212,8 @@ pub(crate) struct Outcome {
     /// Whether the change's audit entries are still queued behind another process's
     /// append lock.
     audit_pending: bool,
+    /// Whether an account password of the request could be read back.
+    password: PasswordCheck,
     /// What the page's work said beyond the outcome.
     report: Option<Report>,
 }
@@ -222,6 +233,7 @@ impl Outcome {
             audit,
             fail_safe_armed: false,
             audit_pending: false,
+            password: PasswordCheck::ReadBack,
             report: None,
         }
     }
@@ -257,6 +269,22 @@ impl Outcome {
             unsaved,
             ..Self::base(Tone::Success, headline, "success")
         }
+    }
+
+    /// The same completed request whose password the router accepted and does not report:
+    /// its headline and toast say it was not read back.
+    pub(crate) fn with_password_unverified(mut self, locale: Locale) -> Self {
+        self.headline.push(' ');
+        self.headline
+            .push_str(&tr(locale, keys::PASSWORD_NOT_READ_BACK, None));
+        self.toasts = vec![Toast::new(Tone::Success, self.headline.clone())];
+        self.password = PasswordCheck::Unreported;
+        self
+    }
+
+    /// Whether a password of the request could not be read back.
+    pub(crate) const fn password_unverified(&self) -> bool {
+        matches!(self.password, PasswordCheck::Unreported)
     }
 
     /// The same completed request whose audit entries are still queued: its toast says

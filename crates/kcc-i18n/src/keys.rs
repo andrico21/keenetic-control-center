@@ -1367,6 +1367,9 @@ pub const WRITE_CAUSE_NOT_APPLIED: MessageKey = MessageKey::new("write-cause-not
 /// `write-cause-unreadable` in `common.ftl`.
 pub const WRITE_CAUSE_UNREADABLE: MessageKey = MessageKey::new("write-cause-unreadable");
 
+/// `password-not-read-back` in `common.ftl`.
+pub const PASSWORD_NOT_READ_BACK: MessageKey = MessageKey::new("password-not-read-back");
+
 /// `domains-system` in `domains.ftl`.
 pub const DOMAINS_SYSTEM: MessageKey = MessageKey::new("domains-system");
 
@@ -13552,7 +13555,7 @@ pub const WEB_WIZARD_ROLLBACK_UNVERIFIED: MessageKey =
     MessageKey::new("web-wizard-rollback-unverified");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4151] = [
+pub static ALL: [MessageKey; 4152] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13983,6 +13986,7 @@ pub static ALL: [MessageKey; 4151] = [
     WRITE_CAUSE_REFUSED,
     WRITE_CAUSE_NOT_APPLIED,
     WRITE_CAUSE_UNREADABLE,
+    PASSWORD_NOT_READ_BACK,
     DOMAINS_SYSTEM,
     DOMAINS_UPTIME,
     DOMAINS_FIRMWARE,

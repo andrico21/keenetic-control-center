@@ -49,6 +49,7 @@ mod verification;
 #[path = "workflow_write_cause.rs"]
 pub mod write_cause;
 pub use cli::command::{CliCommand, SecretCommandError};
+pub use credential::reports_account_passwords;
 pub use replay::{ReplayCompletionError, ReplayOutcome, ReplayPolicy, ReplayResult};
 use tokio::{
     sync::Mutex,
@@ -143,6 +144,10 @@ pub enum PresencePredicate {
     /// A named configuration credential has a bounded nonempty protected payload that
     /// differs from the one stored before the write, when one was stored.
     ConfigSecretReplaced,
+    /// A router account's password, read back as [`PresencePredicate::ConfigSecretReplaced`]
+    /// is. A router that reports no account password at all (KeeneticOS 5.2.2) leaves
+    /// nothing to read, so its acceptance of the command stands, marked unverified.
+    ConfigAccountPassword,
     /// The canonical running configuration contains the expected CLI token sequence.
     ConfigCommand,
     /// The canonical running configuration excludes the expected CLI token sequence.
@@ -336,7 +341,9 @@ impl VerificationSpec {
     #[inline]
     pub async fn check(&self, client: &RciClient) -> Result<(), WorkflowError> {
         let baseline = Baseline::capture(client, slice::from_ref(self)).await?;
-        verification::verify(client, self, &baseline).await
+        verification::verify(client, self, &baseline)
+            .await
+            .map(drop)
     }
 
     /// Creates a read-back expectation.
@@ -365,6 +372,17 @@ impl VerificationSpec {
             expected: Value::Null,
             predicate: Some(predicate),
         }
+    }
+
+    /// Expects the password of the router account `name` to differ from the one stored
+    /// before the write ([`PresencePredicate::ConfigAccountPassword`]); a failure names the
+    /// account's password line, never the password.
+    #[inline]
+    #[must_use]
+    pub fn account_password(name: &str) -> Self {
+        let mut spec = Self::replaced(format!("user {name} password"));
+        spec.predicate = Some(PresencePredicate::ConfigAccountPassword);
+        spec
     }
 
     /// Expects the running-configuration credential stored under the command words
@@ -941,6 +959,7 @@ impl ChangeWorkflow {
             actor_label: Some(actor_label),
             receipts: Receipts::default(),
             request_id: request_id::next("change"),
+            password_unverified: false,
         })
     }
 
@@ -1051,6 +1070,8 @@ pub struct ChangeSet {
     receipts: Receipts,
     /// Correlation id of every audit entry of this set.
     request_id: String,
+    /// Whether an account password of this set was accepted but could not be read back.
+    password_unverified: bool,
 }
 
 impl fmt::Debug for ChangeSet {
@@ -1231,7 +1252,7 @@ impl ChangeSet {
                 error,
             )))
         })?);
-        written
+        self.password_unverified |= written
             .verified(&self.client, &request.verify, &baseline)
             .await?;
         self.expected = read_last_change(&self.client).await?;
@@ -1319,7 +1340,7 @@ impl ChangeSet {
                 written.item_rci(item, error);
             }
         }
-        written
+        self.password_unverified |= written
             .verified(&self.client, &request.verify, &baseline)
             .await?;
         self.expected = read_last_change(&self.client).await?;
@@ -1495,7 +1516,7 @@ impl ChangeSet {
         let (action, outcome) = if request.terminal {
             ("router.change_cli_terminal", "applied_state_unknown")
         } else {
-            written
+            self.password_unverified |= written
                 .verified(&self.client, &request.verify, &baseline)
                 .await?;
             match refresh {
@@ -1565,6 +1586,14 @@ impl ChangeSet {
     #[inline]
     pub fn audit_alive(&self) -> Result<(), WorkflowError> {
         self.workflow.audit_alive()
+    }
+
+    /// Whether the router accepted an account password of this set that could not be read
+    /// back, because it reports no account password.
+    #[inline]
+    #[must_use]
+    pub const fn password_unverified(&self) -> bool {
+        self.password_unverified
     }
 
     /// Records the set's audit entries under the caller's correlation `request_id` instead

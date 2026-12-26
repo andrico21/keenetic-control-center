@@ -10,12 +10,13 @@ use zeroize::Zeroize as _;
 
 use super::{
     PresencePredicate, VerificationSpec, WorkflowError,
-    credential::{self, Baseline},
+    credential::{self, Baseline, Proof},
     fail_safe, listing,
     rows::{contains, contains_any, holds, holds_secret, keyed_apart},
 };
 
 /// Executes one read-back expectation; a replaced credential is compared with `baseline`.
+/// The answer says whether it was read back or, for an account password, is not reported.
 ///
 /// # Errors
 /// [`WorkflowError`] when the read fails or the expectation does not hold.
@@ -25,14 +26,21 @@ pub(super) async fn verify(
     client: &RciClient,
     spec: &VerificationSpec,
     baseline: &Baseline,
-) -> Result<(), WorkflowError> {
+) -> Result<Proof, WorkflowError> {
     let satisfied = match spec.predicate {
+        Some(PresencePredicate::ConfigAccountPassword) => {
+            return credential::account_password(client, spec, baseline).await;
+        }
         Some(
             PresencePredicate::ConfigCommand
             | PresencePredicate::ConfigCommandAbsent
             | PresencePredicate::ConfigSecret
             | PresencePredicate::ConfigSecretReplaced,
-        ) => return configuration(client, spec, baseline).await,
+        ) => {
+            return configuration(client, spec, baseline)
+                .await
+                .map(|()| Proof::ReadBack);
+        }
         None => Readback::fetch(client, spec).await?.field() == Some(&spec.expected),
         Some(PresencePredicate::Absent) => Readback::fetch(client, spec).await?.field_absent(),
         Some(PresencePredicate::AbsentOr) => {
@@ -105,7 +113,7 @@ pub(super) async fn verify(
             },
         });
     }
-    Ok(())
+    Ok(Proof::ReadBack)
 }
 
 /// One fresh read of a verification's resource.

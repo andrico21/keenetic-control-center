@@ -16,6 +16,8 @@ mod privacy;
 mod support;
 #[path = "users_bracket/timer.rs"]
 mod timer;
+#[path = "users_bracket/unreported.rs"]
+mod unreported;
 
 use kcc_app::workflow::WorkflowError;
 use kcc_catalog::Risk;

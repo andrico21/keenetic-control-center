@@ -237,11 +237,18 @@ impl<'ctx> Session<'ctx> {
         let verified_request = verification::complete(request)?;
         verification::require(&verified_request)?;
         let deferred = restart::waits(operation);
+        let mut unread = false;
         self.change(Gate::of(operation), async |changes, _router| {
             let result = changes.apply_cli(verified_request).await?;
-            Ok(restarting(applied(result.unsaved), deferred))
+            unread = changes.password_unverified();
+            let document = flagged(applied(result.unsaved), "restart_required", deferred);
+            Ok(flagged(document, "read_back_unreported", unread))
         })
         .await?;
+        if unread {
+            let out = self.ctx.out();
+            out.note(&out.tr(keys::PASSWORD_NOT_READ_BACK, &[]));
+        }
         if deferred {
             let out = self.ctx.out();
             out.note(&out.tr(keys::WEB_SYSTEM_OPTIONS_RESTART_NOTICE, &[]));
@@ -250,11 +257,12 @@ impl<'ctx> Session<'ctx> {
     }
 }
 
-/// `document` marked `restart_required` when the router applies the change only after it
-/// restarts: kcc never restarts it.
-fn restarting(mut document: Value, restart: bool) -> Value {
-    if restart && let Value::Object(object) = &mut document {
-        drop(object.insert("restart_required".to_owned(), Value::Bool(true)));
+/// `document` marked `mark` when `set`: `restart_required` when the router applies the change
+/// only after it restarts (kcc never restarts it), `read_back_unreported` when it accepted a
+/// password it does not report.
+fn flagged(mut document: Value, mark: &str, set: bool) -> Value {
+    if set && let Value::Object(object) = &mut document {
+        drop(object.insert(mark.to_owned(), Value::Bool(true)));
     }
     document
 }

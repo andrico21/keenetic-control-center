@@ -43,8 +43,8 @@ async fn create_with_tags_is_visible_through_show_rc_user() -> TestResult {
 
 /// Todo 51: a password write verifies when `show rc user` answers no password material.
 ///
-/// KeeneticOS 5.2.2 lists an account there with its `tag` alone, so the stored credential
-/// in the running configuration is the evidence; a write the router ignored still fails.
+/// While the running configuration lists account passwords, it is the evidence; a write the
+/// router ignored still fails.
 #[tokio::test]
 async fn a_password_write_verifies_when_show_rc_user_omits_the_hashes() -> TestResult {
     let listed = json!({"operator": {"tag": []}});
@@ -55,6 +55,8 @@ async fn a_password_write_verifies_when_show_rc_user_omits_the_hashes() -> TestR
                 faults = faults.silent_noop_path("parse");
             }
             let fixture = Fixture::spawn_with_faults(firmware, faults).await?;
+            let other = format!("user user-1 password md5 {}", "0".repeat(32));
+            assert!(fixture.handle().configure(&other), "seeded");
             let own = router_users::protection::OwnLogins::new(DEFAULT_LOGIN, None)?;
             let plan = router_users::plan_password(
                 fixture.context(),

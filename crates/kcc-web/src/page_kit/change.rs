@@ -185,9 +185,16 @@ pub(crate) struct Landed {
     /// Whether an audit entry of the change is still queued behind another process's
     /// append lock; it is written once the lock is free.
     audit_pending: bool,
+    /// Whether the router accepted an account password it does not report.
+    password_unverified: bool,
 }
 
 impl Landed {
+    /// Whether the router accepted an account password that could not be read back.
+    pub(crate) const fn password_unverified(&self) -> bool {
+        self.password_unverified
+    }
+
     /// The router's answer, and whether an audit entry of the change is still queued.
     pub(crate) fn into_parts(self) -> (Applied, bool) {
         (self.applied, self.audit_pending)
@@ -463,6 +470,7 @@ where
         return Ok(Landed {
             applied,
             audit_pending: changes.audit_pending(),
+            password_unverified: changes.password_unverified(),
         });
     };
     let mut refused_items = Vec::new();
@@ -504,6 +512,7 @@ where
     Ok(Landed {
         applied,
         audit_pending: changes.audit_pending(),
+        password_unverified: changes.password_unverified(),
     })
 }
 

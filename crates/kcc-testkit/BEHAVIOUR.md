@@ -604,6 +604,13 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
 - `dns-proxy filter assign host preset|profile <mac> <name>` rows project into `filter.assign.host.preset[]|profile[]` as `{host, preset|profile}`: the `preset` shape is **captured**, the `profile` rows are **assumed**. A removal names the row key words without the value.
 - `show ipv6 conntrack` answers the fixture's `{"ipv6": "<text>"}` (**captured shape, synthetic values**), `show ip conntrack` `{"ip": "<text>"}` (**assumed**) and neither answers without a fixture (404). `components list-sandboxes`, sent as a parser line, answers the fixture or `[{"name": "stable", "version": "5.1.10"}, {"name": "preview", "version": "5.1.11"}]` as its answer (**assumed**).
 
+## Account passwords a router does not report
+
+`FakeRouter::builder(..).hides_user_passwords()` (**captured: KN-1811 5.2.2**, 5 accounts):
+the running and startup configurations hold only the `tag` lines of an account and
+`show rc user` answers no `password`, while `user <name> password plain <text>` is still
+accepted and the account signs in with it. Without it (5.1.10) both report the hashes.
+
 ## Not simulated yet
 
 ndw4, token and digest auth, and full `show log` streams.

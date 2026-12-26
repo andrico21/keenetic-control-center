@@ -77,7 +77,9 @@ your role: pages and buttons you have no permission for are hidden or answer
   nothing. The new value goes only to the router, never into a page, a toast, the audit
   log (it records field names only) or the server log, and kcc verifies it by reading
   back that the router stores a value, never the value itself (for router account, PPP
-  and Wi-Fi passwords it also requires the stored value to have changed, see Network). Reading a stored secret is a separate Reveal action where a page offers one:
+  and Wi-Fi passwords it also requires the stored value to have changed, see Network; a
+router that reports no account password at all, as KeeneticOS 5.2.2, cannot be read back,
+so kcc says the router accepted the password and it was not read back). Reading a stored secret is a separate Reveal action where a page offers one:
   it needs the RevealSecrets permission, is audited whether allowed or not, and shows
   the value only in its own dialog.
 

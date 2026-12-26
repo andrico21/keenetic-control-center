@@ -2,6 +2,7 @@
 //! never appears on stdout, stderr or in the audit log.
 
 use kcc_app::permissions::Permission;
+use kcc_testkit::{FakeRouter, model::Profile};
 use serde_json::Value;
 
 use super::{
@@ -200,5 +201,46 @@ async fn profile_login_password_changes_are_refused_without_router_requests() ->
         assert_eq!(run.code, 10_i32, "kcc {args:?}: {run:?}");
         assert_eq!(lab.fake.request_count(), before, "kcc {args:?}");
     }
+    lab.shutdown().await
+}
+
+/// On a router that reports no account password (KeeneticOS 5.2.2) both password commands
+/// succeed and say the password was not read back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_password_the_router_does_not_report_is_accepted_and_said_to_be_unread() -> TestResult {
+    let builder = FakeRouter::builder(Profile::default()).hides_user_passwords();
+    let lab = Lab::with_builder("", builder).await?;
+    let password = lab.env.write("vpn.secret", PASSWORD)?;
+    let file = password.to_str().ok_or("non-UTF-8 path")?;
+    drop(lab.json(&["--yes", "router-users", "add", "vpn-user", "--tag", "vpn"])?);
+
+    for command in [["router-users", "passwd"], ["vpn-server", "password"]] {
+        let mut args = vec!["--password-file", file, "--json", "--yes"];
+        args.extend(command);
+        args.push("vpn-user");
+        let run = lab.run(&args)?;
+
+        assert_eq!(run.code, 0_i32, "kcc {args:?}: {run:?}");
+        let document = serde_json::from_str::<Value>(&run.stdout)?;
+        assert_eq!(
+            document.get("read_back_unreported"),
+            Some(&Value::Bool(true)),
+            "{run:?}"
+        );
+        clean(&run, &[PASSWORD]);
+    }
+    let said = lab.run(&[
+        "--password-file",
+        file,
+        "--yes",
+        "router-users",
+        "passwd",
+        "vpn-user",
+    ])?;
+    assert_eq!(said.code, 0_i32, "{said:?}");
+    assert!(
+        said.stderr.contains("cannot be read back"),
+        "the note: {said:?}"
+    );
     lab.shutdown().await
 }

@@ -101,6 +101,38 @@ mod tests {
         Ok(())
     }
 
+    /// A target that reports no account password (KeeneticOS 5.2.2) verifies the migration
+    /// without the password line and says it was not read back.
+    #[tokio::test]
+    async fn a_password_the_target_does_not_report_is_verified_with_a_warning()
+    -> Result<(), Box<dyn Error>> {
+        let time = Arc::new(MockClock::new());
+        let builder = FakeRouter::builder(Profile::default())
+            .realm(REALM)
+            .hides_user_passwords();
+        let fixture =
+            Fixture::signed_in(router(builder, &time)?, ("admin", DEFAULT_PASSWORD)).await?;
+        let typed = fresh("admin");
+        let mut choices = Choices::default().with_reconnect_url(fixture.url.as_str().to_owned());
+        drop(
+            choices
+                .new_passwords
+                .insert("admin".to_owned(), SecretString::from(typed.clone())),
+        );
+
+        let request = fixture.plan_text(source(), &choices).await?;
+        let mut applier = run(&fixture, request, (&time, "admin")).await?;
+
+        assert_eq!(applier.report().failure, None);
+        assert!(applier.report().verified);
+        assert!(applier.report().passwords_not_read_back());
+        signs_in(&fixture, &typed).await?;
+        applier.rollback().await?;
+        drop(applier);
+        fixture.handle.shutdown().await?;
+        Ok(())
+    }
+
     /// Without a typed password, a same-realm hash for kcc's own login is
     /// refused with `PasswordRequired` before anything is sent.
     #[tokio::test]

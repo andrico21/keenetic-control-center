@@ -35,6 +35,7 @@ pub(super) async fn finished(
     let family = action.family;
     let outcome = match result {
         Ok(landed) => {
+            let password_unverified = landed.password_unverified();
             let (applied, audit_pending) = landed.into_parts();
             let done = match applied {
                 Applied::Terminal(_) => {
@@ -53,10 +54,15 @@ pub(super) async fn finished(
                     responses: _,
                 } => Outcome::done(tr(locale, family.done(unsaved), None), unsaved),
             };
-            if audit_pending {
-                done.with_audit_pending(locale)
+            let noted = if password_unverified {
+                done.with_password_unverified(locale)
             } else {
                 done
+            };
+            if audit_pending {
+                noted.with_audit_pending(locale)
+            } else {
+                noted
             }
         }
         Err(refused) => Outcome::failed(refused.failure(family, locale)),

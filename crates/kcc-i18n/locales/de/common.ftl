@@ -98,3 +98,4 @@ notify-scheduled-reason-preset-state-unknown = der Lauf konnte nicht abgeschloss
 write-cause-refused = Ursache: Der Router hat die Änderung abgelehnt.
 write-cause-not-applied = Ursache: Der Router hat die Änderung angenommen, aber das erneute Auslesen zeigt sie nicht als übernommen.
 write-cause-unreadable = Ursache: kcc konnte die Antwort des Routers auf die Änderung nicht lesen.
+password-not-read-back = Der Router hat das Passwort angenommen. Diese Firmware meldet keine Passwörter, daher kann es nicht zurückgelesen werden.

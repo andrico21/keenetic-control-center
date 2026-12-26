@@ -12,7 +12,11 @@ use kcc_catalog::ValidatedRequest;
 use kcc_i18n::{bundle::MessageKey, keys};
 use kcc_rci::{RciClient, RciError};
 
-use super::{VerificationSpec, WorkflowError, credential::Baseline, verification};
+use super::{
+    VerificationSpec, WorkflowError,
+    credential::{Baseline, Proof},
+    verification,
+};
 
 /// Why a router write did not complete.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -168,9 +172,12 @@ impl<'set> Written<'set> {
         client: &RciClient,
         specs: &[VerificationSpec],
         baseline: &Baseline,
-    ) -> Result<(), WorkflowError> {
+    ) -> Result<bool, WorkflowError> {
+        let mut password_unverified = false;
         for spec in specs {
-            if let Err(error) = verification::verify(client, spec, baseline).await {
+            let read = verification::verify(client, spec, baseline).await;
+            password_unverified |= matches!(read, Ok(Proof::Unreported));
+            if let Err(error) = read {
                 let cause = if matches!(error, WorkflowError::VerificationFailed { field: _ }) {
                     WriteCause::NotApplied
                 } else {
@@ -187,7 +194,7 @@ impl<'set> Written<'set> {
                 return Err(error);
             }
         }
-        Ok(())
+        Ok(password_unverified)
     }
 
     /// The one warning of a failed write.

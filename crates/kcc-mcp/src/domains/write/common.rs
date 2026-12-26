@@ -13,6 +13,7 @@ use kcc_domain::{
     ChangeOp, DomainError, RouterCtx, configuration::SafetyNet,
     router_users::protection::OwnLogins, verification,
 };
+use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_rci::{Mac, ObjectName};
 use secrecy::SecretString;
 use serde_json::{Value, json};
@@ -202,15 +203,24 @@ where
     verification::require(&request).map_err(map_domain)?;
     let (identity, router, _context) = opened;
     authorize_routers(identity, request.permission, from_ref(router))?;
-    let result = apply(
+    let (result, password_unverified) = apply(
         server,
         opened,
         (&operation, confirm, async |changes| {
-            changes.apply_cli(request).await.map_err(map_workflow)
+            let result = changes.apply_cli(request).await.map_err(map_workflow)?;
+            Ok((result, changes.password_unverified()))
         }),
     )
     .await?;
-    Ok(applied(result.unsaved, &result.audit))
+    let mut answer = applied(result.unsaved, &result.audit);
+    if password_unverified && let Value::Object(members) = &mut answer {
+        drop(members.insert("read_back_unreported".to_owned(), Value::Bool(true)));
+        drop(members.insert(
+            "note".to_owned(),
+            json!(tr(Locale::En, keys::PASSWORD_NOT_READ_BACK, None)),
+        ));
+    }
+    Ok(answer)
 }
 
 /// The result of an applied change, marked `audit_pending` while its entry is queued.

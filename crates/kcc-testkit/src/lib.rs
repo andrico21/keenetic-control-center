@@ -692,6 +692,8 @@ pub struct FakeRouterBuilder {
     /// Whether background commands answer with a process id instead of continuing in the
     /// session.
     process_ids: bool,
+    /// What configuration reads show of account passwords.
+    user_passwords: config_state::UserPasswords,
 }
 
 impl FakeRouterBuilder {
@@ -823,6 +825,15 @@ impl FakeRouterBuilder {
         self
     }
 
+    /// Answers as KeeneticOS 5.2.2 does about account passwords: the running and startup
+    /// configurations and `show rc user` hold no password of any account, while the router
+    /// still takes the password commands and signs accounts in with them.
+    #[inline]
+    pub const fn hides_user_passwords(mut self) -> Self {
+        self.user_passwords = config_state::UserPasswords::Hidden;
+        self
+    }
+
     /// Lists `Loopback0` owning `127.0.0.1`, the address the fake is reached on, as a router
     /// kcc reaches directly lists the interface whose address kcc connects to.
     ///
@@ -876,6 +887,7 @@ impl FakeRouterBuilder {
         let mut config = config_state::ConfigState::new(startup_config, model.hw_id(), &title)
             .map_err(BuildError::ConfigFixture)?;
         config.seed_membership(&settings);
+        config.show_user_passwords(self.user_passwords);
         let mut users = self.users;
         if users.is_empty() {
             users.push(UserSpec {
@@ -993,6 +1005,7 @@ impl FakeRouter {
             replayed: false,
             reached_directly: false,
             process_ids: false,
+            user_passwords: config_state::UserPasswords::default(),
         }
     }
 

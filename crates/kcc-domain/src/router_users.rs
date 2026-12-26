@@ -265,7 +265,9 @@ pub fn plan_tag(
 ///
 /// Its read-back requires the account's stored password in the running configuration to
 /// differ from the one before the write, so setting the same password again fails
-/// verification. `show rc user` is not asked: KeeneticOS 5.2.2 answers no password there.
+/// verification. A router that reports no account password at all, as KeeneticOS 5.2.2,
+/// cannot be read back: its acceptance stands, marked unverified
+/// ([`ChangeSet::password_unverified`]).
 ///
 /// # Errors
 ///
@@ -288,7 +290,7 @@ pub fn plan_password(
         .map_err(|issues| DomainError::Validation { issues })?;
     Ok(ChangeOp::new(
         vec![user, validated_password],
-        vec![VerificationSpec::replaced(format!("user {name} password"))],
+        vec![VerificationSpec::account_password(name)],
         Risk::Management,
         Permission::ManageUsers,
         false,

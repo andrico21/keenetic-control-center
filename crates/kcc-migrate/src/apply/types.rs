@@ -239,9 +239,18 @@ pub enum ApplyWarning {
         /// Interface retaining the captured key.
         interface: String,
     },
+    /// The target accepted account passwords but reports none, so they were not read back.
+    PasswordsNotReadBack,
 }
 
 impl ApplyReport {
+    /// Whether account passwords were applied without a read-back.
+    #[inline]
+    #[must_use]
+    pub fn passwords_not_read_back(&self) -> bool {
+        self.warnings.contains(&ApplyWarning::PasswordsNotReadBack)
+    }
+
     /// Renders the execution outcome using the selected Fluent locale.
     #[inline]
     #[must_use]
@@ -253,6 +262,11 @@ impl ApplyReport {
             None if self.verified => keys::MIGRATE_APPLY_VERIFIED,
             None => keys::MIGRATE_START,
         };
-        tr(locale, key, None)
+        let mut text = tr(locale, key, None);
+        if self.passwords_not_read_back() {
+            text.push(' ');
+            text.push_str(&tr(locale, keys::PASSWORD_NOT_READ_BACK, None));
+        }
+        text
     }
 }
