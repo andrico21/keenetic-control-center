@@ -67,7 +67,7 @@ impl Gate {
             risk: operation.risk,
             permission: operation.permission,
             ask_on_write: false,
-            timer: Timer::around(operation.risk == Risk::Management),
+            timer: Timer::around(operation.risk == Risk::Management && !operation.untimed),
             persists: operation.persists(),
             outcome: None,
         }

@@ -1,21 +1,14 @@
 //! Explicit disarm failures retain the recovery receipt.
 
-extern crate alloc;
-
-use alloc::sync::Arc;
-
-use kcc_app::{
-    audit::{AuditLog, read_entries},
-    jobs::{JobRunner, JobTarget},
-    persist::StateStore,
-    registry::RouterRegistry,
-    settings::OutboundConfig,
-};
+use kcc_app::audit::read_entries;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::{FakeRouter, FaultInjection, migration, model::Profile};
 use serde_json::json;
 
-use super::support::{Env, TestResult, router};
+use super::{
+    left_run::left_timer_run,
+    support::{Env, TestResult, router},
+};
 
 /// Refused and lost disarms report the armed timer after keep or scheduled save.
 // NOT cancel-safe: the fixture arms recovery and may save configuration.
@@ -55,20 +48,7 @@ async fn explicit_disarm_failures_report_armed() -> TestResult {
             assert_eq!(arm.code, 0_i32, "{arm:?}");
             let changed = env.kcc(&["system", "set-description", "finish-pending"])?;
             assert_eq!(changed.code, 0_i32, "{changed:?}");
-            let state = StateStore::open(&env.state_dir())?;
-            let registry = Arc::new(RouterRegistry::new(
-                state.clone(),
-                &[],
-                &OutboundConfig::default(),
-            )?);
-            let runner = JobRunner::open(state.clone(), registry, AuditLog::spawn(&state)?).await?;
-            let run = runner
-                .start(
-                    "migration".to_owned(),
-                    JobTarget::Read(Some("lab-1".to_owned())),
-                    async |_context| Ok(()),
-                )
-                .await?;
+            let run = left_timer_run(&env, "lab-1").await?;
 
             let finished = if command == "commit" {
                 env.kcc(&["config", "failsafe", "commit"])?

@@ -350,3 +350,7 @@ cli-wifi-acl-address-invalid = Бұл клиенттің MAC мекенжайы 
 cli-prompt-transfer-code = Тасымалдау коды:
 cli-keendns-transfer-code = Тасымалдау коды (бір рет көрсетіледі, kcc көшірмесін сақтамайды): { $value }
 cli-prompt-import-url = { $name } үшін профиль мекенжайы:
+
+cli-failsafe-countdown-running = Fail-safe кері санағы жүріп жатыр: { $seconds } секундтан кейін роутер қайта жүктеліп, сақталмаған өзгерістерді жоғалтады, егер роутерде мынаны орындамасаңыз: no system configuration fail-safe timer.
+
+cli-rollback-timer-off-not-restarted = kcc fail-safe таймерін өшірді, бірақ сақталған конфигурацияға қайта жүктеу сәтсіз болды. Роутер қайта жүктелмесе, іске қосу баптаулары әлі де сақталмай жұмыс істеп тұр және оларды ешбір таймер болдырмайды.

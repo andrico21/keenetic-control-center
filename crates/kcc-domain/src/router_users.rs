@@ -148,7 +148,9 @@ pub fn plan_create(router: &RouterCtx, name: &str, tags: &[&str]) -> Result<Chan
         validate_token(tag)?;
         requests.push(validate(router, "user tag", &json!({"tag":tag}))?);
     }
-    Ok(change(requests))
+    let mut operation = change(requests);
+    operation.untimed = true;
+    Ok(operation)
 }
 
 /// Adds the account `name` by sending `request`, its creation with a password, and removes

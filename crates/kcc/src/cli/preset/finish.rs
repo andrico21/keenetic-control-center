@@ -1,12 +1,9 @@
 //! Ending a preset run: keep the changes unsaved, save them, or roll back.
 
-extern crate alloc;
-
-use alloc::sync::Arc;
 use core::time::Duration;
 use std::io::{self, BufRead as _, IsTerminal as _, Write as _};
 
-use kcc_app::{jobs::JobRunner, permissions::Permission};
+use kcc_app::permissions::Permission;
 use kcc_catalog::Risk;
 use kcc_domain::configuration::{
     SafetyNet,
@@ -19,11 +16,11 @@ use tokio::{task::spawn_blocking, time::sleep};
 
 use super::args::Finish;
 use crate::cli::{
-    change::{Gate, recovery_mode, run as run_change},
-    closing::end_left_run,
+    change::{Gate, run as run_change},
+    closing::{Run, end_left_run},
     context::{Ctx, Services, Target},
     exit::{Exit, Failure, Outcome},
-    migrate_apply::apply_failure,
+    migrate_apply::{apply_failure, job_runner},
 };
 
 /// How often the prompt renews the run's timer.
@@ -97,7 +94,7 @@ pub(super) async fn choose(
 
 /// Ends the run on `target` through a fresh change set.
 ///
-/// `--fail-safe` says the run armed the router's timer, which then still guards it.
+/// The timer of `run` is turned off when its record says it was left running; no other is.
 /// Keeping and saving disarm under the run's `Migrate`; a rollback needs `Destructive`.
 ///
 /// # Errors
@@ -108,13 +105,12 @@ pub(super) async fn finalize(
     ctx: &Ctx,
     services: &Services,
     target: &Target,
-    action: Finish,
+    (action, run): (Finish, &Run<'_>),
 ) -> Outcome<Value> {
-    let timer = if ctx.globals().fail_safe() {
-        Some(recovery_mode(target).await?)
-    } else {
-        None
-    };
+    let left = run
+        .left_timer()
+        .map_err(|error| Failure::text(Exit::Generic, &error))?
+        .then_some(run);
     let gate = match action {
         Finish::KeepUnsaved => Gate::new(Risk::Write, Permission::Write, false),
         Finish::Save => Gate::new(Risk::Write, Permission::Save, false),
@@ -126,7 +122,7 @@ pub(super) async fn finalize(
         Finish::Rollback => (Close::Rollback, SafetyNet::CONTROL_PERMISSION),
     };
     run_change(ctx, services, target, gate, async |changes, router| {
-        let _: Closed = end_left_run(ctx.out(), changes, router, timer, step).await?;
+        let _: Closed = end_left_run(ctx.out(), changes, router, left, step).await?;
         Ok(json!({ "router": target.id(), "finish": name(action) }))
     })
     .await
@@ -144,13 +140,7 @@ pub(super) async fn finish_run(
     run: &str,
     action: Finish,
 ) -> Outcome {
-    let runner = JobRunner::open(
-        ctx.state().clone(),
-        Arc::clone(services.registry()),
-        services.audit_log().clone(),
-    )
-    .await
-    .map_err(|error| Failure::text(Exit::Generic, &error))?;
+    let runner = job_runner(ctx, services).await?;
     let not_run = || Failure::message(Exit::Usage, keys::CLI_PRESET_NOT_RUN, &[("name", run)]);
     let record = runner.get(run).map_err(|_error| not_run())?;
     let router = record
@@ -167,7 +157,8 @@ pub(super) async fn finish_run(
         &[Permission::Read, Permission::Migrate][..]
     };
     let target = ctx.target_named(services, router, needed).await?;
-    let document = finalize(ctx, services, &target, action).await?;
+    let job = Run::new(&runner, run.to_owned());
+    let document = finalize(ctx, services, &target, (action, &job)).await?;
     let out = ctx.out();
     out.emit(
         &document,

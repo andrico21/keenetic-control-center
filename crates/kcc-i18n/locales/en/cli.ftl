@@ -350,3 +350,7 @@ cli-wifi-acl-address-invalid = That is not a client MAC address: six hexadecimal
 cli-prompt-transfer-code = Transfer code:
 cli-keendns-transfer-code = Transfer code (shown once, kcc keeps no copy): { $value }
 cli-prompt-import-url = Profile URL for { $name }:
+
+cli-failsafe-countdown-running = A fail-safe countdown is running: the router restarts in { $seconds } seconds and drops unsaved changes, unless you run on the router: no system configuration fail-safe timer.
+
+cli-rollback-timer-off-not-restarted = kcc turned the fail-safe timer off, but the restart into the saved configuration failed. If the router did not restart, the run's settings are still running, unsaved, and no timer will undo them.

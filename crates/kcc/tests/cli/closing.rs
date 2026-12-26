@@ -1,21 +1,15 @@
 //! Closing-step failure matrix through the shipped CLI.
-extern crate alloc;
-
-use alloc::sync::Arc;
 use core::error::Error;
 
-use kcc_app::{
-    audit::{AuditLog, read_entries},
-    jobs::{JobRunner, JobTarget},
-    persist::StateStore,
-    registry::RouterRegistry,
-    settings::OutboundConfig,
-};
+use kcc_app::audit::read_entries;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::{FakeRouter, FaultInjection, Handle, migration, model::Profile};
 use serde_json::json;
 
-use super::support::{Env, TestResult, router};
+use super::{
+    left_run::left_timer_run,
+    support::{Env, TestResult, router},
+};
 
 /// Builds an isolated target with a closing fault.
 // NOT cancel-safe: starts the fake router and writes fixture files.
@@ -36,25 +30,6 @@ pub(super) async fn target(
     let file = env.write("router.password", &password)?;
     env.write_config(&router("target", address, &file))?;
     Ok((env, handle))
-}
-
-/// Creates the persisted run identity accepted by resumed preset finish.
-// NOT cancel-safe: writes a job record.
-pub(super) async fn run_id(env: &Env) -> Result<String, Box<dyn Error>> {
-    let state = StateStore::open(&env.state_dir())?;
-    let registry = Arc::new(RouterRegistry::new(
-        state.clone(),
-        &[],
-        &OutboundConfig::default(),
-    )?);
-    let runner = JobRunner::open(state.clone(), registry, AuditLog::spawn(&state)?).await?;
-    Ok(runner
-        .start(
-            "migration".to_owned(),
-            JobTarget::Read(Some("target".to_owned())),
-            async |_context| Ok(()),
-        )
-        .await?)
 }
 
 /// Every resumed finish reports an armed timer when commit or save is unconfirmed.
@@ -86,7 +61,7 @@ async fn resumed_closing_failures_report_armed() -> TestResult {
                 assert_eq!(arm.code, 0_i32, "{arm:?}");
                 let changed = env.kcc(&["system", "set-description", "closing-pending"])?;
                 assert_eq!(changed.code, 0_i32, "{changed:?}");
-                let job = run_id(&env).await?;
+                let job = left_timer_run(&env, "target").await?;
 
                 let run = match path {
                     "preset" => env.kcc(&["--yes", "preset", "finish", &job, "save"]),
@@ -226,7 +201,7 @@ async fn refused_explicit_rollbacks_report_armed() -> TestResult {
             assert_eq!(arm.code, 0_i32, "{arm:?}");
             let changed = env.kcc(&["system", "set-description", "rollback-pending"])?;
             assert_eq!(changed.code, 0_i32, "{changed:?}");
-            let job = run_id(&env).await?;
+            let job = left_timer_run(&env, "target").await?;
 
             let run = match path {
                 "preset" => env.kcc(&[

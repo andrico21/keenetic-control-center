@@ -56,6 +56,8 @@ mod health;
 mod health_group;
 #[path = "cli/interface_refusals.rs"]
 mod interface_refusals;
+#[path = "cli/left_run.rs"]
+mod left_run;
 #[path = "cli/localized_failures.rs"]
 mod localized_failures;
 #[path = "support/master_key.rs"]

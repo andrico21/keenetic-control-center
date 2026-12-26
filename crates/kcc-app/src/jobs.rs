@@ -90,6 +90,10 @@ pub struct JobRecord {
     pub updated_at: u64,
     /// Optional stable failure message.
     pub message: Option<String>,
+    /// Whether this run armed the router's recovery timer and left it running, so that a
+    /// later finish may turn it off; only the run's own timer is ever turned off.
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
+    pub recovery_timer: bool,
 }
 
 /// Progress event broadcast to interested front-ends.
@@ -350,6 +354,43 @@ impl JobRunner {
         read_job(&path)?.ok_or_else(|| JobError::NotFound { id: id.to_owned() })
     }
 
+    /// Records whether the ended job `id` left the recovery timer it armed running.
+    ///
+    /// # Errors
+    ///
+    /// Returns missing, malformed, or state I/O errors.
+    #[inline]
+    pub fn set_recovery_timer(&self, id: &str, running: bool) -> Result<(), JobError> {
+        let mut record = self.get(id)?;
+        record.recovery_timer = running;
+        self.persist(&record)
+    }
+
+    /// The newest `kind` job on `router` that left its recovery timer running.
+    ///
+    /// # Errors
+    ///
+    /// Returns malformed or state I/O errors.
+    #[inline]
+    pub fn armed_run(&self, kind: &str, router: &str) -> Result<Option<String>, JobError> {
+        let mut newest: Option<JobRecord> = None;
+        for path in self.job_paths()? {
+            let Some(record) = read_job(&path)? else {
+                continue;
+            };
+            if record.recovery_timer
+                && record.kind == kind
+                && record.router.as_deref() == Some(router)
+                && newest
+                    .as_ref()
+                    .is_none_or(|found| found.created_at < record.created_at)
+            {
+                newest = Some(record);
+            }
+        }
+        Ok(newest.map(|record| record.id))
+    }
+
     /// Cancels a running job.
     ///
     /// # Errors
@@ -476,6 +517,7 @@ impl JobRunner {
             created_at: now,
             updated_at: now,
             message: None,
+            recovery_timer: false,
         };
         let writer = Arc::clone(self);
         blocking::run(self.state.dir(), move || writer.persist(&record)).await?;

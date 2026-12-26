@@ -13,6 +13,8 @@ mod closing;
 mod closing_modes;
 #[path = "cli/closing_saved.rs"]
 mod closing_saved;
+#[path = "cli/left_run.rs"]
+mod left_run;
 #[path = "support/master_key.rs"]
 mod master_key;
 #[path = "support/spawning.rs"]

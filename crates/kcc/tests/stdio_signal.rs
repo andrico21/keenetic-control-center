@@ -15,12 +15,6 @@ mod master_key;
 mod proxy;
 #[expect(
     dead_code,
-    reason = "a stdio session binds no port; only the stderr reader is shared"
-)]
-#[path = "support/serve_port.rs"]
-mod serve_port;
-#[expect(
-    dead_code,
     reason = "this suite stops the session with SIGTERM and SIGINT only"
 )]
 #[path = "support/signal.rs"]
@@ -43,7 +37,6 @@ use std::{
     io::Write as _,
     path::Path,
     process::{Child, ChildStdin, Stdio},
-    sync::mpsc,
 };
 
 use kcc_app::secrets::MASTER_KEY_FILE_ENV;
@@ -53,7 +46,7 @@ use tempfile::TempDir;
 use tokio::{sync::Notify, task::block_in_place, time::timeout};
 use wait_timeout::ChildExt as _;
 
-use crate::{proxy::Action, serve_port::stderr_lines, signal::Signal, support::TestResult};
+use crate::{proxy::Action, signal::Signal, support::TestResult};
 
 /// Upper bound for every wait on the child process.
 const PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
@@ -67,8 +60,6 @@ struct StdioServer {
     child: Child,
     /// Its stdin, held open so that only the signal can end the session.
     stdin: ChildStdin,
-    /// Its stderr lines.
-    stderr: mpsc::Receiver<String>,
 }
 
 impl Drop for StdioServer {
@@ -105,15 +96,10 @@ impl StdioServer {
                 .env(MASTER_KEY_FILE_ENV, &key)
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
-                .stderr(Stdio::piped()),
+                .stderr(Stdio::null()),
         )?;
         let stdin = child.stdin.take().ok_or("child stdin")?;
-        let lines = stderr_lines(&mut child)?;
-        Ok(Self {
-            child,
-            stdin,
-            stderr: lines,
-        })
+        Ok(Self { child, stdin })
     }
 
     /// Writes one JSON-RPC message.

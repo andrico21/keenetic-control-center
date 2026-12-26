@@ -6,7 +6,8 @@ use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::{FaultInjection, RequestRecord};
 
 use super::{
-    closing::{run_id, target},
+    closing::target,
+    left_run::left_timer_run,
     support::{Run, TestResult},
 };
 
@@ -113,7 +114,7 @@ async fn closing_steps_send_the_mode_command() -> TestResult {
         assert_eq!(arm.code, 0_i32, "{arm:?}");
         let changed = env.kcc(&["system", "set-description", "closing-mode"])?;
         assert_eq!(changed.code, 0_i32, "{changed:?}");
-        let job = run_id(&env).await?;
+        let job = left_timer_run(&env, "target").await?;
         let before = handle.request_log().len();
 
         let run = match path {

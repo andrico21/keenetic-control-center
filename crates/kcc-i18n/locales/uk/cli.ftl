@@ -350,3 +350,7 @@ cli-wifi-acl-address-invalid = Це не MAC-адреса клієнта: шіс
 cli-prompt-transfer-code = Код передачі:
 cli-keendns-transfer-code = Код передачі (показано один раз, kcc копію не зберігає): { $value }
 cli-prompt-import-url = Адреса профілю для { $name }:
+
+cli-failsafe-countdown-running = Триває зворотний відлік fail-safe: через { $seconds } с роутер перезавантажиться і втратить незбережені зміни, якщо не виконати на ньому: no system configuration fail-safe timer.
+
+cli-rollback-timer-off-not-restarted = kcc вимкнув таймер fail-safe, але перезавантаження у збережену конфігурацію не вдалося. Якщо роутер не перезавантажився, налаштування запуску досі діють, не збережені, і жоден таймер їх не скасує.

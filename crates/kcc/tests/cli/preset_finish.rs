@@ -1,20 +1,13 @@
 //! Resumed preset finish authorizes cleanup before saving.
 
-extern crate alloc;
-
-use alloc::sync::Arc;
-
-use kcc_app::{
-    audit::{AuditLog, read_entries},
-    jobs::{JobRunner, JobTarget},
-    persist::StateStore,
-    registry::RouterRegistry,
-    settings::OutboundConfig,
-};
+use kcc_app::audit::read_entries;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, FaultInjection, migration, model::Profile};
 
-use super::support::{Env, TestResult, router};
+use super::{
+    left_run::left_timer_run,
+    support::{Env, TestResult, router},
+};
 
 /// Native commit needs Save and Migrate, both held by the built-in operator.
 // NOT cancel-safe: the fixture arms recovery and commits configuration.
@@ -41,20 +34,7 @@ async fn preset_finish_router_operator_commits() -> TestResult {
     assert_eq!(arm.code, 0_i32, "{arm:?}");
     let changed = env.kcc(&["system", "set-description", "operator-preset"])?;
     assert_eq!(changed.code, 0_i32, "{changed:?}");
-    let state = StateStore::open(&env.state_dir())?;
-    let registry = Arc::new(RouterRegistry::new(
-        state.clone(),
-        &[],
-        &OutboundConfig::default(),
-    )?);
-    let runner = JobRunner::open(state.clone(), registry, AuditLog::spawn(&state)?).await?;
-    let run = runner
-        .start(
-            "migration".to_owned(),
-            JobTarget::Read(Some("lab-1".to_owned())),
-            async |_context| Ok(()),
-        )
-        .await?;
+    let run = left_timer_run(&env, "lab-1").await?;
     env.write_config(&format!("[cli]\nrole = \"operator\"\n{routers}"))?;
 
     let finish = env.kcc(&["--yes", "preset", "finish", &run, "save"])?;
@@ -98,20 +78,7 @@ async fn preset_finish_operator_saves_but_cannot_roll_back() -> TestResult {
     assert_eq!(arm.code, 0_i32, "{arm:?}");
     let changed = env.kcc(&["system", "set-description", "pending-preset"])?;
     assert_eq!(changed.code, 0_i32, "{changed:?}");
-    let state = StateStore::open(&env.state_dir())?;
-    let registry = Arc::new(RouterRegistry::new(
-        state.clone(),
-        &[],
-        &OutboundConfig::default(),
-    )?);
-    let runner = JobRunner::open(state.clone(), registry, AuditLog::spawn(&state)?).await?;
-    let run = runner
-        .start(
-            "migration".to_owned(),
-            JobTarget::Read(Some("lab-1".to_owned())),
-            async |_context| Ok(()),
-        )
-        .await?;
+    let run = left_timer_run(&env, "lab-1").await?;
     env.write_config(&format!("[cli]\nrole = \"operator\"\n{routers}"))?;
     let before = handle.request_count();
     let startup = handle.startup_config_text();
@@ -174,20 +141,7 @@ async fn preset_finish_disarm_failure_reports_saved_change() -> TestResult {
     assert_eq!(arm.code, 0_i32, "{arm:?}");
     let changed = env.kcc(&["system", "set-description", "saved-preset"])?;
     assert_eq!(changed.code, 0_i32, "{changed:?}");
-    let state = StateStore::open(&env.state_dir())?;
-    let registry = Arc::new(RouterRegistry::new(
-        state.clone(),
-        &[],
-        &OutboundConfig::default(),
-    )?);
-    let runner = JobRunner::open(state.clone(), registry, AuditLog::spawn(&state)?).await?;
-    let run = runner
-        .start(
-            "migration".to_owned(),
-            JobTarget::Read(Some("lab-1".to_owned())),
-            async |_context| Ok(()),
-        )
-        .await?;
+    let run = left_timer_run(&env, "lab-1").await?;
     let finish = env.kcc(&["--yes", "preset", "finish", &run, "save"])?;
     assert_eq!(finish.code, 6_i32, "{finish:?}");
     assert!(

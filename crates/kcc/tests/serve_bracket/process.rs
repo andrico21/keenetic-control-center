@@ -182,7 +182,7 @@ fn write_state(home: &Path) -> TestResult<PathBuf> {
     let password_file = kcc_testkit::write_secret_file(home, "router.password", DEFAULT_PASSWORD)?;
     let state = StateStore::open(&home.join("state"))?;
     let accounts = AccountStore::new(
-        state.clone(),
+        state,
         MasterKey::from_bytes([17_u8; 32]),
         Duration::from_mins(15),
         Arc::new(SystemClock::default()),

@@ -4,7 +4,7 @@ extern crate alloc;
 
 use alloc::sync::Arc;
 
-use kcc_app::{audit::Attempt, jobs::JobRunner, permissions::Permission};
+use kcc_app::{audit::Attempt, permissions::Permission};
 use kcc_catalog::Risk;
 use kcc_i18n::keys;
 use kcc_migrate::{
@@ -23,9 +23,12 @@ use super::{
 };
 use crate::cli::{
     change::note_timer,
+    closing::Run,
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome, denied},
-    migrate_apply::{apply_failure, reserve, stopped_report, stopped_unsaved},
+    migrate_apply::{
+        apply_failure, closed, job_runner, reserve, started, stopped_report, stopped_unsaved,
+    },
     secret::confirm,
 };
 
@@ -134,36 +137,34 @@ pub(super) async fn apply(
     protected.options.locale = out.locale();
     protected.options.fail_safe = ctx.globals().fail_safe();
     reserve(ctx, services, &mut protected).await?;
-    let runner = JobRunner::open(
-        ctx.state().clone(),
-        Arc::clone(services.registry()),
-        services.audit_log().clone(),
-    )
-    .await
-    .map_err(|error| Failure::text(Exit::Generic, &error))?;
-    let (run, done) = Applier::start(&runner, protected)
+    let runner = job_runner(ctx, services).await?;
+    let (id, done) = Applier::start(&runner, protected)
         .await
         .map_err(apply_failure)?;
-    out.note(&out.tr(keys::CLI_PRESET_RUN, &[("name", &run), ("router", target)]));
-    let mut applier = done
-        .await
-        .map_err(|_error| Failure::message(Exit::Generic, keys::CLI_PRESET_JOB_NO_RESULT, &[]))?
-        .map_err(apply_failure)?;
+    out.note(&out.tr(keys::CLI_PRESET_RUN, &[("name", &id), ("router", target)]));
+    let job = Run::new(&runner, id);
+    let mut applier = started(&job, done, keys::CLI_PRESET_JOB_NO_RESULT).await?;
+    let run = job.id().to_owned();
     let report = applier.report().clone();
     if let Some(failure) = report.failure {
         if !applier.uses_fail_safe() && finish != Some(Finish::Rollback) {
             return Err(stopped_unsaved(failure, report.applied.len()));
         }
         let restarting = roll_back(ctx, services, target, &mut applier).await?;
+        closed(&job, &applier);
         return Err(stopped_report(failure, report.applied.len(), restarting));
     }
     let action = choose(ctx, finish, (target, &run), &mut applier).await?;
     let mut rollback_restarting = false;
     match action {
-        Finish::Save => applier.commit().await.map_err(apply_failure)?,
+        Finish::Save => {
+            applier.commit().await.map_err(apply_failure)?;
+            closed(&job, &applier);
+        }
         Finish::Rollback => {
             ctx.authorize_recovery(services, target).await?;
             rollback_restarting = roll_back(ctx, services, target, &mut applier).await?;
+            closed(&job, &applier);
         }
         Finish::KeepUnsaved => {
             drop(applier);
@@ -174,7 +175,7 @@ pub(super) async fn apply(
                     &[Permission::Read, Permission::Migrate],
                 )
                 .await?;
-            drop(finalize(ctx, services, &reached, action).await?);
+            drop(finalize(ctx, services, &reached, (action, &job)).await?);
         }
     }
     let document = json!({

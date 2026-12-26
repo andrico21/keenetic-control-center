@@ -350,3 +350,7 @@ cli-wifi-acl-address-invalid = Гэта не MAC-адрас кліента: шэ
 cli-prompt-transfer-code = Код перадачы:
 cli-keendns-transfer-code = Код перадачы (паказаны адзін раз, kcc копію не захоўвае): { $value }
 cli-prompt-import-url = Адрас профілю для { $name }:
+
+cli-failsafe-countdown-running = Ідзе зваротны адлік fail-safe: праз { $seconds } с роўтар перазагрузіцца і страціць незахаваныя змены, калі не выканаць на ім: no system configuration fail-safe timer.
+
+cli-rollback-timer-off-not-restarted = kcc выключыў таймер fail-safe, але перазагрузка ў захаваную канфігурацыю не ўдалася. Калі роўтар не перазагрузіўся, налады запуску ўсё яшчэ дзейнічаюць, не захаваныя, і ніякі таймер іх не адменіць.

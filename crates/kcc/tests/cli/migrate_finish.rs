@@ -11,12 +11,66 @@ use kcc_app::{
     persist::StateStore,
 };
 use kcc_testkit::{
-    DEFAULT_PASSWORD, FakeRouter, migration,
+    DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle,
+    bracket::Recovery,
+    migration,
     model::Profile,
     time::{Clock, MockClock},
 };
 
-use super::support::{Env, TestResult, router};
+use super::{
+    permission_gates::commands_after,
+    support::{Env, TestResult, router},
+};
+
+/// Plans a one-line migration onto `target` and applies it, keeping it unfinished; `flags`
+/// lead the apply, such as `--fail-safe`. Returns the parser lines the apply sent.
+// NOT cancel-safe: the router applies the settings.
+fn kept_run(env: &Env, handle: &Handle, flags: &[&str]) -> TestResult<Vec<String>> {
+    let source = env.write(
+        "source.txt",
+        "! $$$ Model: Keenetic Giga\n! $$$ Version: 5.1.0\ninterface Bridge11\n description migrated-finish\n!\n",
+    )?;
+    let from = format!("file:{}", source.display());
+    let plan = env.path("plan.json");
+    let path = plan.to_str().ok_or("non-UTF-8 path")?;
+    let planned = env.kcc_as_written(&["migrate", "plan", "--from", &from, "--out", path])?;
+    assert_eq!(planned.code, 0_i32, "{planned:?}");
+    let before = handle.request_log().len();
+    let apply = ["migrate", "apply", "--from", &from, "--plan", path, "--yes"];
+    let applied = env.kcc_as_written(&[flags, &apply].concat())?;
+    assert_eq!(applied.code, 0_i32, "{applied:?}");
+    Ok(commands_after(handle, before))
+}
+
+/// A router of `scenario` with `faults`, configured as `target`.
+// NOT cancel-safe: the fixture owns router tasks once served.
+async fn served(scenario: migration::Fixture, faults: FaultInjection) -> TestResult<(Env, Handle)> {
+    let (address, handle) = FakeRouter::builder(Profile::default())
+        .faults(faults)
+        .build()?
+        .with_migration(scenario)
+        .serve(([127, 0, 0, 1], 0).into())
+        .await?;
+    let env = Env::new("")?;
+    let password = env.write("router.password", DEFAULT_PASSWORD)?;
+    env.write_config(&router("target", address, &password))?;
+    Ok((env, handle))
+}
+
+/// Arms the fail-safe timer the way an operator does.
+// NOT cancel-safe: the router arms its timer.
+fn operator_arms(env: &Env) -> TestResult {
+    let arm = env.kcc_as_written(&[
+        "--confirm-destructive",
+        "target",
+        "config",
+        "failsafe",
+        "arm",
+    ])?;
+    assert_eq!(arm.code, 0_i32, "{arm:?}");
+    Ok(())
+}
 
 /// Scheduled commit needs `Migrate` and `Save` only: the built-in operator and a custom
 /// saver both save and cancel the scheduled reboot under the run's `Migrate`.
@@ -44,6 +98,8 @@ async fn migration_scheduled_commit_needs_no_destructive() -> TestResult {
     ));
     StateStore::open(&env.state_dir())?.write(&roles)?;
     for role in ["operator", "migration-saver"] {
+        env.write_config(&routers)?;
+        drop(kept_run(&env, &handle, &["--fail-safe"])?);
         env.write_config(&format!("[cli]\nrole = {role:?}\n{routers}"))?;
         let before = handle.request_log().len();
 
@@ -72,7 +128,7 @@ async fn migration_scheduled_commit_needs_no_destructive() -> TestResult {
 }
 
 /// A rollback of a run made with `--fail-safe` turns its timer off and reboots the router
-/// into the saved configuration, so no fail-safe mode is left on in either mode.
+/// into the saved configuration, whether or not the finish repeats the flag.
 // NOT cancel-safe: the fixture arms recovery and rolls back configuration.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn migration_rollback_leaves_no_timer_behind() -> TestResult {
@@ -85,30 +141,11 @@ async fn migration_rollback_leaves_no_timer_behind() -> TestResult {
     ] {
         let mut scenario = migration::Fixture::default();
         scenario.mode = Some(mode.to_owned());
-        let (address, handle) = FakeRouter::builder(Profile::default())
-            .build()?
-            .with_migration(scenario)
-            .serve(([127, 0, 0, 1], 0).into())
-            .await?;
-        let env = Env::new("")?;
-        let password = env.write(
-            "router.password",
-            &['a', 'd', 'm', 'i', 'n'].iter().collect::<String>(),
-        )?;
-        env.write_config(&router("target", address, &password))?;
-        let arm = env.kcc(&[
-            "--confirm-destructive",
-            "target",
-            "config",
-            "failsafe",
-            "arm",
-        ])?;
-        assert_eq!(arm.code, 0_i32, "{arm:?}");
-        let changed = env.kcc(&["system", "set-description", "rollback-migration"])?;
-        assert_eq!(changed.code, 0_i32, "{changed:?}");
+        let (env, handle) = served(scenario, FaultInjection::default()).await?;
+        drop(kept_run(&env, &handle, &["--fail-safe"])?);
         let before = handle.request_log().len();
 
-        let finished = env.kcc(&[
+        let finished = env.kcc_as_written(&[
             "--confirm-destructive",
             "target",
             "migrate",
@@ -117,59 +154,71 @@ async fn migration_rollback_leaves_no_timer_behind() -> TestResult {
         ])?;
 
         assert_eq!(finished.code, 0_i32, "{mode}: {finished:?}");
-        assert!(!handle.running_config_text().contains("rollback-migration"));
+        assert!(!handle.running_config_text().contains("migrated-finish"));
         assert!(!handle.recovery_armed(), "{mode}: nothing is left armed");
-        let commands = handle
-            .request_log()
-            .into_iter()
-            .skip(before)
-            .filter_map(|record| record.command().map(str::to_owned))
-            .collect::<Vec<_>>();
-        assert_eq!(commands, expected, "{mode}");
+        assert_eq!(commands_after(&handle, before), expected, "{mode}");
         handle.shutdown().await?;
     }
     Ok(())
 }
 
-/// Finishing without `--fail-safe` sends no timer line, and names the command for a mode
-/// that is still on.
+/// A run made without the timer arms none, and its finish never turns off a timer the
+/// operator set: it says the router is counting down and how to stop it.
 // NOT cancel-safe: the fixture arms recovery and saves configuration.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_finish_without_the_flag_names_a_mode_left_on() -> TestResult {
-    let (address, handle) = FakeRouter::builder(Profile::default())
-        .build()?
-        .with_migration(migration::Fixture::default())
-        .serve(([127, 0, 0, 1], 0).into())
-        .await?;
-    let env = Env::new("")?;
-    let password = env.write("router.password", DEFAULT_PASSWORD)?;
-    env.write_config(&router("target", address, &password))?;
-    let arm = env.kcc(&[
-        "--confirm-destructive",
-        "target",
-        "config",
-        "failsafe",
-        "arm",
-    ])?;
-    assert_eq!(arm.code, 0_i32, "{arm:?}");
+async fn a_finish_leaves_an_operators_countdown_and_says_so() -> TestResult {
+    let (env, handle) = served(migration::Fixture::default(), FaultInjection::default()).await?;
+    let sent = kept_run(&env, &handle, &[])?;
+    assert!(
+        !sent.iter().any(|line| Recovery::is_timer_line(line)),
+        "no timer was asked for: {sent:?}"
+    );
+    operator_arms(&env)?;
     let before = handle.request_log().len();
 
-    let finished = env.kcc_as_written(&["migrate", "finish", "commit"])?;
+    let finished = env.kcc(&["migrate", "finish", "commit"])?;
 
     assert_eq!(finished.code, 0_i32, "{finished:?}");
     assert!(
-        finished
-            .stderr
-            .contains("no system configuration fail-safe timer"),
+        finished.stderr.contains("restarts in")
+            && finished
+                .stderr
+                .contains("no system configuration fail-safe timer"),
         "{finished:?}"
     );
-    let commands = handle
-        .request_log()
-        .into_iter()
-        .skip(before)
-        .filter_map(|record| record.command().map(str::to_owned))
-        .collect::<Vec<_>>();
-    assert_eq!(commands, ["system configuration save"]);
+    assert_eq!(
+        commands_after(&handle, before),
+        ["system configuration save"]
+    );
+    assert!(handle.fail_safe_setting().is_some(), "left on");
+    handle.shutdown().await?;
+    Ok(())
+}
+
+/// A rollback whose restart fails after the run's timer was turned off says both.
+// NOT cancel-safe: the fixture arms recovery and rolls back configuration.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_restart_after_the_disarm_says_the_timer_is_off() -> TestResult {
+    let faults = FaultInjection::default().fail_parse_matching("system reboot", 1);
+    let (env, handle) = served(migration::Fixture::default(), faults).await?;
+    drop(kept_run(&env, &handle, &["--fail-safe"])?);
+
+    let finished = env.kcc_as_written(&[
+        "--confirm-destructive",
+        "target",
+        "migrate",
+        "finish",
+        "rollback",
+    ])?;
+
+    assert_ne!(finished.code, 0_i32, "{finished:?}");
+    assert!(
+        finished.stderr.contains("turned the fail-safe timer off")
+            && finished.stderr.contains("unsaved"),
+        "{finished:?}"
+    );
+    assert!(!handle.recovery_armed(), "the run's timer is off");
+    assert!(handle.running_config_text().contains("migrated-finish"));
     handle.shutdown().await?;
     Ok(())
 }

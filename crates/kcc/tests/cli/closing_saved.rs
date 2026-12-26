@@ -5,10 +5,7 @@ use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::FaultInjection;
 use serde_json::json;
 
-use super::{
-    closing::{run_id, target},
-    support::TestResult,
-};
+use super::{closing::target, left_run::left_timer_run, support::TestResult};
 
 /// A saved migration or preset names persistence when disarm is refused or lost.
 // NOT cancel-safe: saves the fixture configuration before requesting disarm.
@@ -33,7 +30,7 @@ async fn resumed_saved_disarm_failure_reports_persistence() -> TestResult {
             assert_eq!(arm.code, 0_i32, "{arm:?}");
             let changed = env.kcc(&["system", "set-description", "saved-finish"])?;
             assert_eq!(changed.code, 0_i32, "{changed:?}");
-            let job = run_id(&env).await?;
+            let job = left_timer_run(&env, "target").await?;
 
             let run = if path == "preset" {
                 env.kcc(&["--yes", "preset", "finish", &job, "save"])?

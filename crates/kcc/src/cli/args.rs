@@ -45,8 +45,9 @@ pub struct Cli {
     #[arg(long, global = true, value_name = "ROUTER-ID")]
     pub confirm_destructive: Option<String>,
     /// Arm the router's fail-safe timer around a change that can cut kcc off: if it fires,
-    /// the router reboots and drops every unsaved change. kcc arms no timer without it. On
-    /// `migrate finish` and `preset finish`, say that the run was started with it.
+    /// the router reboots and drops every unsaved change. kcc arms no timer without it. Account
+    /// creation never uses one, and `migrate finish` and `preset finish` turn off only the
+    /// timer their run armed, with or without it.
     #[arg(long, global = true)]
     pub fail_safe: bool,
     /// Read the secret this command needs from a file (else `KCC_PASSWORD`, else a prompt).

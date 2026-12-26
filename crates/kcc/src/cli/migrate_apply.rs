@@ -7,14 +7,15 @@ use std::path::Path;
 
 use kcc_app::{audit::Attempt, jobs::JobRunner, workflow::WorkflowError};
 use kcc_catalog::Risk;
-use kcc_i18n::keys;
+use kcc_i18n::{bundle::MessageKey, keys};
 use kcc_migrate::apply::{Applier, ApplyError, ApplyRequest};
 use serde_json::{Value, json};
-use tokio::fs::read;
+use tokio::{fs::read, sync::oneshot};
 
 use super::{
     args_migrate::{FinishAction, PlanInput},
     change::note_timer,
+    closing::Run,
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome},
     files,
@@ -69,24 +70,18 @@ pub(crate) async fn apply(
     request.options.fail_safe = ctx.globals().fail_safe();
     request.options.locale = ctx.out().locale();
     reserve(ctx, services, &mut request).await?;
-    let runner = JobRunner::open(
-        ctx.state().clone(),
-        Arc::clone(services.registry()),
-        services.audit_log().clone(),
-    )
-    .await
-    .map_err(|error| Failure::text(Exit::Generic, &error))?;
-    let (_job, done) = Applier::start(&runner, request)
+    let runner = job_runner(ctx, services).await?;
+    let (job, done) = Applier::start(&runner, request)
         .await
         .map_err(apply_failure)?;
-    let mut applier = done
-        .await
-        .map_err(|_error| Failure::message(Exit::Generic, keys::CLI_MIGRATION_JOB_NO_RESULT, &[]))?
-        .map_err(apply_failure)?;
+    let run = Run::new(&runner, job);
+    let no_result = keys::CLI_MIGRATION_JOB_NO_RESULT;
+    let mut applier = started(&run, done, no_result).await?;
     let report = applier.report().clone();
     let (action, rollback_restarting) =
         migrate_apply_finish::finish(ctx, services, &target, &mut applier, finish, report.failure)
             .await?;
+    closed(&run, &applier);
     drop(applier);
     if let Some(path) = report_file {
         files::write_private(
@@ -132,6 +127,61 @@ pub(crate) async fn apply(
             ))
         }
     })
+}
+
+/// The job store of this process.
+///
+/// # Errors
+///
+/// Returns the state failure.
+// NOT cancel-safe: see `JobRunner::open`.
+pub(crate) async fn job_runner(ctx: &Ctx, services: &Services) -> Result<Arc<JobRunner>, Failure> {
+    JobRunner::open(
+        ctx.state().clone(),
+        Arc::clone(services.registry()),
+        services.audit_log().clone(),
+    )
+    .await
+    .map_err(|error| Failure::text(Exit::Generic, &error))
+}
+
+/// Waits for the apply of `run`, and records on it that its timer runs when it does: the
+/// run armed one, or could not say it is off.
+///
+/// # Errors
+///
+/// Returns the apply's failure, or `no_result` when the job gave none.
+// NOT cancel-safe: the job runs on; its record then does not say a timer runs.
+pub(crate) async fn started(
+    run: &Run<'_>,
+    done: oneshot::Receiver<Result<Applier, ApplyError>>,
+    no_result: MessageKey,
+) -> Result<Applier, Failure> {
+    let result = done.await;
+    // The job's final record is written once it ended; ours comes after it.
+    run.ended().await;
+    let outcome = result.map_err(|_error| Failure::message(Exit::Generic, no_result, &[]))?;
+    match outcome {
+        Ok(applier) => {
+            if applier.uses_fail_safe() {
+                run.timer_left(true);
+            }
+            Ok(applier)
+        }
+        Err(error) => {
+            if matches!(error, ApplyError::ArmUnconfirmed | ApplyError::FinishFailed) {
+                run.timer_left(true);
+            }
+            Err(apply_failure(error))
+        }
+    }
+}
+
+/// Records on `run` that its timer is off once `applier` finished the run.
+pub(crate) fn closed(run: &Run<'_>, applier: &Applier) {
+    if applier.uses_fail_safe() && applier.report().finished {
+        run.timer_left(false);
+    }
 }
 
 /// The failure of a run that stopped after `applied` lines, which its finish rolled back.

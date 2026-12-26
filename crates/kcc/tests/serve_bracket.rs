@@ -188,3 +188,53 @@ async fn a_bracket_outliving_the_drain_disarms_before_exit() -> TestResult {
     assert_eq!(status.code(), Some(1_i32));
     Ok(())
 }
+
+/// A SIGTERM during a bracket whose disarm the relay holds back keeps the server, past its
+/// listener's drain (`shutdown_timeout = "1s"`), alive until the router has the disarm.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bracket_disarms_before_a_terminated_server_exits() -> TestResult {
+    let (reached, released) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
+    let (at_disarm, gate) = (Arc::clone(&reached), Arc::clone(&released));
+    let hold: Action = Box::new(move || {
+        Box::pin(async move {
+            at_disarm.notify_one();
+            gate.notified().await;
+        })
+    });
+    let (mut served, lines) = Served::start("shutdown_timeout = \"1s\"\n", |_audit| {
+        vec![(DISARM.as_bytes(), hold)]
+    })
+    .await?;
+    {
+        let request = served.management_change();
+        tokio::pin!(request);
+        timeout(PROCESS_TIMEOUT, async {
+            tokio::select! {
+                () = reached.notified() => Ok(()),
+                answered = &mut request => Err(format!("answered before the disarm: {answered:?}")),
+            }
+        })
+        .await??;
+        served.terminate()?;
+        let forced = spawn_blocking(move || {
+            wait_line(&lines, DRAIN_ENDED)?;
+            Ok::<_, Box<dyn Error + Send + Sync>>(lines)
+        });
+        let after_drain = forced.await??;
+        assert!(!disarmed(&served), "the relay holds the disarm");
+        released.notify_one();
+        spawn_blocking(move || wait_line(&after_drain, JOBS_DRAINED)).await??;
+    }
+    let exited = block_in_place(|| served.exit_within(PROCESS_TIMEOUT))?;
+
+    assert!(
+        disarmed(&served),
+        "the router had the disarm before the process went on to exit"
+    );
+    assert!(exited.is_some(), "kcc serve exited");
+    assert!(
+        !served.router().recovery_armed(),
+        "the router's timer is off"
+    );
+    Ok(())
+}

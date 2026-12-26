@@ -18,8 +18,8 @@ use serde_json::{Value, json};
 
 use super::{
     args_migrate::{FinishAction, FinishStep, MigrateCommand, PlanInput, ReportFormat},
-    change::{Gate, applied, recovery_mode, run as run_change},
-    closing::end_left_run,
+    change::{Gate, applied, run as run_change},
+    closing::{Run, end_left_run},
     context::{Ctx, Services},
     exit::{Exit, Failure, Outcome},
     files, migrate_apply,
@@ -150,8 +150,8 @@ async fn inventory(ctx: &Ctx, services: &Services) -> Outcome {
         .emit(&document, &serde_json::to_string_pretty(&document)?)
 }
 
-/// Commits or rolls back a kept migration; through the router's fail-safe timer only when
-/// `--fail-safe` says the run armed it.
+/// Commits or rolls back a kept migration; only a timer that a run on the router armed
+/// and left running is turned off, whatever `--fail-safe` says now.
 ///
 /// # Errors
 ///
@@ -163,11 +163,11 @@ async fn finish(ctx: &Ctx, services: &Services, action: FinishStep) -> Outcome {
         FinishStep::Rollback => &[Permission::Migrate, SafetyNet::CONTROL_PERMISSION][..],
     };
     let target = ctx.target(services, needed).await?;
-    let timer = if ctx.globals().fail_safe() {
-        Some(recovery_mode(&target).await?)
-    } else {
-        None
-    };
+    let runner = migrate_apply::job_runner(ctx, services).await?;
+    let left = runner
+        .armed_run("migration", target.id())
+        .map_err(|error| Failure::text(Exit::Generic, &error))?
+        .map(|id| Run::new(&runner, id));
     let (gate, outcome) = match action {
         FinishStep::Commit => (
             Gate::new(Risk::Write, Permission::Save, false),
@@ -183,7 +183,7 @@ async fn finish(ctx: &Ctx, services: &Services, action: FinishStep) -> Outcome {
         FinishStep::Rollback => (Close::Rollback, SafetyNet::CONTROL_PERMISSION),
     };
     let document = run_change(ctx, services, &target, gate, async |changes, router| {
-        let _: Closed = end_left_run(ctx.out(), changes, router, timer, step).await?;
+        let _: Closed = end_left_run(ctx.out(), changes, router, left.as_ref(), step).await?;
         Ok(applied(false))
     })
     .await?;

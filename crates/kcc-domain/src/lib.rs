@@ -258,6 +258,9 @@ pub struct ChangeOp {
     /// whose lines carry words its request bodies do not (a context name, a keyword).
     /// Empty when every line is rendered from its request alone.
     pub commands: Vec<CliCommand>,
+    /// Whether the change never runs under the recovery timer, whatever the operator asks:
+    /// an account creation must not be rolled back, or finished, by a timer.
+    pub untimed: bool,
 }
 
 impl ChangeOp {
@@ -278,6 +281,7 @@ impl ChangeOp {
             permission,
             persists_immediately,
             commands: Vec::new(),
+            untimed: false,
         }
     }
 

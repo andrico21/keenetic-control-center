@@ -3,8 +3,8 @@
 use kcc_app::permissions::Permission;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::{
-    DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, failsafe::FailSafeShape, migration,
-    model::Profile,
+    DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, bracket::Recovery,
+    failsafe::FailSafeShape, migration, model::Profile,
 };
 
 use super::{
@@ -184,6 +184,24 @@ async fn a_countdown_the_arm_started_is_reported() -> TestResult {
     assert_eq!(
         commands_after(&handle, 0),
         ["system configuration fail-safe timer reboot 300"]
+    );
+    handle.shutdown().await?;
+    Ok(())
+}
+
+/// Account creation never runs under the recovery timer, whatever the command asks.
+// NOT cancel-safe: the fixture owns router tasks once served.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn account_creation_never_arms_a_timer() -> TestResult {
+    let (env, handle) = lab(reporting("router"), FaultInjection::default(), "admin").await?;
+
+    let run = env.kcc(&["--yes", "router-users", "add", "bob"])?;
+
+    assert_eq!(run.code, 0_i32, "{run:?}");
+    let commands = commands_after(&handle, 0);
+    assert!(
+        !commands.is_empty() && !commands.iter().any(|line| Recovery::is_timer_line(line)),
+        "{commands:?}"
     );
     handle.shutdown().await?;
     Ok(())
