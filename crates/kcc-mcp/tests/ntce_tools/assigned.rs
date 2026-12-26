@@ -1,7 +1,6 @@
 //! The edit of a profile that is assigned: never into a whitelist that names nothing, and the
 //! profile of the management segment only with `confirm` and under the recovery timer.
 
-use kcc_testkit::bracket::Recovery;
 use serde_json::json;
 
 use crate::{
@@ -80,7 +79,6 @@ async fn an_edit_of_a_profile_on_the_management_segment_needs_confirm_and_the_ti
     assert_eq!(written(&lab)?.len(), before.len() + 1);
 
     let confirmed = write(&lab, "profile_edit", edit, true).await?;
-    let [arm, disarm] = Recovery::FailSafeTimer.lines();
     let bracketed: Vec<String> = lab
         .router("lab-1")?
         .request_log()
@@ -95,12 +93,8 @@ async fn an_edit_of_a_profile_on_the_management_segment_needs_confirm_and_the_ti
     );
     assert_eq!(
         bracketed,
-        [
-            arm,
-            "ntce filter profile profile-2 description \"two words\"",
-            disarm
-        ],
-        "a management change runs inside the recovery timer"
+        ["ntce filter profile profile-2 description \"two words\""],
+        "no timer line surrounds a management change"
     );
     lab.stop().await
 }

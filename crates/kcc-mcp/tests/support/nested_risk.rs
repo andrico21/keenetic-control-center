@@ -8,15 +8,15 @@
 )]
 mod tests {
     use kcc_app::permissions::{Permission, Role};
-    use kcc_testkit::{FakeRouter, model::Profile};
+    use kcc_testkit::{FakeRouter, bracket::Recovery, model::Profile};
     use serde_json::json;
 
     use crate::lab::{Lab, TestResult, admin};
 
-    /// Management changes require confirmation and run inside the same recovery timer.
+    /// Management changes require confirmation, and MCP arms no timer for them.
     // NOT cancel-safe: the fixture owns router and MCP tasks until shutdown.
     #[tokio::test]
-    async fn nested_management_is_confirmed_and_bracketed() -> TestResult {
+    async fn nested_management_is_confirmed() -> TestResult {
         let lab = Lab::start(
             vec![("lab-1", FakeRouter::builder(Profile::default()).build()?)],
             admin(),
@@ -36,22 +36,14 @@ mod tests {
         );
         let reply = lab.call("kcc_rci_batch", confirmed, false).await?;
         assert_eq!(reply.error(), None);
-        let timers = lab
-            .router("lab-1")?
-            .request_log()
-            .iter()
-            .filter_map(|record| {
-                record
-                    .command()
-                    .filter(|line| {
-                        let command = line.strip_prefix("no ").unwrap_or(line);
-                        command.starts_with("system configuration fail-safe timer")
-                            || command.starts_with("system reboot")
-                    })
-                    .map(str::to_owned)
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(timers.len(), 2, "arm and disarm: {timers:?}");
+        assert!(
+            !lab.router("lab-1")?
+                .request_log()
+                .iter()
+                .filter_map(|record| record.command())
+                .any(Recovery::is_timer_line),
+            "MCP arms no timer"
+        );
         lab.stop().await
     }
 

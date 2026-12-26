@@ -92,8 +92,7 @@ pub(crate) async fn finish(server: &KccMcp, arguments: Value) -> Result<Value, M
     let applier = migration.applier_mut().ok_or(McpFailure::Conflict)?;
     let result = match input.action {
         FinishAction::Commit => {
-            authorize_routers(&identity, Permission::Save, from_ref(target))
-                .map_err(|_forbidden| McpFailure::ManagementNotCommittedFailSafeArmed)?;
+            authorize_routers(&identity, Permission::Save, from_ref(target))?;
             applier.commit().await
         }
         FinishAction::Rollback => {

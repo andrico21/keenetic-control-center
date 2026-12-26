@@ -80,11 +80,7 @@ mod tests {
     )]
     // NOT cancel-safe: the fixture applies and finishes a migration.
     async fn closing_failure(mode: &str, lost_reply: bool) -> TestResult {
-        let command = if mode == "router" {
-            "system configuration fail-safe commit"
-        } else {
-            "system configuration save"
-        };
+        let command = "system configuration save";
         let faults = if lost_reply {
             FaultInjection::default().disconnect_after_parse(command.to_owned())
         } else {
@@ -120,22 +116,21 @@ mod tests {
 
         assert_eq!(
             reply.error(),
-            Some("management_outcome_unknown_fail_safe_armed"),
+            Some("management_applied_not_saved"),
             "{mode} lost_reply={lost_reply}: {reply:?}"
         );
         assert!(lab.requests("lab-1")? > before, "finish reaches the router");
-        // A commit leaves the fail-safe mode on until the disarm that never followed.
-        assert!(lab.router("lab-1")?.recovery_armed(), "{mode} {lost_reply}");
+        assert!(
+            !lab.router("lab-1")?.recovery_armed(),
+            "{mode} {lost_reply}"
+        );
         let entries = lab.audit()?;
         let failed = entries
             .iter()
             .find(|entry| entry.action == "mcp.kcc_migration_finish")
             .ok_or("missing finish audit")?;
         assert_eq!(failed.outcome, "failed");
-        assert_eq!(
-            failed.params_redacted.get("fail_safe_armed"),
-            Some(&json!(true))
-        );
+        assert_eq!(failed.params_redacted.get("fail_safe_armed"), None);
         let retained = lab
             .call(
                 "kcc_migration_report",
@@ -166,37 +161,25 @@ mod tests {
         Ok(())
     }
 
-    /// A refused native commit retains the armed outcome.
+    /// A refused save keeps the migration open for a retry.
     #[tokio::test]
-    async fn refused_native_commit_reports_armed() -> TestResult {
+    async fn refused_save_reports_not_saved() -> TestResult {
         closing_failure("router", false).await
     }
 
-    /// A lost native commit reply cannot confirm disarm, even if the router committed.
+    /// A lost save reply cannot confirm the save, even if the router saved.
     #[tokio::test]
-    async fn lost_native_commit_reports_armed() -> TestResult {
-        closing_failure("router", true).await
-    }
-
-    /// A refused save leaves the scheduled reboot armed.
-    #[tokio::test]
-    async fn refused_scheduled_save_reports_armed() -> TestResult {
-        closing_failure("extender", false).await
-    }
-
-    /// A lost save reply leaves the scheduled reboot armed.
-    #[tokio::test]
-    async fn lost_scheduled_save_reports_armed() -> TestResult {
+    async fn lost_save_reports_not_saved() -> TestResult {
         closing_failure("extender", true).await
     }
 
-    /// A refused rollback remains retryable and reports the armed timer.
+    /// A refused rollback remains retryable.
     #[tokio::test]
-    async fn refused_rollback_reports_armed() -> TestResult {
+    async fn refused_rollback_stays_open() -> TestResult {
         let mut scenario = migration::Fixture::default();
         scenario.mode = Some("router".to_owned());
         let target = FakeRouter::builder(Profile::default())
-            .faults(FaultInjection::default().fail_parse_matching("fail-safe rollback", 1))
+            .faults(FaultInjection::default().fail_parse_matching("system reboot", 1))
             .build()?
             .with_migration(scenario);
         let mut lab = Lab::start(
@@ -217,12 +200,7 @@ mod tests {
             )
             .await?;
 
-        assert_eq!(
-            reply.error(),
-            Some("management_outcome_unknown_fail_safe_armed"),
-            "{reply:?}"
-        );
-        assert!(lab.router("lab-1")?.recovery_armed());
+        assert_eq!(reply.error(), Some("conflict"), "{reply:?}");
         let retained = lab
             .call(
                 "kcc_migration_report",
@@ -237,53 +215,9 @@ mod tests {
         lab.stop().await
     }
 
-    /// C-15: a router-mode commit sends the native commit alone, which saves.
-    ///
-    /// A router that would refuse a second save finishes the migration as committed.
+    /// A role reduced after apply cannot send commit and keeps the migration.
     #[tokio::test]
-    async fn native_commit_sends_no_second_save() -> TestResult {
-        let mut scenario = migration::Fixture::default();
-        scenario.mode = Some("router".to_owned());
-        let target = FakeRouter::builder(Profile::default())
-            .faults(FaultInjection::default().fail_parse_matching("system configuration save", 1))
-            .build()?
-            .with_migration(scenario);
-        let mut lab = Lab::start(
-            vec![
-                ("lab-src", FakeRouter::builder(Profile::default()).build()?),
-                ("lab-1", target),
-            ],
-            admin(),
-        )
-        .await?;
-        let id = applied(&mut lab).await?;
-
-        let reply = lab
-            .call(
-                "kcc_migration_finish",
-                json!({"host":"lab-1", "plan_id":id, "action":"commit", "confirm":true}),
-                false,
-            )
-            .await?;
-
-        assert_eq!(reply.error(), None, "{reply:?}");
-        let retained = lab
-            .call(
-                "kcc_migration_report",
-                json!({"host":"lab-1", "plan_id":id}),
-                false,
-            )
-            .await?;
-        assert_eq!(
-            retained.value()?.pointer("/apply/finished"),
-            Some(&json!(true))
-        );
-        lab.stop().await
-    }
-
-    /// A role reduced after apply cannot send commit and keeps the armed migration.
-    #[tokio::test]
-    async fn local_save_refusal_reports_commit_not_sent_and_keeps_retryable_state() -> TestResult {
+    async fn local_save_refusal_sends_nothing_and_keeps_retryable_state() -> TestResult {
         let mut scenario = migration::Fixture::default();
         scenario.mode = Some("router".to_owned());
         let target = FakeRouter::builder(Profile::default())
@@ -315,21 +249,8 @@ mod tests {
             )
             .await?;
 
-        assert_eq!(
-            reply.error(),
-            Some("management_not_committed_fail_safe_armed")
-        );
+        assert_eq!(reply.error(), Some("forbidden"), "{reply:?}");
         assert_eq!(lab.requests("lab-1")?, before, "commit was not sent");
-        assert!(lab.router("lab-1")?.recovery_armed());
-        let failed = lab
-            .audit()?
-            .into_iter()
-            .find(|entry| entry.action == "mcp.kcc_migration_finish")
-            .ok_or("missing finish audit")?;
-        assert_eq!(
-            failed.params_redacted.get("fail_safe_armed"),
-            Some(&json!(true))
-        );
         let retained = lab
             .call(
                 "kcc_migration_report",
@@ -344,7 +265,7 @@ mod tests {
         lab.stop().await
     }
 
-    /// Drift leaves the migration open, its timer reported armed, for a rollback.
+    /// Drift leaves the migration open for a rollback.
     #[tokio::test]
     async fn drifted_commit_remains_retryable_by_rollback() -> TestResult {
         let mut scenario = migration::Fixture::default();
@@ -376,11 +297,7 @@ mod tests {
                 false,
             )
             .await?;
-        assert_eq!(
-            drifted.error(),
-            Some("management_outcome_unknown_fail_safe_armed"),
-            "{drifted:?}"
-        );
+        assert_eq!(drifted.error(), Some("conflict"), "{drifted:?}");
         let retained = lab
             .call(
                 "kcc_migration_report",

@@ -130,23 +130,6 @@ pub enum McpFailure {
     RouterUnreachable,
     /// The router rejected an otherwise valid request.
     RouterRejected,
-    /// The router reports neither a system mode kcc knows nor a fail-safe timer; nothing was sent.
-    RouterModeUnknown,
-    /// The management change applied, but its recovery timer could not be disarmed.
-    ManagementAppliedFailSafeArmed,
-    /// The configuration was saved, but its recovery timer could not be disarmed.
-    ManagementSavedFailSafeArmed,
-    /// Work failed or its outcome is unknown, and recovery remains armed.
-    ManagementOutcomeUnknownFailSafeArmed,
-    /// The arm was refused and so was its disarm: nothing else was sent, and recovery may
-    /// remain armed.
-    ManagementNotSentFailSafeArmed,
-    /// The recovery arm was refused and its disarm accepted: nothing was applied and the
-    /// timer is off. The wire code is the cause's.
-    NotApplied {
-        /// Why the arm was refused.
-        cause: Box<Self>,
-    },
     /// A change of several steps failed; what it left on the router is in the message. The
     /// wire code is the cause's.
     Incomplete {
@@ -159,15 +142,6 @@ pub enum McpFailure {
     },
     /// The live configuration was committed, but startup configuration was not saved.
     ManagementAppliedNotSaved,
-    /// Commit was refused locally; nothing was sent and recovery remains armed.
-    ManagementNotCommittedFailSafeArmed,
-    /// A completed batch retains its item results when recovery cleanup fails.
-    BatchFailSafeArmed {
-        /// Whether at least one change item succeeded.
-        applied: bool,
-        /// Redacted batch result with the existing per-item wire fields.
-        completion: Box<serde_json::Value>,
-    },
     /// Catalog or argument validation failed; nothing was sent.
     ValidationFailed,
     /// The router accepted a change but reading it back still shows the old value.
@@ -194,8 +168,7 @@ impl McpFailure {
     /// Stable wire code.
     fn code(&self) -> &'static str {
         match self {
-            Self::NotApplied { cause }
-            | Self::Incomplete {
+            Self::Incomplete {
                 left: _,
                 name: _,
                 cause,
@@ -206,21 +179,7 @@ impl McpFailure {
             Self::DestructiveDisabled => "destructive_disabled",
             Self::RouterUnreachable => "router_unreachable",
             Self::RouterRejected => "router_rejected",
-            Self::RouterModeUnknown => "router_mode_unknown",
-            Self::ManagementAppliedFailSafeArmed
-            | Self::BatchFailSafeArmed {
-                applied: true,
-                completion: _,
-            } => "management_applied_fail_safe_armed",
-            Self::ManagementOutcomeUnknownFailSafeArmed
-            | Self::BatchFailSafeArmed {
-                applied: false,
-                completion: _,
-            } => "management_outcome_unknown_fail_safe_armed",
-            Self::ManagementSavedFailSafeArmed => "management_saved_fail_safe_armed",
-            Self::ManagementNotSentFailSafeArmed => "management_not_sent_fail_safe_armed",
             Self::ManagementAppliedNotSaved => "management_applied_not_saved",
-            Self::ManagementNotCommittedFailSafeArmed => "management_not_committed_fail_safe_armed",
             Self::ValidationFailed => "validation_failed",
             Self::VerificationFailed { field: _ } => "verification_failed",
             Self::Conflict => "conflict",

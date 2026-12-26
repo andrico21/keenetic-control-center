@@ -58,17 +58,15 @@ mod tests {
         )
     }
 
-    /// A link change of a port that sits behind a VLAN asks for the confirmation and runs in
-    /// the recovery timer, whichever spelling names the port.
+    /// A link change of a port that sits behind a VLAN asks for the confirmation and arms no
+    /// timer, whichever spelling names the port.
     #[tokio::test]
-    async fn a_port_speed_runs_in_the_timer_when_the_bridge_lists_only_vlans() -> TestResult {
+    async fn a_port_speed_asks_when_the_bridge_lists_only_vlans() -> TestResult {
         let fake = FakeRouter::builder(Profile::default())
             .show_fixture("interface", vlan_ports::listing())
             .faults(vlan_ports::faults())
             .build()?;
         let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;
-        let [arm, disarm] = Recovery::for_mode("router").lines();
-
         for spelling in ["2", "GigabitEthernet0/2"] {
             let before = commands(&lab)?.len();
             let arguments = json!({"op": "speed", "name": spelling, "value": "100"});
@@ -83,14 +81,8 @@ mod tests {
             let done = call(&lab, "kcc_interfaces_write", confirmed).await?;
             assert_eq!(done.error(), None, "{spelling}: {done:?}");
             let sent: Vec<String> = commands(&lab)?.into_iter().skip(before).collect();
-            assert_eq!(
-                sent.first().map(String::as_str),
-                Some(arm),
-                "{spelling}: {sent:?}"
-            );
-            assert_eq!(
-                sent.last().map(String::as_str),
-                Some(disarm),
+            assert!(
+                !sent.iter().any(|line| Recovery::is_timer_line(line)),
                 "{spelling}: {sent:?}"
             );
             assert!(

@@ -56,7 +56,7 @@ impl Tool {
             ),
             Self::Apply => (
                 "kcc_migration_apply",
-                "Apply a reviewed migration plan; a router safety timer only with fail_safe",
+                "Apply a reviewed migration plan; there is no rollback timer",
                 Permission::Migrate,
                 (false, true, false),
             ),

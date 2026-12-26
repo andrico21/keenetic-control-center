@@ -14,7 +14,7 @@ mod lab;
 )]
 mod tests {
     use kcc_app::permissions::{Permission, Role, built_in_roles};
-    use kcc_testkit::{FakeRouter, migration, model::Profile};
+    use kcc_testkit::{FakeRouter, bracket::Recovery, migration, model::Profile};
     use serde_json::{Value, json};
 
     use super::lab::{Lab, TestResult};
@@ -109,7 +109,7 @@ mod tests {
             .ok_or_else(|| "no plan id".into())
     }
 
-    /// The operator applies and commits: arm, the preset's line, then the commit.
+    /// The operator applies and commits: the preset's line, then the save, and no timer.
     #[tokio::test]
     async fn operator_applies_a_preset_and_commits_it() -> TestResult {
         let mut lab = session("operator").await?;
@@ -134,14 +134,14 @@ mod tests {
             Some(&json!(true))
         );
         let sent = commands(&lab, before)?;
-        let order = [
-            "system configuration fail-safe timer reboot 900",
-            UPSTREAM,
-            "system configuration fail-safe commit",
-        ]
-        .map(|line| sent.iter().position(|command| command == line));
+        let order = [UPSTREAM, "system configuration save"]
+            .map(|line| sent.iter().position(|command| command == line));
         assert!(
-            matches!(order, [Some(arm), Some(line), Some(commit)] if arm < line && line < commit),
+            matches!(order, [Some(line), Some(save)] if line < save),
+            "{sent:?}"
+        );
+        assert!(
+            !sent.iter().any(|line| Recovery::is_timer_line(line)),
             "{sent:?}"
         );
         assert!(
@@ -149,7 +149,6 @@ mod tests {
                 .startup_config_text()
                 .contains(UPSTREAM)
         );
-        assert!(!lab.router("lab-1")?.recovery_armed());
         lab.stop().await
     }
 
@@ -171,7 +170,6 @@ mod tests {
 
         assert_eq!(refused.error(), Some("forbidden"), "{refused:?}");
         assert_eq!(lab.requests("lab-1")?, before, "router traffic");
-        assert!(lab.router("lab-1")?.recovery_armed(), "the run stays armed");
         let refusal = lab
             .audit()?
             .into_iter()

@@ -34,46 +34,21 @@ inside an object `value`.
 
 Every mutating raw tool, including `kcc_cli_parse`, requires confirmation and the server
 switch for management or destructive requests, and the `Destructive` role permission for
-destructive ones. kcc arms no reboot timer on its own: a changing tool takes `fail_safe`
-(boolean, default false), which arms the router's timer around a change that can cut kcc
-off. If it fires, the router reboots and drops every unsaved change; without it a change
-that cuts access stays until the router is power-cycled. That timer is authorized
-by the change's own permission; the server switch stays required for raw management
-changes even when the role holds `Destructive`.
-Negative `no` commands are destructive. A requested recovery timer covers management nodes
-even when a destructive sibling raises the maximum request risk.
+destructive ones. MCP arms no rollback timer: there is no operator session to keep it
+alive. A change that cuts access to the router stays until the router is power-cycled.
+The server switch stays required for raw management changes even when the role holds
+`Destructive`.
+Negative `no` commands are destructive. `confirm_required` carries a localized English
+`message` saying there is no rollback timer.
 
-`kcc_migration_apply` and `kcc_preset_apply` need `Read`, `Migrate`, `Write` and `Save`
-and arm a requested timer under `Migrate`; kcc does not renew it after the apply.
-Without `fail_safe`, a failed apply stays unsaved. A `rollback` with `kcc_migration_finish`
+`kcc_migration_apply` and `kcc_preset_apply` need `Read`, `Migrate`, `Write` and `Save`.
+A failed apply stays on the router, unsaved. A `rollback` with `kcc_migration_finish`
 also needs the `Destructive` role permission (otherwise `forbidden`, with nothing sent)
 and the server switch.
 
-A management change on a router whose recovery mechanism cannot be determined (it
-reports neither a system mode kcc knows nor a fail-safe timer) fails with
-`router_mode_unknown` before anything is sent.
-
-After recovery arms, unsuccessful cleanup returns `management_applied_fail_safe_armed`
-when at least one change item succeeded, or `management_outcome_unknown_fail_safe_armed`
-when every change was refused, work failed, or its outcome is unknown. Successful reads
-do not count as applied changes. Batch recovery errors retain `responses`, including
-the refused `ok: false` items; partial application refers only to successful changes.
-When the arm is refused and so is its disarm, the code is
-`management_not_sent_fail_safe_armed`: nothing else was sent, but the timer may be armed.
-When the configuration was saved but the disarm failed, the code is
-`management_saved_fail_safe_armed`: the router may restart with its saved configuration,
-which includes the change.
-These codes carry a localized English `message` explaining recovery;
-the timer remains armed and will roll the router back to the configuration saved to startup, discarding every change that is applied but not saved.
-A locally refused migration commit returns `management_not_committed_fail_safe_armed`:
-nothing was sent, the timer remains armed, and the migration is retained for retry.
 A migration rollback the router accepted before it stopped answering returns
 `migration_rollback_restarting`: the router is restarting with its saved configuration
 and the migration is closed, so a retry cannot reboot it again.
-Successful cleanup preserves the original work error; when the arm itself was refused
-and its disarm accepted, that error also carries a `message` saying nothing was applied
-and the timer is off. Failed-change audit parameters
-include `fail_safe_armed: true` when recovery remains armed.
 
 ## Toolset `core` (15 tools)
 
@@ -184,7 +159,7 @@ Configuration migration between routers.
 |---|---|---|---|---|---|
 | `kcc_migration_inventory` | migrate | yes | no | - | Read a target router's migration inventory |
 | `kcc_migration_plan` | migrate | yes | no | - | Plan migrating a source router's configuration onto a target |
-| `kcc_migration_apply` | migrate | no | yes | - | Apply a reviewed migration plan; a router safety timer only with fail_safe |
+| `kcc_migration_apply` | migrate | no | yes | - | Apply a reviewed migration plan; there is no rollback timer |
 | `kcc_migration_finish` | migrate | no | yes | - | Commit or roll back an applied migration |
 | `kcc_migration_report` | migrate | yes | no | - | Read a migration's plan counts, items, and apply outcome |
 
@@ -197,7 +172,7 @@ Settings presets: capture settings groups from a router or backup and apply them
 | `kcc_preset_list` | read | yes | no | - | List settings presets or read one by id, secrets redacted |
 | `kcc_preset_capture` | migrate | no | no | - | Capture settings groups from a router or backup as a stored or transient preset |
 | `kcc_preset_delete` | migrate | no | no | - | Delete a stored preset or forget a transient one |
-| `kcc_preset_apply` | migrate | no | yes | - | Plan (dry run) or apply a preset onto a router; a safety timer only with fail_safe |
+| `kcc_preset_apply` | migrate | no | yes | - | Plan (dry run) or apply a preset onto a router; there is no rollback timer |
 
 ## Toolset `raw` (4 tools)
 
@@ -205,7 +180,7 @@ Catalog-validated raw RCI and CLI access.
 
 | Tool | Permission | Read-only | Destructive | Operations | Description |
 |---|---|---|---|---|---|
-| `kcc_rci_execute` | raw_rci | no | yes | - | Apply a catalog-validated raw RCI mutation on the router now, without saving it to the startup configuration; kcc_catalog_describe and the result report persists_immediately for commands the router applies and saves at once, which the fail-safe timer cannot roll back |
+| `kcc_rci_execute` | raw_rci | no | yes | - | Apply a catalog-validated raw RCI mutation on the router now, without saving it to the startup configuration; kcc_catalog_describe and the result report persists_immediately for commands the router applies and saves at once |
 | `kcc_rci_delete` | raw_rci | no | yes | - | Apply a catalog-validated RCI deletion on the router now, without saving it to the startup configuration |
 | `kcc_rci_batch` | raw_rci | no | yes | - | Apply catalog-validated root RCI mutations on the router now, without saving them to the startup configuration |
 | `kcc_cli_parse` | raw_rci | no | yes | - | Validate and apply one router CLI line on the router now, without saving it to the startup configuration; lines the catalog cannot map are sent unvalidated as destructive changes (requires RawRci, ManageRouters and Destructive, allow_destructive and confirm) and always reported as applied but not saved (unsaved: true) |

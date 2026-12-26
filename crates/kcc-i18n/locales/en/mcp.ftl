@@ -6,3 +6,5 @@ mcp-prompt-troubleshoot-device = Diagnose one device safely: identify its router
 mcp-prompt-safe-change-workflow = Make router changes through a safe workflow: read the current state and command schema, explain the intended effect and risk, apply the smallest validated change without saving implicitly, verify the result, report whether the change is only applied on the router (not saved to the startup configuration, so a reboot undoes it) or saved, and ask separately before saving to the startup configuration or running a destructive action.
 mcp-persists-immediately = Applied and saved to the startup configuration at once. No save is needed, and the fail-safe timer cannot roll it back.
 mcp-mixed-persistence = The router applied and saved some items to the startup configuration at once; the remaining items are applied on the router but not saved and need kcc_config_save. Saved catalog paths:
+
+mcp-no-rollback-timer = Confirm with confirm: true. There is no rollback timer: kcc arms none, so a change that cuts access to the router stays until the router is power-cycled.

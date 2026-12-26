@@ -134,7 +134,6 @@ pub(crate) async fn inventory(server: &KccMcp, arguments: Value) -> Result<Value
         "firmware": found.info.firmware.map(|version| version.to_string()),
         "support_tier": tier_name(found.info.support_tier()),
         "system_mode": found.system_mode.as_ref().map(names::system_mode),
-        "fail_safe_available": found.fail_safe_available,
         "ports": found.ports.iter().map(|port| json!({"id": port.id, "label": port.label})).collect::<Vec<_>>(),
         "radios": found.radios.iter().map(|radio| radio.id.clone()).collect::<Vec<_>>(),
         "interfaces": found.interfaces.iter().map(|interface| json!({"name": interface.name, "kind": interface.kind})).collect::<Vec<_>>(),

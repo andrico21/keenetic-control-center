@@ -4,7 +4,7 @@ use serde_json::{Map, Value, json};
 
 use crate::McpFailure;
 
-/// Scalar members a cut result keeps: the failure code, the fail-safe message and field,
+/// Scalar members a cut result keeps: the failure code, its message and field,
 /// the outcome flags of a write, the handle and state of a job, the operation of a read,
 /// and a list's own total.
 const KEPT: [&str; 14] = [

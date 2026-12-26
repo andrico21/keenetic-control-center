@@ -11,8 +11,8 @@ use crate::support::{shape::shape, truncate::Shaping};
 /// A failure reply whose bulky array exceeds `cap`.
 fn oversized_failure() -> Value {
     json!({
-        "error": "management_applied_fail_safe_armed",
-        "message": "the fail-safe timer is armed",
+        "error": "verification_failed",
+        "message": "read back the old value",
         "field": "interface",
         "unsaved": true,
         "persists_immediately": false,

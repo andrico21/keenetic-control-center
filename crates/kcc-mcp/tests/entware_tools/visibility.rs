@@ -79,15 +79,7 @@ mod tests {
         assert_eq!(
             properties,
             BTreeSet::from([
-                "host",
-                "op",
-                "confirm",
-                "drive",
-                "arch",
-                "enabled",
-                "timezone",
-                "initrc",
-                "fail_safe"
+                "host", "op", "confirm", "drive", "arch", "enabled", "timezone", "initrc"
             ])
         );
         assert_eq!(

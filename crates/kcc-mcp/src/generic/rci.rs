@@ -277,29 +277,19 @@ pub(crate) async fn rci_execute(
         (&identity, &host),
         (validated.risk.max(preliminary), input.confirm),
     )?;
-    let result = raw_change::run(
-        server,
-        (
-            &host,
-            &identity,
-            validated
-                .contains_management()
-                .then_some(Permission::RawRci),
-        ),
-        async |changes| {
-            changes
-                .apply(ChangeRequest::new(
-                    input.catalog_path,
-                    input.path,
-                    input.value,
-                    Vec::new(),
-                    Permission::RawRci,
-                    json!({ "validated": true }),
-                ))
-                .await
-                .map_err(map_workflow)
-        },
-    )
+    let result = raw_change::run(server, (&host, &identity), async |changes| {
+        changes
+            .apply(ChangeRequest::new(
+                input.catalog_path,
+                input.path,
+                input.value,
+                Vec::new(),
+                Permission::RawRci,
+                json!({ "validated": true }),
+            ))
+            .await
+            .map_err(map_workflow)
+    })
     .await?;
     Ok(noting(applied(result.unsaved, &validated), &result.audit))
 }
@@ -325,29 +315,19 @@ pub(crate) async fn rci_delete(server: &KccMcp, input: RciWriteInput) -> Result<
         &input.value,
     )?;
     raw_change::authorize(server, (&identity, &host), (validated.risk, input.confirm))?;
-    let result = raw_change::run(
-        server,
-        (
-            &host,
-            &identity,
-            validated
-                .contains_management()
-                .then_some(Permission::RawRci),
-        ),
-        async |changes| {
-            changes
-                .apply(ChangeRequest::delete(
-                    input.catalog_path,
-                    input.path,
-                    input.value,
-                    Vec::new(),
-                    Permission::RawRci,
-                    json!({ "validated": true }),
-                ))
-                .await
-                .map_err(map_workflow)
-        },
-    )
+    let result = raw_change::run(server, (&host, &identity), async |changes| {
+        changes
+            .apply(ChangeRequest::delete(
+                input.catalog_path,
+                input.path,
+                input.value,
+                Vec::new(),
+                Permission::RawRci,
+                json!({ "validated": true }),
+            ))
+            .await
+            .map_err(map_workflow)
+    })
     .await?;
     Ok(noting(applied(result.unsaved, &validated), &result.audit))
 }
@@ -373,13 +353,11 @@ pub(crate) async fn rci_batch(server: &KccMcp, input: RciBatchInput) -> Result<V
         raw_change::authorize(server, (&identity, &host), (preliminary, input.confirm))?;
     }
     let catalog = server.catalog(host.as_str()).await?;
-    let mut management = false;
     let mut items = Vec::with_capacity(input.items.len());
     for value in input.items {
         valid_value_size(&value)?;
         let validated = checked(&catalog, "", HttpMethod::Post, &value)?;
         risk = risk.max(validated.risk);
-        management |= validated.contains_management();
         items.push(BatchItem::new(value));
     }
     raw_change::authorize(server, (&identity, &host), (risk, input.confirm))?;
@@ -400,30 +378,19 @@ pub(crate) async fn rci_batch(server: &KccMcp, input: RciBatchInput) -> Result<V
             batch_applied(&batch_values(responses), false, false, &[]),
         ));
     }
-    let mut completion = None;
-    let outcome = raw_change::run_completed(
-        server,
-        (&host, &identity, management.then_some(Permission::RawRci)),
-        async |changes| {
-            let result = changes
-                .apply_batch(BatchChangeRequest::new(
-                    items,
-                    Vec::new(),
-                    Permission::RawRci,
-                    json!({ "validated": true }),
-                ))
-                .await
-                .map_err(map_workflow)?;
-            let applied = result.applied_management_changes != 0;
-            completion = Some(result);
-            Ok(((), applied))
-        },
-    )
-    .await;
-    let Some(result) = completion else {
-        return outcome.and(Err(McpFailure::Internal));
-    };
-    let document = noting(
+    let result = raw_change::run(server, (&host, &identity), async |changes| {
+        changes
+            .apply_batch(BatchChangeRequest::new(
+                items,
+                Vec::new(),
+                Permission::RawRci,
+                json!({ "validated": true }),
+            ))
+            .await
+            .map_err(map_workflow)
+    })
+    .await?;
+    Ok(noting(
         reply_for(
             &identity,
             &host,
@@ -435,14 +402,7 @@ pub(crate) async fn rci_batch(server: &KccMcp, input: RciBatchInput) -> Result<V
             ),
         ),
         &result.audit,
-    );
-    match outcome {
-        Ok(()) => Ok(document),
-        Err(error) => Err(McpFailure::BatchFailSafeArmed {
-            applied: matches!(error, McpFailure::ManagementAppliedFailSafeArmed),
-            completion: Box::new(document),
-        }),
-    }
+    ))
 }
 
 /// The per-item result values of a root batch.
@@ -463,7 +423,7 @@ fn batch_values(responses: Vec<Result<RciResponse, RciError>>) -> Vec<Value> {
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
-// NOT cancel-safe: transmission can precede the workflow audit receipt and timer cleanup.
+// NOT cancel-safe: transmission can precede the workflow audit receipt.
 pub(crate) async fn cli_parse(server: &KccMcp, input: CliInput) -> Result<Value, McpFailure> {
     valid_host(&input.host)?;
     valid_text(&input.line, MAX_LINE_CHARS)?;
@@ -493,30 +453,20 @@ pub(crate) async fn cli_parse(server: &KccMcp, input: CliInput) -> Result<Value,
         validated.persists_immediately,
         validated.persisted_paths.clone(),
     );
-    let result = raw_change::run(
-        server,
-        (
-            &host,
-            &identity,
-            validated
-                .contains_management()
-                .then_some(Permission::RawRci),
-        ),
-        async |changes| {
-            changes
-                .apply_cli(CliChangeRequest::new(
-                    vec![
-                        ValidatedCli::new(input.line, validated)
-                            .map_err(|_error| McpFailure::ValidationFailed)?,
-                    ],
-                    Vec::new(),
-                    Permission::RawRci,
-                    json!({ "validated": true }),
-                ))
-                .await
-                .map_err(map_workflow)
-        },
-    )
+    let result = raw_change::run(server, (&host, &identity), async |changes| {
+        changes
+            .apply_cli(CliChangeRequest::new(
+                vec![
+                    ValidatedCli::new(input.line, validated)
+                        .map_err(|_error| McpFailure::ValidationFailed)?,
+                ],
+                Vec::new(),
+                Permission::RawRci,
+                json!({ "validated": true }),
+            ))
+            .await
+            .map_err(map_workflow)
+    })
     .await?;
     Ok(noting(
         reply_for(

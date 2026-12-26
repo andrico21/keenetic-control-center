@@ -2,8 +2,8 @@
 //!
 //! A Web bracket whose arm receipt kills the audit writer still sends the disarm and the
 //! browser still gets the outcome before the server exits non-zero; a bracket that
-//! outlives the listener's drain, on the Web or over MCP, keeps the process alive until
-//! it has disarmed. An MCP bracket also outlives the loss of its HTTP reply.
+//! outlives the listener's drain keeps the process alive until it has disarmed. MCP opens
+//! no bracket.
 #![cfg(unix)]
 #![expect(
     clippy::missing_errors_doc,
@@ -13,12 +13,8 @@
     reason = "integration tests drive the built process"
 )]
 
-#[path = "serve_bracket/disconnect.rs"]
-mod disconnect;
 #[path = "support/master_key.rs"]
 mod master_key;
-#[path = "serve_bracket/mcp.rs"]
-mod mcp;
 #[path = "serve_bracket/process.rs"]
 mod process;
 #[path = "serve_bracket/proxy.rs"]
@@ -107,8 +103,7 @@ fn disarmed(served: &Served) -> bool {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_dead_audit_writer_waits_for_the_web_bracket_to_close() -> TestResult {
-    let (mut served, _lines) =
-        Served::start(("", false), |audit| vec![(ARM, freeze(audit))]).await?;
+    let (mut served, _lines) = Served::start("", |audit| vec![(ARM, freeze(audit))]).await?;
 
     let answered = served.management_change().await;
     let status =
@@ -157,7 +152,7 @@ async fn a_bracket_outliving_the_drain_disarms_before_exit() -> TestResult {
     let released = Arc::new(Notify::new());
     let gate = Arc::clone(&released);
     let hold: Action = Box::new(move || Box::pin(async move { gate.notified().await }));
-    let (mut served, lines) = Served::start(("shutdown_timeout = \"1s\"\n", false), |audit| {
+    let (mut served, lines) = Served::start("shutdown_timeout = \"1s\"\n", |audit| {
         vec![(ARM, freeze(audit)), (DISARM.as_bytes(), hold)]
     })
     .await?;
@@ -191,59 +186,5 @@ async fn a_bracket_outliving_the_drain_disarms_before_exit() -> TestResult {
         "the router's timer is off"
     );
     assert_eq!(status.code(), Some(1_i32));
-    Ok(())
-}
-
-/// An MCP management change whose disarm the relay holds back keeps a SIGTERM'd server,
-/// past its listener's drain (`shutdown_timeout = "1s"`), alive until the router has the
-/// disarm.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_mcp_bracket_disarms_before_a_terminated_server_exits() -> TestResult {
-    let (reached, released) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
-    let (at_disarm, gate) = (Arc::clone(&reached), Arc::clone(&released));
-    let hold: Action = Box::new(move || {
-        Box::pin(async move {
-            at_disarm.notify_one();
-            gate.notified().await;
-        })
-    });
-    let (mut served, lines) = Served::start(("shutdown_timeout = \"1s\"\n", true), |_audit| {
-        vec![(DISARM.as_bytes(), hold)]
-    })
-    .await?;
-    let (client, base, key) = served.mcp();
-    let mut call = tokio::spawn(async move {
-        let response = mcp::cli_parse(&client, (&base, &key), "no interface Bridge0").await?;
-        Ok::<_, Box<dyn Error + Send + Sync>>(response.text().await?)
-    });
-    timeout(PROCESS_TIMEOUT, async {
-        tokio::select! {
-            () = reached.notified() => Ok(()),
-            answered = &mut call => Err(format!("answered before the disarm: {answered:?}")),
-        }
-    })
-    .await??;
-
-    served.terminate()?;
-    let after_drain = spawn_blocking(move || {
-        wait_line(&lines, DRAIN_ENDED)?;
-        Ok::<_, Box<dyn Error + Send + Sync>>(lines)
-    })
-    .await??;
-    assert!(!disarmed(&served), "the relay holds the disarm");
-    released.notify_one();
-    spawn_blocking(move || wait_line(&after_drain, JOBS_DRAINED)).await??;
-    let exited = block_in_place(|| served.exit_within(PROCESS_TIMEOUT))?;
-    call.abort();
-
-    assert!(
-        disarmed(&served),
-        "the router had the disarm before the process went on to exit"
-    );
-    assert!(exited.is_some(), "kcc serve exited");
-    assert!(
-        !served.router().recovery_armed(),
-        "the router's timer is off"
-    );
     Ok(())
 }

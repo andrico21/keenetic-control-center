@@ -2,8 +2,8 @@
 //! router work (a commit, a rollback that waits for a reboot) never holds another's.
 //!
 //! A record holds the target's write lease from its apply until a finish, or until the
-//! router's recovery timer runs out: then the router has restored its startup
-//! configuration on its own, and the lease is let go. A record without a lease is kept
+//! apply's window runs out: then the lease is let go and the changes stay on the router,
+//! unsaved, because MCP arms no recovery timer. A record without a lease is kept
 //! for an hour (from its planning, or from its closing), and at most
 //! [`PLANS`] unapplied plans are kept; older ones are forgotten when a plan is recorded.
 
@@ -56,7 +56,7 @@ pub(crate) struct Entry {
 impl Entry {
     /// Wraps `migration`, watching its lease when it holds one.
     fn new(migration: Migration) -> Arc<Self> {
-        let left = migration.recovery_left();
+        let left = migration.window_left();
         let phase = if left.is_some() {
             Phase::Leased
         } else {
@@ -96,7 +96,7 @@ impl Entry {
     }
 
     /// Keeps the apply's `job` and `applier` in `migration` (this entry's, locked), and
-    /// lets the lease go once the router's recovery window ends.
+    /// lets the lease go once the apply's window ends.
     pub(crate) fn lease(
         self: &Arc<Self>,
         migration: &mut Migration,
@@ -143,18 +143,10 @@ async fn expire(weak: Weak<Entry>, left: Duration) {
         return;
     };
     let mut migration = entry.lock().await;
-    if let Some(applier) = migration.applier_mut() {
-        if let Err(error) = applier.expire().await {
-            tracing::error!(
-                %error,
-                target = entry.target,
-                "the router's fail-safe mode may still be on; turn it off on the router with: \
-                 no system configuration fail-safe timer"
-            );
-        }
+    if migration.applier_mut().is_some() {
         tracing::warn!(
             target = entry.target,
-            "migration not finished in the recovery window; lease released"
+            "migration not finished in its window; lease released"
         );
         entry.close(&mut migration);
     }

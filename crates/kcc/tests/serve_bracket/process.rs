@@ -1,5 +1,5 @@
 //! One `kcc serve` process over the fake router behind the hook relay, with an
-//! administrator `alice` signed in to its Web UI and an administrator API key for MCP.
+//! administrator `alice` signed in to its Web UI.
 #![expect(
     clippy::missing_errors_doc,
     reason = "test support returns the boxed error of whatever step failed"
@@ -18,7 +18,6 @@ use std::{
 
 use kcc_app::{
     accounts::{AccountStore, NewAccount, SystemClock},
-    api_keys::{create_api_key, expose_created_key},
     audit::AUDIT_FILE_NAME,
     permissions::{Permission, Role},
     persist::StateStore,
@@ -57,8 +56,6 @@ pub(crate) struct Served {
     base: String,
     /// `alice`, signed in.
     alice: Browser,
-    /// The administrator API key.
-    key: String,
 }
 
 impl Drop for Served {
@@ -71,11 +68,10 @@ impl Drop for Served {
 }
 
 impl Served {
-    /// Starts the server with `server_extra` in `[server]` and MCP over HTTP when
-    /// `mcp_http`, the relay running `hooks` built from the audit log's path, and signs
+    /// Starts the server with `server_extra` in `[server]`, the relay running `hooks` built from the audit log's path, and signs
     /// `alice` in. Returns it with its stderr lines after `listening`.
     pub(crate) async fn start<H>(
-        (server_extra, mcp_http): (&str, bool),
+        server_extra: &str,
         hooks: H,
     ) -> TestResult<(Self, mpsc::Receiver<String>)>
     where
@@ -89,15 +85,11 @@ impl Served {
             hooks(home.join("state").join(AUDIT_FILE_NAME)),
         )
         .await?;
-        let (password_file, key) = write_state(home)?;
+        let password_file = write_state(home)?;
         let config = home.join("kcc.toml");
         let url = format!("http://{relay}");
         let ([port], (child, lines)) = start_on_free_ports(|[port]| -> TestResult<Start<_>> {
-            write_config(
-                (&config, &password_file),
-                &url,
-                (port, server_extra, mcp_http),
-            )?;
+            write_config((&config, &password_file), &url, (port, server_extra))?;
             let mut child = spawning::spawn(
                 spawning::command(env!("CARGO_BIN_EXE_kcc"))
                     .args(["serve", "--config", config.to_str().ok_or("path")?])
@@ -134,7 +126,6 @@ impl Served {
             http,
             base,
             alice,
-            key,
         };
         Ok((served, lines))
     }
@@ -156,11 +147,6 @@ impl Served {
                 ),
             )
             .await
-    }
-
-    /// What an MCP client needs: the HTTP client, the base URL and the API key.
-    pub(crate) fn mcp(&self) -> (Client, String, String) {
-        (self.http.clone(), self.base.clone(), self.key.clone())
     }
 
     /// Sends SIGTERM.
@@ -190,9 +176,9 @@ pub(crate) fn wait_line(lines: &mpsc::Receiver<String>, needle: &str) -> TestRes
     Ok(())
 }
 
-/// Writes the state with `alice` and an administrator API key, the master key and the
-/// router's password file under `home`; returns the password file and the API key.
-fn write_state(home: &Path) -> TestResult<(PathBuf, String)> {
+/// Writes the state with `alice`, the master key and the router's password file under
+/// `home`; returns the password file.
+fn write_state(home: &Path) -> TestResult<PathBuf> {
     let password_file = kcc_testkit::write_secret_file(home, "router.password", DEFAULT_PASSWORD)?;
     let state = StateStore::open(&home.join("state"))?;
     let accounts = AccountStore::new(
@@ -209,29 +195,21 @@ fn write_state(home: &Path) -> TestResult<(PathBuf, String)> {
             "admin".to_owned(),
         ),
     )?;
-    let created = create_api_key(
-        &state,
-        &Role::new("admin".to_owned(), Permission::ALL, vec!["*".to_owned()]),
-        "mcp-key".to_owned(),
-        "admin".to_owned(),
-        1,
-        None,
-    )?;
     master_key::write(&home.join("master.key"), [17_u8; 32])?;
-    Ok((password_file, expose_created_key(&created).to_owned()))
+    Ok(password_file)
 }
 
 /// Writes `kcc.toml` at `config` for the router at `url`, listening on `port`.
 fn write_config(
     (config, password_file): (&Path, &Path),
     url: &str,
-    (port, extra, mcp_http): (u16, &str, bool),
+    (port, extra): (u16, &str),
 ) -> TestResult {
     let state = config.with_file_name("state");
     fs::write(
         config,
         format!(
-            "[server]\nlisten_addr = \"127.0.0.1\"\nlisten_port = {port}\n{extra}\n[web]\nenabled = true\n\n[mcp]\nhttp_enabled = {mcp_http}\nallow_destructive = true\ntoolsets = [\"core\", \"raw\"]\n\n[outbound]\nallow_loopback = true\n\n[state]\ndir = {:?}\n\n[[routers]]\nname = \"router\"\nurl = \"{url}\"\nlogin = \"admin\"\npassword_file = {:?}\n",
+            "[server]\nlisten_addr = \"127.0.0.1\"\nlisten_port = {port}\n{extra}\n[web]\nenabled = true\n\n[outbound]\nallow_loopback = true\n\n[state]\ndir = {:?}\n\n[[routers]]\nname = \"router\"\nurl = \"{url}\"\nlogin = \"admin\"\npassword_file = {:?}\n",
             state.display().to_string(),
             password_file.display().to_string()
         ),

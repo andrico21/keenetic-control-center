@@ -234,7 +234,7 @@ pub(crate) fn generic() -> Vec<ToolDescription> {
         ),
         raw(
             "kcc_rci_execute",
-            "Apply a catalog-validated raw RCI mutation on the router now, without saving it to the startup configuration; kcc_catalog_describe and the result report persists_immediately for commands the router applies and saves at once, which the fail-safe timer cannot roll back",
+            "Apply a catalog-validated raw RCI mutation on the router now, without saving it to the startup configuration; kcc_catalog_describe and the result report persists_immediately for commands the router applies and saves at once",
             false,
         ),
         raw(

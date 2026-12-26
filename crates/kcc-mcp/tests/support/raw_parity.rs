@@ -14,6 +14,7 @@ mod tests {
     use kcc_mcp::registry::definitions::tools;
     use kcc_testkit::{
         FakeRouter,
+        bracket::Recovery,
         model::{Firmware, Model, Profile},
     };
     use serde_json::{Value, json};
@@ -184,14 +185,14 @@ mod tests {
         Ok(())
     }
 
-    /// Confirmed CLI and mixed raw writes both arm and cancel management recovery.
+    /// Confirmed CLI and mixed raw writes arm no recovery timer.
     // NOT cancel-safe: the fixture owns router and session tasks until shutdown.
     #[tokio::test]
     #[expect(
         clippy::significant_drop_tightening,
         reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
     )]
-    async fn cli_and_mixed_requests_arm_and_disarm_recovery() -> TestResult {
+    async fn cli_and_mixed_requests_arm_no_timer() -> TestResult {
         for (tool, input) in [
             (
                 "kcc_cli_parse",
@@ -210,19 +211,11 @@ mod tests {
             let reply = lab.call(tool, input, false).await?;
             assert_eq!(reply.error(), None, "{tool}");
             let log = lab.router("lab-1")?.request_log();
-            let timers = log
-                .iter()
-                .filter_map(|record| record.command())
-                .filter(|line| {
-                    let command = line.strip_prefix("no ").unwrap_or(line);
-                    command.starts_with("system configuration fail-safe timer")
-                        || command.starts_with("system reboot")
-                })
-                .collect::<Vec<_>>();
-            assert_eq!(timers.len(), 2, "{tool}: {timers:?}");
             assert!(
-                timers.iter().any(|line| line.starts_with("no ")),
-                "disarm: {timers:?}"
+                !log.iter()
+                    .filter_map(|record| record.command())
+                    .any(Recovery::is_timer_line),
+                "{tool}"
             );
             lab.stop().await?;
         }

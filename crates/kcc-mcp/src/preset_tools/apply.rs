@@ -1,4 +1,4 @@
-//! `kcc_preset_apply`: a dry-run plan, or the protected apply under the router safety timer.
+//! `kcc_preset_apply`: a dry-run plan, or the protected apply.
 
 use alloc::sync::Arc;
 use core::slice::from_ref;
@@ -23,10 +23,7 @@ use crate::{
         apply::{follow, map_apply, map_start},
         state::Migration,
     },
-    support::{
-        call,
-        route::{Progress, parse},
-    },
+    support::route::{Progress, parse},
 };
 
 /// Maps a preset apply refusal.
@@ -76,8 +73,7 @@ pub(crate) async fn apply(
         inventory,
     );
     reviewed.options = input.options();
-    let mut protected = request(reviewed).map_err(map_request)?;
-    protected.options.fail_safe = call::fail_safe_requested();
+    let protected = request(reviewed).map_err(map_request)?;
     let migration_plan = protected.plan.clone();
     let report = MigrationReport::from_plan(&migration_plan, Locale::En);
     let mut events = server.jobs.subscribe();

@@ -1,4 +1,4 @@
-//! MCP migration records: a lease ends with the router's recovery timer, records and
+//! MCP migration records: a lease ends with the apply's window, records and
 //! plans do not pile up, and one migration's router work does not stall another's.
 #[cfg(test)]
 #[expect(
@@ -16,7 +16,7 @@ mod tests {
 
     use crate::lab::{Lab, TestResult, admin};
 
-    /// The router's recovery window the engine arms by default, and one second more.
+    /// The engine's default apply window, and one second more.
     const WINDOW: Duration = Duration::from_secs(900 + 2);
 
     /// How long a record without a lease is kept, and one second more.
@@ -159,10 +159,10 @@ mod tests {
     }
 
     /// E-03: an applied migration nobody finishes keeps the target's lease only for the
-    /// router's recovery window; then the target takes a new plan, and the closed
+    /// apply's window; then the target takes a new plan, and the closed
     /// record is forgotten an hour later.
     #[tokio::test]
-    async fn an_unfinished_apply_releases_its_lease_with_the_recovery_timer() -> TestResult {
+    async fn an_unfinished_apply_releases_its_lease_when_its_window_ends() -> TestResult {
         let lab = lab().await?;
         let applied = plan(&lab, "lab-1", &[]).await?;
         apply(&lab, "lab-1", &applied).await?;
@@ -173,7 +173,11 @@ mod tests {
                 false,
             )
             .await?;
-        assert_eq!(refused.error(), Some("conflict"), "held while armed");
+        assert_eq!(
+            refused.error(),
+            Some("conflict"),
+            "held until the window ends"
+        );
 
         elapse(WINDOW).await;
 

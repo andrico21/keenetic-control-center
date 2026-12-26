@@ -1,9 +1,9 @@
 //! How `kcc serve` and `kcc mcp stdio` stop.
 //!
 //! A fatal audit-writer failure drains the requests in flight the way SIGTERM does. Then
-//! requests on any surface (Web UI, MCP over HTTP or stdio) still closing a router's
-//! safety bracket get a bounded grace before the process exits: every bracket enters the
-//! change workflow's count ([`kcc_app::brackets::Brackets`]) whichever surface opened it.
+//! Web requests of `kcc serve` still closing a router's safety bracket get a bounded grace
+//! before the process exits: every bracket enters the change workflow's count
+//! ([`kcc_app::brackets::Brackets`]).
 //! Last, the audit writer gets a bounded time to write the entries still queued behind
 //! another process's append lock; those still queued then are lost, and counted in the
 //! log.
@@ -185,9 +185,7 @@ async fn termination() {
     }
     #[cfg(not(unix))]
     interrupt_or_wait(ctrl_c().await).await;
-    tracing::info!(
-        "shutdown signal received; finishing open router fail-safe brackets before exit"
-    );
+    tracing::info!("shutdown signal received");
 }
 
 /// Returns at once for a received Ctrl-C; logs a handler that failed and waits forever.
@@ -199,7 +197,7 @@ async fn interrupt_or_wait(interrupted: io::Result<()>) {
     }
 }
 
-/// Waits, at most [`BRACKET_GRACE`], for requests on any surface still closing a router's
+/// Waits, at most [`BRACKET_GRACE`], for Web requests still closing a router's
 /// safety bracket; their tasks run on although their connections are gone.
 // cancel-safe: only observes the bracket count.
 pub(crate) async fn wait_for_brackets(brackets: &Brackets) {

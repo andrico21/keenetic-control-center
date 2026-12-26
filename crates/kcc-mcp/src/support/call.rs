@@ -21,26 +21,6 @@ tokio::task_local! {
     static REQUEST_ID: String;
     /// Whether the tool call the current task serves returns WireGuard key values.
     static KEYS_SHOWN: Cell<bool>;
-    /// Whether the caller of the tool call asked for the router's recovery timer.
-    static FAIL_SAFE: bool;
-}
-
-/// The argument of a changing tool that asks for the router's recovery timer.
-pub(crate) const FAIL_SAFE_ARGUMENT: &str = "fail_safe";
-
-/// Runs a tool call whose caller `asked` for the router's recovery timer, or did not.
-// cancel-safe: it only scopes a task-local around `work`.
-pub(crate) async fn asking_fail_safe<Work>(asked: bool, work: Work) -> Work::Output
-where
-    Work: Future,
-{
-    FAIL_SAFE.scope(asked, work).await
-}
-
-/// Whether the caller of the tool call being served asked for the router's recovery timer;
-/// kcc arms none otherwise.
-pub(crate) fn fail_safe_requested() -> bool {
-    FAIL_SAFE.try_with(|asked| *asked).unwrap_or(false)
 }
 
 /// Records that the result of the tool call being served carries WireGuard key values, read
@@ -124,8 +104,7 @@ async fn answer(
         Err(error) => {
             tracing::warn!(request_id, code = error.code(), "MCP tool request failed");
             super::audit::failure(server, context, &error, request_id).await;
-            let cause = if let McpFailure::NotApplied { cause }
-            | McpFailure::Incomplete {
+            let cause = if let McpFailure::Incomplete {
                 left: _,
                 name: _,
                 cause,
@@ -135,42 +114,15 @@ async fn answer(
             } else {
                 &error
             };
-            let mut reply = if let McpFailure::BatchFailSafeArmed {
-                applied: _,
-                completion,
-            } = &error
-            {
-                *completion.clone()
-            } else {
-                json!({})
-            };
+            let mut reply = json!({});
             if let Value::Object(object) = &mut reply {
                 drop(object.insert("error".to_owned(), json!(error.code())));
                 drop(object.insert("request_id".to_owned(), json!(request_id)));
             }
-            let recovery_message = match &error {
-                McpFailure::BatchFailSafeArmed {
-                    applied: true,
-                    completion: _,
-                }
-                | McpFailure::ManagementAppliedFailSafeArmed => {
-                    Some(keys::MANAGEMENT_DISARM_FAILED)
-                }
-                McpFailure::BatchFailSafeArmed {
-                    applied: false,
-                    completion: _,
-                }
-                | McpFailure::ManagementOutcomeUnknownFailSafeArmed => {
-                    Some(keys::MANAGEMENT_OUTCOME_UNKNOWN_ARMED)
-                }
-                McpFailure::ManagementSavedFailSafeArmed => Some(keys::FINISH_SAVED_ARMED),
-                McpFailure::ManagementNotSentFailSafeArmed => Some(keys::MANAGEMENT_NOT_SENT_ARMED),
+            let message = match &error {
+                McpFailure::ConfirmRequired => Some(keys::MCP_NO_ROLLBACK_TIMER),
                 McpFailure::MigrationRollbackRestarting => Some(keys::MIGRATE_ROLLBACK_SAVED),
-                McpFailure::NotApplied { cause: _ } => Some(keys::MANAGEMENT_NOT_APPLIED),
                 McpFailure::ManagementAppliedNotSaved => Some(keys::MIGRATE_COMMITTED_NOT_SAVED),
-                McpFailure::ManagementNotCommittedFailSafeArmed => {
-                    Some(keys::MIGRATE_COMMIT_NOT_SENT_ARMED)
-                }
                 McpFailure::Incomplete {
                     left: _,
                     name: _,
@@ -178,11 +130,9 @@ async fn answer(
                 }
                 | McpFailure::InvalidArguments
                 | McpFailure::Forbidden
-                | McpFailure::ConfirmRequired
                 | McpFailure::DestructiveDisabled
                 | McpFailure::RouterUnreachable
                 | McpFailure::RouterRejected
-                | McpFailure::RouterModeUnknown
                 | McpFailure::ValidationFailed
                 | McpFailure::VerificationFailed { field: _ }
                 | McpFailure::Conflict
@@ -191,7 +141,7 @@ async fn answer(
                 | McpFailure::Internal
                 | McpFailure::UnverifiedFirmwareTier => None,
             };
-            if let Some(key) = recovery_message
+            if let Some(key) = message
                 && let Value::Object(object) = &mut reply
             {
                 drop(object.insert("message".to_owned(), json!(tr(Locale::En, key, None))));

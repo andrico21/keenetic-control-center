@@ -149,14 +149,14 @@ mod tests {
         Ok(())
     }
 
-    /// Every runtime-classified operation needs confirmation and has both timer edges.
+    /// Every runtime-classified operation needs confirmation and arms no timer.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
     #[expect(
         clippy::significant_drop_tightening,
         reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
     )]
-    async fn runtime_management_confirm_and_bracket() -> TestResult {
+    async fn runtime_management_confirm_and_no_timer() -> TestResult {
         let mut failures = Vec::new();
         for mode in ["router", "extender"] {
             for (tool, mut input) in cases() {
@@ -197,15 +197,8 @@ mod tests {
                     .skip(before)
                     .filter_map(|record| record.command().map(str::to_owned))
                     .collect::<Vec<_>>();
-                let [arm, disarm] = Recovery::for_mode(mode).lines();
-                assert_eq!(
-                    commands.first().map(String::as_str),
-                    Some(arm),
-                    "{input}: {reply:?}, {commands:?}"
-                );
-                assert_eq!(
-                    commands.last().map(String::as_str),
-                    Some(disarm),
+                assert!(
+                    !commands.iter().any(|line| Recovery::is_timer_line(line)),
                     "{input}: {reply:?}, {commands:?}"
                 );
                 if let Some(error) = reply.error() {

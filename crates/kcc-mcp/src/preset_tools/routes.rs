@@ -55,7 +55,7 @@ impl Tool {
             ),
             Self::Apply => (
                 "kcc_preset_apply",
-                "Plan (dry run) or apply a preset onto a router; a safety timer only with fail_safe",
+                "Plan (dry run) or apply a preset onto a router; there is no rollback timer",
                 Permission::Migrate,
                 (false, true, false),
             ),

@@ -152,7 +152,7 @@ mod tests {
         finish_releases_lease("extender", "rollback").await
     }
 
-    /// Re-planning cannot discard an applied migration whose recovery timer is still armed.
+    /// Re-planning cannot discard an applied migration that still holds the lease.
     #[tokio::test]
     async fn applied_migration_refuses_replacement() -> TestResult {
         let mut lab = Lab::start(
@@ -181,7 +181,6 @@ mod tests {
             lab.requests("lab-1")? > before,
             "planning reads the target before record admission"
         );
-        assert!(lab.router("lab-1")?.recovery_armed());
         let finished = lab
             .call(
                 "kcc_migration_finish",

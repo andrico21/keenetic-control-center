@@ -85,15 +85,8 @@ mod tests {
             let reply = lab.call(WRITE, confirmed(change), false).await?;
 
             let sent = lines(&lab)?.split_off(before);
-            let [arm, disarm] = Recovery::for_mode(mode).lines();
-            assert_eq!(
-                sent.first().map(String::as_str),
-                Some(arm),
-                "{mode}: {sent:?}"
-            );
-            assert_eq!(
-                sent.last().map(String::as_str),
-                Some(disarm),
+            assert!(
+                !sent.iter().any(|line| Recovery::is_timer_line(line)),
                 "{mode}: {sent:?}"
             );
             assert!(

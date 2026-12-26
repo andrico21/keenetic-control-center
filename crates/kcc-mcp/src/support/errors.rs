@@ -3,43 +3,13 @@
 use core::fmt;
 
 use kcc_app::workflow::{WorkflowError, refusal::Refusal};
-use kcc_domain::{
-    DomainError,
-    configuration::{
-        bracket::ArmedFate,
-        recovery::{self, Fate},
-    },
-};
+use kcc_domain::DomainError;
 use kcc_rci::{RciBody, RciError, RciResponse};
 use rmcp::ErrorData;
 use serde_json::{Value, json};
 
 use super::names;
 use crate::McpFailure;
-
-/// Maps a failed bracket: an armed fate to its code, a refused arm whose disarm was accepted
-/// to a failure that says nothing was applied, otherwise the original error.
-pub(crate) fn map_recovery(error: recovery::Failure<McpFailure>) -> McpFailure {
-    match error.outcome() {
-        Fate::Armed(fate) => armed(fate),
-        Fate::NotApplied => McpFailure::NotApplied {
-            cause: Box::new(error.into_source()),
-        },
-        // A fate this version does not know keeps the original error; a timer somebody
-        // else armed is the source's own conflict.
-        Fate::Settled | Fate::TimerInUse | _ => error.into_source(),
-    }
-}
-
-/// The code of a failure that may have left the recovery timer armed.
-pub(crate) const fn armed(fate: ArmedFate) -> McpFailure {
-    match fate {
-        ArmedFate::NotSent => McpFailure::ManagementNotSentFailSafeArmed,
-        ArmedFate::Applied => McpFailure::ManagementAppliedFailSafeArmed,
-        ArmedFate::Saved => McpFailure::ManagementSavedFailSafeArmed,
-        ArmedFate::Unknown | _ => McpFailure::ManagementOutcomeUnknownFailSafeArmed,
-    }
-}
 
 impl From<WorkflowError> for McpFailure {
     #[inline]

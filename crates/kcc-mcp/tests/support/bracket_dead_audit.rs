@@ -1,5 +1,5 @@
-//! A dead audit writer over MCP: one that dies on the bracket's first receipt still lets the
-//! bracket disarm, and one already dead refuses the next change before any router request.
+//! A dead audit writer over MCP: one that dies on a change's receipt fails that change, and
+//! one already dead refuses the next change before any router request.
 
 #[cfg(test)]
 #[expect(
@@ -12,11 +12,11 @@ mod tests {
     use std::{fs::OpenOptions, io::Write as _};
 
     use kcc_app::{audit::AUDIT_FILE_NAME, persist::StateStore};
-    use kcc_testkit::{FaultInjection, bracket::Recovery};
+    use kcc_testkit::FaultInjection;
     use serde_json::{Value, json};
 
     use crate::{
-        bracket::{commands, router},
+        bracket::router,
         lab::{Lab, TestResult, admin},
     };
 
@@ -39,21 +39,15 @@ mod tests {
         Ok(lab)
     }
 
-    /// The arm's receipt kills the writer: the change fails, the disarm still goes out and
-    /// the timer is off.
+    /// The change's receipt kills the writer: the change reports a failure.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
-    async fn a_writer_dying_after_the_arm_still_disarms() -> TestResult {
+    async fn a_writer_dying_on_the_receipt_fails_the_change() -> TestResult {
         let lab = doomed().await?;
 
         let reply = lab.call("kcc_cli_parse", change(), false).await?;
 
         assert_eq!(reply.error(), Some("internal"), "{reply:?}");
-        let sent = commands(&lab)?;
-        let [arm, disarm] = Recovery::FailSafeTimer.lines();
-        assert_eq!(sent.first().map(String::as_str), Some(arm), "{sent:?}");
-        assert_eq!(sent.last().map(String::as_str), Some(disarm), "{sent:?}");
-        assert!(!lab.router("lab-1")?.recovery_armed(), "the timer is off");
         lab.stop().await
     }
 

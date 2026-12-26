@@ -28,14 +28,6 @@ pub(crate) struct Fixture {
 }
 
 impl Fixture {
-    /// Observes commands sent by the synthetic-operation test.
-    pub(crate) fn commands(&self) -> Vec<String> {
-        self.handle
-            .request_log()
-            .iter()
-            .filter_map(|record| record.command().map(str::to_owned))
-            .collect()
-    }
     /// The handler under test.
     pub(crate) const fn server(&self) -> &KccMcp {
         &self.server

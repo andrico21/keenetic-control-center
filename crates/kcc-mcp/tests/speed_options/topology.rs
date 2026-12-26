@@ -45,11 +45,6 @@ fn timer_lines(lab: &Lab) -> TestResult<usize> {
         .count())
 }
 
-/// Whether the router was sent a line of the recovery timer.
-fn timed(lab: &Lab) -> TestResult<bool> {
-    Ok(timer_lines(lab)? > 0)
-}
-
 /// The arguments of a call of `op` without `confirm`.
 fn unconfirmed(op: &str, arguments: Value) -> Value {
     let mut confirmed = call(op, arguments);
@@ -85,14 +80,13 @@ async fn a_segment_limit_on_a_port_is_refused_by_either_spelling() -> TestResult
     }
 
     assert_eq!(written(&lab)?.len(), before, "nothing was sent");
-    assert!(!timed(&lab)?);
     lab.stop().await
 }
 
 /// Lesson 5: the bridge that carries kcc's connection takes `confirm` and the recovery timer
 /// though the topology lists no port in it.
 #[tokio::test]
-async fn the_bridge_of_a_vlan_only_topology_needs_confirm_and_the_timer() -> TestResult {
+async fn the_bridge_of_a_vlan_only_topology_needs_confirm_and_arms_no_timer() -> TestResult {
     let lab = vlan_lab(&[], vlan_ports::faults()).await?;
 
     let refused = lab
@@ -107,7 +101,6 @@ async fn the_bridge_of_a_vlan_only_topology_needs_confirm_and_the_timer() -> Tes
         .await?;
     assert_eq!(refused.error(), Some("confirm_required"), "{refused:?}");
     assert_eq!(written(&lab)?, Vec::<String>::new());
-    assert!(!timed(&lab)?);
 
     let applied = lab
         .call(
@@ -125,7 +118,7 @@ async fn the_bridge_of_a_vlan_only_topology_needs_confirm_and_the_timer() -> Tes
         "{applied:?}"
     );
     assert_eq!(running(&lab, "traffic-shape")?, ["traffic-shape rate 6000"]);
-    assert!(timed(&lab)?, "the change ran under the recovery timer");
+    assert_eq!(timer_lines(&lab)?, 0, "MCP arms no timer");
     lab.stop().await
 }
 
@@ -164,8 +157,8 @@ async fn a_limit_left_on_a_port_is_removed_only_when_confirmed() -> TestResult {
     lab.stop().await
 }
 
-/// Owner question 1: setting the limit of every unregistered client needs `confirm` and runs
-/// under the recovery timer; removing it needs neither.
+/// Owner question 1: setting the limit of every unregistered client needs `confirm`;
+/// removing it does not. MCP arms no timer for either.
 #[tokio::test]
 async fn the_unregistered_limit_needs_confirm_to_set_and_not_to_remove() -> TestResult {
     let lab = vlan_lab(&[], vlan_ports::faults()).await?;
@@ -188,9 +181,7 @@ async fn the_unregistered_limit_needs_confirm_to_set_and_not_to_remove() -> Test
         )
         .await?;
     assert_eq!(set.value()?.get("applied"), Some(&json!(true)), "{set:?}");
-    assert!(timed(&lab)?, "the set ran under the recovery timer");
 
-    let before = timer_lines(&lab)?;
     let removed = lab
         .call(
             "kcc_clients_write",
@@ -203,8 +194,7 @@ async fn the_unregistered_limit_needs_confirm_to_set_and_not_to_remove() -> Test
         Some(&json!(true)),
         "{removed:?}"
     );
-    let after = timer_lines(&lab)?;
-    assert_eq!(before, after, "the removal armed no timer");
+    assert_eq!(timer_lines(&lab)?, 0, "MCP arms no timer");
     lab.stop().await
 }
 

@@ -1,6 +1,6 @@
-//! `kcc mcp stdio` stops on SIGTERM and SIGINT the way `kcc serve` does: it waits for a
-//! management change still closing the router's safety bracket, writes its audit
-//! entries and exits 0.
+//! `kcc mcp stdio` stops on SIGTERM and SIGINT: a tool call still waiting for its router
+//! does not keep the process alive, and it exits 0. MCP opens no safety bracket, so there
+//! is nothing to close first.
 #![cfg(unix)]
 #![expect(
     clippy::missing_errors_doc,
@@ -46,7 +46,7 @@ use std::{
     sync::mpsc,
 };
 
-use kcc_app::{audit::verify_chain, secrets::MASTER_KEY_FILE_ENV};
+use kcc_app::secrets::MASTER_KEY_FILE_ENV;
 use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -58,8 +58,8 @@ use crate::{proxy::Action, serve_port::stderr_lines, signal::Signal, support::Te
 /// Upper bound for every wait on the child process.
 const PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// The router-mode disarm line.
-const DISARM: &str = "no system configuration fail-safe timer";
+/// The change line the relay holds back.
+const LINE: &str = "no interface Bridge0";
 
 /// A running `kcc mcp stdio`; killed on drop if it is still running.
 struct StdioServer {
@@ -126,78 +126,45 @@ impl StdioServer {
     fn signal(&self, which: Signal) -> TestResult {
         Ok(signal::send(&self.child, which)?)
     }
-
-    /// Waits until a stderr line contains `needle`; fails once the process closed stderr.
-    fn wait_line(&self, needle: &str) -> TestResult {
-        while !self.stderr.recv_timeout(PROCESS_TIMEOUT)?.contains(needle) {}
-        Ok(())
-    }
 }
 
-/// Starts a management change over stdio whose disarm the relay holds back, sends
-/// `signal` once the process has taken it, then releases the disarm.
-async fn signalled_during_a_bracket(signal: Signal) -> TestResult {
+/// Starts a change over stdio whose line the relay holds back, then sends `signal` once
+/// the router has it.
+async fn signalled_during_a_call(signal: Signal) -> TestResult {
     let (reached, released) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
-    let (at_disarm, gate) = (Arc::clone(&reached), Arc::clone(&released));
+    let (at_line, gate) = (Arc::clone(&reached), Arc::clone(&released));
     let hold: Action = Box::new(move || {
         Box::pin(async move {
-            at_disarm.notify_one();
+            at_line.notify_one();
             gate.notified().await;
         })
     });
     let directory = TempDir::new()?;
-    let (router_address, router) = FakeRouter::spawn().await?;
-    let relay = proxy::spawn(router_address, vec![(DISARM.as_bytes(), hold)]).await?;
+    let (router_address, _router) = FakeRouter::spawn().await?;
+    let relay = proxy::spawn(router_address, vec![(LINE.as_bytes(), hold)]).await?;
     let mut stdio = StdioServer::start(directory.path(), &format!("http://{relay}"))?;
     stdio.send(&json!({"jsonrpc":"2.0","id":1_u32,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"signal","version":"1"}}}))?;
     stdio.send(&json!({"jsonrpc":"2.0","method":"notifications/initialized"}))?;
-    stdio.send(&json!({"jsonrpc":"2.0","id":2_u32,"method":"tools/call","params":{"name":"kcc_cli_parse","arguments":{"host":"router","line":"no interface Bridge0","confirm":true,"fail_safe":true}}}))?;
+    stdio.send(&json!({"jsonrpc":"2.0","id":2_u32,"method":"tools/call","params":{"name":"kcc_cli_parse","arguments":{"host":"router","line":LINE,"confirm":true}}}))?;
     timeout(PROCESS_TIMEOUT, reached.notified()).await?;
 
     stdio.signal(signal)?;
-    if let Err(error) = block_in_place(|| stdio.wait_line("shutdown signal received")) {
-        let ended = block_in_place(|| stdio.child.wait_timeout(PROCESS_TIMEOUT))?;
-        return Err(format!(
-            "no shutdown after SIGINT/SIGTERM ({error}); the process ended: {ended:?}"
-        )
-        .into());
-    }
-    released.notify_one();
     let status = block_in_place(|| stdio.child.wait_timeout(PROCESS_TIMEOUT))?
         .ok_or("kcc mcp stdio did not exit")?;
 
     assert_eq!(status.code(), Some(0_i32), "the exit code of `kcc serve`");
-    assert!(
-        router
-            .request_log()
-            .iter()
-            .any(|record| record.command() == Some(DISARM)),
-        "the disarm reached the router"
-    );
-    assert!(!router.recovery_armed(), "the router's timer is off");
-    let fail_safe = verify_chain(&directory.path().join("state"))?
-        .into_iter()
-        .filter(|entry| {
-            entry.action == "router.change_cli"
-                && entry.target.as_deref() == Some("system configuration fail-safe timer")
-        })
-        .count();
-    assert_eq!(
-        fail_safe, 2,
-        "the arm and, written after the signal, the disarm are in the audit log"
-    );
+    released.notify_one();
     Ok(())
 }
 
-/// F-05: SIGTERM no longer kills `kcc mcp stdio` in the middle of a safety bracket; it
-/// waits for the disarm, flushes the audit log and exits 0.
+/// F-05: SIGTERM stops `kcc mcp stdio` cleanly while a call waits for its router.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn sigterm_waits_for_an_open_bracket() -> TestResult {
-    signalled_during_a_bracket(Signal::Terminate).await
+async fn sigterm_exits_cleanly_during_a_call() -> TestResult {
+    signalled_during_a_call(Signal::Terminate).await
 }
 
 /// F-05: SIGINT (Ctrl-C) behaves like SIGTERM.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn sigint_waits_for_an_open_bracket() -> TestResult {
-    signalled_during_a_bracket(Signal::Interrupt).await
+async fn sigint_exits_cleanly_during_a_call() -> TestResult {
+    signalled_during_a_call(Signal::Interrupt).await
 }

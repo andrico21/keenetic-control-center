@@ -117,8 +117,7 @@ pub(crate) async fn failure(
     let Some(audit) = &server.audit else {
         return;
     };
-    let error = if let McpFailure::NotApplied { cause }
-    | McpFailure::Incomplete {
+    let error = if let McpFailure::Incomplete {
         left: _,
         name: _,
         cause,
@@ -133,21 +132,11 @@ pub(crate) async fn failure(
         McpFailure::ConfirmRequired
         | McpFailure::DestructiveDisabled
         | McpFailure::ValidationFailed
-        | McpFailure::RouterModeUnknown
         | McpFailure::UnverifiedFirmwareTier => Attempt::Refused {
             reason: error.code(),
         },
         McpFailure::RouterUnreachable
-        | McpFailure::BatchFailSafeArmed {
-            applied: _,
-            completion: _,
-        }
-        | McpFailure::ManagementAppliedFailSafeArmed
-        | McpFailure::ManagementSavedFailSafeArmed
-        | McpFailure::ManagementOutcomeUnknownFailSafeArmed
-        | McpFailure::ManagementNotSentFailSafeArmed
         | McpFailure::ManagementAppliedNotSaved
-        | McpFailure::ManagementNotCommittedFailSafeArmed
         | McpFailure::RouterRejected
         | McpFailure::VerificationFailed { field: _ }
         | McpFailure::Conflict
@@ -159,31 +148,11 @@ pub(crate) async fn failure(
         {
             Attempt::Failed {
                 error: error.code(),
-                fail_safe_armed: matches!(
-                    error,
-                    McpFailure::ManagementAppliedFailSafeArmed
-                        | McpFailure::ManagementSavedFailSafeArmed
-                        | McpFailure::BatchFailSafeArmed {
-                            applied: _,
-                            completion: _
-                        }
-                        | McpFailure::ManagementOutcomeUnknownFailSafeArmed
-                        | McpFailure::ManagementNotSentFailSafeArmed
-                        | McpFailure::ManagementNotCommittedFailSafeArmed
-                ),
+                fail_safe_armed: false,
             }
         }
         McpFailure::InvalidArguments
-        | McpFailure::BatchFailSafeArmed {
-            applied: _,
-            completion: _,
-        }
-        | McpFailure::ManagementAppliedFailSafeArmed
-        | McpFailure::ManagementSavedFailSafeArmed
-        | McpFailure::ManagementOutcomeUnknownFailSafeArmed
-        | McpFailure::ManagementNotSentFailSafeArmed
         | McpFailure::ManagementAppliedNotSaved
-        | McpFailure::ManagementNotCommittedFailSafeArmed
         | McpFailure::RouterUnreachable
         | McpFailure::RouterRejected
         | McpFailure::VerificationFailed { field: _ }
@@ -192,7 +161,6 @@ pub(crate) async fn failure(
         | McpFailure::ResponseTooLarge
         | McpFailure::Internal
         | McpFailure::MigrationRollbackRestarting
-        | McpFailure::NotApplied { cause: _ }
         | McpFailure::Incomplete {
             left: _,
             name: _,

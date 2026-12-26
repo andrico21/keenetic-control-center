@@ -166,14 +166,12 @@ async fn wind_down(services: &mut Services, notify: &NotifyHandle) {
 
 /// Runs the local stdio MCP command.
 ///
-/// Once stdin closes, or on SIGTERM or SIGINT (which stop reading stdin; a tool call in
-/// flight runs on), it waits, at most `BRACKET_GRACE`, for tool calls still closing a
-/// router's safety bracket, then drains the jobs and gives at most `AUDIT_FLUSH_WAIT` to
-/// the audit entries still queued.
+/// Once stdin closes, or on SIGTERM or SIGINT (which stop reading stdin), it drains the
+/// jobs and gives at most `AUDIT_FLUSH_WAIT` to the audit entries still queued. MCP opens
+/// no safety bracket, so none is waited for.
 // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
-// session. Apart from that, rmcp owns stdio framing, a signal drops the service future, whose drop
-// guard ends the session while its detached tool calls run on, and the bracket wait only observes
-// the count.
+// session. Apart from that, rmcp owns stdio framing, and a signal drops the service future, whose
+// drop guard ends the session while its detached tool calls run on.
 pub async fn run_stdio(config_path: Option<PathBuf>) -> Result<Outcome, ServerError> {
     let (_path, config, mcp_base) = load_config(config_path)?;
     let state = StateStore::open(&config.state.resolved_dir()?)?;
@@ -185,7 +183,6 @@ pub async fn run_stdio(config_path: Option<PathBuf>) -> Result<Outcome, ServerEr
     let services = Services::open(&config, state, ServicesMode::Stdio).await?;
     let handler = services.handler(&config, &mcp, true)?;
     let served = crate::server_shutdown::serve_until_signal(Box::pin(serve_stdio(handler))).await;
-    crate::server_shutdown::wait_for_brackets(services.workflow.brackets()).await;
     if let Err(failure) = served {
         crate::server_shutdown::flush_audit(&services.audit).await;
         services.registry.shutdown().await;

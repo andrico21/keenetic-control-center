@@ -1,9 +1,6 @@
 //! Shared steps of every write tool: operation check, authorization, risk confirmation,
 //! argument extraction, and protected application.
 
-#[cfg(test)]
-mod tests;
-
 use core::{net::Ipv4Addr, slice::from_ref};
 
 use kcc_app::{
@@ -120,7 +117,7 @@ pub(super) fn confirm_risk(server: &KccMcp, risk: Risk, confirm: bool) -> Result
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
-// NOT cancel-safe: transmitted work may precede verification or recovery cleanup.
+// NOT cancel-safe: transmitted work may precede verification.
 pub(super) async fn apply_registered<T, Work>(
     server: &KccMcp,
     opened: &Opened,
@@ -135,7 +132,7 @@ where
     apply(server, opened, (&operation, confirm, work)).await
 }
 
-/// Hands ownership to executors whose recovery lifetime is a background job.
+/// Hands ownership to executors whose change set lives in a background job.
 ///
 /// # Errors
 ///
@@ -165,7 +162,7 @@ pub(super) fn preauthorize_management(server: &KccMcp, host: &str) -> Result<(),
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
-// NOT cancel-safe: transmitted work may precede verification or recovery cleanup.
+// NOT cancel-safe: transmitted work may precede verification.
 pub(super) async fn apply<T, Work>(
     server: &KccMcp,
     opened: &Opened,
@@ -180,16 +177,7 @@ where
     for permission in SafetyNet::required(operation.permission, operation.risk) {
         authorize_routers(identity, permission, from_ref(router))?;
     }
-    raw_change::run(
-        server,
-        (
-            router,
-            identity,
-            (operation.risk == Risk::Management).then_some(operation.permission),
-        ),
-        work,
-    )
-    .await
+    raw_change::run(server, (router, identity), work).await
 }
 
 /// Applies a planned CLI operation after confirming its planned risk.
@@ -197,7 +185,7 @@ where
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
-// NOT cancel-safe: a transmitted change may apply before read-back or timer cleanup.
+// NOT cancel-safe: a transmitted change may apply before read-back.
 pub(super) async fn apply_cli<F>(
     server: &KccMcp,
     opened: &Opened,

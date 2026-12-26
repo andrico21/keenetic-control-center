@@ -57,25 +57,14 @@ fn allowed(class: Class, error: &McpFailure) -> bool {
         McpFailure::Internal
         | McpFailure::ConfirmRequired
         | McpFailure::DestructiveDisabled
-        | McpFailure::RouterModeUnknown
-        | McpFailure::ManagementAppliedFailSafeArmed
-        | McpFailure::ManagementOutcomeUnknownFailSafeArmed
-        | McpFailure::ManagementSavedFailSafeArmed
-        | McpFailure::ManagementNotSentFailSafeArmed
         | McpFailure::MigrationRollbackRestarting
-        | McpFailure::NotApplied { cause: _ }
         | McpFailure::Incomplete {
             left: _,
             name: _,
             cause: _,
         }
         | McpFailure::ManagementAppliedNotSaved
-        | McpFailure::ManagementNotCommittedFailSafeArmed
         | McpFailure::VerificationFailed { field: _ } => change,
-        McpFailure::BatchFailSafeArmed {
-            applied: _,
-            completion: _,
-        } => matches!(class, Class::Batch),
     }
 }
 

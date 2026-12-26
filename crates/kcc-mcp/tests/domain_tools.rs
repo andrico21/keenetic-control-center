@@ -18,8 +18,6 @@ mod raw_unvalidated;
 mod audit_pending;
 #[path = "support/bracket.rs"]
 mod bracket;
-#[path = "support/bracket_failures.rs"]
-mod bracket_failures;
 #[path = "support/curated_bracket.rs"]
 mod curated_bracket;
 #[path = "support/interface_refusals.rs"]

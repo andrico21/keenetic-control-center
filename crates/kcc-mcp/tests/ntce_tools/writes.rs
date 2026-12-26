@@ -2,7 +2,7 @@
 //! client's assignment set and taken away, and the confirmation an upstream limit needs.
 
 use kcc_i18n::{bundle::tr_named, keys, locale::Locale};
-use kcc_testkit::{FaultInjection, bracket::Recovery};
+use kcc_testkit::FaultInjection;
 use serde_json::{Value, json};
 
 use crate::{
@@ -164,7 +164,6 @@ async fn an_upstream_limit_and_a_segment_assignment_need_confirm() -> TestResult
     assert_eq!(written(&lab)?.len(), before);
 
     let set = write(&lab, "upstream_limit", limit, true).await?;
-    let [arm, disarm] = Recovery::FailSafeTimer.lines();
     let bracketed: Vec<String> = lab
         .router("lab-1")?
         .request_log()
@@ -174,8 +173,8 @@ async fn an_upstream_limit_and_a_segment_assignment_need_confirm() -> TestResult
         .collect();
     assert_eq!(
         bracketed,
-        [arm, "ntce upstream rate-limit ISP input 100", disarm],
-        "a management change runs inside the recovery timer"
+        ["ntce upstream rate-limit ISP input 100"],
+        "no timer line surrounds a management change"
     );
     let removed = write(
         &lab,

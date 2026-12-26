@@ -1,15 +1,14 @@
-//! Permission, confirmation and recovery for raw mutations.
+//! Permission and confirmation for raw mutations, and the change set every mutation runs in.
+//!
+//! MCP has no operator session to keep a router's recovery timer alive, so it arms none.
 
 use core::slice::from_ref;
 
 use kcc_app::{permissions::Permission, workflow::ChangeSet};
 use kcc_catalog::Risk;
-use kcc_domain::configuration::{SafetyMode, SafetyNet, bracket};
+use kcc_domain::configuration::SafetyNet;
 
-use crate::{
-    KccMcp, McpFailure, McpIdentity, RouterId, authorize_routers,
-    support::{call, errors::map_recovery},
-};
+use crate::{KccMcp, McpFailure, McpIdentity, RouterId, authorize_routers};
 
 /// Checks a raw change of `risk` before router discovery: the server switch and
 /// confirmation for management and destructive changes, then the change's permissions.
@@ -37,57 +36,20 @@ pub(crate) fn authorize(
     Ok(())
 }
 
-/// Runs a change; inside the router's recovery timer only when `target.2` names the
-/// permission of a management change and the caller asked for the timer.
+/// Runs `work` in a leased change set on `host` as `identity`.
 ///
 /// # Errors
 ///
 /// Returns an `McpFailure` naming the refusal or failure to report to the client.
-// NOT cancel-safe: cancellation may leave a write applied and its recovery timer armed.
+// NOT cancel-safe: cancellation may leave a write applied.
 pub(crate) async fn run<T, Work>(
     server: &KccMcp,
-    target: (&RouterId, &McpIdentity, Option<Permission>),
+    (host, identity): (&RouterId, &McpIdentity),
     work: Work,
 ) -> Result<T, McpFailure>
 where
     Work: AsyncFnOnce(&mut ChangeSet) -> Result<T, McpFailure>,
 {
-    run_completed(server, target, async |changes| {
-        work(changes).await.map(|value| (value, true))
-    })
-    .await
-}
-
-/// Runs a change whose work also reports whether at least one change item applied.
-///
-/// # Errors
-///
-/// Returns an `McpFailure` naming the refusal or failure to report to the client.
-// NOT cancel-safe: cancellation may leave a write applied and its recovery timer armed.
-pub(crate) async fn run_completed<T, Work>(
-    server: &KccMcp,
-    target: (&RouterId, &McpIdentity, Option<Permission>),
-    work: Work,
-) -> Result<T, McpFailure>
-where
-    Work: AsyncFnOnce(&mut ChangeSet) -> Result<(T, bool), McpFailure>,
-{
-    let (host, identity, management) = target;
     let mut changes = server.begin_change(host, identity).await?;
-    let Some(permission) = management.filter(|_| call::fail_safe_requested()) else {
-        return work(&mut changes).await.map(|(value, _applied)| value);
-    };
-    let mode =
-        SafetyMode::for_change(&changes).map_err(|_unknown| McpFailure::RouterModeUnknown)?;
-    let context = server.router_ctx(host).await?;
-    bracket::guarded(
-        &mut changes,
-        &context,
-        mode,
-        permission,
-        || true,
-        async |open, _router| work(open).await,
-    )
-    .await
-    .map_err(map_recovery)
+    work(&mut changes).await
 }

@@ -195,7 +195,7 @@ mod tests {
         clippy::significant_drop_tightening,
         reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
     )]
-    async fn raw_management_brackets_both_modes() -> TestResult {
+    async fn raw_management_arms_no_timer() -> TestResult {
         for mode in ["router", "extender"] {
             let mut scenario = migration::Fixture::default();
             scenario.mode = Some(mode.to_owned());
@@ -226,18 +226,10 @@ mod tests {
                     .skip(before)
                     .filter_map(|record| record.command().map(str::to_owned))
                     .collect::<Vec<_>>();
-                let [arm, disarm] = Recovery::for_mode(mode).lines();
-                assert_eq!(
-                    commands.first().map(String::as_str),
-                    Some(arm),
+                assert!(
+                    !commands.iter().any(|line| Recovery::is_timer_line(line)),
                     "{input}: {commands:?}"
                 );
-                assert_eq!(
-                    commands.last().map(String::as_str),
-                    Some(disarm),
-                    "{input}: {commands:?}"
-                );
-                assert!(!lab.router("lab-1")?.recovery_armed(), "successful cleanup");
                 lab.stop().await?;
             }
         }

@@ -56,6 +56,15 @@ impl Recovery {
         [self.arm(), self.disarm()]
     }
 
+    /// Whether `line` arms, renews, closes or cancels either mechanism.
+    #[inline]
+    #[must_use]
+    pub fn is_timer_line(line: &str) -> bool {
+        line.contains("fail-safe")
+            || line.starts_with("system reboot")
+            || line == "no system reboot"
+    }
+
     /// The words both the arm and the disarm line contain.
     const fn command(self) -> &'static str {
         match self {

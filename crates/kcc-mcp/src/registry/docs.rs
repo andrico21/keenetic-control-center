@@ -41,43 +41,19 @@ pub fn markdown() -> String {
          inside an object `value`.\n\n\
          Every mutating raw tool, including `kcc_cli_parse`, requires confirmation and the server\n\
          switch for management or destructive requests, and the `Destructive` role permission for\n\
-         destructive ones. kcc arms no reboot timer on its own: a changing tool takes `fail_safe`\n\
-         (boolean, default false), which arms the router's timer around a change that can cut kcc\n\
-         off. If it fires, the router reboots and drops every unsaved change; without it a change\n\
-         that cuts access stays until the router is power-cycled. That timer is authorized\n\
-         by the change's own permission; the server switch stays required for raw management\n\
-         changes even when the role holds `Destructive`.\n\
-         Negative `no` commands are destructive. A requested recovery timer covers management nodes\n\
-          even when a destructive sibling raises the maximum request risk.\n\n\
-         `kcc_migration_apply` and `kcc_preset_apply` need `Read`, `Migrate`, `Write` and `Save`\n\
-         and arm a requested timer under `Migrate`; kcc does not renew it after the apply.\n\
-         Without `fail_safe`, a failed apply stays unsaved. A `rollback` with `kcc_migration_finish`\n\
+         destructive ones. MCP arms no rollback timer: there is no operator session to keep it\n\
+         alive. A change that cuts access to the router stays until the router is power-cycled.\n\
+         The server switch stays required for raw management changes even when the role holds\n\
+         `Destructive`.\n\
+         Negative `no` commands are destructive. `confirm_required` carries a localized English\n\
+         `message` saying there is no rollback timer.\n\n\
+         `kcc_migration_apply` and `kcc_preset_apply` need `Read`, `Migrate`, `Write` and `Save`.\n\
+         A failed apply stays on the router, unsaved. A `rollback` with `kcc_migration_finish`\n\
          also needs the `Destructive` role permission (otherwise `forbidden`, with nothing sent)\n\
          and the server switch.\n\n\
-         A management change on a router whose recovery mechanism cannot be determined (it\n\
-         reports neither a system mode kcc knows nor a fail-safe timer) fails with\n\
-         `router_mode_unknown` before anything is sent.\n\n\
-          After recovery arms, unsuccessful cleanup returns `management_applied_fail_safe_armed`\n\
-           when at least one change item succeeded, or `management_outcome_unknown_fail_safe_armed`\n\
-           when every change was refused, work failed, or its outcome is unknown. Successful reads\n\
-           do not count as applied changes. Batch recovery errors retain `responses`, including\n\
-           the refused `ok: false` items; partial application refers only to successful changes.\n\
-           When the arm is refused and so is its disarm, the code is\n\
-           `management_not_sent_fail_safe_armed`: nothing else was sent, but the timer may be armed.\n\
-           When the configuration was saved but the disarm failed, the code is\n\
-           `management_saved_fail_safe_armed`: the router may restart with its saved configuration,\n\
-           which includes the change.\n\
-           These codes carry a localized English `message` explaining recovery;\n\
-           the timer remains armed and will roll the router back to the configuration saved to startup, discarding every change that is applied but not saved.\n\
-           A locally refused migration commit returns `management_not_committed_fail_safe_armed`:\n\
-           nothing was sent, the timer remains armed, and the migration is retained for retry.\n\
-           A migration rollback the router accepted before it stopped answering returns\n\
-           `migration_rollback_restarting`: the router is restarting with its saved configuration\n\
-           and the migration is closed, so a retry cannot reboot it again.\n\
-           Successful cleanup preserves the original work error; when the arm itself was refused\n\
-           and its disarm accepted, that error also carries a `message` saying nothing was applied\n\
-           and the timer is off. Failed-change audit parameters\n\
-          include `fail_safe_armed: true` when recovery remains armed.\n",
+         A migration rollback the router accepted before it stopped answering returns\n\
+         `migration_rollback_restarting`: the router is restarting with its saved configuration\n\
+         and the migration is closed, so a retry cannot reboot it again.\n",
     );
     for &(info, summary) in TOOLSETS {
         let toolset = info.name;

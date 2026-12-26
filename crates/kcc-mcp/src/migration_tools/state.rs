@@ -3,7 +3,7 @@
 //!
 //! A `MigrationPlan` carries executable commands in secret buffers and deliberately cannot
 //! be deserialized, so plans and the applier's write lease live only in this process; a
-//! restart forgets them while any armed router safety timer still rolls the router back.
+//! restart forgets them, and what they applied stays on the router, unsaved.
 
 use core::time::Duration;
 
@@ -113,8 +113,8 @@ impl Migration {
         &self.id
     }
 
-    /// How long the router's recovery timer still runs, while the lease is held.
-    pub(crate) fn recovery_left(&self) -> Option<Duration> {
+    /// How long the apply stays open for finishing, while the lease is held.
+    pub(crate) fn window_left(&self) -> Option<Duration> {
         self.applier.as_ref().map(Applier::window_left)
     }
 
