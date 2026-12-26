@@ -91,7 +91,8 @@ pub struct JobRecord {
     /// Optional stable failure message.
     pub message: Option<String>,
     /// Whether this run armed the router's recovery timer and left it running, so that a
-    /// later finish may turn it off; only the run's own timer is ever turned off.
+    /// later finish may turn it off; only the run's own timer is ever turned off. Starting
+    /// a newer run of the same kind on the router clears it.
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]
     pub recovery_timer: bool,
 }
@@ -520,7 +521,7 @@ impl JobRunner {
             recovery_timer: false,
         };
         let writer = Arc::clone(self);
-        blocking::run(self.state.dir(), move || writer.persist(&record)).await?;
+        blocking::run(self.state.dir(), move || writer.persist_new(&record)).await?;
         if let Some(slot) = &write_router {
             drop(write_jobs.insert(slot.clone(), id.clone()));
         }
@@ -569,6 +570,24 @@ impl JobRunner {
         drop(write_jobs);
         drop(active);
         Ok(id)
+    }
+
+    /// Writes the record of a starting run, after ending the timer claim of every older run
+    /// of its kind on its router: a finish turns off a timer only for the newest run.
+    ///
+    /// # Errors
+    /// [`JobError`] when a job record cannot be listed, read, parsed or written.
+    fn persist_new(&self, record: &JobRecord) -> Result<(), JobError> {
+        for path in self.job_paths()? {
+            let Some(mut older) = read_job(&path)? else {
+                continue;
+            };
+            if older.recovery_timer && older.kind == record.kind && older.router == record.router {
+                older.recovery_timer = false;
+                self.persist(&older)?;
+            }
+        }
+        self.persist(record)
     }
 
     /// Marks running records without a live owner as interrupted and reports each one.

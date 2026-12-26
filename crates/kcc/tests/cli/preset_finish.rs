@@ -52,6 +52,38 @@ async fn preset_finish_router_operator_commits() -> TestResult {
     Ok(())
 }
 
+/// Finishing an older run by its id never turns off a timer once a newer run started on the
+/// router: only the newest run's record counts.
+// NOT cancel-safe: the fixture arms recovery and saves configuration.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn preset_finish_of_an_older_run_leaves_the_timer() -> TestResult {
+    let (address, handle) = FakeRouter::builder(Profile::default())
+        .build()?
+        .with_migration(migration::Fixture::default())
+        .serve(([127, 0, 0, 1], 0).into())
+        .await?;
+    let env = Env::new("")?;
+    let password = env.write("router.password", DEFAULT_PASSWORD)?;
+    env.write_config(&router("lab-1", address, &password))?;
+    let older = left_timer_run(&env, "lab-1").await?;
+    let _newer: String = left_timer_run(&env, "lab-1").await?;
+    let arm = env.kcc(&[
+        "--confirm-destructive",
+        "lab-1",
+        "config",
+        "failsafe",
+        "arm",
+    ])?;
+    assert_eq!(arm.code, 0_i32, "{arm:?}");
+
+    let finish = env.kcc(&["--yes", "preset", "finish", &older, "save"])?;
+
+    assert_eq!(finish.code, 0_i32, "{finish:?}");
+    assert!(handle.fail_safe_setting().is_some(), "left on");
+    handle.shutdown().await?;
+    Ok(())
+}
+
 /// A resumed extender run: the operator's rollback is refused before any router request,
 /// and the operator's save disarms the scheduled reboot under the run's `Migrate`.
 // NOT cancel-safe: fixture writes may apply before cancellation.

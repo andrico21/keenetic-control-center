@@ -3,13 +3,14 @@
 extern crate alloc;
 
 use alloc::sync::Arc;
-use core::time::Duration;
+use core::{net::SocketAddr, time::Duration};
 
 use kcc_app::{
     audit::read_entries,
     permissions::{Permission, Role, RolesDocument},
     persist::StateStore,
 };
+use kcc_rci::{OutboundPolicy, RciClient, RciClientOptions, auth::Credentials};
 use kcc_testkit::{
     DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle,
     bracket::Recovery,
@@ -17,6 +18,7 @@ use kcc_testkit::{
     model::Profile,
     time::{Clock, MockClock},
 };
+use secrecy::SecretString;
 
 use super::{
     permission_gates::commands_after,
@@ -69,6 +71,24 @@ fn operator_arms(env: &Env) -> TestResult {
         "arm",
     ])?;
     assert_eq!(arm.code, 0_i32, "{arm:?}");
+    Ok(())
+}
+
+/// Turns the fail-safe mode off on the router the way an operator does there, not through
+/// kcc.
+// NOT cancel-safe: the router disarms its timer.
+async fn operator_turns_off(address: SocketAddr) -> TestResult {
+    let client = RciClient::connect_with(
+        format!("http://{address}").parse()?,
+        Credentials::new("admin".to_owned(), SecretString::from(DEFAULT_PASSWORD)),
+        RciClientOptions::default().with_outbound(OutboundPolicy::default().with_loopback(true)),
+    )
+    .await?;
+    drop(
+        client
+            .parse("no system configuration fail-safe timer")
+            .await?,
+    );
     Ok(())
 }
 
@@ -192,6 +212,86 @@ async fn a_finish_leaves_an_operators_countdown_and_says_so() -> TestResult {
     );
     assert!(handle.fail_safe_setting().is_some(), "left on");
     handle.shutdown().await?;
+    Ok(())
+}
+
+/// The finish commands of `step`, as typed.
+const fn finishing(step: &str) -> [&str; 5] {
+    ["--confirm-destructive", "target", "migrate", "finish", step]
+}
+
+/// An older run's timer record does not outlive a newer run: after that run's countdown ran
+/// out, a finish of a later run made without the timer leaves the operator's own timer.
+// NOT cancel-safe: the fixture applies, reboots and saves or rolls back configuration.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_newer_runs_finish_never_uses_an_older_runs_record() -> TestResult {
+    for step in ["commit", "rollback"] {
+        let clock = Arc::new(MockClock::new());
+        let concrete = Arc::clone(&clock);
+        let router_clock: Arc<dyn Clock> = concrete;
+        let (address, handle) = FakeRouter::builder(Profile::default())
+            .clock(router_clock)
+            .build()?
+            .with_migration(migration::Fixture::default())
+            .serve(([127, 0, 0, 1], 0).into())
+            .await?;
+        let env = Env::new("")?;
+        let password = env.write("router.password", DEFAULT_PASSWORD)?;
+        env.write_config(&router("target", address, &password))?;
+        drop(kept_run(&env, &handle, &["--fail-safe"])?);
+        clock.advance(Duration::from_secs(901));
+        operator_turns_off(address).await?;
+        drop(kept_run(&env, &handle, &[])?);
+        operator_arms(&env)?;
+        let before = handle.request_log().len();
+
+        let finished = env.kcc_as_written(&finishing(step))?;
+
+        assert_eq!(finished.code, 0_i32, "{step}: {finished:?}");
+        let sent = commands_after(&handle, before);
+        assert!(
+            !sent
+                .iter()
+                .any(|line| line == "no system configuration fail-safe timer"),
+            "{step}: {sent:?}"
+        );
+        assert!(handle.fail_safe_setting().is_some(), "{step}: left on");
+        handle.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// A finish that turned the run's timer off ends the run's claim: finishing again never
+/// turns off a timer the operator set afterwards.
+// NOT cancel-safe: the fixture applies and saves or rolls back configuration.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_second_finish_leaves_an_operators_timer() -> TestResult {
+    for step in ["commit", "rollback"] {
+        let (env, handle) =
+            served(migration::Fixture::default(), FaultInjection::default()).await?;
+        drop(kept_run(&env, &handle, &["--fail-safe"])?);
+        let first = env.kcc_as_written(&finishing(step))?;
+        assert_eq!(first.code, 0_i32, "{step}: {first:?}");
+        assert!(
+            handle.fail_safe_setting().is_none(),
+            "{step}: run's timer off"
+        );
+        operator_arms(&env)?;
+        let before = handle.request_log().len();
+
+        let second = env.kcc_as_written(&finishing(step))?;
+
+        assert_eq!(second.code, 0_i32, "{step}: {second:?}");
+        let sent = commands_after(&handle, before);
+        assert!(
+            !sent
+                .iter()
+                .any(|line| line == "no system configuration fail-safe timer"),
+            "{step}: {sent:?}"
+        );
+        assert!(handle.fail_safe_setting().is_some(), "{step}: left on");
+        handle.shutdown().await?;
+    }
     Ok(())
 }
 
