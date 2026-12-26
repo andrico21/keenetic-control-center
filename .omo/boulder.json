@@ -603,7 +603,10 @@
         "opencode:ses_d5021c191ffeW6sIKPL1Gdy1l0",
         "opencode:ses_d5021ad07ffe3Bb2zOASBytPK4",
         "opencode:ses_d4ee32287ffeRo9Osfx5j30H8y",
-        "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8"
+        "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8",
+        "opencode:ses_d4d1e7adfffef19hs4bikMVaJa",
+        "opencode:ses_d4c87d526ffeftMQmPJXOaqk08",
+        "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -1061,12 +1064,15 @@
         "opencode:ses_d5021c191ffeW6sIKPL1Gdy1l0": "appended",
         "opencode:ses_d5021ad07ffe3Bb2zOASBytPK4": "appended",
         "opencode:ses_d4ee32287ffeRo9Osfx5j30H8y": "appended",
-        "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8": "appended"
+        "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8": "appended",
+        "opencode:ses_d4d1e7adfffef19hs4bikMVaJa": "appended",
+        "opencode:ses_d4c87d526ffeftMQmPJXOaqk08": "appended",
+        "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr": "appended"
       },
       "status": "completed",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-12-26T09:03:20.644Z",
+      "updated_at": "2026-12-26T18:19:19.833Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
@@ -1176,6 +1182,15 @@
           "started_at": "2026-12-25T21:50:46.081Z",
           "status": "running",
           "updated_at": "2026-12-26T09:03:20.644Z"
+        },
+        "todo:55": {
+          "task_key": "todo:55",
+          "task_label": "55",
+          "task_title": "Router user password on 5.2.2 cannot be read back: stop reporting failure (and removing the account) when the router accepted it",
+          "session_id": "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr",
+          "agent": "Sisyphus-Junior",
+          "category": "unspecified-low",
+          "updated_at": "2026-12-26T18:19:19.833Z"
         }
       },
       "ended_at": "2026-12-25T05:45:40.132Z",
@@ -1186,7 +1201,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "completed",
-  "updated_at": "2026-12-26T09:03:20.644Z",
+  "updated_at": "2026-12-26T18:19:19.833Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -1643,7 +1658,10 @@
     "opencode:ses_d5021c191ffeW6sIKPL1Gdy1l0",
     "opencode:ses_d5021ad07ffe3Bb2zOASBytPK4",
     "opencode:ses_d4ee32287ffeRo9Osfx5j30H8y",
-    "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8"
+    "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8",
+    "opencode:ses_d4d1e7adfffef19hs4bikMVaJa",
+    "opencode:ses_d4c87d526ffeftMQmPJXOaqk08",
+    "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -2101,7 +2119,10 @@
     "opencode:ses_d5021c191ffeW6sIKPL1Gdy1l0": "appended",
     "opencode:ses_d5021ad07ffe3Bb2zOASBytPK4": "appended",
     "opencode:ses_d4ee32287ffeRo9Osfx5j30H8y": "appended",
-    "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8": "appended"
+    "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8": "appended",
+    "opencode:ses_d4d1e7adfffef19hs4bikMVaJa": "appended",
+    "opencode:ses_d4c87d526ffeftMQmPJXOaqk08": "appended",
+    "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
@@ -2212,6 +2233,15 @@
       "started_at": "2026-12-25T21:50:46.081Z",
       "status": "running",
       "updated_at": "2026-12-26T09:03:20.644Z"
+    },
+    "todo:55": {
+      "task_key": "todo:55",
+      "task_label": "55",
+      "task_title": "Router user password on 5.2.2 cannot be read back: stop reporting failure (and removing the account) when the router accepted it",
+      "session_id": "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr",
+      "agent": "Sisyphus-Junior",
+      "category": "unspecified-low",
+      "updated_at": "2026-12-26T18:19:19.833Z"
     }
   },
   "agent": "atlas",

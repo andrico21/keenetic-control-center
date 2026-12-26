@@ -863,6 +863,8 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   - Owner 2026-12-25: adding a user must not arm the fail-safe (reboot) timer at all. Review every change classed Management: arm only where the change can cut the operator off.
   - Owner 2026-12-25: the timer ticks while the operator may not be finished; its reboot discards all unsaved changes. kcc never arms it on its own: only when the operator explicitly asks, on every surface; default off.
 
+- [x] 55. Router user password on 5.2.2 cannot be read back: stop reporting failure (and removing the account) when the router accepted it
+
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
 - [x] F1. Plan compliance audit

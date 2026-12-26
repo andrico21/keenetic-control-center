@@ -1031,3 +1031,7 @@ Do not check macOS each time; batch changes; Linux and Windows gate landings; ma
 
 ## 2026-12-25 Owner decisions
 The fail-safe timer opt-in stays. Release 1.0.1 is not wanted as a topic: internal product, the owner does not care; do not ask again.
+
+## 2026-12-25 Owner answers
+1 raw-request hardening: NO. 2 reading the running configuration (read-only): YES, anytime. 3 kcc-diag debug image: YES.
+Finding: KeeneticOS 5.2.2 (NC-1812) writes NO `user ... password` lines in the running configuration (5 users, only `tag` lines) and `show rc user` answers no password either.

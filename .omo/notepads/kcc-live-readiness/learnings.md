@@ -1435,3 +1435,5 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 - A new fluent variable must be added to `kcc-i18n` `bundle.rs` test `all_arguments`, or `every_key_formats_in_every_locale` fails.
 - A persisted run in CLI tests must be marked with `set_recovery_timer` (`tests/cli/left_run.rs`): `config failsafe arm` alone is the operator's timer.
 - Full `--all-features` tests of web+mcp+kcc take about 2 h with 2 jobs; start them early and trim the target between crates.
+
+- todo 55: MCP masks any result member whose name contains "password" (a flag `password_unverified` came back `<redacted>`); the fake's default config lists no account password, so "ignored password write" tests must seed one.
