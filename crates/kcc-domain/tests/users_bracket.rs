@@ -212,3 +212,35 @@ async fn a_refused_disarm_warns_once_although_the_bracket_keeps_its_work() -> Te
     }
     Ok(())
 }
+
+/// Only an account this change created is removed when its password fails: one that was
+/// on the router before the request, however it got there, stays.
+#[tokio::test]
+async fn an_account_that_existed_before_is_never_removed() -> TestResult {
+    let faults = FaultInjection::default().fail_parse_matching("user user-1 password", 1);
+    let fixture = seeded(PROFILES[0], faults).await?;
+    let context = fixture.context();
+    let own = OwnLogins::new(DEFAULT_LOGIN, None)?;
+    let secret = SecretString::from(format!("{}-{}", "dummy", 3_u8));
+    let request = router_users::change_request(&router_users::plan_password(
+        context, "user-1", &own, secret,
+    )?)?;
+    let mut changes = fixture.changes().await?;
+
+    let failure = router_users::create_account(&mut changes, context, "user-1", request)
+        .await
+        .err()
+        .ok_or("the refused password was accepted")?;
+
+    assert!(matches!(failure, WorkflowError::Rci(_)), "{failure:?}");
+    let users = router_users::read_users(context).await?;
+    assert!(
+        users
+            .iter()
+            .any(|user| user.name.as_deref() == Some("user-1")),
+        "still there"
+    );
+    drop(changes);
+    fixture.shutdown().await?;
+    Ok(())
+}

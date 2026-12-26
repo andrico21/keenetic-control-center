@@ -164,8 +164,7 @@ mod tests {
     /// An idle mode that only the arm's `Bumped up` answer reveals: the arm started a
     /// countdown, which is reported as armed; no line is sent and the mode is left on.
     #[tokio::test]
-    async fn a_countdown_started_on_an_idle_mode_is_reported_armed() -> Result<(), Box<dyn Error>>
-    {
+    async fn a_countdown_started_on_an_idle_mode_is_reported_armed() -> Result<(), Box<dyn Error>> {
         let faults = FaultInjection::default()
             .fail_safe_on(3600)
             .fail_safe_shape(FailSafeShape::ActionWhileCounting);
