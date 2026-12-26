@@ -250,7 +250,7 @@ filter is set (see [Logging](#logging)).
   after a day without a change; choosing the source or target again deletes its typed
   passwords. An apply holds the
   target router (the Web wizard's reservation and the change workflow's write lease) only
-  until it is finished or the router's fail-safe interval has passed; MCP finishing
+  until it is finished or the run's interval has passed; MCP finishing
   stays limited to the identity that planned the migration.
 - Every state-changing request needs the session-bound `X-CSRF-Token` header, exactly
   one allowed `Origin` and a same-origin `Sec-Fetch-Site`.
@@ -468,14 +468,18 @@ are Management on the raw route because applying a schedule can disable the mana
 point, and the CLI-line and structured spellings receive the same verdict.
 
 **No timer unasked.** kcc arms no reboot timer on its own, on any surface or flow. A timer
-is used only when the operator asks for it for that operation (Web confirmation checkbox,
-`--fail-safe`, MCP `fail_safe: true`; default off) or through `kcc config failsafe arm`.
+is used only when the operator asks for it for that operation (Web confirmation checkbox
+or `--fail-safe`; default off) or through `kcc config failsafe arm`. MCP arms none: it has
+no operator session to keep a timer alive.
 Scheduled actions and account creation never use one. A fail-safe mode already on is
-never disarmed or re-armed (a request for a timer is then refused), and a mode kcc turned
-on is turned off again and read back, or reported with the command that turns it off.
+never disarmed (a request for a timer is then refused; when only the arm's answer reveals
+the mode, the countdown that arm started is reported with the commands that stop it), and a
+mode kcc turned on is turned off again and read back, or reported with the command that
+turns it off. A CLI finish turns off only the timer its run's job record says it left
+running.
 The rest of this section applies to operations that asked for a timer.
 
-The recovery mechanism of every bracket (Web, CLI, MCP, migration, presets) comes from one
+The recovery mechanism of every bracket (Web, CLI, migration, presets) comes from one
 rule applied to the system mode and `show last-change` that the change set read when it
 began, never from a cache: router mode arms the native fail-safe timer; extender,
 access-point and repeater modes arm a scheduled reboot; a router that reports no mode
@@ -488,14 +492,14 @@ and is documentation-based. `action` always wins, and an object with neither is 
 the timer's arm, keep-alive and disarm read back only what the router says, so a timer is
 never believed armed or off on an answer that does not say so. A mode kcc does not know,
 or an unreported mode without that object, is refused before anything is sent: exit code 10
-on the CLI, `router_mode_unknown` over MCP, a refusal message in the Web UI and
+on the CLI, a refusal message in the Web UI and
 `ModeUnknown` for migration and preset applies. The timer is 300 seconds on every surface.
 
 The recovery timer kcc arms, keeps alive or disarms around a management change is
 authorized by that change's own permission (`Write` for curated and raw changes,
 `Migrate` for migration, preset and settings-copy runs), so a role that can open a
-bracket can close it; persistence still requires `Save`. Curated MCP management writes use the same mode-aware bracket
-as raw writes, with their existing confirmation policy. After arming succeeds, any
+bracket can close it; persistence still requires `Save`. MCP management writes keep their
+`confirm` requirement and open no bracket. After arming succeeds, any
 unsuccessful cleanup reports that recovery remains armed and will roll the router back
 to the configuration saved to startup, discarding every change that is applied but not saved. A batch's recovery message reports
 the management subset as applied only when at least one management change item succeeded;
@@ -504,8 +508,7 @@ refusals and identifies only the successful changes as applied. When every manag
 change is refused, the refusal information accompanies the unknown-outcome armed-timer
 message. CLI batch refusals retain exit 7 and item output even when cleanup fails (an
 applied batch with failed cleanup exits 6). In `--json` mode, the error object adds
-`fail_safe_armed: true` and uses the same localized recovery message. MCP recovery
-errors retain the batch's `responses`, including `ok: false` items. Web retains the
+`fail_safe_armed: true` and uses the same localized recovery message. Web retains the
 router's refusal text and reserves loss-of-connectivity wording for transport failures.
 Successful cleanup preserves the original work error without an armed note.
 The failed-change audit parameters include `fail_safe_armed: true` when recovery
@@ -517,16 +520,11 @@ confirmed. No permission failure is described as loss of router connectivity.
 
 Migration and preset closing steps preserve the same armed fact when commit, save or
 explicit rollback fails before disarm can be confirmed. Their failed CLI, MCP and Web audit entries
-include `fail_safe_armed: true` without setting values. The CLI exits 6; MCP finish
-returns `management_outcome_unknown_fail_safe_armed`. A lost native commit reply is
+include `fail_safe_armed: true` without setting values. The CLI exits 6. A lost native commit reply is
 reported conservatively even if the router actually committed. A confirmed save
 followed by failed disarm is identified as saved: scheduled recovery then reloads the
 new saved configuration, rather than promising to restore the pre-migration state.
-When a late role edit removes `Save`, MCP reports
-`management_not_committed_fail_safe_armed`: no commit request was sent, the timer is
-still armed, and the migration is retained for retry.
-When native commit is confirmed but its following startup save fails, MCP reports
-`management_applied_not_saved` and keeps the finish retryable instead of claiming that
+When a save fails, MCP reports `management_applied_not_saved` and keeps the finish retryable instead of claiming that
 nothing changed.
 
 Runtime management risk belongs to `kcc-domain`: firewall plans classify every

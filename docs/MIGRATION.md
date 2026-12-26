@@ -464,7 +464,8 @@ remove that password is refused.
 ### Fail-safe behaviour
 
 kcc arms no timer unless you ask for it: the checkbox in the wizard's Apply confirmation,
-`--fail-safe` on the command line, `fail_safe: true` over MCP.
+`--fail-safe` on the command line. MCP arms none: it has no operator session to keep a
+timer alive.
 
 Without it (the default):
 
@@ -482,18 +483,22 @@ With it:
   migrated line and renews it while it works. If it fires, the router reboots and drops
   every unsaved change.
 - While the Web results page is open, or the CLI waits at its finish prompt, kcc renews the
-  timer every minute; after that it runs out. MCP does not renew after the apply.
+  timer every minute; after that it runs out. The Web page's renewals do not keep the
+  session signed in, and stop when it idles out.
 - A failed run is rolled back. After the rollback or the timer's reboot kcc turns off the
-  fail-safe mode it turned on and reads that back; if it cannot, it says so with the
-  command to run: `no system configuration fail-safe timer`. The Web UI and MCP write that
-  to kcc's log when an unfinished run expires.
+  fail-safe mode it turned on and reads that back; if it cannot, the Web run page and the
+  command line say so with the command to run: `no system configuration fail-safe timer`.
 - If the command line has already exited and the timer then fires, nobody is left to turn
-  the mode off: run that command on the router. `kcc migrate finish rollback --fail-safe`
-  and `kcc preset finish <job> rollback --fail-safe` turn the mode off first and then
-  restart the router into its saved configuration.
+  the mode off. `kcc migrate finish` and `kcc preset finish <job>` turn off the timer that
+  run armed and left running (the job record says which), with or without `--fail-safe`;
+  a rollback turns it off first and then restarts the router into its saved configuration.
+  A timer the run did not arm is never touched: finish names the running countdown, or the
+  mode, with the command that turns it off.
 - A router whose fail-safe mode is already on is refused with nothing applied; kcc never
-  turns off or re-arms a mode it did not turn on. (If only the arm's answer reveals the
-  mode, its length has been replaced with kcc's; the message says so.)
+  turns off or re-arms a mode it did not turn on. If only the arm's answer reveals the mode,
+  that arm has started a countdown; kcc says when the router restarts and how to stop it
+  (`no system configuration fail-safe timer`, or `system configuration fail-safe commit`,
+  which also saves the running configuration).
 
 In both cases: a factory-fresh target gets its admin password first; installing components
 reboots the target onto its saved configuration and the run ends asking for a fresh plan;
@@ -538,8 +543,7 @@ kcc migrate report --from router:home --router home --format markdown --out repo
 `kcc migrate apply --from <source> --plan plan.json --finish commit|rollback|keep`
 re-plans from the same inputs and refuses if the plan changed. Apply asks for confirmation
 on the terminal (or accepts `--yes` for automation); refusal exits 10. `kcc migrate finish
-commit|rollback` finishes a kept migration; add `--fail-safe` if the apply used it, so
-that the timer is committed, rolled back and turned off.
+commit|rollback` finishes a kept migration; a timer that run armed is turned off.
 Applying, keeping and saving need `Read`, `Migrate`, `Write` and `Save`, which the built-in
 `operator` role holds: a recovery timer you ask for is armed, kept alive and disarmed
 under the run's `Migrate`. A rollback finish (chosen with `--finish rollback`, `finish
@@ -571,17 +575,11 @@ outcome `failed` with `fail_safe_armed: true`.
 If the router accepts an explicit rollback and then stays unreachable during the bounded
 restore check, scheduled-reboot mode reports that the router is restarting with its saved
 configuration; router mode conservatively reports the recovery outcome as unknown and armed.
-MCP `kcc_migration_finish` returns `management_outcome_unknown_fail_safe_armed` for
-these closing failures, `management_applied_fail_safe_armed` when only the disarm failed,
-and `management_saved_fail_safe_armed` when the configuration was saved but the disarm
-failed. Treat recovery as armed even when a lost native commit reply means the router
-may already have saved and disarmed. A scheduled-reboot rollback the router accepted
-before it went silent returns `migration_rollback_restarting` and closes the migration:
-every surface reports that the router is restarting with its saved configuration, and
-none offers to finish it again.
-If the role loses `Save` after apply, finish returns
-`management_not_committed_fail_safe_armed`: commit was not sent, recovery remains
-armed, and the migration stays available for retry after the role is fixed.
+Treat recovery as armed even when a lost native commit reply means the router
+may already have saved and disarmed. MCP arms no timer: `kcc_migration_finish` returns
+`management_applied_not_saved` when the save fails, `forbidden` when the role lost `Save`
+(nothing sent), and `migration_rollback_restarting` for a rollback the router accepted
+before it went silent, which closes the migration.
 When a scheduled-mode save succeeds but disarm fails, the saved configuration already
 contains the changes. A subsequent reboot or scheduled rollback loads that saved
 configuration; it does not necessarily undo the migration. Keep the pre-run backup

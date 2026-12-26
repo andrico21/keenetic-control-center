@@ -58,11 +58,10 @@ Before it exits on a dead audit writer, `kcc serve` shuts its listener down the 
 SIGTERM does: it stops accepting connections and lets the requests in flight finish and
 answer, within `server.shutdown_timeout` (30 s by default). A Web request that has sent
 a write to a router is never cut by the 30-second request budget or a closed browser
-connection: it ends and is audited. A request on any surface (Web UI, MCP over HTTP or
-stdio) that has armed a router's fail-safe timer is not cut by this shutdown either: it
+connection: it ends and is audited. A Web request that has armed a router's fail-safe timer is not cut by this shutdown either: it
 still disarms the timer and reports, or reports that the timer stays armed. After the
 listener has stopped, on either path, `kcc serve` waits up to 10 more seconds for such
-requests, as `kcc mcp stdio` does once its input closes, and logs `requests still
+requests and logs `requests still
 closing a router fail-safe bracket at exit` with their number if any remain; their
 routers then roll back on their own timers. Set the Quadlet `StopTimeout` to at least `server.shutdown_timeout` plus 57 seconds: 10 s reserved for stopping the scheduler, the bracket grace period (10 s), the job drain (30 s), the wait for queued Telegram notifications (2 s) and the audit flush wait (5 s). The unit ships 100 s: the default `shutdown_timeout` of 30 s plus 57 s and a 13 s margin.
 

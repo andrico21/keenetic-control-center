@@ -10,22 +10,31 @@ All notable changes to this project are documented in this file. The format is b
 
 - **kcc no longer arms a reboot timer on its own.** The router's fail-safe timer (and the
   scheduled reboot used outside router mode) is armed only when you ask for it for that
-  operation: the checkbox in the Web confirmation, `--fail-safe` on the command line,
-  `fail_safe: true` over MCP; default off. When a timer fires the router drops every unsaved
-  change, including unrelated half-finished work. Without it, a change that cuts access
-  stays until the router is power-cycled. Scheduled actions and account creation never use
-  one; a failed migration or preset apply without a timer leaves its lines unsaved instead
-  of rebooting the router; an open results page or CLI finish prompt keeps a requested
-  timer alive. `kcc migrate finish` and `kcc preset finish` take `--fail-safe` for runs
-  started with it. The command line says before a lock-out-risk confirmation what
-  `--fail-safe` does.
+  operation: the checkbox in the Web confirmation or `--fail-safe` on the command line;
+  default off. When a timer fires the router drops every unsaved change, including unrelated
+  half-finished work. Without it, a change that cuts access stays until the router is
+  power-cycled. Scheduled actions and account creation never use one; a failed migration or
+  preset apply without a timer leaves its lines unsaved instead of rebooting the router; an
+  open results page or CLI finish prompt keeps a requested timer alive. The command line
+  says before a lock-out-risk confirmation what `--fail-safe` does.
+- **MCP arms no rollback timer.** It has no operator session to keep one alive, so the
+  `fail_safe` argument is gone, as are the MCP codes `management_*_fail_safe_armed` and
+  `router_mode_unknown`. Risky changes still need `confirm: true`, and `confirm_required`
+  says there is no rollback timer. `kcc mcp stdio` no longer waits for brackets on exit.
 
 ### Fixed
 
 - **A requested fail-safe timer leaves the router's setting as it was.** Saving under the
   timer committed it and left the fail-safe mode on; it is now turned off and read back. A
   mode that was already on is never disabled or re-armed, and when only the arm's answer
-  reveals it, kcc sends no change and no disarm. A failed turn-off names the command to run.
+  reveals it, kcc sends no change and no disarm, and says that the arm started a countdown,
+  when the router restarts and how to stop it. A failed turn-off names the command to run,
+  on the Web run page too, which no longer records a rollback before it is verified.
+- **An open results page no longer keeps you signed in.** Its timer renewals and event
+  stream do not count as activity, so the session idles out and the renewals stop.
+- **A finish turns off only the timer its own run armed**, recorded on the job, with or
+  without `--fail-safe`; another timer is left alone and its countdown named. A rollback
+  whose restart fails after the timer was turned off says so.
 - **A half-made router account is removed.** When the router refuses, or does not apply, the
   password of an account that the same change created, the account is removed again (the Web
   add dialog; the CLI and MCP create accounts without a password and set one as a separate

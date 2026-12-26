@@ -26,12 +26,15 @@ your role: pages and buttons you have no permission for are hidden or answer
   route of the internet connection kcc reaches the router through, creating a segment on
   the interface or access point kcc uses, releasing the KeenDNS name kcc uses) ask first on every
   page. kcc arms no reboot timer unless you ask for it: the confirmation has an unchecked box
-  "Use the router's fail-safe timer" (CLI `--fail-safe`, MCP `fail_safe: true`). With it, the
+  "Use the router's fail-safe timer" (CLI `--fail-safe`; MCP arms no timer, and its confirmation says so). With it, the
   router reboots and drops every unsaved change if the timer runs out; without it, a change
   that cuts access stays until the router is power-cycled. A migration or preset run that
   asked for the timer is kept alive every minute while its results page (or the CLI's finish
-  prompt) is open and you have not kept or rolled back; once you leave, it runs out. MCP has
-  no open session, so it does not renew after the apply: finish within the interval. When
+  prompt) is open and you have not kept or rolled back; once you leave, it runs out. The
+  open page's renewals do not keep you signed in: when your session idles out they stop,
+  and the router's timer then runs out. If the run's window passes and kcc cannot verify
+  that the router rolled back and turned fail-safe mode off, the run page says so and names
+  the command: `no system configuration fail-safe timer`. When
   kcc cannot tell which interface carries its connection (for example when it reaches the
   router through a relay or address translation), it treats every interface as the one it
   reaches the router through, so these changes ask first on any interface; the one exception
@@ -955,8 +958,9 @@ connection, and so is adding a tunnel with an address of its own interface.
   keeps it when you edit anything else; only "No service: stop updating" clears a service,
   and a service the catalog lacks cannot be chosen. An update URL is stored as typed, so do
   not put a password or token in it. A change to a profile whose domain is the name kcc reaches the
-  router by asks first and can run inside the fail-safe timer you ask for. `kcc dyndns` and MCP
-  `kcc_dyndns_read` and `kcc_dyndns_write` do the same.
+  router by asks first and can run inside the fail-safe timer you ask for. `kcc dyndns` does
+  the same; MCP `kcc_dyndns_read` and `kcc_dyndns_write` ask for confirmation and arm no
+  timer.
 - **Packet capture** (`/system/capture`): the router's capture rules with how each capture
   stands. Set a rule gives an interface (spelled as the router lists it, such as `Bridge0`) a
   direction, a buffer, a largest size or a duration (the capture's bounds), the largest frame

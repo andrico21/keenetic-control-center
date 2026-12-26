@@ -192,8 +192,7 @@ Two transports serve the same tools ([docs/MCP_TOOLS.md](docs/MCP_TOOLS.md)):
 
 - **stdio**: set `[mcp] stdio_enabled = true`; the client starts `kcc mcp stdio`. The
   local identity gets the role in `[mcp] stdio_role` (default `viewer`). When stdin
-  closes, or on SIGTERM or SIGINT, it finishes open change brackets and flushes the
-  audit log before it exits, as `kcc serve` does.
+  closes, or on SIGTERM or SIGINT, it flushes the audit log before it exits.
 - **HTTP**: `kcc serve` answers on `/mcp` and needs an API key in an
   `Authorization: Bearer` header. Create one per assistant; the key is printed once:
 
@@ -290,8 +289,9 @@ described in [docs/PRIVACY.md](docs/PRIVACY.md).
   scheduled reboot) on its own: when it fires, the router reboots and drops every change not
   saved to startup, unrelated half-finished work included. Changes that can cut kcc off ask
   for confirmation; you may then opt in per operation (the checkbox in the Web
-  confirmation, `--fail-safe` on the CLI, `fail_safe: true` over MCP). Without it, a change
-  that cuts access stays until the router is power-cycled. A timer you set on the router
+  confirmation or `--fail-safe` on the CLI; MCP has no operator session to keep a timer
+  alive and arms none). Without it, a change that cuts access stays until the router is
+  power-cycled. A timer you set on the router
   yourself is never disabled, re-armed or extended by kcc. Scheduled actions and account
   creation never use a timer. Moving, closing or redirecting the HTTP or HTTPS listener
   kcc's router URL uses is refused: change it on the router, then the URL in kcc.

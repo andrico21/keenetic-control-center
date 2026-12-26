@@ -165,15 +165,18 @@ rollback ([MIGRATION.md](MIGRATION.md)).
 ## The shared bracket seam
 
 Every management change on every surface runs through one function,
-`kcc_domain::configuration::bracket::guarded`, so the CLI, MCP and the Web UI arm,
-work, disarm and report the same way.
+`kcc_domain::configuration::bracket::guarded`, so the CLI and the Web UI arm,
+work, disarm and report the same way. MCP opens no bracket: it has no operator session to
+keep a timer alive.
 
 - **Arm, work, disarm.** `guarded` refuses an unheld request (`WorkflowError::Unowned`)
   or a dead audit writer before anything is sent. It also refuses, with nothing sent, a
   change set whose baseline shows the router's fail-safe timer already active, armed by
   an operator or another run (`WorkflowError::RecoveryTimerInUse`, fate
   `Fate::TimerInUse`, message `management-timer-in-use`): a bracket neither replaces nor
-  disarms a timer it did not arm. Then it arms the router's recovery timer, runs the caller's
+  disarms a timer it did not arm. When only the arm's
+  answer shows the mode was on, nothing more is sent and the started countdown is reported
+  (`ArmedFate::CountdownStarted`). Then it arms the router's recovery timer, runs the caller's
   work, and always sends a disarm afterwards, whatever the work returned. The timer is
   300 seconds everywhere. Only a dropped future or a panic skips the disarm, and then the
   router's own timer restores the saved configuration.
@@ -193,7 +196,7 @@ work, disarm and report the same way.
   4.3 and 5.0 describe it and is documentation-based. `action` always wins; an object with
   neither, or with a value of another kind, is unknown, which is never read as armed or as
   off: the arm, its keep-alive and the disarm read back only what the router says. Any
-  other router is refused before anything is sent (CLI exit 10, MCP `router_mode_unknown`,
+  other router is refused before anything is sent (CLI exit 10,
   Web toast `management-mode-unknown`).
 - **What a failure says.** A failed bracket carries `recovery::Failure`, whose `fate()` is
   `None` when the timer is off, or an `ArmedFate` when it may still be armed: `NotSent`
@@ -209,7 +212,7 @@ work, disarm and report the same way.
   follows) or saves and cancels the scheduled reboot; or sends the native rollback (router mode) or reboots at once (scheduled-reboot
   mode). The migration engine, preset runs and `kcc config failsafe` all use it.
 - **The open-bracket count.** `kcc_app::brackets::Brackets`, owned by `ChangeWorkflow`,
-  counts open brackets on every surface. `kcc serve` and `kcc mcp stdio` wait for it
+  counts open brackets on every surface. `kcc serve` waits for it
   (at most 10 s, `BRACKET_GRACE` in `crates/kcc/src/server_shutdown.rs`) before they exit,
   then give the audit writer 5 s to flush.
 - **Audit waits.** Queuing an entry never waits: `AuditLog::submit` puts it on the one
@@ -227,10 +230,8 @@ work, disarm and report the same way.
   pending note, because the writer keeps the entry and writes it later, in order.
 - **Surfaces.** The CLI (`crates/kcc/src/cli/change.rs`, `cli/exit.rs`) maps a failure to
   an exit code and a headline, and adds `audit_pending` to `--json`. MCP
-  (`crates/kcc-mcp/src/support/raw_change.rs`, `support/errors.rs`) maps the fate to
-  `management_not_sent_fail_safe_armed`, `management_applied_fail_safe_armed`,
-  `management_saved_fail_safe_armed` or `management_outcome_unknown_fail_safe_armed`, and
-  adds `"audit_pending": true` to write results. The Web UI (`crates/kcc-web/src/page_kit/change.rs`)
+  (`crates/kcc-mcp/src/support/raw_change.rs`) adds `"audit_pending": true` to write
+  results. The Web UI (`crates/kcc-web/src/page_kit/change.rs`)
   holds the request with `brackets::hold` before its first router request, so the server
   owns it until it ends (`crates/kcc-web/src/brackets.rs`), and shows the fate's sentence
   as a toast.
