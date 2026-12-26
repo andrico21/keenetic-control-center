@@ -14,7 +14,7 @@
 //!   request, or refuses when the request has no owner or was already cancelled, and
 //!   then nothing is sent.
 //! - `own` also takes the confirmation's `fail_safe=on` out of a posted form, so that
-//!   [`fail_safe_asked`] is true only for a request whose operator asked for the timer.
+//!   `fail_safe_asked` is true only for a request whose operator asked for the timer.
 //! - `budget` answers 408 at [`REQUEST_TIMEOUT`] only for a request that is not held;
 //!   a held request is answered when it ends.
 //!
