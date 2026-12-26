@@ -13,7 +13,7 @@ use crate::{Verdict, cargo_lints, failure::GateError, manifest, tool_output::std
 
 /// The documented exclusions (guidelines Section 9, "Exclusions"), without the
 /// `redundant_pub_crate` row, which the profile sets to `allow` and so lists.
-pub(crate) const EXCLUSIONS: [&str; 28] = [
+pub(crate) const EXCLUSIONS: [&str; 26] = [
     "deprecated_llvm_intrinsic",
     "implicit_provenance_casts",
     "multiple_supertrait_upcastable",
@@ -27,12 +27,10 @@ pub(crate) const EXCLUSIONS: [&str; 28] = [
     "unmarked_unchecked_type_aliases",
     "arbitrary_source_item_ordering",
     "big_endian_bytes",
-    "deprecated_attributes_without_note",
     "implicit_return",
     "inline_asm_x86_intel_syntax",
     "little_endian_bytes",
     "missing_trait_methods",
-    "must_use_without_reason",
     "pattern_type_mismatch",
     "pub_with_shorthand",
     "question_mark_used",
