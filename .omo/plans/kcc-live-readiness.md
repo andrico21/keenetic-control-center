@@ -545,7 +545,8 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Commit: N | (evidence only)
   Recommended task executor category: unspecified-low - coordination and log extraction
 
-- [~] 25. Fix the failing changes from the evidence and confirm with the owner
+- [x] 25. Fix the failing changes from the evidence and confirm with the owner
+  - 2026-12-25: the owner ran the VPN server check on the router and reported "ok".
   What to do / Must NOT do:
   - For each failure in the todo-24 summary: reproduce it on the fake router first (add the captured refusal to the fake, e.g. the router's error for a JSON `null` argument or an unknown argument, as a `FaultInjection` or simulator rule) and write the red test; then fix the request with rule F7: rendered command bodies omit absent optional arguments instead of sending `null` (`crates/kcc-domain/src/dns/change.rs:224-260`, `vpn_servers.rs` planners), argument names and value forms follow the firmware's catalog (`catalog/5.1/*.json`) and the router's error message; reads before writes follow A16 (todo 22).
   - Rebuild `localhost/kcc:diag`, restart `kcc-diag` on the same volume, and ask the owner (one `question`) to retry the changes that failed; collect logs as in todo 24; success = no refusal or HTTP error line and the page's read-back shows the change. Repeat at most twice; a change that still fails for a reason kcc cannot control is recorded in `docs/BACKLOG.md` and the CHANGELOG as a known issue, and the owner is told in the final report.
