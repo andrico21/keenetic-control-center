@@ -582,6 +582,7 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
   Recommended task executor category: writing - documentation only
 
 - [~] 27. Release 1.0.1 (after F1-F4 approve and the owner says okay)
+  - 2026-12-25: owner does not care about a release (internal product). Not planned; do not ask again.
   - 2026-12-25: F1-F4 approve. Blocked: waits for the owner's okay (only the owner can give it).
   What to do / Must NOT do:
   - Precondition: F1-F4 approved and an explicit owner okay from a `question` ("Publish 1.0.1 now?").

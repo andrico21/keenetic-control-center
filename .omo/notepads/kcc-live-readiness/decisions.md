@@ -1028,3 +1028,6 @@ Do not check macOS each time; batch changes; Linux and Windows gate landings; ma
 - A commit only stops the countdown; the mode is persistent and is turned off separately.
 - Test harnesses (web `post`, MCP `Lab::call`, CLI `Env::kcc`) opt in for confirmed changes; `post_body`, `call_as_written`, `kcc_as_written` do not.
 - Todo 54 finish: the Web opt-in box follows the request (`brackets::offer_fail_safe` in `Operation::open`), so every self-confirming dialog of a Management operation offers it; CLI `migrate|preset finish rollback --fail-safe` disarms then reboots; an expired Web/MCP apply turns the mode off (`Applier::expire`).
+
+## 2026-12-25 Owner decisions
+The fail-safe timer opt-in stays. Release 1.0.1 is not wanted as a topic: internal product, the owner does not care; do not ask again.
