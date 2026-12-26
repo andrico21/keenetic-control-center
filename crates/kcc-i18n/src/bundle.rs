@@ -351,6 +351,7 @@ mod tests {
             "failed",
             "done",
             "shown",
+            "seconds",
         ] {
             args.set(name, 3_u32);
         }
