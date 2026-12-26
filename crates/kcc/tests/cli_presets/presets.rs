@@ -3,7 +3,10 @@
 use fluent_bundle::FluentArgs;
 use kcc_app::audit::read_entries;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
-use kcc_testkit::model::{Firmware, Model, Profile};
+use kcc_testkit::{
+    FakeRouter,
+    model::{Firmware, Model, Profile},
+};
 use serde_json::Value;
 
 use super::{
@@ -66,6 +69,47 @@ async fn apply_onto_older_firmware_exits_10_and_sends_nothing() -> TestResult {
         "{error}"
     );
     assert_eq!(pair.target.running_config_text(), running);
+    pair.stop().await
+}
+
+/// On a target that reports no account password (KeeneticOS 5.2.2) the `--json` result of
+/// a verified apply says the password was not read back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn apply_json_says_a_password_the_target_does_not_report_was_not_read_back() -> TestResult {
+    let builder = FakeRouter::builder(Profile::default())
+        .realm("Keenetic Giga")
+        .hides_user_passwords();
+    let pair = Pair::start_with(builder).await?;
+    let env = &pair.env;
+    let file = env.write(
+        "users.txt",
+        "! $$$ Model: Keenetic Giga\n! $$$ Version: 5.1.0\nuser operator\n password md5 00112233445566778899aabbccddeeff\n!\n",
+    )?;
+    let from = format!("file:{}", file.display());
+    let captured = env.kcc(&[
+        "preset",
+        "capture",
+        "--from",
+        &from,
+        "--groups",
+        "router-users",
+        "--name",
+        "users",
+    ])?;
+    assert_eq!(captured.code, 0_i32, "{captured:?}");
+
+    let applied = env.kcc(&[
+        "--router", "fake-b", "--json", "preset", "apply", "users", "--yes", "--finish", "save",
+    ])?;
+
+    assert_eq!(applied.code, 0_i32, "{applied:?}");
+    let document = stdout_json(&applied)?;
+    assert_eq!(document.get("verified"), Some(&Value::Bool(true)));
+    assert_eq!(
+        document.get("read_back_unreported"),
+        Some(&Value::Bool(true)),
+        "{document}"
+    );
     pair.stop().await
 }
 

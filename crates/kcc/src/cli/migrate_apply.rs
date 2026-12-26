@@ -17,6 +17,7 @@ use super::{
     change::note_timer,
     closing::Run,
     context::{Ctx, Services},
+    domains::flagged,
     exit::{Exit, Failure, Outcome},
     files,
     migrate_plan::Planned,
@@ -91,14 +92,18 @@ pub(crate) async fn apply(
         )?;
     }
     let out = ctx.out();
-    let document = json!({
-        "router": target,
-        "applied": report.applied.len(),
-        "failed": report.failed.len(),
-        "verified": report.verified,
-        "finish": action,
-        "failure": report.failure,
-    });
+    let document = flagged(
+        json!({
+            "router": target,
+            "applied": report.applied.len(),
+            "failed": report.failed.len(),
+            "verified": report.verified,
+            "finish": action,
+            "failure": report.failure,
+        }),
+        "read_back_unreported",
+        report.passwords_not_read_back(),
+    );
     let mut human = if rollback_restarting {
         out.tr(keys::MIGRATE_ROLLBACK_SAVED, &[])
     } else if action == "rollback" && report.failure == Some(ApplyError::Verification) {

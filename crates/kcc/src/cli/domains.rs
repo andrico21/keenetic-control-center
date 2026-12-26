@@ -260,7 +260,7 @@ impl<'ctx> Session<'ctx> {
 /// `document` marked `mark` when `set`: `restart_required` when the router applies the change
 /// only after it restarts (kcc never restarts it), `read_back_unreported` when it accepted a
 /// password it does not report.
-fn flagged(mut document: Value, mark: &str, set: bool) -> Value {
+pub(crate) fn flagged(mut document: Value, mark: &str, set: bool) -> Value {
     if set && let Value::Object(object) = &mut document {
         drop(object.insert(mark.to_owned(), Value::Bool(true)));
     }

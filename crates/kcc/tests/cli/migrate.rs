@@ -142,6 +142,74 @@ async fn apply_onto_documentation_tier_needs_the_audited_acknowledgement() -> Te
     Ok(())
 }
 
+/// On a target that reports no account password (KeeneticOS 5.2.2) the `--json` result of
+/// a verified apply says the password was not read back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn apply_json_says_a_password_the_target_does_not_report_was_not_read_back() -> TestResult {
+    let mut scenario = migration::Fixture::default();
+    scenario.mode = Some("router".to_owned());
+    let fake = FakeRouter::builder(Profile::default())
+        .hides_user_passwords()
+        .build()?
+        .with_migration(scenario);
+    let (address, handle) = fake.serve(([127, 0, 0, 1], 0).into()).await?;
+    let env = Env::new("")?;
+    let password = env.write("router.password", DEFAULT_PASSWORD)?;
+    env.write_config(&router("target", address, &password))?;
+    let saved = real_shape(
+        &saved_config::header("Keenetic Giga", "4.3.0"),
+        "user operator\n password md5 00112233445566778899aabbccddeeff\n!\n",
+    );
+    drop(env.write("source.txt", &saved)?);
+    let source = format!("file:{}", env.path("source.txt").display());
+    let typed = env.write("operator.secret", "operator-replacement-pw")?;
+    let choice = format!("operator={}", typed.display());
+    let plan_path = env.path("plan.json");
+    let plan_arg = plan_path.to_str().ok_or("non-UTF-8 path")?;
+    let url = format!("http://{address}");
+    let planned = env.kcc(&[
+        "migrate",
+        "plan",
+        "--from",
+        &source,
+        "--reconnect-url",
+        &url,
+        "--user-password",
+        &choice,
+        "--out",
+        plan_arg,
+    ])?;
+    assert_eq!(planned.code, 0_i32, "{planned:?}");
+
+    let applied = env.kcc(&[
+        "--json",
+        "migrate",
+        "apply",
+        "--from",
+        &source,
+        "--reconnect-url",
+        &url,
+        "--user-password",
+        &choice,
+        "--plan",
+        plan_arg,
+        "--yes",
+        "--finish",
+        "commit",
+    ])?;
+
+    assert_eq!(applied.code, 0_i32, "{applied:?}");
+    let document = serde_json::from_str::<Value>(&applied.stdout)?;
+    assert_eq!(document.get("verified"), Some(&Value::Bool(true)));
+    assert_eq!(
+        document.get("read_back_unreported"),
+        Some(&Value::Bool(true)),
+        "{document}"
+    );
+    handle.shutdown().await?;
+    Ok(())
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn apply_without_confirmation_exits_10_and_writes_nothing() -> TestResult {
     let (env, handle) = target(Firmware::V5_1).await?;

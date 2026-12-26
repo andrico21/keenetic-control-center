@@ -3,7 +3,10 @@
 use core::{error::Error, net::SocketAddr};
 
 use kcc_rci::{OutboundPolicy, RciClient, RciClientOptions, RouterUrl, auth::Credentials};
-use kcc_testkit::{DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, Handle, migration, model::Profile};
+use kcc_testkit::{
+    DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter, FakeRouterBuilder, Handle, migration,
+    model::Profile,
+};
 use secrecy::SecretString;
 use serde_json::Value;
 
@@ -28,6 +31,13 @@ impl Pair {
     /// Serves `fake-a` (default profile) and `fake-b` (`target`, router mode) and
     /// registers both.
     pub(crate) async fn start(target_profile: Profile) -> Result<Self, Box<dyn Error>> {
+        Self::start_with(FakeRouter::builder(target_profile)).await
+    }
+
+    /// As [`Self::start`], with `fake-b` built from `target_builder`.
+    pub(crate) async fn start_with(
+        target_builder: FakeRouterBuilder,
+    ) -> Result<Self, Box<dyn Error>> {
         let local = SocketAddr::from(([127, 0, 0, 1], 0));
         let (source_address, source) = FakeRouter::builder(Profile::default())
             .build()?
@@ -35,7 +45,7 @@ impl Pair {
             .await?;
         let mut scenario = migration::Fixture::default();
         scenario.mode = Some("router".to_owned());
-        let (target_address, target) = FakeRouter::builder(target_profile)
+        let (target_address, target) = target_builder
             .build()?
             .with_migration(scenario)
             .serve(local)

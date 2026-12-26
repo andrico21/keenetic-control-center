@@ -25,6 +25,7 @@ use crate::cli::{
     change::note_timer,
     closing::Run,
     context::{Ctx, Services},
+    domains::flagged,
     exit::{Exit, Failure, Outcome, denied},
     migrate_apply::{
         apply_failure, closed, job_runner, reserve, started, stopped_report, stopped_unsaved,
@@ -178,17 +179,21 @@ pub(super) async fn apply(
             drop(finalize(ctx, services, &reached, (action, &job)).await?);
         }
     }
-    let document = json!({
-        "router": target,
-        "run_id": run,
-        "applied": report.applied.len(),
-        "failed": report.failed.len(),
-        "verified": report.verified,
-        "warnings": report.warnings,
-        "wireguard_public_keys": report.wireguard_public_keys,
-        "finish": name(action),
-        "plan": plan,
-    });
+    let document = flagged(
+        json!({
+            "router": target,
+            "run_id": run,
+            "applied": report.applied.len(),
+            "failed": report.failed.len(),
+            "verified": report.verified,
+            "warnings": report.warnings,
+            "wireguard_public_keys": report.wireguard_public_keys,
+            "finish": name(action),
+            "plan": plan,
+        }),
+        "read_back_unreported",
+        report.passwords_not_read_back(),
+    );
     let mut text = if rollback_restarting {
         out.tr(keys::MIGRATE_ROLLBACK_SAVED, &[])
     } else {

@@ -24,7 +24,9 @@ mod tests {
         rules::Disposition,
     };
     use kcc_rci::{OutboundPolicy, RciClient, RciClientOptions, RouterUrl, auth::Credentials};
-    use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, model::Profile, ndw2, time::MockClock};
+    use kcc_testkit::{
+        DEFAULT_PASSWORD, FakeRouter, FaultInjection, model::Profile, ndw2, time::MockClock,
+    };
     use secrecy::SecretString;
     use tokio::net::TcpListener;
 
@@ -130,6 +132,48 @@ mod tests {
         applier.rollback().await?;
         drop(applier);
         fixture.handle.shutdown().await?;
+        Ok(())
+    }
+
+    /// A target that reports no account password still has to list the account: one it
+    /// acknowledged and did not create fails verification.
+    #[tokio::test]
+    async fn an_account_the_target_did_not_create_fails_although_passwords_are_hidden()
+    -> Result<(), Box<dyn Error>> {
+        for (ignored, failure) in [(false, None), (true, Some(ApplyError::Verification))] {
+            let time = Arc::new(MockClock::new());
+            let typed = fresh("operator");
+            let mut faults = FaultInjection::default();
+            if ignored {
+                faults = faults.silent_noop_path(format!("user operator password plain {typed}"));
+            }
+            let builder = FakeRouter::builder(Profile::default())
+                .realm(REALM)
+                .hides_user_passwords()
+                .faults(faults);
+            let fixture =
+                Fixture::signed_in(router(builder, &time)?, ("admin", DEFAULT_PASSWORD)).await?;
+            let mut choices =
+                Choices::default().with_reconnect_url(fixture.url.as_str().to_owned());
+            drop(
+                choices
+                    .new_passwords
+                    .insert("operator".to_owned(), SecretString::from(typed)),
+            );
+            let text = format!(
+                "! $$$ Model: {REALM}\n! $$$ Version: 4.3.0\nuser operator\n password md5 {}\n!\n",
+                "ab".repeat(16)
+            );
+
+            let request = fixture.plan_text(text, &choices).await?;
+            let mut applier = run(&fixture, request, (&time, "admin")).await?;
+
+            assert_eq!(applier.report().failure, failure, "ignored: {ignored}");
+            assert_eq!(applier.report().verified, !ignored);
+            applier.rollback().await?;
+            drop(applier);
+            fixture.handle.shutdown().await?;
+        }
         Ok(())
     }
 
