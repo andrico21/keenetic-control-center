@@ -856,6 +856,11 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
 
 - [x] 53. Device page: the power-mode Edit button is clickable and the configured power mode is shown (final wave F3: D1, D2)
 
+- [x] 54. Incident 2026-12-25 on the owner's router: fail-safe left on after a reboot, half-created user after a refused password (kcc 1.0.0 bracket)
+  - Fail-safe: never leave the router's persistent timer setting changed; verify the disarm truthfully; respect a timer the owner had set. User create: remove the account when its password is refused. No router contact.
+  - Owner 2026-12-25: adding a user must not arm the fail-safe (reboot) timer at all. Review every change classed Management: arm only where the change can cut the operator off.
+  - Owner 2026-12-25: the timer ticks while the operator may not be finished; its reboot discards all unsaved changes. kcc never arms it on its own: only when the operator explicitly asks, on every surface; default off.
+
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
 - [x] F1. Plan compliance audit

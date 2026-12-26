@@ -594,7 +594,16 @@
         "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW",
         "opencode:ses_d559e5867ffevwyQ3yfVh9vgmI",
         "opencode:ses_d556aee96ffeJUHZU46lPv1V5e",
-        "opencode:ses_d54e6cea5ffekzacTLGLghVJ3I"
+        "opencode:ses_d54e6cea5ffekzacTLGLghVJ3I",
+        "opencode:ses_d53174efeffe2hTSFXmA1eFARL",
+        "opencode:ses_d53168241ffe4CtUtH6aRhRawM",
+        "opencode:ses_d51a9cdcaffe5GzMegmE2B6FpH",
+        "opencode:ses_d51a83ad5ffe8cXdYKvIsvxmai",
+        "opencode:ses_d50cf52adffe0qaYi1zOVh5exf",
+        "opencode:ses_d5021c191ffeW6sIKPL1Gdy1l0",
+        "opencode:ses_d5021ad07ffe3Bb2zOASBytPK4",
+        "opencode:ses_d4ee32287ffeRo9Osfx5j30H8y",
+        "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -1043,26 +1052,35 @@
         "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW": "appended",
         "opencode:ses_d559e5867ffevwyQ3yfVh9vgmI": "appended",
         "opencode:ses_d556aee96ffeJUHZU46lPv1V5e": "appended",
-        "opencode:ses_d54e6cea5ffekzacTLGLghVJ3I": "appended"
+        "opencode:ses_d54e6cea5ffekzacTLGLghVJ3I": "appended",
+        "opencode:ses_d53174efeffe2hTSFXmA1eFARL": "appended",
+        "opencode:ses_d53168241ffe4CtUtH6aRhRawM": "appended",
+        "opencode:ses_d51a9cdcaffe5GzMegmE2B6FpH": "appended",
+        "opencode:ses_d51a83ad5ffe8cXdYKvIsvxmai": "appended",
+        "opencode:ses_d50cf52adffe0qaYi1zOVh5exf": "appended",
+        "opencode:ses_d5021c191ffeW6sIKPL1Gdy1l0": "appended",
+        "opencode:ses_d5021ad07ffe3Bb2zOASBytPK4": "appended",
+        "opencode:ses_d4ee32287ffeRo9Osfx5j30H8y": "appended",
+        "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8": "appended"
       },
       "status": "completed",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-12-25T05:45:40.132Z",
+      "updated_at": "2026-12-26T09:03:20.644Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
           "task_key": "todo:1",
           "task_label": "1",
-          "task_title": "system_device/region.rs:86-87: a failed indicators/usb read renders 'The router reports none'.",
-          "session_id": "opencode:ses_d57c2e149fferbg41AjmhhdxL6",
+          "task_title": "Find how the lint profile and the documented exclusions are defined (grep xtask for lint-completeness; docs/rust-guidelines is vendored: NEVER edit it; see how `cargo xtask profile-eq` constrains the profile).",
+          "session_id": "opencode:ses_d51a83ad5ffe8cXdYKvIsvxmai",
           "agent": "Sisyphus-Junior",
-          "category": "deep-low",
+          "category": "quick",
           "started_at": "2026-11-26T05:39:52.261Z",
           "ended_at": "2026-12-23T15:26:18.270Z",
           "elapsed_ms": 2367986009,
           "status": "completed",
-          "updated_at": "2026-12-24T13:28:36.335Z"
+          "updated_at": "2026-12-25T17:55:28.376Z"
         },
         "todo:2": {
           "task_key": "todo:2",
@@ -1147,6 +1165,17 @@
           "started_at": "2026-12-05T16:59:14.002Z",
           "status": "running",
           "updated_at": "2026-12-25T02:48:18.447Z"
+        },
+        "todo:54": {
+          "task_key": "todo:54",
+          "task_label": "54",
+          "task_title": "Incident 2026-12-25 on the owner's router: fail-safe left on after a reboot, half-created user after a refused password (kcc 1.0.0 bracket)",
+          "session_id": "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8",
+          "agent": "Sisyphus-Junior",
+          "category": "unspecified-low",
+          "started_at": "2026-12-25T21:50:46.081Z",
+          "status": "running",
+          "updated_at": "2026-12-26T09:03:20.644Z"
         }
       },
       "ended_at": "2026-12-25T05:45:40.132Z",
@@ -1157,7 +1186,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "completed",
-  "updated_at": "2026-12-25T05:45:40.132Z",
+  "updated_at": "2026-12-26T09:03:20.644Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -1605,7 +1634,16 @@
     "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW",
     "opencode:ses_d559e5867ffevwyQ3yfVh9vgmI",
     "opencode:ses_d556aee96ffeJUHZU46lPv1V5e",
-    "opencode:ses_d54e6cea5ffekzacTLGLghVJ3I"
+    "opencode:ses_d54e6cea5ffekzacTLGLghVJ3I",
+    "opencode:ses_d53174efeffe2hTSFXmA1eFARL",
+    "opencode:ses_d53168241ffe4CtUtH6aRhRawM",
+    "opencode:ses_d51a9cdcaffe5GzMegmE2B6FpH",
+    "opencode:ses_d51a83ad5ffe8cXdYKvIsvxmai",
+    "opencode:ses_d50cf52adffe0qaYi1zOVh5exf",
+    "opencode:ses_d5021c191ffeW6sIKPL1Gdy1l0",
+    "opencode:ses_d5021ad07ffe3Bb2zOASBytPK4",
+    "opencode:ses_d4ee32287ffeRo9Osfx5j30H8y",
+    "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -2054,22 +2092,31 @@
     "opencode:ses_d559e8543ffeo1IQZ5LtV7b9eW": "appended",
     "opencode:ses_d559e5867ffevwyQ3yfVh9vgmI": "appended",
     "opencode:ses_d556aee96ffeJUHZU46lPv1V5e": "appended",
-    "opencode:ses_d54e6cea5ffekzacTLGLghVJ3I": "appended"
+    "opencode:ses_d54e6cea5ffekzacTLGLghVJ3I": "appended",
+    "opencode:ses_d53174efeffe2hTSFXmA1eFARL": "appended",
+    "opencode:ses_d53168241ffe4CtUtH6aRhRawM": "appended",
+    "opencode:ses_d51a9cdcaffe5GzMegmE2B6FpH": "appended",
+    "opencode:ses_d51a83ad5ffe8cXdYKvIsvxmai": "appended",
+    "opencode:ses_d50cf52adffe0qaYi1zOVh5exf": "appended",
+    "opencode:ses_d5021c191ffeW6sIKPL1Gdy1l0": "appended",
+    "opencode:ses_d5021ad07ffe3Bb2zOASBytPK4": "appended",
+    "opencode:ses_d4ee32287ffeRo9Osfx5j30H8y": "appended",
+    "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
     "todo:1": {
       "task_key": "todo:1",
       "task_label": "1",
-      "task_title": "system_device/region.rs:86-87: a failed indicators/usb read renders 'The router reports none'.",
-      "session_id": "opencode:ses_d57c2e149fferbg41AjmhhdxL6",
+      "task_title": "Find how the lint profile and the documented exclusions are defined (grep xtask for lint-completeness; docs/rust-guidelines is vendored: NEVER edit it; see how `cargo xtask profile-eq` constrains the profile).",
+      "session_id": "opencode:ses_d51a83ad5ffe8cXdYKvIsvxmai",
       "agent": "Sisyphus-Junior",
-      "category": "deep-low",
+      "category": "quick",
       "started_at": "2026-11-26T05:39:52.261Z",
       "ended_at": "2026-12-23T15:26:18.270Z",
       "elapsed_ms": 2367986009,
       "status": "completed",
-      "updated_at": "2026-12-24T13:28:36.335Z"
+      "updated_at": "2026-12-25T17:55:28.376Z"
     },
     "todo:2": {
       "task_key": "todo:2",
@@ -2154,6 +2201,17 @@
       "started_at": "2026-12-05T16:59:14.002Z",
       "status": "running",
       "updated_at": "2026-12-25T02:48:18.447Z"
+    },
+    "todo:54": {
+      "task_key": "todo:54",
+      "task_label": "54",
+      "task_title": "Incident 2026-12-25 on the owner's router: fail-safe left on after a reboot, half-created user after a refused password (kcc 1.0.0 bracket)",
+      "session_id": "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8",
+      "agent": "Sisyphus-Junior",
+      "category": "unspecified-low",
+      "started_at": "2026-12-25T21:50:46.081Z",
+      "status": "running",
+      "updated_at": "2026-12-26T09:03:20.644Z"
     }
   },
   "agent": "atlas",

@@ -1429,3 +1429,9 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 ## n1 (indicators power mode)
 - Split a composed read into per-source reads and let the web use `or_problem` on each; a bool flag loses the error class.
 - A gate script started with plain nohup died mid-run (cause unknown) and left a mutant in the tree; start long scripts with `setsid nohup` and check `git status` after.
+
+## todo 54 fix round (2026-12-26)
+- kcc-web `Fixture::post` adds `fail_safe=on` to every `confirm=yes` form: to test "no opt-in" use `post_body` with the form as written, or the test cannot fail.
+- A new fluent variable must be added to `kcc-i18n` `bundle.rs` test `all_arguments`, or `every_key_formats_in_every_locale` fails.
+- A persisted run in CLI tests must be marked with `set_recovery_timer` (`tests/cli/left_run.rs`): `config failsafe arm` alone is the operator's timer.
+- Full `--all-features` tests of web+mcp+kcc take about 2 h with 2 jobs; start them early and trim the target between crates.
