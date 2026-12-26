@@ -135,6 +135,7 @@ pub(crate) const fn failure_text(failure: ApplyError) -> MessageKey {
         ApplyError::Cancelled => keys::WEB_MIGRATE_FAILURE_CANCELLED,
         other @ (ApplyError::ReplanRequired
         | ApplyError::TimerInUse
+        | ApplyError::CountdownStarted
         | ApplyError::UnverifiedFirmwareTier
         | ApplyError::Firmware
         | ApplyError::ModeUnknown

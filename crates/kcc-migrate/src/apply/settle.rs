@@ -12,7 +12,8 @@ use super::ApplyError;
 /// is disarmed, and a mode that was already on is left on.
 ///
 /// # Errors
-/// [`ApplyError::TimerInUse`] when the router answered that its mode was already on,
+/// [`ApplyError::CountdownStarted`] when the router answered that its mode was already on
+/// (the arm started a countdown kcc does not own, and nothing disarms it),
 /// [`ApplyError::Workflow`] when the disarm after a lost arm succeeded, otherwise
 /// [`ApplyError::ArmUnconfirmed`].
 // NOT cancel-safe: the arm or the disarm can reach the router before the caller receives
@@ -24,7 +25,7 @@ pub(super) async fn arm(
     seconds: u64,
 ) -> Result<(), ApplyError> {
     match SafetyNet::arm(changes, ctx, mode, seconds, Permission::Migrate).await {
-        Ok(armed) if was_already_on(&armed) => Err(ApplyError::TimerInUse),
+        Ok(armed) if was_already_on(&armed) => Err(ApplyError::CountdownStarted),
         Ok(_armed) => Ok(()),
         // The arm may still have reached the router.
         Err(_lost) => Err(match disarm(changes, ctx, mode).await {

@@ -47,7 +47,9 @@ management-not-applied = Es wurde nichts übernommen, und der Wiederherstellungs
 
 audit-entry-pending = Erledigt. Das Audit-Protokoll ist belegt; der Eintrag zu dieser Änderung wird geschrieben, sobald es frei ist.
 
-management-timer-in-use = Es wurde nichts geändert: Der Fail-safe-Modus des Routers war bereits eingeschaltet oder ein Wiederherstellungstimer lief schon, nicht durch diese Änderung gestellt. kcc lässt ihn eingeschaltet. Falls der Router dies erst auf die Timer-Anforderung von kcc gemeldet hat, beträgt die Timerdauer jetzt 300 Sekunden. Zum Abschalten führen Sie auf dem Router aus: no system configuration fail-safe timer. Zum Wiederherstellen Ihrer Dauer: system configuration fail-safe timer reboot <Sekunden>.
+management-timer-in-use = Nichts wurde geändert: Der Fail-safe-Modus des Routers war bereits eingeschaltet oder ein nicht von dieser Änderung gesetzter Wiederherstellungstimer lief. kcc lässt ihn an. Zum Ausschalten auf dem Router ausführen: no system configuration fail-safe timer.
+
+management-countdown-started = kcc hat seinen Timer angefordert und erst dann erfahren, dass der Fail-safe-Modus des Routers bereits eingeschaltet war; sonst wurde nichts gesendet. Jetzt läuft ein Countdown: Nach seinem Ablauf (300 Sekunden bei einer Änderung, standardmäßig 900 bei Migration oder Vorlage) startet der Router neu und verwirft ungespeicherte Änderungen, außer Sie führen auf dem Router aus: no system configuration fail-safe timer (speichert nichts, schaltet den Modus aus) oder system configuration fail-safe commit (speichert die laufende Konfiguration, lässt den Modus an).
 
 notify-router-down = [kcc] Router { $router } ist seit { $time } nicht erreichbar.
 notify-router-up = [kcc] Router { $router } ist wieder erreichbar; er war { $duration } nicht erreichbar.

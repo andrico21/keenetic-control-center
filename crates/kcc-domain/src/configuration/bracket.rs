@@ -12,7 +12,9 @@
 //!   shows the mode already on (enabled by the owner, an operator or another run), the
 //!   bracket is refused with [`WorkflowError::RecoveryTimerInUse`] before anything is sent.
 //!   When only the arm's answer shows it ([`super::was_already_on`]), the bracket stops
-//!   there: it sends no change and no disarm ([`recovery::Fate::TimerInUse`]). A mode the
+//!   there: it sends no change and no disarm, and reports the countdown its arm started
+//!   ([`ArmedFate::CountdownStarted`]): no documented command stops it without saving the
+//!   running configuration or turning the mode off, so the operator decides. A mode the
 //!   bracket turned on is turned off and read back.
 //! - **Every arm has an owner.** Once the arm is sent, the bracket returns only after a
 //!   disarm was sent: after a failed arm, and after the work, whatever the work returned.
@@ -71,6 +73,9 @@ pub enum ArmedFate {
     Unknown,
     /// The configuration was saved but the disarm failed.
     Saved,
+    /// Only the arm's answer revealed that the mode was already on: nothing else was sent
+    /// and nothing was disarmed, so the countdown that arm started is running.
+    CountdownStarted,
 }
 
 impl ArmedFate {
@@ -83,6 +88,7 @@ impl ArmedFate {
             Self::Applied => keys::MANAGEMENT_DISARM_FAILED,
             Self::Unknown => keys::MANAGEMENT_OUTCOME_UNKNOWN_ARMED,
             Self::Saved => keys::FINISH_SAVED_ARMED,
+            Self::CountdownStarted => keys::MANAGEMENT_COUNTDOWN_STARTED,
         }
     }
 }
@@ -137,7 +143,7 @@ where
             Ok(()) => WorkflowError::RecoveryTimerInUse,
             Err(audit) => audit,
         };
-        return Err(recovery::timer_in_use(E::from(source)));
+        return Err(recovery::countdown_started(E::from(source)));
     }
     if let Err(error) = armed {
         let disarm = SafetyNet::disarm(changes, router, mode, permission).await;
@@ -207,6 +213,10 @@ mod tests {
             (ArmedFate::Applied, keys::MANAGEMENT_DISARM_FAILED),
             (ArmedFate::Unknown, keys::MANAGEMENT_OUTCOME_UNKNOWN_ARMED),
             (ArmedFate::Saved, keys::FINISH_SAVED_ARMED),
+            (
+                ArmedFate::CountdownStarted,
+                keys::MANAGEMENT_COUNTDOWN_STARTED,
+            ),
         ] {
             assert_eq!(fate.message_key(), key);
         }

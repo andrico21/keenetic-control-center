@@ -1195,6 +1195,10 @@ pub const AUDIT_ENTRY_PENDING: MessageKey = MessageKey::new("audit-entry-pending
 /// `management-timer-in-use` in `common.ftl`.
 pub const MANAGEMENT_TIMER_IN_USE: MessageKey = MessageKey::new("management-timer-in-use");
 
+/// `management-countdown-started` in `common.ftl`.
+pub const MANAGEMENT_COUNTDOWN_STARTED: MessageKey =
+    MessageKey::new("management-countdown-started");
+
 /// `notify-router-down` in `common.ftl`.
 pub const NOTIFY_ROUTER_DOWN: MessageKey = MessageKey::new("notify-router-down");
 
@@ -1757,6 +1761,9 @@ pub const MCP_PERSISTS_IMMEDIATELY: MessageKey = MessageKey::new("mcp-persists-i
 
 /// `mcp-mixed-persistence` in `mcp.ftl`.
 pub const MCP_MIXED_PERSISTENCE: MessageKey = MessageKey::new("mcp-mixed-persistence");
+
+/// `mcp-no-rollback-timer` in `mcp.ftl`.
+pub const MCP_NO_ROLLBACK_TIMER: MessageKey = MessageKey::new("mcp-no-rollback-timer");
 
 /// `migrate-title` in `migrate.ftl`.
 pub const MIGRATE_TITLE: MessageKey = MessageKey::new("migrate-title");
@@ -13537,7 +13544,7 @@ pub const WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TEXT: MessageKey =
 pub const WEB_MESH_REMOVE: MessageKey = MessageKey::new("web-mesh-remove");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4147] = [
+pub static ALL: [MessageKey; 4149] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -13919,6 +13926,7 @@ pub static ALL: [MessageKey; 4147] = [
     MANAGEMENT_NOT_APPLIED,
     AUDIT_ENTRY_PENDING,
     MANAGEMENT_TIMER_IN_USE,
+    MANAGEMENT_COUNTDOWN_STARTED,
     NOTIFY_ROUTER_DOWN,
     NOTIFY_ROUTER_UP,
     NOTIFY_ROUTER_LOGIN,
@@ -14080,6 +14088,7 @@ pub static ALL: [MessageKey; 4147] = [
     MCP_PROMPT_SAFE_CHANGE_WORKFLOW,
     MCP_PERSISTS_IMMEDIATELY,
     MCP_MIXED_PERSISTENCE,
+    MCP_NO_ROLLBACK_TIMER,
     MIGRATE_TITLE,
     MIGRATE_SOURCE,
     MIGRATE_TARGET,

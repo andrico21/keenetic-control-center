@@ -39,6 +39,10 @@ pub enum ApplyError {
     /// The target's fail-safe mode was already on; it was left on and nothing was applied.
     #[error("the target's recovery timer is already on")]
     TimerInUse,
+    /// Only the arm's answer showed the target's fail-safe mode was already on: nothing was
+    /// applied, and the countdown that arm started is running.
+    #[error("the target's recovery timer was already on; the arm started its countdown")]
+    CountdownStarted,
     /// Agreements require confirmation of their current text.
     #[error("router agreement confirmation required")]
     AgreementRequired,
@@ -114,6 +118,7 @@ impl ApplyError {
             Self::SavedDisarmFailed => Some(ArmedFate::Saved),
             Self::ArmUnconfirmed => Some(ArmedFate::NotSent),
             Self::FinishFailed => Some(ArmedFate::Unknown),
+            Self::CountdownStarted => Some(ArmedFate::CountdownStarted),
             Self::ReplanRequired
             | Self::TimerInUse
             | Self::UnverifiedFirmwareTier
@@ -148,6 +153,7 @@ impl ApplyError {
             Self::SavedDisarmFailed => ArmedFate::Saved.message_key(),
             Self::ArmUnconfirmed => ArmedFate::NotSent.message_key(),
             Self::FinishFailed => ArmedFate::Unknown.message_key(),
+            Self::CountdownStarted => ArmedFate::CountdownStarted.message_key(),
             Self::ReplanRequired => keys::MIGRATE_APPLY_REPLAN,
             Self::Drift => keys::CLI_PLAN_CHANGED,
             Self::UnverifiedFirmwareTier => keys::MIGRATE_APPLY_TIER,
@@ -194,7 +200,7 @@ mod tests {
     use super::ApplyError;
 
     /// Every variant with the message and recovery fate every surface reports for it.
-    const ROWS: [(ApplyError, MessageKey, Option<ArmedFate>); 26] = [
+    const ROWS: [(ApplyError, MessageKey, Option<ArmedFate>); 27] = [
         (ApplyError::TimerInUse, keys::MANAGEMENT_TIMER_IN_USE, None),
         (ApplyError::ReplanRequired, keys::MIGRATE_APPLY_REPLAN, None),
         (
@@ -265,6 +271,11 @@ mod tests {
             keys::MIGRATE_APPLY_FAILED,
             None,
         ),
+        (
+            ApplyError::CountdownStarted,
+            keys::MANAGEMENT_COUNTDOWN_STARTED,
+            Some(ArmedFate::CountdownStarted),
+        ),
     ];
 
     /// The row of `error`; the exhaustive match makes a new variant fail to compile here.
@@ -296,6 +307,7 @@ mod tests {
             ApplyError::Job => 23,
             ApplyError::JobStart => 24,
             ApplyError::HardwareMismatch => 25,
+            ApplyError::CountdownStarted => 26,
         }
     }
 

@@ -149,6 +149,20 @@ pub const fn timer_in_use<E>(source: E) -> Failure<E> {
     }
 }
 
+/// Records an arm that only its answer showed to have hit a mode already on: nothing else
+/// was sent, and the countdown it started is running.
+#[inline]
+#[must_use]
+pub const fn countdown_started<E>(source: E) -> Failure<E> {
+    Failure {
+        source,
+        fate: Some(ArmedFate::CountdownStarted),
+        sent: false,
+        applied: false,
+        timer_in_use: true,
+    }
+}
+
 /// Records an arm that failed after its preflight, from the disarm sent after it: recovery
 /// may still be armed, with nothing sent after the arm, only when that disarm failed too.
 ///

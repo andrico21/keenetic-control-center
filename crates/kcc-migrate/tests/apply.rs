@@ -39,9 +39,10 @@ mod verification;
 mod tests {
     use core::error::Error;
 
-    use kcc_migrate::apply::{Applier, ApplyError};
+    use kcc_migrate::apply::{Applier, ApplyError, ApplyOptions};
     use kcc_testkit::{
         FaultInjection,
+        failsafe::FailSafeShape,
         model::{Firmware, Model, Profile},
     };
     use secrecy::SecretString;
@@ -119,7 +120,7 @@ mod tests {
     async fn an_apply_arms_no_timer_by_default() -> Result<(), Box<dyn Error>> {
         let fixture = Fixture::spawn(Profile::default(), FaultInjection::default()).await?;
         let mut request = fixture.request(3).await?;
-        request.options.fail_safe = false;
+        request.options = ApplyOptions::default();
         let (_id, done) = Applier::start(&fixture.runner, request).await?;
         let mut applier = done.await??;
         assert!(applier.report().verified);
@@ -156,6 +157,24 @@ mod tests {
             Some(180),
             "left as it was"
         );
+        fixture.handle.shutdown().await?;
+        Ok(())
+    }
+
+    /// An idle mode that only the arm's `Bumped up` answer reveals: the arm started a
+    /// countdown, which is reported as armed; no line is sent and the mode is left on.
+    #[tokio::test]
+    async fn a_countdown_started_on_an_idle_mode_is_reported_armed() -> Result<(), Box<dyn Error>>
+    {
+        let faults = FaultInjection::default()
+            .fail_safe_on(3600)
+            .fail_safe_shape(FailSafeShape::ActionWhileCounting);
+        let fixture = Fixture::spawn(Profile::default(), faults).await?;
+        let request = fixture.request(1).await?;
+        let error = Applier::prepare(request).await.err().ok_or("applied")?;
+        assert!(error.recovery_armed(), "{error:?}");
+        assert!(fixture.handle.fail_safe_setting().is_some(), "left on");
+        assert!(!fixture.handle.running_config_text().contains("migrated-"));
         fixture.handle.shutdown().await?;
         Ok(())
     }

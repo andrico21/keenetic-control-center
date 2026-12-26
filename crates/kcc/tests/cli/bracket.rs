@@ -3,7 +3,8 @@
 use kcc_app::permissions::Permission;
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::{
-    DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, migration, model::Profile,
+    DEFAULT_PASSWORD, FakeRouter, FaultInjection, Handle, failsafe::FailSafeShape, migration,
+    model::Profile,
 };
 
 use super::{
@@ -159,5 +160,31 @@ async fn recovery_mechanism_follows_the_reported_mode() -> TestResult {
         );
         handle.shutdown().await?;
     }
+    Ok(())
+}
+
+/// An idle mode that only the arm's answer reveals: the arm started a countdown, so the
+/// command says the router restarts and how to stop it, and sends nothing after the arm.
+// NOT cancel-safe: the fixture owns router tasks once served.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_countdown_the_arm_started_is_reported() -> TestResult {
+    let faults = FaultInjection::default()
+        .fail_safe_on(3600)
+        .fail_safe_shape(FailSafeShape::ActionWhileCounting);
+    let (env, handle) = lab(reporting("router"), faults, "admin").await?;
+
+    let run = env.kcc_as_written(&["--fail-safe", "--yes", "wan", "priority", "Bridge0", "7"])?;
+
+    assert_eq!(run.code, 5_i32, "{run:?}");
+    assert!(
+        run.stderr
+            .contains(&tr(Locale::En, keys::MANAGEMENT_COUNTDOWN_STARTED, None)),
+        "{run:?}"
+    );
+    assert_eq!(
+        commands_after(&handle, 0),
+        ["system configuration fail-safe timer reboot 300"]
+    );
+    handle.shutdown().await?;
     Ok(())
 }

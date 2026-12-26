@@ -18,7 +18,7 @@ use kcc_domain::{
     RouterCtx,
     configuration::{
         SafetyMode,
-        bracket::guarded,
+        bracket::{ArmedFate, guarded},
         recovery::{Failure, Fate},
     },
     system,
@@ -47,8 +47,8 @@ async fn bracketed(fixture: &Fixture) -> TestResult<Result<(), Failure<WorkflowE
     .await)
 }
 
-/// A mode the owner enabled stays enabled, whether `show last-change` names it while idle
-/// or only the arm's `Bumped up` answer gives it away; nothing is changed either way.
+/// A mode the owner enabled stays enabled and no change is sent; when only the arm's
+/// `Bumped up` answer gives it away, the countdown that arm started is reported as armed.
 #[tokio::test]
 async fn a_fail_safe_mode_that_was_already_on_stays_on() -> TestResult {
     for firmware in PROFILES {
@@ -60,7 +60,13 @@ async fn a_fail_safe_mode_that_was_already_on_stays_on() -> TestResult {
 
             let failure = bracketed(&fixture).await?.err().ok_or("refused")?;
 
-            assert_eq!(failure.outcome(), Fate::TimerInUse, "{firmware} {shape:?}");
+            // Only the arm's answer reveals an idle mode: that arm started a countdown.
+            let expected = if shape == FailSafeShape::ActionWhileCounting {
+                Fate::Armed(ArmedFate::CountdownStarted)
+            } else {
+                Fate::TimerInUse
+            };
+            assert_eq!(failure.outcome(), expected, "{firmware} {shape:?}");
             assert!(
                 fixture.handle().fail_safe_setting().is_some(),
                 "{firmware} {shape:?}: still on"

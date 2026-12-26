@@ -47,7 +47,9 @@ management-not-applied = Nothing was applied, and the recovery timer is off.
 
 audit-entry-pending = Done. The audit log is busy; this change's entry will be written as soon as it is free.
 
-management-timer-in-use = Nothing was changed: the router's fail-safe mode was already on, or a recovery timer was running, set by someone other than this change. kcc leaves it on. If the router only revealed this when kcc asked for its timer, the timer length is now 300 seconds. To turn it off, run on the router: no system configuration fail-safe timer. To restore your own length: system configuration fail-safe timer reboot <seconds>.
+management-timer-in-use = Nothing was changed: the router's fail-safe mode was already on, or a recovery timer was running, set by someone other than this change. kcc leaves it on. To turn it off, run on the router: no system configuration fail-safe timer.
+
+management-countdown-started = kcc asked for its timer and only then learned that the router's fail-safe mode was already on, so nothing else was sent. A countdown is now running: the router restarts when it ends (300 seconds for one change, 900 by default for a migration or preset) and drops unsaved changes, unless you run on the router: no system configuration fail-safe timer (saves nothing, turns the mode off) or system configuration fail-safe commit (saves the running configuration, keeps the mode on).
 
 notify-router-down = [kcc] Router { $router } is offline since { $time }.
 notify-router-up = [kcc] Router { $router } is back online after { $duration } offline.
