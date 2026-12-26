@@ -1849,10 +1849,6 @@ pub const MIGRATE_COMMITTED_NOT_SAVED: MessageKey = MessageKey::new("migrate-com
 pub const MIGRATE_APPLY_STOPPED_UNSAVED: MessageKey =
     MessageKey::new("migrate-apply-stopped-unsaved");
 
-/// `migrate-commit-not-sent-armed` in `migrate.ftl`.
-pub const MIGRATE_COMMIT_NOT_SENT_ARMED: MessageKey =
-    MessageKey::new("migrate-commit-not-sent-armed");
-
 /// `migrate-rollback-saved` in `migrate.ftl`.
 pub const MIGRATE_ROLLBACK_SAVED: MessageKey = MessageKey::new("migrate-rollback-saved");
 
@@ -13556,7 +13552,7 @@ pub const WEB_WIZARD_ROLLBACK_UNVERIFIED: MessageKey =
     MessageKey::new("web-wizard-rollback-unverified");
 
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4152] = [
+pub static ALL: [MessageKey; 4151] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -14127,7 +14123,6 @@ pub static ALL: [MessageKey; 4152] = [
     FINISH_SAVED_ARMED,
     MIGRATE_COMMITTED_NOT_SAVED,
     MIGRATE_APPLY_STOPPED_UNSAVED,
-    MIGRATE_COMMIT_NOT_SENT_ARMED,
     MIGRATE_ROLLBACK_SAVED,
     MIGRATE_APPLY_REPLAN,
     MIGRATE_REPORT_TITLE,

@@ -55,10 +55,6 @@ mod tests {
     /// client that asks for a timer is told so and nothing is sent.
     // NOT cancel-safe: the fixture owns router and MCP tasks.
     #[tokio::test]
-    #[expect(
-        clippy::significant_drop_tightening,
-        reason = "an rmcp session's message queue names a tokio permit in its type; no lock is held"
-    )]
     async fn no_timer_is_armed_even_when_asked_for() -> TestResult {
         let fake = router("router", FaultInjection::default())?;
         let lab = Lab::start(vec![("lab-1", fake)], admin()).await?;

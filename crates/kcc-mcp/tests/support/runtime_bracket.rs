@@ -198,7 +198,7 @@ mod tests {
                     .filter_map(|record| record.command().map(str::to_owned))
                     .collect::<Vec<_>>();
                 assert!(
-                    !commands.iter().any(|line| Recovery::is_timer_line(line)),
+                    !commands.iter().any(|sent| Recovery::is_timer_line(sent)),
                     "{input}: {reply:?}, {commands:?}"
                 );
                 if let Some(error) = reply.error() {

@@ -24,7 +24,6 @@ migrate-apply-agreement = Bestätigen Sie die aktuelle Routervereinbarung, bevor
 finish-saved-armed = Die Konfiguration wurde gespeichert, aber der Wiederherstellungstimer konnte nicht deaktiviert werden. Behandeln Sie den Timer als aktiv: Der Router kann mit seiner gespeicherten Konfiguration neu starten, die diese Änderungen enthält. Zum Abschalten führen Sie auf dem Router aus: no system configuration fail-safe timer (außerhalb des Routermodus: no system reboot).
 migrate-committed-not-saved = Die Änderungen sind angewendet, aber nicht in der Startkonfiguration gespeichert, ein Neustart macht sie also rückgängig. Übernehmen Sie erneut, um sie zu speichern.
 migrate-apply-stopped-unsaved = Nach { $count } Einstellungen angehalten. Sie bleiben ungespeichert auf dem Router; kcc hat ihn nicht neu gestartet. Zurücknehmen startet den Router mit der gespeicherten Konfiguration neu und verwirft alle ungespeicherten Änderungen.
-migrate-commit-not-sent-armed = Commit wurde nicht gesendet, weil der Rolle „Einstellungen speichern“ fehlt. Der Wiederherstellungstimer ist weiterhin aktiv, und die Migration bleibt für einen erneuten Versuch nach Korrektur der Rolle erhalten.
 migrate-rollback-saved = Der Router startet mit seiner gespeicherten Konfiguration neu, die die migrierten Einstellungen bereits enthalten kann.
 migrate-apply-replan = Die Komponenten sind installiert und der Router wurde neu gestartet. Prüfen Sie den Plan erneut: Er umfasst jetzt die Einstellungen, die sie brauchten.
 migrate-report-title = Migrationsbericht
