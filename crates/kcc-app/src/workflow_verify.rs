@@ -272,12 +272,12 @@ impl<'spec> Readback<'spec> {
     }
 }
 
-/// Reads the part of the configuration `spec` points into: the subtree its path names below
-/// `show rc`, or else the one its pointer starts in. A router answers `show rc` naming no
-/// member with an empty object (KeeneticOS 5.2.2), which would show every entry absent, so
-/// an expectation that names no subtree fails.
+/// Reads the part of the configuration `spec` points into.
 ///
-/// The answer holds that subtree's first node, empty when the router answers it "not found".
+/// That is the subtree its path names below `show rc`, or else the one its pointer starts
+/// in. A router answers `show rc` naming no member with an empty object (KeeneticOS 5.2.2),
+/// which would show every entry absent, so an expectation that names no subtree fails. The
+/// answer holds that subtree's first node, empty when the router answers it "not found".
 ///
 /// # Errors
 /// [`WorkflowError`] when the expectation names no subtree, the read fails, or the answer

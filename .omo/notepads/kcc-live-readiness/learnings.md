@@ -1437,3 +1437,8 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 - Full `--all-features` tests of web+mcp+kcc take about 2 h with 2 jobs; start them early and trim the target between crates.
 
 - todo 55: MCP masks any result member whose name contains "password" (a flag `password_unverified` came back `<redacted>`); the fake's default config lists no account password, so "ignored password write" tests must seed one.
+
+## Todo 56 (empty `show rc`)
+- KeeneticOS 5.2.2 answers `show rc {}` / `show sc {}` with an empty object; the fake router does the same now. Never request the root: name a subtree.
+- `kcc-app` `configuration_read` derives the subtree from the pointer's first segment, fails closed when the answer neither holds nor refuses it; `RciError::is_not_configured` owns the "not found" status.
+- Build slots are shared: a whole-crate test pass over the eight read-back crates takes well over an hour here.

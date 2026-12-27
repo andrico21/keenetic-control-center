@@ -175,12 +175,14 @@ mod tests {
             for firmware in model.firmware_lines() {
                 let router = FakeRouter::builder(Profile::new(model, *firmware)?).build()?;
                 let settings = router.settings();
-                let nodes: BTreeSet<String> = settings
+                let nodes: Vec<String> = settings
                     .as_object()
                     .into_iter()
                     .flat_map(Map::keys)
                     .cloned()
                     .chain(["interface", "crypto"].map(str::to_owned))
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
                     .collect();
                 documents.push(settings);
                 let (address, handle) = router.serve(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
@@ -191,7 +193,6 @@ mod tests {
                         .with_outbound(OutboundPolicy::default().with_loopback(true)),
                 )
                 .await?;
-                let nodes = nodes.into_iter().collect::<Vec<_>>();
                 documents.extend(store_and_read(&client, &nodes).await?);
                 texts.extend([handle.running_config_text(), handle.startup_config_text()]);
                 handle.shutdown().await?;

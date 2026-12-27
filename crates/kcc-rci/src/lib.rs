@@ -623,7 +623,12 @@ impl RciError {
     pub fn is_not_configured(&self) -> bool {
         matches!(
             self,
-            Self::Rci { ident, code, message, .. }
+            Self::Rci {
+                pointer: _,
+                code,
+                ident,
+                message,
+            }
                 if ident == "Core::Configurator"
                     && (code == "1179781" || message.starts_with("not found"))
         )

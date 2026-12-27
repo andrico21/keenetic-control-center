@@ -41,7 +41,7 @@ mod tests {
             .check(&client)
             .await;
         assert!(
-            matches!(kept, Err(WorkflowError::VerificationFailed { .. })),
+            matches!(kept, Err(WorkflowError::VerificationFailed { field: _ })),
             "{kept:?}"
         );
         presence("/user/nobody", PresencePredicate::Absent)
@@ -73,7 +73,7 @@ mod tests {
             let checked = spec.check(&client).await;
 
             assert!(
-                matches!(checked, Err(WorkflowError::VerificationFailed { .. })),
+                matches!(checked, Err(WorkflowError::VerificationFailed { field: _ })),
                 "{spec:?}: {checked:?}"
             );
             fixture.shutdown().await?;
