@@ -694,6 +694,9 @@ pub struct FakeRouterBuilder {
     process_ids: bool,
     /// What configuration reads show of account passwords.
     user_passwords: config_state::UserPasswords,
+    /// The removed custom DNS filter profiles the profile list still holds; `None` when a
+    /// removal leaves nothing behind.
+    filter_profile_residue: Option<BTreeSet<String>>,
 }
 
 impl FakeRouterBuilder {
@@ -834,6 +837,15 @@ impl FakeRouterBuilder {
         self
     }
 
+    /// Answers as KeeneticOS 5.2.2 does after `no dns-proxy filter profile <name>`: the
+    /// configuration has no line of the profile, and the profile list of `show rc` and
+    /// `show sc` still holds it.
+    #[inline]
+    pub fn keeps_removed_filter_profiles(mut self) -> Self {
+        self.filter_profile_residue = Some(BTreeSet::new());
+        self
+    }
+
     /// Lists `Loopback0` owning `127.0.0.1`, the address the fake is reached on, as a router
     /// kcc reaches directly lists the interface whose address kcc connects to.
     ///
@@ -888,6 +900,7 @@ impl FakeRouterBuilder {
             .map_err(BuildError::ConfigFixture)?;
         config.seed_membership(&settings);
         config.show_user_passwords(self.user_passwords);
+        config.keep_removed_filter_profiles(self.filter_profile_residue);
         let mut users = self.users;
         if users.is_empty() {
             users.push(UserSpec {
@@ -1006,6 +1019,7 @@ impl FakeRouter {
             reached_directly: false,
             process_ids: false,
             user_passwords: config_state::UserPasswords::default(),
+            filter_profile_residue: None,
         }
     }
 

@@ -136,6 +136,25 @@ pub(super) fn configuration(ast: &Ast) -> Value {
     Value::Object(root)
 }
 
+/// Lists the custom DNS filter profile `name` in `tree` without any line of it, as the
+/// router keeps a removed one.
+pub(crate) fn list_filter_profile(tree: &mut Value, name: &str) {
+    let mut node = tree;
+    for member in ["dns-proxy", "filter", "profile", name] {
+        let Some(members) = node.as_object_mut() else {
+            return;
+        };
+        node = members
+            .entry(member.to_owned())
+            .or_insert_with(empty_object);
+    }
+    if let Some(profile) = node.as_object_mut() {
+        let _listed: &mut Value = profile
+            .entry("intercept".to_owned())
+            .or_insert_with(|| json!({"enable": true}));
+    }
+}
+
 /// Adds the speed limit, multicast and IPv6 subnet nodes of `show rc`.
 fn options(root: &mut Map<String, Value>, command_lines: &[Vec<String>]) {
     let nodes = [

@@ -296,9 +296,13 @@ answers a bare list whose rows carry the captured keys (`cid`, `known-host`, `ma
 captured); `no mws member <id>` drops the member at once, fixture rows included (assumed; the
 manual says it is left pending a factory reset, and the simulator remembers it with a
 `mws removed-member <id>` line a real router never prints); `show mws associations` answers
-`{}` when there are none. Custom DNS filter profiles (**assumed**: the capture holds none) are
-`show rc dns-proxy` `filter.profile` rows `{name, description}`, and `no dns-proxy filter
-profile <name>` removes the profile with its description.
+`{}` when there are none. Custom DNS filter profiles are the `show rc dns-proxy`
+`filter.profile` object keyed by name, each `{intercept: {enable: true}}` (**captured:
+KeeneticOS 5.2.2**; `description` and the other lines assumed), and `no dns-proxy filter
+profile <name>` removes the profile with its description. KeeneticOS 5.2.2 kept a removed
+profile in that list, in `show sc` too, for at least 16 minutes, with no line of it in the
+configuration text (**captured**); `FakeRouterBuilder::keeps_removed_filter_profiles` does
+the same.
 
 Dynamic DNS (**captured: KN-1811 5.1.10; assumed: other models, 4.3, 5.0**): `show rc dyndns`
 answers `{"profile": {<name>: {...}}}`, an object keyed by profile name that holds only the

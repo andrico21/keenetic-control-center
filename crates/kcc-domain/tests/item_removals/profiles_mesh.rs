@@ -8,7 +8,11 @@ use kcc_domain::{
     mesh,
     vpn_clients::{self, VpnClientChange},
 };
-use kcc_testkit::FaultInjection;
+use kcc_testkit::{
+    FakeRouter, FaultInjection,
+    model::{Model, Profile},
+};
+use serde_json::json;
 
 use super::removals;
 use crate::support::{Fixture, PROFILES, TestResult};
@@ -107,6 +111,57 @@ async fn a_profile_the_router_keeps_fails_its_removal() -> TestResult {
 
     assert!(
         matches!(outcome, Err(WorkflowError::VerificationFailed { field: _ })),
+        "{outcome:?}"
+    );
+    drop(changes);
+    fixture.shutdown().await
+}
+
+/// Todo 56: a router that drops a profile's lines and still lists it has not removed it.
+#[tokio::test]
+async fn a_profile_the_router_still_lists_fails_its_removal() -> TestResult {
+    for firmware in PROFILES {
+        let builder = FakeRouter::builder(Profile::new(Model::Kn1811, firmware)?)
+            .keeps_removed_filter_profiles();
+        let fixture = Fixture::spawn_builder(builder, None).await?;
+        assert!(fixture.handle().configure("dns-proxy filter profile kids"));
+        let mut changes = fixture.changes().await?;
+        let plan = dns::listed::plan(fixture.context(), &profile("kids")).await?;
+
+        let outcome = changes.apply_cli(dns::change_request(&plan)?).await;
+
+        assert!(
+            matches!(
+                &outcome,
+                Err(WorkflowError::VerificationFailed { field }) if field == "/filter/profile/kids"
+            ),
+            "{firmware:?}: {outcome:?}"
+        );
+        assert_eq!(removals(&fixture), ["no dns-proxy filter profile kids"]);
+        drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
+}
+
+/// Todo 56: a new profile the router's profile list does not show is not added.
+#[tokio::test]
+async fn a_profile_the_router_does_not_list_fails_its_addition() -> TestResult {
+    let faults = FaultInjection::default().rc_override("/dns-proxy/filter/profile", json!({}));
+    let fixture = Fixture::spawn_with_faults(PROFILES[0], faults).await?;
+    let addition = DnsChange::FilterProfile {
+        name: "kids".to_owned(),
+    };
+    let plan = dns::plan_change(fixture.context(), &addition)?;
+    let mut changes = fixture.changes().await?;
+
+    let outcome = changes.apply_cli(dns::change_request(&plan)?).await;
+
+    assert!(
+        matches!(
+            &outcome,
+            Err(WorkflowError::VerificationFailed { field }) if field == "/filter/profile/kids"
+        ),
         "{outcome:?}"
     );
     drop(changes);

@@ -31,6 +31,11 @@ All notable changes to this project are documented in this file. The format is b
   `verification_failed` (a new account was removed again), and a removal was reported as
   done without proving anything. kcc now asks for the part the expectation points into, and
   an answer that neither holds it nor says it is not configured proves nothing.
+- **A DNS filter profile the router still lists is not reported removed.** KeeneticOS 5.2.2
+  can drop a profile's configuration lines and keep the profile in its list, which its own web
+  interface shows. kcc checked only the configuration text and reported the removal as done.
+  Adding and removing a profile now also read the profile list, and report
+  `verification_failed` when it disagrees.
 - **A router account password can be set on KeeneticOS 5.2.2.** That firmware reports no
   account password, neither in its configuration nor in `show rc user`, so the read-back
   could never pass: every password set ended `verification_failed` and a new account was

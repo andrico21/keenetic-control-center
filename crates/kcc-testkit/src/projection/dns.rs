@@ -66,27 +66,28 @@ pub(super) fn configured(lines: &[Vec<String>]) -> Value {
     Value::Object(proxy)
 }
 
-/// The `filter.profile` rows `{name, description}` of the custom profiles (assumed shape:
-/// the capture holds no profile); `None` without one.
+/// The `filter.profile` object keyed by the name of each custom profile, as `KeeneticOS`
+/// 5.2.2 lists one: `intercept.enable` (and a `description`, assumed); `None` without one.
 fn filter_profiles(lines: &[Vec<String>]) -> Option<Value> {
-    let mut rows: Vec<Map<String, Value>> = Vec::new();
+    let mut profiles = Map::new();
     for words in matching(lines, &["dns-proxy", "filter", "profile"]) {
         let Some((name, rest)) = words.split_first() else {
             continue;
         };
-        if !rows.iter().any(|row| row.get("name") == Some(&json!(name))) {
-            rows.push(Map::from_iter([("name".to_owned(), json!(name))]));
-        }
-        if let ([keyword, text], Some(row)) = (
-            rest,
-            rows.iter_mut()
-                .find(|row| row.get("name") == Some(&json!(name))),
-        ) && keyword == "description"
+        let Some(profile) = profiles
+            .entry(name.clone())
+            .or_insert_with(|| json!({"intercept": {"enable": true}}))
+            .as_object_mut()
+        else {
+            continue;
+        };
+        if let [keyword, text] = rest
+            && keyword == "description"
         {
-            drop(row.insert("description".to_owned(), json!(text)));
+            drop(profile.insert("description".to_owned(), json!(text)));
         }
     }
-    (!rows.is_empty()).then(|| Value::Array(rows.into_iter().map(Value::Object).collect()))
+    (!profiles.is_empty()).then_some(Value::Object(profiles))
 }
 
 /// The `filter.assign` members of `show rc dns-proxy`: for a host or an interface, the rows

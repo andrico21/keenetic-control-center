@@ -1,6 +1,6 @@
 //! Independent running and startup CLI configuration state.
 
-use alloc::borrow::Cow;
+use alloc::{borrow::Cow, collections::BTreeSet};
 
 use kcc_config::config_text::{Ast, ConfigHeader, Node, ParseError, Token, parse, print};
 use serde_json::{Value, json};
@@ -34,6 +34,9 @@ pub(crate) struct ConfigState {
     agent: String,
     /// What reads show of account passwords.
     user_passwords: UserPasswords,
+    /// The removed custom DNS filter profiles the profile list still holds; `None` when a
+    /// removal leaves nothing behind.
+    profile_residue: Option<BTreeSet<String>>,
 }
 
 impl ConfigState {
@@ -52,12 +55,19 @@ impl ConfigState {
             username: "admin".to_owned(),
             agent: "http/rci".to_owned(),
             user_passwords: UserPasswords::default(),
+            profile_residue: None,
         })
     }
 
     /// Answers every later read with `shown` of the account passwords.
     pub(crate) const fn show_user_passwords(&mut self, shown: UserPasswords) {
         self.user_passwords = shown;
+    }
+
+    /// With `residue`, keeps every custom DNS filter profile removed from now on in the
+    /// profile list.
+    pub(crate) fn keep_removed_filter_profiles(&mut self, residue: Option<BTreeSet<String>>) {
+        self.profile_residue = residue;
     }
 
     /// Adds seed membership to both stores so text and show-rc describe the same topology.
@@ -145,6 +155,11 @@ impl ConfigState {
             {
                 let _: bool = cli_engine::engine::apply(&mut self.startup, line);
             }
+            if let (Some(residue), ["no", "dns-proxy", "filter", "profile", name]) =
+                (&mut self.profile_residue, words.as_slice())
+            {
+                let _: bool = residue.insert((*name).to_owned());
+            }
             message("saved.")
         } else {
             unknown(line)
@@ -170,11 +185,15 @@ impl ConfigState {
 
     /// Projects mutable running or startup configuration into a secret-safe JSON tree.
     pub(crate) fn projection(&self, startup: bool) -> Value {
-        projection::configuration(&self.shown(if startup {
+        let mut tree = projection::configuration(&self.shown(if startup {
             &self.startup
         } else {
             &self.running
-        }))
+        }));
+        for name in self.profile_residue.iter().flatten() {
+            projection::list_filter_profile(&mut tree, name);
+        }
+        tree
     }
 
     /// `ast` as a read answers it: without its account password lines when the router

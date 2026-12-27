@@ -13,15 +13,19 @@
 //! `object-group fqdn <name>` line, which names its whole key. A route's addition is read
 //! back by its row with the gateway, interface and flags it names.
 //!
+//! A custom filter profile is read back twice, on its addition and its removal: by its line
+//! in the running configuration, and by its name in the router's profile list
+//! (`show rc dns-proxy` `filter.profile`), which can keep a profile that has no line.
+//!
 //! What a change needs the router to list first is in [`super::listed`].
 
 use alloc::{format, vec};
 
-use kcc_app::workflow::VerificationSpec;
+use kcc_app::workflow::{PresencePredicate, VerificationSpec};
 use serde_json::{Map, Value, json};
 
 use super::{DnsChange, DnsRoute, readback, rebind};
-use crate::{Result, cli_token, verification::config_spec};
+use crate::{Result, cli_token, pointer, verification::config_spec};
 
 /// The line of a change written inside its context or with keywords the catalog body does
 /// not carry; `None` for a change the catalog renderer writes.
@@ -68,6 +72,12 @@ pub(super) fn verify(change: &DnsChange) -> Vec<VerificationSpec> {
     if let DnsChange::RebindProtect(mode) = change {
         return rebind::verify(*mode);
     }
+    if let DnsChange::FilterProfile { name } = change {
+        return profile(name, true);
+    }
+    if let DnsChange::RemoveFilterProfile { name } = change {
+        return profile(name, false);
+    }
     let spec = if let DnsChange::HttpsUpstream(upstream) = change {
         readback::https(upstream)
     } else if let DnsChange::TlsUpstream(upstream) = change {
@@ -81,16 +91,6 @@ pub(super) fn verify(change: &DnsChange) -> Vec<VerificationSpec> {
     } = change
     {
         readback::name_server_removed(address, domain.as_deref(), interface.as_deref())
-    } else if let DnsChange::RemoveFilterProfile { name } = change {
-        // The profile's own line and every line under it are gone.
-        config_spec(
-            ["dns-proxy", "filter", "profile", name]
-                .into_iter()
-                .map(|word| json!(word))
-                .collect(),
-            4,
-            false,
-        )
     } else if let DnsChange::RemoveStaticHost { domain, address } = change {
         VerificationSpec::lacking(
             resource(&["ip", "host"]),
@@ -123,6 +123,29 @@ pub(super) fn verify(change: &DnsChange) -> Vec<VerificationSpec> {
         return Vec::new();
     };
     vec![spec]
+}
+
+/// The read-backs of the custom filter profile `name`, added (`present`) or removed: its
+/// line, with every line under it, and its name in the router's profile list.
+fn profile(name: &str, present: bool) -> Vec<VerificationSpec> {
+    let line = config_spec(
+        ["dns-proxy", "filter", "profile", name]
+            .into_iter()
+            .map(|word| json!(word))
+            .collect(),
+        4,
+        present,
+    );
+    let listed = VerificationSpec::presence(
+        resource(&["dns-proxy"]),
+        format!("/filter/profile/{}", pointer::escape(name)),
+        if present {
+            PresencePredicate::Present
+        } else {
+            PresencePredicate::Absent
+        },
+    );
+    vec![line, listed]
 }
 
 /// `object-group fqdn <name> <kind> <address>`.
@@ -178,10 +201,9 @@ fn route_row(route: &DnsRoute) -> Value {
 
 /// The read-back of a list entry's removal: no `kind` row of the list `name` holds it.
 fn member_removed(name: &str, kind: &str, address: &str) -> VerificationSpec {
-    let escaped = name.replace('~', "~0").replace('/', "~1");
     VerificationSpec::lacking(
         resource(&["object-group", "fqdn"]),
-        format!("/{escaped}/{kind}"),
+        format!("/{}/{kind}", pointer::escape(name)),
         json!({ "address": address }),
     )
     .keyed(vec!["address".to_owned()])

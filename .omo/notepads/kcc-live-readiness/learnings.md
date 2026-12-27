@@ -1442,3 +1442,4 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 - KeeneticOS 5.2.2 answers `show rc {}` / `show sc {}` with an empty object; the fake router does the same now. Never request the root: name a subtree.
 - `kcc-app` `configuration_read` derives the subtree from the pointer's first segment, fails closed when the answer neither holds nor refuses it; `RciError::is_not_configured` owns the "not found" status.
 - Build slots are shared: a whole-crate test pass over the eight read-back crates takes well over an hour here.
+- DNS filter profiles: KeeneticOS 5.2.2 lists them as an object keyed by name and can keep a removed one with no config line. A removal verified by the config text alone proves nothing about the list the router's UI shows.
