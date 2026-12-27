@@ -15,7 +15,8 @@
 //!
 //! A custom filter profile is read back twice, on its addition and its removal: by its line
 //! in the running configuration, and by its name in the router's profile list
-//! (`show rc dns-proxy` `filter.profile`), which can keep a profile that has no line.
+//! (`show rc dns-proxy filter profile`), which can keep a profile that has no line. That
+//! exact node is asked, not a parent of it, because the router's own web page asks it so.
 //!
 //! What a change needs the router to list first is in [`super::listed`].
 
@@ -137,8 +138,8 @@ fn profile(name: &str, present: bool) -> Vec<VerificationSpec> {
         present,
     );
     let listed = VerificationSpec::presence(
-        resource(&["dns-proxy"]),
-        format!("/filter/profile/{}", pointer::escape(name)),
+        resource(&["dns-proxy", "filter", "profile"]),
+        format!("/{}", pointer::escape(name)),
         if present {
             PresencePredicate::Present
         } else {

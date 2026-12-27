@@ -1,8 +1,8 @@
 //! The custom filter profiles of the router (`dns-proxy filter profile`), and the
 //! preconditions and read-backs of removing one.
 //!
-//! The capture holds no profile, so the shape of `filter.profile` in `show rc dns-proxy` is
-//! assumed: a list of `{name, description}` rows, or an object keyed by the name.
+//! `KeeneticOS` 5.2.2 lists them as an object keyed by the name (`show rc dns-proxy filter
+//! profile`); a list of `{name, description}` rows is read too.
 
 use kcc_app::workflow::VerificationSpec;
 use serde::{Deserialize, Serialize};

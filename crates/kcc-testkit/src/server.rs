@@ -1265,7 +1265,8 @@ impl Shared {
         if names_no_member(request) {
             return Some(Value::Object(Map::new()));
         }
-        if let Some(replayed) = self.replay.rc(request) {
+        if let Some(mut replayed) = self.replay.rc(request) {
+            list_filter_profiles_when_asked(request, &mut replayed);
             return rc_absent::answer(request, replayed, false);
         }
         let fixture = tree::read_through(settings, request);
@@ -1276,6 +1277,7 @@ impl Shared {
         for (pointer, value) in &self.faults.rc_overrides {
             set_pointer(&mut merged, pointer, value.clone());
         }
+        list_filter_profiles_when_asked(request, &mut merged);
         rc_absent::answer(request, merged, true)
     }
 
@@ -1535,6 +1537,32 @@ fn set_pointer(root: &mut Value, pointer: &str, value: Value) {
 /// with an empty object, not with the whole configuration.
 fn names_no_member(request: &Value) -> bool {
     request.as_object().is_some_and(Map::is_empty)
+}
+
+/// Lists the custom DNS filter profiles only to the request that names their node.
+///
+/// `dns-proxy filter profile` answers the list, `{}` when there is none, and a request for a
+/// parent of it answers without it (the simulator's strict reading: kcc must ask the node the
+/// router's web page asks).
+fn list_filter_profiles_when_asked(request: &Value, answer: &mut Value) {
+    const LIST: &str = "/dns-proxy/filter/profile";
+    if request.get("dns-proxy").is_none()
+        || answer.get("dns-proxy").is_some_and(rc_absent::is_refusal)
+    {
+        return;
+    }
+    if request.pointer(LIST).is_some() {
+        if answer.pointer(LIST).is_none() {
+            set_pointer(answer, LIST, Value::Object(Map::new()));
+        }
+    } else if let Some(filter) = answer
+        .pointer_mut("/dns-proxy/filter")
+        .and_then(Value::as_object_mut)
+    {
+        drop(filter.remove("profile"));
+    } else {
+        // no filter node: nothing lists a profile
+    }
 }
 
 /// Splits an RCI path into its non-empty segments.

@@ -1443,3 +1443,4 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 - `kcc-app` `configuration_read` derives the subtree from the pointer's first segment, fails closed when the answer neither holds nor refuses it; `RciError::is_not_configured` owns the "not found" status.
 - Build slots are shared: a whole-crate test pass over the eight read-back crates takes well over an hour here.
 - DNS filter profiles: KeeneticOS 5.2.2 lists them as an object keyed by name and can keep a removed one with no config line. A removal verified by the config text alone proves nothing about the list the router's UI shows.
+- Ask the exact node the router's web page asks (`show rc dns-proxy filter profile`), named in `VerificationSpec::path`; never derive requests from pointer segments (they carry data names). The fake answers the profile list only to that request (strict simulation, omission from a parent is NOT proven).

@@ -28,8 +28,11 @@ pub(super) const WRITES: &[OperationDescriptor] = &[
     descriptor::write("nextdns_assign", "nextdns assign"),
 ];
 
-/// Reads the DNS roots of the running configuration, each in its own item of one batch;
-/// a root the router lacks ("not found") is absent.
+/// Reads the DNS roots of the running configuration and the custom filter profile list.
+///
+/// Each is its own item of one batch; a node the router lacks ("not found") is absent. The
+/// list is asked by its own node, as the router's web page asks it, and is put into
+/// `dns-proxy` as `filter.profile`.
 ///
 /// # Errors
 ///
@@ -43,16 +46,39 @@ pub(super) async fn read_configuration(router: &RouterCtx) -> Result<DnsConfigur
         ("ip", serde_json::json!({"host": {}, "name-server": {}})),
         ("object-group", serde_json::json!({"fqdn": {}})),
         ("nextdns", serde_json::json!({})),
+        ("dns-proxy", serde_json::json!({"filter": {"profile": {}}})),
     ];
-    let nodes = rc_nodes::read(router, &requested).await?;
-    let tree: serde_json::Map<String, Value> = requested
+    let mut nodes = rc_nodes::read(router, &requested).await?;
+    let listed = nodes
+        .pop()
+        .flatten()
+        .and_then(|mut proxy| proxy.pointer_mut("/filter/profile").map(Value::take));
+    let mut tree: serde_json::Map<String, Value> = requested
         .iter()
         .zip(nodes)
         .filter_map(|((name, _), node)| Some(((*name).to_owned(), node?)))
         .collect();
+    if let Some(profiles) = listed {
+        merge_profiles(&mut tree, profiles);
+    }
     decode::value(
         router.client.log_id(),
         "show rc dns-proxy ip object-group nextdns",
         &Value::Object(tree),
     )
+}
+
+/// Puts the router's custom filter profile list into the `dns-proxy` node of `tree`.
+fn merge_profiles(tree: &mut serde_json::Map<String, Value>, profiles: Value) {
+    let proxy = tree
+        .entry("dns-proxy")
+        .or_insert_with(|| Value::Object(serde_json::Map::new()));
+    if let Some(members) = proxy.as_object_mut()
+        && let Some(filter) = members
+            .entry("filter")
+            .or_insert_with(|| Value::Object(serde_json::Map::new()))
+            .as_object_mut()
+    {
+        drop(filter.insert("profile".to_owned(), profiles));
+    }
 }

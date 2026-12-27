@@ -133,7 +133,7 @@ async fn a_profile_the_router_still_lists_fails_its_removal() -> TestResult {
         assert!(
             matches!(
                 &outcome,
-                Err(WorkflowError::VerificationFailed { field }) if field == "/filter/profile/kids"
+                Err(WorkflowError::VerificationFailed { field }) if field == "/kids"
             ),
             "{firmware:?}: {outcome:?}"
         );
@@ -160,12 +160,50 @@ async fn a_profile_the_router_does_not_list_fails_its_addition() -> TestResult {
     assert!(
         matches!(
             &outcome,
-            Err(WorkflowError::VerificationFailed { field }) if field == "/filter/profile/kids"
+            Err(WorkflowError::VerificationFailed { field }) if field == "/kids"
         ),
         "{outcome:?}"
     );
     drop(changes);
     fixture.shutdown().await
+}
+
+/// Todo 56: a new profile is added and verified, listed by name, and the last one is removed,
+/// on a router that lists profiles only when asked for the list itself.
+#[tokio::test]
+async fn a_profile_is_added_listed_and_removed_to_none() -> TestResult {
+    for firmware in PROFILES {
+        let fixture = Fixture::spawn(firmware).await?;
+        let mut changes = fixture.changes().await?;
+        let addition = DnsChange::FilterProfile {
+            name: "kids".to_owned(),
+        };
+
+        let added = dns::plan_change(fixture.context(), &addition)?;
+        drop(changes.apply_cli(dns::change_request(&added)?).await?);
+        let held = dns::read_configuration(fixture.context()).await?;
+        let listed = dns::profiles::custom_filters("fake", held.dns_proxy.as_ref())?;
+        let plan = dns::listed::plan(fixture.context(), &profile("kids")).await?;
+        drop(changes.apply_cli(dns::change_request(&plan)?).await?);
+
+        assert_eq!(
+            listed
+                .iter()
+                .map(|row| row.name.as_str())
+                .collect::<Vec<_>>(),
+            ["kids"],
+            "{firmware:?}"
+        );
+        assert!(
+            !fixture
+                .handle()
+                .running_config_text()
+                .contains("filter profile")
+        );
+        drop(changes);
+        fixture.shutdown().await?;
+    }
+    Ok(())
 }
 
 /// Todo 49: a profile removal that finds another profile gone afterwards is not verified.
