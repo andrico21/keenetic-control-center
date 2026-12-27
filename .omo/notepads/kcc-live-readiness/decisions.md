@@ -1035,3 +1035,9 @@ The fail-safe timer opt-in stays. Release 1.0.1 is not wanted as a topic: intern
 ## 2026-12-25 Owner answers
 1 raw-request hardening: NO. 2 reading the running configuration (read-only): YES, anytime. 3 kcc-diag debug image: YES.
 Finding: KeeneticOS 5.2.2 (NC-1812) writes NO `user ... password` lines in the running configuration (5 users, only `tag` lines) and `show rc user` answers no password either.
+
+## 2026-12-27 Secret lines on the owner 5.2.2 router (shapes only)
+Present as `ns3`: interface authentication password, wpa-psk, iapp key, mws psk/iapp key, nvox sip password; wireguard preshared-key present. Absent: every `user ... password` line. So only account passwords are unreported; the BACKLOG "unproven" entry for PPP, Wi-Fi PSK and nvox is answered (dyndns and IKE are not configured there, still unknown).
+
+## 2026-12-27 Owner: ask before any router contact
+"what the fuck you bitch doing with my router?" - do not send the router anything without asking first; say what will be read. kcc-diag stopped. Correction: it is NOT proven the router omits a non-empty child from a parent answer.

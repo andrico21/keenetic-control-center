@@ -606,7 +606,10 @@
         "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8",
         "opencode:ses_d4d1e7adfffef19hs4bikMVaJa",
         "opencode:ses_d4c87d526ffeftMQmPJXOaqk08",
-        "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr"
+        "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr",
+        "opencode:ses_d490e84aaffe9hgUOxmVLcPj4Y",
+        "opencode:ses_d47fbd338ffe7DYOZfysaKAm0T",
+        "opencode:ses_d47df99baffeVwkids8HhGOajF"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -1067,12 +1070,15 @@
         "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8": "appended",
         "opencode:ses_d4d1e7adfffef19hs4bikMVaJa": "appended",
         "opencode:ses_d4c87d526ffeftMQmPJXOaqk08": "appended",
-        "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr": "appended"
+        "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr": "appended",
+        "opencode:ses_d490e84aaffe9hgUOxmVLcPj4Y": "appended",
+        "opencode:ses_d47fbd338ffe7DYOZfysaKAm0T": "appended",
+        "opencode:ses_d47df99baffeVwkids8HhGOajF": "appended"
       },
       "status": "completed",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-12-26T18:19:19.833Z",
+      "updated_at": "2026-12-27T15:31:09.033Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
@@ -1191,6 +1197,15 @@
           "agent": "Sisyphus-Junior",
           "category": "unspecified-low",
           "updated_at": "2026-12-26T18:19:19.833Z"
+        },
+        "todo:56": {
+          "task_key": "todo:56",
+          "task_label": "56",
+          "task_title": "A real router answers `show rc {}` (the whole configuration) with an empty object: every read-back that asks for it fails (presence) or passes falsely (absence)",
+          "session_id": "opencode:ses_d47df99baffeVwkids8HhGOajF",
+          "agent": "Sisyphus-Junior",
+          "category": "deep-low",
+          "updated_at": "2026-12-27T15:31:09.033Z"
         }
       },
       "ended_at": "2026-12-25T05:45:40.132Z",
@@ -1201,7 +1216,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "completed",
-  "updated_at": "2026-12-26T18:19:19.833Z",
+  "updated_at": "2026-12-27T15:31:09.033Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -1661,7 +1676,10 @@
     "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8",
     "opencode:ses_d4d1e7adfffef19hs4bikMVaJa",
     "opencode:ses_d4c87d526ffeftMQmPJXOaqk08",
-    "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr"
+    "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr",
+    "opencode:ses_d490e84aaffe9hgUOxmVLcPj4Y",
+    "opencode:ses_d47fbd338ffe7DYOZfysaKAm0T",
+    "opencode:ses_d47df99baffeVwkids8HhGOajF"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -2122,7 +2140,10 @@
     "opencode:ses_d4e6909b6ffeplKhU84Xwd9ED8": "appended",
     "opencode:ses_d4d1e7adfffef19hs4bikMVaJa": "appended",
     "opencode:ses_d4c87d526ffeftMQmPJXOaqk08": "appended",
-    "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr": "appended"
+    "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr": "appended",
+    "opencode:ses_d490e84aaffe9hgUOxmVLcPj4Y": "appended",
+    "opencode:ses_d47fbd338ffe7DYOZfysaKAm0T": "appended",
+    "opencode:ses_d47df99baffeVwkids8HhGOajF": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
@@ -2242,6 +2263,15 @@
       "agent": "Sisyphus-Junior",
       "category": "unspecified-low",
       "updated_at": "2026-12-26T18:19:19.833Z"
+    },
+    "todo:56": {
+      "task_key": "todo:56",
+      "task_label": "56",
+      "task_title": "A real router answers `show rc {}` (the whole configuration) with an empty object: every read-back that asks for it fails (presence) or passes falsely (absence)",
+      "session_id": "opencode:ses_d47df99baffeVwkids8HhGOajF",
+      "agent": "Sisyphus-Junior",
+      "category": "deep-low",
+      "updated_at": "2026-12-27T15:31:09.033Z"
     }
   },
   "agent": "atlas",

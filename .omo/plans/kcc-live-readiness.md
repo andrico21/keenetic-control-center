@@ -865,6 +865,8 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
 
 - [x] 55. Router user password on 5.2.2 cannot be read back: stop reporting failure (and removing the account) when the router accepted it
 
+- [x] 56. A real router answers `show rc {}` (the whole configuration) with an empty object: every read-back that asks for it fails (presence) or passes falsely (absence)
+
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
 - [x] F1. Plan compliance audit
