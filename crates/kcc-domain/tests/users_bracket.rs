@@ -171,7 +171,7 @@ async fn an_unapplied_write_warns_once_that_it_did_not_apply() -> TestResult {
 #[tokio::test]
 async fn a_failed_read_back_warns_once_that_it_could_not_be_read() -> TestResult {
     for firmware in PROFILES {
-        let faults = FaultInjection::default().fail_read_matching("\"rc\":{}", 1);
+        let faults = FaultInjection::default().fail_read_matching("\"rc\":{\"user\"", 1);
 
         let (_failure, warning, _log) = failed_add(firmware, faults).await?;
 

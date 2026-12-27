@@ -1262,6 +1262,9 @@ impl Shared {
     /// The `show rc` answer to `request`; `None` when the router fails the request with
     /// HTTP 500 (two or more sub-keys under a node the running configuration lacks).
     fn rc_answer(&self, settings: &Value, request: &Value) -> Option<Value> {
+        if names_no_member(request) {
+            return Some(Value::Object(Map::new()));
+        }
         if let Some(replayed) = self.replay.rc(request) {
             return rc_absent::answer(request, replayed, false);
         }
@@ -1299,6 +1302,10 @@ impl Shared {
                 continue;
             }
             if key == "sc" {
+                if names_no_member(sub) {
+                    drop(answer.insert(key.clone(), Value::Object(Map::new())));
+                    continue;
+                }
                 let fixture = tree::read_through(settings, sub);
                 let projected = lock(&self.config).projection(true);
                 let dynamic = tree::read_through(&projected, sub);
@@ -1522,6 +1529,12 @@ fn set_pointer(root: &mut Value, pointer: &str, value: Value) {
         node = map.entry(segment.to_owned()).or_insert(Value::Null);
     }
     *node = value;
+}
+
+/// Whether a `show rc` / `show sc` request names no member: `KeeneticOS` 5.2.2 answers it
+/// with an empty object, not with the whole configuration.
+fn names_no_member(request: &Value) -> bool {
+    request.as_object().is_some_and(Map::is_empty)
 }
 
 /// Splits an RCI path into its non-empty segments.

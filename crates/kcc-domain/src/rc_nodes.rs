@@ -10,12 +10,6 @@ use serde_json::{Value, json};
 
 use crate::{DomainError, RouterCtx};
 
-/// The router's ident of a "not found" configuration node.
-const NOT_FOUND_IDENT: &str = "Core::Configurator";
-
-/// The router's code of a "not found" configuration node on 5.1.10.
-const NOT_FOUND_CODE: &str = "1179781";
-
 /// Reads `nodes` (a top-level node and the request below it, `{}` for the whole node) in
 /// one batch: each node's answer, or `None` for a node the router answers "not found".
 ///
@@ -63,14 +57,7 @@ fn answered(
             })?;
             Ok(tree.get(node).cloned())
         }
-        Err(RciError::Rci {
-            pointer: _,
-            code,
-            ident,
-            message,
-        }) if ident == NOT_FOUND_IDENT
-            && (code == NOT_FOUND_CODE || message.starts_with("not found")) =>
-        {
+        Err(error) if error.is_not_configured() => {
             tracing::debug!(
                 target: "kcc_domain::rc_nodes",
                 router = %router.client.log_id(),

@@ -615,6 +615,21 @@ pub enum RciError {
     Validation,
 }
 
+impl RciError {
+    /// Whether the router answered that the running configuration lacks the node asked
+    /// for: the "not found" status of a `show rc` read.
+    #[inline]
+    #[must_use]
+    pub fn is_not_configured(&self) -> bool {
+        matches!(
+            self,
+            Self::Rci { ident, code, message, .. }
+                if ident == "Core::Configurator"
+                    && (code == "1179781" || message.starts_with("not found"))
+        )
+    }
+}
+
 impl fmt::Debug for RciError {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

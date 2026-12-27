@@ -45,6 +45,9 @@ mod batch_outcomes;
 #[path = "workflow/cli_partial.rs"]
 mod cli_partial;
 
+#[path = "workflow/config_readback.rs"]
+mod config_readback;
+
 #[path = "workflow/conflicts.rs"]
 mod conflicts;
 

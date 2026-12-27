@@ -105,15 +105,20 @@ pub(super) async fn verify(
         }
     };
     if !satisfied {
-        return Err(WorkflowError::VerificationFailed {
-            field: if spec.field.is_empty() {
-                spec.path.join("/")
-            } else {
-                spec.field.clone()
-            },
-        });
+        return Err(unmet(spec));
     }
     Ok(Proof::ReadBack)
+}
+
+/// The failure of `spec`, naming its pointer, or its resource when it has none.
+fn unmet(spec: &VerificationSpec) -> WorkflowError {
+    WorkflowError::VerificationFailed {
+        field: if spec.field.is_empty() {
+            spec.path.join("/")
+        } else {
+            spec.field.clone()
+        },
+    }
 }
 
 /// One fresh read of a verification's resource.
@@ -148,13 +153,7 @@ impl<'spec> Readback<'spec> {
         let path = RciPath::from_segments(&spec.path).map_err(|_error| RciError::Validation)?;
         let configuration = spec.path.starts_with(&["show".to_owned(), "rc".to_owned()]);
         let actual = if configuration {
-            let tree = spec
-                .path
-                .iter()
-                .skip(2)
-                .rev()
-                .fold(json!({}), |child, segment| json!({segment:child}));
-            client.show_rc(tree).await?.configuration_tree().clone()
+            configuration_read(client, spec).await?
         } else {
             let RciBody::Json(response) = client.show(&path, &()).await? else {
                 return Err(WorkflowError::VerificationFailed {
@@ -250,8 +249,7 @@ impl<'spec> Readback<'spec> {
         let Some(mut at) = self.selected() else {
             return false;
         };
-        for segment in self.spec.field.split('/').skip(1) {
-            let name = segment.replace("~1", "/").replace("~0", "~");
+        for name in members(&self.spec.field) {
             at = match at {
                 Value::Object(members) => match members.get(&name) {
                     Some(member) => member,
@@ -272,6 +270,53 @@ impl<'spec> Readback<'spec> {
         }
         false
     }
+}
+
+/// Reads the part of the configuration `spec` points into: the subtree its path names below
+/// `show rc`, or else the one its pointer starts in. A router answers `show rc` naming no
+/// member with an empty object (KeeneticOS 5.2.2), which would show every entry absent, so
+/// an expectation that names no subtree fails.
+///
+/// The answer holds that subtree's first node, empty when the router answers it "not found".
+///
+/// # Errors
+/// [`WorkflowError`] when the expectation names no subtree, the read fails, or the answer
+/// neither holds the node nor refuses it.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, only reads router state.
+async fn configuration_read(
+    client: &RciClient,
+    spec: &VerificationSpec,
+) -> Result<Value, WorkflowError> {
+    let mut nodes: Vec<String> = spec.path.iter().skip(2).cloned().collect();
+    if nodes.is_empty() {
+        nodes.extend(members(&spec.field).next());
+    }
+    let top = nodes.first().cloned().ok_or_else(|| unmet(spec))?;
+    let tree = nodes
+        .into_iter()
+        .rev()
+        .fold(json!({}), |child, node| json!({node: child}));
+    match client.show_rc(tree).await {
+        Ok(answer) => {
+            let answered = answer.configuration_tree();
+            answered
+                .get(&top)
+                .is_some()
+                .then(|| answered.clone())
+                .ok_or_else(|| unmet(spec))
+        }
+        Err(error) if error.is_not_configured() => Ok(json!({top: {}})),
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// The member names a JSON pointer walks through, unescaped.
+fn members(pointer: &str) -> impl Iterator<Item = String> {
+    pointer
+        .split('/')
+        .skip(1)
+        .map(|segment| segment.replace("~1", "/").replace("~0", "~"))
 }
 
 /// Compares a non-secret command, or a credential's presence or replacement, against a

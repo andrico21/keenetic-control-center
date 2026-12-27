@@ -24,6 +24,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **Writes are read back correctly on KeeneticOS 5.2.2.** A read of the whole configuration
+  (`show rc` naming no member) answers empty there, and kcc's read-back of accounts,
+  services, schedules, logging, DNS entries, KeenDNS, VPN servers, traffic limits, segments
+  and internet connections asked for it: a successful change was reported
+  `verification_failed` (a new account was removed again), and a removal was reported as
+  done without proving anything. kcc now asks for the part the expectation points into, and
+  an answer that neither holds it nor says it is not configured proves nothing.
 - **A router account password can be set on KeeneticOS 5.2.2.** That firmware reports no
   account password, neither in its configuration nor in `show rc user`, so the read-back
   could never pass: every password set ended `verification_failed` and a new account was

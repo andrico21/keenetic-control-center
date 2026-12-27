@@ -119,9 +119,9 @@ mod tests {
     }
 
     /// Stores [`SECRET_COMMANDS`] on the router of `client` and returns the JSON documents
-    /// a client then reads: `show interface` and the running settings tree.
+    /// a client then reads: `show interface` and the running settings of `nodes`.
     // NOT cancel-safe: a dropped call may leave only some of the secrets stored.
-    async fn store_and_read(client: &RciClient) -> TestResult<[Value; 2]> {
+    async fn store_and_read(client: &RciClient, nodes: &[String]) -> TestResult<[Value; 2]> {
         let mut stored = 0_usize;
         for (index, command) in SECRET_COMMANDS.into_iter().enumerate() {
             let tail = if command.starts_with("crypto ike") {
@@ -145,12 +145,18 @@ mod tests {
             RciBody::Json(response) => response.value,
             RciBody::Text(_) | _ => return Err("show interface answers JSON".into()),
         };
-        let settings = client
-            .show_rc(json!({}))
-            .await?
-            .configuration_tree()
-            .clone();
-        Ok([shown, settings])
+        let mut running = Map::new();
+        for node in nodes {
+            match client.show_rc(json!({node: {}})).await {
+                Ok(answer) => {
+                    let found = answer.configuration_tree().get(node).cloned();
+                    drop(running.insert(node.clone(), found.unwrap_or_default()));
+                }
+                Err(error) if error.is_not_configured() => {}
+                Err(error) => return Err(error.into()),
+            }
+        }
+        Ok([shown, Value::Object(running)])
     }
 
     /// The shared masker masks every member and word the former classifiers masked.
@@ -168,7 +174,15 @@ mod tests {
         for model in Model::ALL {
             for firmware in model.firmware_lines() {
                 let router = FakeRouter::builder(Profile::new(model, *firmware)?).build()?;
-                documents.push(router.settings());
+                let settings = router.settings();
+                let nodes: BTreeSet<String> = settings
+                    .as_object()
+                    .into_iter()
+                    .flat_map(Map::keys)
+                    .cloned()
+                    .chain(["interface", "crypto"].map(str::to_owned))
+                    .collect();
+                documents.push(settings);
                 let (address, handle) = router.serve(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
                 let client = RciClient::connect_with(
                     format!("http://{address}").parse()?,
@@ -177,7 +191,8 @@ mod tests {
                         .with_outbound(OutboundPolicy::default().with_loopback(true)),
                 )
                 .await?;
-                documents.extend(store_and_read(&client).await?);
+                let nodes = nodes.into_iter().collect::<Vec<_>>();
+                documents.extend(store_and_read(&client, &nodes).await?);
                 texts.extend([handle.running_config_text(), handle.startup_config_text()]);
                 handle.shutdown().await?;
             }

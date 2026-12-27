@@ -300,31 +300,22 @@ mod tests {
         Ok(())
     }
 
-    /// Todo 31: a whole-tree `show rc` of a replayed router carries no node the router refuses.
-    ///
-    /// The router answers the "not found" status to a request that names the missing root;
-    /// a request for the whole tree lists the nodes the configuration has and omits the others,
-    /// so a read-back of one setting (a whole-tree read) is not failed by a node nobody asked for.
+    /// Todo 56: `show rc` / `show sc` naming no member answers empty, as `KeeneticOS` 5.2.2
+    /// does, live and replayed, however many roots the configuration holds.
     #[tokio::test]
-    async fn a_whole_tree_read_of_a_replay_omits_the_refused_roots() -> TestResult {
-        let (_, fixture) = REFUSED.first().ok_or("a refused fixture")?;
-        let expected: Value = serde_json::from_str(fixture)?;
-        let status = expected.get("vpn-server").cloned().ok_or("status")?;
-        let fake = FakeRouter::builder(Profile::default())
-            .rc_fixture("/vpn-server", status)
+    async fn a_read_naming_no_member_answers_empty() -> TestResult {
+        let replayed = FakeRouter::builder(Profile::default())
             .rc_fixture("/service", json!({"sstp-server": true}))
             .replayed()
             .build()?;
-        let (app, cookie) = signed_in(&fake).await?;
+        for fake in [FakeRouter::builder(Profile::default()).build()?, replayed] {
+            let (app, cookie) = signed_in(&fake).await?;
+            for verb in ["rc", "sc"] {
+                let tree = answer(&app, &cookie, &json!({"show": {verb: {}}})).await?;
 
-        let tree = answer(&app, &cookie, &json!({"show": {"rc": {}}})).await?;
-        let named = answer(&app, &cookie, &shown("vpn-server", &json!({}))).await?;
-
-        assert_eq!(
-            tree,
-            json!({"show": {"rc": {"service": {"sstp-server": true}}}})
-        );
-        assert_eq!(named, json!({"show": {"rc": expected}}));
+                assert_eq!(tree, json!({"show": {verb: {}}}));
+            }
+        }
         Ok(())
     }
 }
