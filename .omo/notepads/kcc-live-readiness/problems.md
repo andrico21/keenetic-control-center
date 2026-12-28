@@ -46,3 +46,6 @@ Open: macOS cancel cause, land ci/w52, re-verify w52d/e/f fix rounds, stack them
 
 ## 2026-12-27 Real-router finding (owner checklist)
 KeeneticOS 5.2.2: POST {"show":{"rc":{}}} answers {"show":{"rc":{}}} (empty). Subtree reads ({"show":{"rc":{"user":{}}}}) answer. Fake router returned the whole tree, so every test passed. 16 verification sites in 12 kcc-domain files use path ["show","rc"].
+
+## 2026-12-28 todo 57 verifier notes (not blocking)
+Test gaps (survivors): empty-file guard, cache key per login, ChangeSet drop forgets, overtaken comparison, cache expiry, save waits, config page forces compare, Entware preflight on unknown. Two identical non-configuration 200 bodies compare as saved (needs a misbehaving proxy). Save-never-settles costs ~242 requests in 30 s. Real router: whether the two files hold identical command lines is unverified (asked the owner).

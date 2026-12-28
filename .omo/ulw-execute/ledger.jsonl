@@ -1264,3 +1264,4 @@
 {"event":"landed","note":"todo 54 (incident: no unasked fail-safe timer, half-made account removed) 600b067e on master; CI 51933776370 green 25/25; verifier findings D1-D7 and N1 addressed; D1 reported only"}
 {"event":"landed","note":"todo 55 (unreported passwords on 5.2.2) 44ee29d7 on master; CI 51996548555 green 25/25; verifier findings fixed"}
 {"event":"landed","note":"todo 56 (empty show rc, DNS profile list) a906c6ac on master; CI 52139432099 green 25/25; kcc-diag stopped"}
+{"event":"landed","note":"todo 57 (truthful saved state) 06083515 on master; CI 52220745114 green 25/25; verifier confirmed"}

@@ -867,6 +867,8 @@ W2 and W3 hold fewer than five todos and W6-W9 one each because they contain exa
 
 - [x] 56. A real router answers `show rc {}` (the whole configuration) with an empty object: every read-back that asks for it fails (presence) or passes falsely (absence)
 
+- [x] 57. Saved state is wrong on real routers: `show last-change` has no `unsaved` field, so kcc says "All saved" and hides Save to startup
+
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
 - [x] F1. Plan compliance audit

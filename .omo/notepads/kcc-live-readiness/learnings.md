@@ -1444,3 +1444,9 @@ Capture dir .omo/evidence/live/run11/NC-1812-5.2.2 (gitignored): 183 files, 205 
 - Build slots are shared: a whole-crate test pass over the eight read-back crates takes well over an hour here.
 - DNS filter profiles: KeeneticOS 5.2.2 lists them as an object keyed by name and can keep a removed one with no config line. A removal verified by the config text alone proves nothing about the list the router's UI shows.
 - Ask the exact node the router's web page asks (`show rc dns-proxy filter profile`), named in `VerificationSpec::path`; never derive requests from pointer segments (they carry data names). The fake answers the profile list only to that request (strict simulation, omission from a parent is NOT proven).
+
+## 2026-12-28 Todo 57
+- A fake-router member no real router sends hides a whole defect class: compare fake answers' top-level keys with captures. `show last-change` real keys: agent, checksum, date, easyconfig, fail-safe, user.
+- Saved state: `kcc_app::saved_state` only (two-file comparison); never read `unsaved` from last-change.
+- Any new reader of the startup configuration needs a row in kcc-migrate/tests/saved_readers.txt.
+- A page whose render now downloads a config consumes `fail_read_matching("running-config.txt", 1)` in older tests.

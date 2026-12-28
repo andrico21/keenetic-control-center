@@ -609,7 +609,10 @@
         "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr",
         "opencode:ses_d490e84aaffe9hgUOxmVLcPj4Y",
         "opencode:ses_d47fbd338ffe7DYOZfysaKAm0T",
-        "opencode:ses_d47df99baffeVwkids8HhGOajF"
+        "opencode:ses_d47df99baffeVwkids8HhGOajF",
+        "opencode:ses_d46b70ee0ffeyuLHi7GCszdsyK",
+        "opencode:ses_d4577587dffe8IdtHNKQ5MLtNQ",
+        "opencode:ses_d45771ff5ffes7rhw55qCyHTc5"
       ],
       "session_origins": {
         "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -1073,12 +1076,15 @@
         "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr": "appended",
         "opencode:ses_d490e84aaffe9hgUOxmVLcPj4Y": "appended",
         "opencode:ses_d47fbd338ffe7DYOZfysaKAm0T": "appended",
-        "opencode:ses_d47df99baffeVwkids8HhGOajF": "appended"
+        "opencode:ses_d47df99baffeVwkids8HhGOajF": "appended",
+        "opencode:ses_d46b70ee0ffeyuLHi7GCszdsyK": "appended",
+        "opencode:ses_d4577587dffe8IdtHNKQ5MLtNQ": "appended",
+        "opencode:ses_d45771ff5ffes7rhw55qCyHTc5": "appended"
       },
       "status": "completed",
       "worktree_path": null,
       "started_at": "2026-11-26T03:50:56.000Z",
-      "updated_at": "2026-12-27T15:31:09.033Z",
+      "updated_at": "2026-12-28T02:44:46.230Z",
       "agent": "atlas",
       "task_sessions": {
         "todo:1": {
@@ -1206,6 +1212,15 @@
           "agent": "Sisyphus-Junior",
           "category": "deep-low",
           "updated_at": "2026-12-27T15:31:09.033Z"
+        },
+        "todo:57": {
+          "task_key": "todo:57",
+          "task_label": "57",
+          "task_title": "Saved state is wrong on real routers: `show last-change` has no `unsaved` field, so kcc says \"All saved\" and hides Save to startup",
+          "session_id": "opencode:ses_d4577587dffe8IdtHNKQ5MLtNQ",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "updated_at": "2026-12-28T02:44:36.316Z"
         }
       },
       "ended_at": "2026-12-25T05:45:40.132Z",
@@ -1216,7 +1231,7 @@
   "active_plan": "/home/andrico/keenetic-control-center/.omo/plans/kcc-live-readiness.md",
   "started_at": "2026-11-26T03:50:56.000Z",
   "status": "completed",
-  "updated_at": "2026-12-27T15:31:09.033Z",
+  "updated_at": "2026-12-28T02:44:46.230Z",
   "session_ids": [
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9",
     "opencode:ses_dea02a81bffe9ID9gFsKPigrtc",
@@ -1679,7 +1694,10 @@
     "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr",
     "opencode:ses_d490e84aaffe9hgUOxmVLcPj4Y",
     "opencode:ses_d47fbd338ffe7DYOZfysaKAm0T",
-    "opencode:ses_d47df99baffeVwkids8HhGOajF"
+    "opencode:ses_d47df99baffeVwkids8HhGOajF",
+    "opencode:ses_d46b70ee0ffeyuLHi7GCszdsyK",
+    "opencode:ses_d4577587dffe8IdtHNKQ5MLtNQ",
+    "opencode:ses_d45771ff5ffes7rhw55qCyHTc5"
   ],
   "session_origins": {
     "opencode:ses_dea0797c5ffeI3gP0PImEMmni9": "direct",
@@ -2143,7 +2161,10 @@
     "opencode:ses_d4c6bf9ffffe3sxcN5717AUYPr": "appended",
     "opencode:ses_d490e84aaffe9hgUOxmVLcPj4Y": "appended",
     "opencode:ses_d47fbd338ffe7DYOZfysaKAm0T": "appended",
-    "opencode:ses_d47df99baffeVwkids8HhGOajF": "appended"
+    "opencode:ses_d47df99baffeVwkids8HhGOajF": "appended",
+    "opencode:ses_d46b70ee0ffeyuLHi7GCszdsyK": "appended",
+    "opencode:ses_d4577587dffe8IdtHNKQ5MLtNQ": "appended",
+    "opencode:ses_d45771ff5ffes7rhw55qCyHTc5": "appended"
   },
   "plan_name": "kcc-live-readiness",
   "task_sessions": {
@@ -2272,6 +2293,15 @@
       "agent": "Sisyphus-Junior",
       "category": "deep-low",
       "updated_at": "2026-12-27T15:31:09.033Z"
+    },
+    "todo:57": {
+      "task_key": "todo:57",
+      "task_label": "57",
+      "task_title": "Saved state is wrong on real routers: `show last-change` has no `unsaved` field, so kcc says \"All saved\" and hides Save to startup",
+      "session_id": "opencode:ses_d4577587dffe8IdtHNKQ5MLtNQ",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "updated_at": "2026-12-28T02:44:36.316Z"
     }
   },
   "agent": "atlas",
