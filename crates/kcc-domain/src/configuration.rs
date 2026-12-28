@@ -80,8 +80,6 @@ impl FailSafeState {
 pub struct LastChangeState {
     /// Running configuration checksum.
     pub checksum: Option<String>,
-    /// Whether running differs from startup.
-    pub unsaved: Option<bool>,
     /// Last-changing agent.
     pub agent: Option<String>,
     /// Last-changing user.
@@ -360,7 +358,6 @@ pub fn workflow_last_change(state: &LastChangeState) -> Result<LastChange> {
         state.checksum.clone().ok_or(DomainError::InvalidResponse)?,
         state.agent.clone().unwrap_or_default(),
         state.user.clone().unwrap_or_default(),
-        state.unsaved.unwrap_or(false),
         serde_json::to_value(state.fail_safe.as_ref())
             .map_err(|_error| DomainError::InvalidResponse)?,
     ))

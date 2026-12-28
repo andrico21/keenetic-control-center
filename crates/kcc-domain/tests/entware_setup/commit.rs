@@ -4,13 +4,11 @@
 use kcc_app::{
     audit::{Actor, ActorKind},
     jobs::JobStatus,
+    saved_state::{self, SavedState},
 };
-use kcc_domain::{
-    configuration,
-    entware::{
-        self,
-        setup::{SetupFailure, SetupStep},
-    },
+use kcc_domain::entware::{
+    self,
+    setup::{SetupFailure, SetupStep},
 };
 use kcc_testkit::{
     FaultInjection,
@@ -67,8 +65,11 @@ async fn kn1811_setup_commits_the_components_then_installs_entware() -> TestResu
         assert!(after.components.contains("opkg") && after.components.contains("ext"));
         let settings = entware::read_settings(lab.fixture.context()).await?;
         assert_eq!(settings.disk.as_deref(), Some(DRIVE), "{firmware}");
-        let last = configuration::read_last_change(lab.fixture.context()).await?;
-        assert_eq!(last.unsaved, Some(true), "{firmware}");
+        assert_eq!(
+            saved_state::read(&lab.fixture.context().client).await,
+            SavedState::Unsaved,
+            "{firmware}"
+        );
         let progress = lab.progress(&id);
         assert_eq!(progress.last().and_then(step), Some("done"), "{firmware}");
     }

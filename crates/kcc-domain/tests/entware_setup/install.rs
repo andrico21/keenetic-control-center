@@ -3,14 +3,14 @@
 
 use core::time::Duration;
 
-use kcc_app::jobs::JobStatus;
-use kcc_domain::{
-    configuration,
-    entware::{
-        self,
-        models::Installer,
-        setup::{DriveChoice, SAVE_NOTICE, SetupFailure, SetupRequest},
-    },
+use kcc_app::{
+    jobs::JobStatus,
+    saved_state::{self, SavedState},
+};
+use kcc_domain::entware::{
+    self,
+    models::Installer,
+    setup::{DriveChoice, SAVE_NOTICE, SetupFailure, SetupRequest},
 };
 use kcc_testkit::{
     FaultInjection,
@@ -58,8 +58,10 @@ async fn with_the_components_installed_the_setup_installs_without_a_commit() -> 
     assert_eq!(lines, [format!("opkg disk {DRIVE} {AARCH64_URL}")]);
     let settings = entware::read_settings(lab.fixture.context()).await?;
     assert_eq!(settings.disk.as_deref(), Some(DRIVE));
-    let last = configuration::read_last_change(lab.fixture.context()).await?;
-    assert_eq!(last.unsaved, Some(true));
+    assert_eq!(
+        saved_state::read(&lab.fixture.context().client).await,
+        SavedState::Unsaved
+    );
     let progress = lab.progress(&id);
     let done = progress.last().ok_or("no progress")?;
     assert_eq!(step(done), Some("done"));

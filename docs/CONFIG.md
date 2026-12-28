@@ -395,7 +395,7 @@ with `kcc router add` or the Web UI, which live in the state directory.
 | `url` | URL | required | router origin, `http` or `https`, with no path, query or fragment (`http://192.0.2.1:8080`, not `http://192.0.2.1/ui`) |
 | `login` | string | unset | login name; required unless `auth = "token"` |
 | `password_file` | path | unset | file holding the password |
-| `read_login` | string | unset | separate login for the shared read-only poller |
+| `read_login` | string | unset | separate login for the shared read-only poller; if it may not download the configuration files, the poller's saved state (`keenetic_config_unsaved`, the dashboard banner) is unknown |
 | `read_password_file` | path | unset | its password file |
 | `token_file` | path | unset | file holding an API token |
 | `auth` | string | `"auto"` | `auto`, `ndw2`, `ndw4`, `token` or `digest` |

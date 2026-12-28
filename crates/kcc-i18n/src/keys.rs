@@ -2035,9 +2035,6 @@ pub const WEB_FLEET_EMPTY: MessageKey = MessageKey::new("web-fleet-empty");
 /// `web-router-unknown` in `web.ftl`.
 pub const WEB_ROUTER_UNKNOWN: MessageKey = MessageKey::new("web-router-unknown");
 
-/// `web-unsaved-changes` in `web.ftl`.
-pub const WEB_UNSAVED_CHANGES: MessageKey = MessageKey::new("web-unsaved-changes");
-
 /// `web-theme-label` in `web.ftl`.
 pub const WEB_THEME_LABEL: MessageKey = MessageKey::new("web-theme-label");
 
@@ -13554,8 +13551,14 @@ pub const WEB_MESH_REMOVE: MessageKey = MessageKey::new("web-mesh-remove");
 pub const WEB_WIZARD_ROLLBACK_UNVERIFIED: MessageKey =
     MessageKey::new("web-wizard-rollback-unverified");
 
+/// `web-saved-state-unknown` in `web.ftl`.
+pub const WEB_SAVED_STATE_UNKNOWN: MessageKey = MessageKey::new("web-saved-state-unknown");
+
+/// `web-config-unknown-text` in `web.ftl`.
+pub const WEB_CONFIG_UNKNOWN_TEXT: MessageKey = MessageKey::new("web-config-unknown-text");
+
 /// Every message key, in catalog order.
-pub static ALL: [MessageKey; 4152] = [
+pub static ALL: [MessageKey; 4153] = [
     CLI_ROUTER_ADDED,
     CLI_ROUTER_REMOVED,
     CLI_NO_ROUTERS,
@@ -14184,7 +14187,6 @@ pub static ALL: [MessageKey; 4152] = [
     WEB_FLEET_OPEN,
     WEB_FLEET_EMPTY,
     WEB_ROUTER_UNKNOWN,
-    WEB_UNSAVED_CHANGES,
     WEB_THEME_LABEL,
     WEB_THEME_SYSTEM,
     WEB_THEME_LIGHT,
@@ -17708,4 +17710,6 @@ pub static ALL: [MessageKey; 4152] = [
     WEB_SYSTEM_SCHEDULES_ACTION_REMOVE_TEXT,
     WEB_MESH_REMOVE,
     WEB_WIZARD_ROLLBACK_UNVERIFIED,
+    WEB_SAVED_STATE_UNKNOWN,
+    WEB_CONFIG_UNKNOWN_TEXT,
 ];

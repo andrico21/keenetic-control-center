@@ -102,11 +102,6 @@ impl ConfigState {
         render(&self.shown(&self.startup), &self.model, &self.version)
     }
 
-    /// Whether running differs structurally from startup.
-    pub(crate) fn unsaved(&self) -> bool {
-        self.running != self.startup
-    }
-
     /// Checksum of the running configuration body.
     pub(crate) fn running_checksum(&self) -> String {
         body_checksum(&body(&self.running))
@@ -118,7 +113,6 @@ impl ConfigState {
             "agent": self.agent,
             "user": self.username,
             "checksum": self.running_checksum(),
-            "unsaved": self.unsaved(),
             "fail-safe": fail_safe,
         })
     }

@@ -15,7 +15,10 @@ use tokio::{
     time::{Instant, sleep},
 };
 
-use crate::registry::{RegistryError, RouterRegistry};
+use crate::{
+    registry::{RegistryError, RouterRegistry},
+    saved_state::SavedState,
+};
 
 /// Normal light-resource polling period.
 pub const LIGHT_INTERVAL: Duration = Duration::from_secs(15);
@@ -45,6 +48,8 @@ pub struct Snapshot {
     pub wifi_summary: Value,
     /// `show last-change` response.
     pub last_change: Value,
+    /// Whether the running configuration is saved to startup.
+    pub saved: SavedState,
     /// `show interface stat` of every Internet-facing interface, keyed by interface id
     /// and refreshed on the light cadence; interfaces whose counters could not be read
     /// are absent.
@@ -469,6 +474,11 @@ impl Poller {
                 .unwrap_or(Value::Null)
         };
         let last_change = show_json(&client, &["show", "last-change"]).await?;
+        let saved = self
+            .registry
+            .saved_states()
+            .check(router, &client, &last_change)
+            .await;
         let (internet_status, interfaces_summary, interface_stats, interface_counters) =
             if round.extended {
                 let status = show_json(&client, &["show", "internet", "status"])
@@ -496,6 +506,7 @@ impl Poller {
             clients_count: count_clients(&items.hotspot),
             interfaces_summary,
             wifi_summary,
+            saved,
             last_change,
             interface_stats,
             fetched_at: SystemTime::now()

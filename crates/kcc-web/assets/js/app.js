@@ -371,6 +371,14 @@
   };
   localize();
   document.addEventListener("htmx:afterSettle", localize);
+
+  // After a request that may have changed a router, the header asks again whether it is
+  // saved. A job's event stream closing ends a change too.
+  const changed = () => htmx.trigger(document.body, "kcc:changed");
+  document.addEventListener("htmx:afterRequest", (event) => {
+    if (event.detail.requestConfig?.verb !== "get") changed();
+  });
+  document.addEventListener("htmx:sseClose", changed);
 })();
 
 // A table row's action menu opens above its button when it would leave the

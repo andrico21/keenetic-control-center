@@ -42,6 +42,7 @@ use crate::{
     credentials::{CredentialError, CredentialKind, CredentialStore},
     permissions::{Permission, Role},
     persist::{Migration, StateDoc, StateError, StateStore},
+    saved_state::SavedStates,
     settings::{Config, OutboundConfig, RouterAuth, RouterProfile, RouterTls},
 };
 
@@ -282,6 +283,8 @@ pub struct RouterRegistry {
     clients: Mutex<BTreeMap<String, ClientSlot>>,
     /// Shared read-only polling clients, invalidated with `clients`.
     read_clients: read_pool::ReadPool,
+    /// Whether each router runs unsaved changes, as last compared.
+    saved_states: SavedStates,
     /// Router budgets retained across client cache invalidation.
     budgets: budgets::Budgets,
     /// Per-router request and login observers (self-metrics).
@@ -464,6 +467,7 @@ impl RouterRegistry {
             argon2_max_iterations: outbound.argon2_max_iterations,
             clients: Mutex::new(BTreeMap::new()),
             read_clients: read_pool::ReadPool::default(),
+            saved_states: SavedStates::default(),
             budgets: budgets::Budgets::default(),
             observers: None,
             credentials: None,
@@ -787,6 +791,13 @@ impl RouterRegistry {
             })
             .await?;
         Ok(Arc::clone(client))
+    }
+
+    /// The saved-state comparisons of every router, shared by all surfaces of the process.
+    #[inline]
+    #[must_use]
+    pub const fn saved_states(&self) -> &SavedStates {
+        &self.saved_states
     }
 
     /// Returns the shared read-only client of a profile with a read-only login, otherwise

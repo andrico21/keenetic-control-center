@@ -229,7 +229,8 @@ async fn the_raw_restore_dialog_names_the_router_and_asks_for_its_id() -> TestRe
 /// with its status, not as no answer.
 #[tokio::test]
 async fn a_raw_restore_names_the_http_error_of_its_router_read() -> TestResult {
-    let faults = FaultInjection::default().fail_read_matching("running-config.txt", 1);
+    // The configuration page's own comparison reads the file first.
+    let faults = FaultInjection::default().fail_read_matching("running-config.txt", 2);
     let page = raw_restore_with(faults).await?;
     assert!(
         page.contains(&en_with(keys::WEB_KIT_HTTP_ERROR, &[("status", "500")])),

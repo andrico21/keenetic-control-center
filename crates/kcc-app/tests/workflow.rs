@@ -19,6 +19,7 @@ use kcc_app::{
     permissions::{Permission, Role},
     persist::StateStore,
     registry::{ManagedRouterProfile, RouterRegistry},
+    saved_state::SavedState,
     secrets::MasterKey,
     settings::OutboundConfig,
     workflow::{
@@ -56,6 +57,9 @@ mod namespaces;
 
 #[path = "workflow/request_ids.rs"]
 mod request_ids;
+
+#[path = "workflow/saved_state.rs"]
+mod saved_state_cases;
 
 /// Todo 42: the automatic backup before a first write keeps the saved file the router
 /// sent byte for byte (CRLF endings, its checksum header).
@@ -96,8 +100,7 @@ async fn first_write_backs_up_once_and_save_is_explicit() -> Result<(), Box<dyn 
     let _second_result = changes.apply(description_request("second")).await?;
     assert_eq!(fixture.backups.list("router")?.len(), 1);
     changes.save().await?;
-    let last = changes.current_last_change().await?;
-    assert!(!last.unsaved);
+    assert_eq!(changes.saved_state().await, SavedState::Saved);
     fixture.shutdown().await?;
     Ok(())
 }
@@ -217,8 +220,8 @@ async fn cli_mutation_uses_backup_and_read_back_protection() -> Result<(), Box<d
         )?],
         vec![VerificationSpec::new(
             vec!["show".to_owned(), "last-change".to_owned()],
-            "/unsaved".to_owned(),
-            Value::Bool(true),
+            "/user".to_owned(),
+            json!("admin"),
         )],
         Permission::Write,
         json!({"interface":"Bridge0"}),

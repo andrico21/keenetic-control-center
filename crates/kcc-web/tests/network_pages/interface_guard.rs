@@ -7,6 +7,7 @@
 
 use axum::http::StatusCode;
 use fluent_bundle::FluentArgs;
+use kcc_app::saved_state::{self, SavedState};
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::{FakeRouter, FaultInjection, bracket::Recovery, migration, model::Profile};
 use serde_json::{Value, json};
@@ -106,9 +107,10 @@ async fn bridge0_down_asks_then_runs_inside_the_fail_safe_timer() -> TestResult 
         Some(&Value::String(String::new())),
         "disarmed: {state}"
     );
+    let client = fixture.registry().client(ROUTER).await?;
     assert_eq!(
-        state.get("unsaved"),
-        Some(&Value::Bool(true)),
+        saved_state::read(&client).await,
+        SavedState::Unsaved,
         "still unsaved"
     );
     assert_eq!(

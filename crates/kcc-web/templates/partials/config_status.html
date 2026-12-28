@@ -7,7 +7,10 @@
     {{ kit::read_problem(message) }}
     {%- endif %}
     {%- if let Some(state) = facts %}
-    {%- if state.unsaved() %}
+    {%- if state.unknown() %}
+    <p class="config-state"><span class="status" data-status="unknown">{{ t(keys::WEB_SAVED_STATE_UNKNOWN) }}</span></p>
+    <p class="panel__note">{{ t(keys::WEB_CONFIG_UNKNOWN_TEXT) }}</p>
+    {%- else if state.unsaved() %}
     <p class="config-state"><span class="flag">{{ t(keys::WEB_ROUTER_UNSAVED) }}</span></p>
     <p class="panel__note">{{ t(keys::WEB_CONFIG_UNSAVED_TEXT) }}</p>
     {%- if let Some(note) = scheduled %}
@@ -20,7 +23,7 @@
     {%- if let Some(text) = changed_text() %}
     <p class="panel__note">{{ text }}</p>
     {%- endif %}
-    {%- if may_save() && state.unsaved() && !state.armed() %}
+    {%- if may_save() && !state.armed() %}
     <div class="panel__actions"><button class="button button--primary" type="button" hx-post="/ui/r/{{ router }}/config/save" hx-target="#page-outcome">{{ t(keys::WEB_CONFIG_SAVE) }}</button></div>
     {%- endif %}
     {%- endif %}

@@ -5,6 +5,7 @@ use core::result::Result as CoreResult;
 
 use kcc_app::{
     permissions::Permission,
+    saved_state::{self, SavedState},
     workflow::{CliChangeRequest, CliCommand as ValidatedCli, VerificationSpec},
 };
 use serde_json::json;
@@ -77,10 +78,10 @@ pub(super) async fn check(
             }
         }
     }
-    let last = configuration::read_last_change(router).await?;
-    if last.unsaved != Some(false) {
+    if saved_state::read(&router.client).await != SavedState::Saved {
         return Err(SetupError::Unsaved);
     }
+    let last = configuration::read_last_change(router).await?;
     if last.fail_safe.is_some_and(|fail_safe| fail_safe.armed()) {
         return Err(SetupError::FailSafeActive);
     }

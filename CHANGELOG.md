@@ -24,6 +24,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **kcc says truthfully whether changes are saved.** Real routers do not report it in
+  `show last-change`, so kcc said "All saved", hid Save to startup and printed "unsaved: no"
+  after every change. kcc now compares the running and startup configurations; the state is
+  saved, not saved or unknown on the Web, CLI (`saved_state`), MCP (`saved_state`, `unsaved`
+  may be `null`) and in `keenetic_config_unsaved` (absent while unknown). Every page about a
+  router shows it in the header, linking to Save, and Save to startup is offered in every
+  state. The Entware setup no longer refuses every real router as unsaved.
 - **Writes are read back correctly on KeeneticOS 5.2.2.** A read of the whole configuration
   (`show rc` naming no member) answers empty there, and kcc's read-back of accounts,
   services, schedules, logging, DNS entries, KeenDNS, VPN servers, traffic limits, segments

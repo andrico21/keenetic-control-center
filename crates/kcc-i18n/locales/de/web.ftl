@@ -29,11 +29,6 @@ web-fleet-label = Router
 web-fleet-open = Öffnen
 web-fleet-empty = Keine Router konfiguriert
 web-router-unknown = Status unbekannt
-web-unsaved-changes =
-    { $count ->
-        [one] { $count } Änderung angewendet, nicht in der Startkonfiguration gespeichert
-       *[other] { $count } Änderungen angewendet, nicht in der Startkonfiguration gespeichert
-    }
 web-theme-label = Darstellung
 web-theme-system = Wie im System
 web-theme-light = Hell
@@ -89,7 +84,7 @@ web-tier-unsupported = Nicht unterstützte Firmware
 web-tier-unsupported-text = kcc unterstützt KeeneticOS und NetcrazeOS ab 4.3. Angaben können unvollständig sein.
 web-tier-verified = Auf Hardware geprüft
 web-tier-link = Unterstützte Firmware-Linien
-web-unsaved-text = Die auf diesem Router angewendeten Änderungen sind nicht in seiner Startkonfiguration gespeichert. Ein Neustart macht sie rückgängig, bis Sie speichern.
+web-unsaved-text = Diese Änderungen gelten auf dem Router bereits, gehen aber beim Neustart verloren, bis Sie speichern. Speichern schreibt die gesamte laufende Konfiguration in die Startkonfiguration.
 web-unsaved-save = In Startkonfiguration speichern
 web-unsaved-backups = Sicherungen
 web-save-done = In der Startkonfiguration gespeichert. Es übersteht einen Neustart.
@@ -1189,7 +1184,7 @@ web-config-title = Konfiguration und Sicherungen
 web-config-changes-title = Änderungen
 web-config-saved = Alles gespeichert
 web-config-saved-text = Alle Änderungen sind in der Startkonfiguration gespeichert.
-web-config-unsaved-text = Der Router läuft mit Änderungen, die nicht in der Startkonfiguration gespeichert sind. Ein Neustart macht sie rückgängig, bis Sie speichern.
+web-config-unsaved-text = Diese Änderungen gelten auf dem Router bereits, gehen aber beim Neustart verloren, bis Sie speichern. Speichern schreibt die gesamte laufende Konfiguration in die Startkonfiguration.
 web-config-changed-by = Zuletzt geändert von { $user }.
 web-config-save = In Startkonfiguration speichern
 web-config-timer-title = Fail-safe-Timer
@@ -3638,3 +3633,5 @@ web-system-schedules-action-remove-text = Die anderen Aktionen des Zeitplans ble
 web-mesh-remove = Mitglied entfernen
 
 web-wizard-rollback-unverified = Die Zeit des Fail-safe-Timers ist abgelaufen, aber kcc konnte nicht bestätigen, dass der Router zurückgesetzt und den Fail-safe-Modus ausgeschaltet hat. Führen Sie auf dem Router aus: no system configuration fail-safe timer, und prüfen Sie dann seine Einstellungen.
+web-saved-state-unknown = Speicherstand unbekannt
+web-config-unknown-text = kcc konnte die laufende und die Startkonfiguration nicht vergleichen und weiß nicht, ob alles gespeichert ist. Änderungen gelten auf dem Router sofort, gehen aber beim Neustart verloren, bis Sie speichern. Speichern schreibt die gesamte laufende Konfiguration in die Startkonfiguration.

@@ -3,6 +3,7 @@
 
 use askama::Template;
 use fluent_bundle::FluentArgs;
+use kcc_app::saved_state::SavedState;
 use kcc_domain::{
     RouterCtx,
     configuration::{self, FailSafeState, LastChangeState},
@@ -26,7 +27,7 @@ use crate::{
 #[derive(Debug, Clone)]
 pub(crate) struct Facts {
     /// Whether the running configuration has unsaved changes.
-    unsaved: bool,
+    saved: SavedState,
     /// Who changed it last: the user and the agent, as the router reports them.
     changed_by: Option<String>,
     /// Whether the fail-safe timer runs.
@@ -37,7 +38,7 @@ pub(crate) struct Facts {
 
 impl Facts {
     /// The facts of `state` in `locale`.
-    pub(crate) fn new(state: &LastChangeState, locale: Locale) -> Self {
+    pub(crate) fn new(state: &LastChangeState, saved: SavedState, locale: Locale) -> Self {
         let who = state.user.as_ref().filter(|text| !text.is_empty());
         let via = state.agent.as_ref().filter(|text| !text.is_empty());
         let changed_by = match (who, via) {
@@ -47,7 +48,7 @@ impl Facts {
         };
         let safe = state.fail_safe.as_ref();
         Self {
-            unsaved: state.unsaved.unwrap_or(false),
+            saved,
             changed_by,
             armed: safe.is_some_and(FailSafeState::armed),
             left: safe
@@ -58,7 +59,12 @@ impl Facts {
 
     /// Whether the running configuration has unsaved changes.
     pub(crate) const fn unsaved(&self) -> bool {
-        self.unsaved
+        matches!(self.saved, SavedState::Unsaved)
+    }
+
+    /// Whether the configurations could not be compared.
+    pub(crate) const fn unknown(&self) -> bool {
+        matches!(self.saved, SavedState::Unknown)
     }
 
     /// Who changed it last.
@@ -121,8 +127,11 @@ impl StatusRegion {
                     .with_operations(configuration::DESCRIPTOR.write_ops, Some(facts.catalog()));
                 match last_change(&domain).await {
                     Ok(found) => {
-                        region.scheduled = scheduled(target, &found, user.locale()).await;
-                        region.facts = Some(Facts::new(&found, user.locale()));
+                        // The page the operator reads to decide about saving compares afresh.
+                        target.fleet().registry().saved_states().forget(router);
+                        let saved = saved_state(target, &domain, &found).await;
+                        region.scheduled = scheduled(target, &found, saved, user.locale()).await;
+                        region.facts = Some(Facts::new(&found, saved, user.locale()));
                     }
                     Err(message) => region.problem = Some(message),
                 }
@@ -182,13 +191,33 @@ impl StatusRegion {
 /// The note naming the scheduled action whose change `state` reports unsaved: the
 /// router reports unsaved changes and the checksum the run recorded.
 // cancel-safe: it only reads local state on a blocking thread.
-async fn scheduled(target: Target<'_>, state: &LastChangeState, locale: Locale) -> Option<String> {
+async fn scheduled(
+    target: Target<'_>,
+    state: &LastChangeState,
+    saved: SavedState,
+    locale: Locale,
+) -> Option<String> {
     let checksum = state
         .checksum
         .as_deref()
-        .filter(|_| state.unsaved == Some(true))?;
+        .filter(|_| saved == SavedState::Unsaved)?;
     let store = target.fleet().workflow().state().clone();
     next::unsaved_note(store, target.router(), checksum, locale).await
+}
+
+/// Whether the router runs unsaved changes, from the process's comparisons.
+// NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned router
+// session. Apart from that, reads only.
+pub(crate) async fn saved_state(
+    target: Target<'_>,
+    domain: &RouterCtx,
+    found: &LastChangeState,
+) -> SavedState {
+    let Ok(marker) = serde_json::to_value(found) else {
+        return SavedState::Unknown;
+    };
+    let states = target.fleet().registry().saved_states();
+    states.check(target.router(), &domain.client, &marker).await
 }
 
 /// The router's `show last-change`.

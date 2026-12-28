@@ -14,7 +14,7 @@ use axum::{
 };
 use tower_http::limit::RequestBodyLimitLayer;
 
-use super::{compare, create, download, landing, page, restore, safety, upload};
+use super::{compare, create, download, indicator, landing, page, restore, safety, upload};
 use crate::{BODY_LIMIT, WebState, brackets, protect};
 
 /// Every route of the configuration page.
@@ -23,6 +23,7 @@ pub(crate) fn routes(state: &WebState) -> Router<WebState> {
         .route("/ui/configuration", get(landing::page))
         .route("/ui/r/{router}/config", get(page::page))
         .route("/ui/r/{router}/config/diff", get(compare::page))
+        .route("/ui/r/{router}/config/state", get(indicator::header))
         .route("/ui/r/{router}/config/save", post(safety::save))
         .route("/ui/r/{router}/config/commit", post(safety::commit))
         .route("/ui/r/{router}/config/rollback", post(safety::rollback))

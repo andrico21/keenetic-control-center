@@ -34,9 +34,13 @@ use std::{
     process::Stdio,
 };
 
-use kcc_app::{secrets::MASTER_KEY_FILE_ENV, settings::OutboundConfig};
+use kcc_app::{
+    saved_state::{self, SavedState},
+    secrets::MASTER_KEY_FILE_ENV,
+    settings::OutboundConfig,
+};
 use kcc_config::config_text::normalize;
-use kcc_rci::{ConfigKind, RciBody, RciClient, RciPath};
+use kcc_rci::{ConfigKind, RciClient};
 use kcc_testkit::{capture::connect_as, live_matrix};
 use secrecy::{ExposeSecret as _, SecretString};
 use serde_json::Value;
@@ -134,11 +138,7 @@ async fn admit(
 /// rollback restores startup, which then differs from running).
 // cancel-safe: reads only.
 async fn clean_running(client: &RciClient) -> Result<Zeroizing<String>, Box<dyn Error>> {
-    let path = RciPath::from_segments(["show", "last-change"])?;
-    let RciBody::Json(change) = client.show(&path, &()).await? else {
-        return Err("show last-change is not JSON".into());
-    };
-    if change.value.get("unsaved").and_then(Value::as_bool) != Some(false) {
+    if saved_state::read(client).await != SavedState::Saved {
         return Err("target has unsaved changes; save or roll them back first".into());
     }
     let bytes = client.download_config(ConfigKind::Running).await?;

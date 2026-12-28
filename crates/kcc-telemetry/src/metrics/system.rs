@@ -4,7 +4,7 @@
     reason = "unit conversions of router-reported values into Prometheus f64 samples"
 )]
 
-use kcc_app::{poller::Snapshot, workflow::fail_safe};
+use kcc_app::{poller::Snapshot, saved_state::SavedState, workflow::fail_safe};
 use kcc_rci::capabilities::{Brand, RouterInfo};
 use serde_json::Value;
 
@@ -75,7 +75,7 @@ pub(super) fn light(sink: &Sink, router: &str, snapshot: &Snapshot) {
             );
         }
     }
-    configuration(sink, router, &snapshot.last_change);
+    configuration(sink, router, snapshot.saved, &snapshot.last_change);
     if let Some(available) = snapshot.update_available {
         sink.put(
             "keenetic_firmware_update_available",
@@ -85,9 +85,9 @@ pub(super) fn light(sink: &Sink, router: &str, snapshot: &Snapshot) {
     }
 }
 
-/// `show last-change`: unsaved configuration and the fail-safe timer.
-fn configuration(sink: &Sink, router: &str, last_change: &Value) {
-    if let Some(unsaved) = flag(last_change, "unsaved") {
+/// Unsaved configuration (absent while unknown) and the fail-safe timer of `show last-change`.
+fn configuration(sink: &Sink, router: &str, saved: SavedState, last_change: &Value) {
+    if let Some(unsaved) = saved.unsaved() {
         sink.put("keenetic_config_unsaved", &[router], gauge(unsaved));
     }
     if let Some(armed) = last_change.get("fail-safe").and_then(fail_safe::armed) {

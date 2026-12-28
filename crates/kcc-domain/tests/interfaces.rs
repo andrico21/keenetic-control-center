@@ -14,7 +14,11 @@ mod support;
 use core::net::IpAddr;
 use std::collections::{BTreeMap, BTreeSet};
 
-use kcc_app::{permissions::Permission, workflow::WorkflowError};
+use kcc_app::{
+    permissions::Permission,
+    saved_state::{self, SavedState},
+    workflow::WorkflowError,
+};
 use kcc_catalog::Risk;
 use kcc_domain::{
     DomainError,
@@ -199,7 +203,10 @@ async fn bridge_down_applies_unsaved_without_arming_or_saving() -> TestResult {
         let interface = interfaces::read_interface(fixture.context(), &name).await?;
         assert_eq!(interface.state.as_deref(), Some("down"));
         let last_change = configuration::read_last_change(fixture.context()).await?;
-        assert_eq!(last_change.unsaved, Some(true));
+        assert_eq!(
+            saved_state::read(&fixture.context().client).await,
+            SavedState::Unsaved
+        );
         assert_eq!(
             last_change
                 .fail_safe

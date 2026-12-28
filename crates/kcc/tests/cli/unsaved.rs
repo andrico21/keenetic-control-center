@@ -1,7 +1,8 @@
-//! The "not saved yet" headline follows the router's unsaved flag.
+//! The "not saved yet" headline and `config state` follow the two configurations.
 
 use kcc_i18n::{bundle::tr, keys, locale::Locale};
 use kcc_testkit::{DEFAULT_PASSWORD, FakeRouter, firmware_update::FirmwareUpdate, model::Profile};
+use serde_json::{Value, json};
 
 use super::support::{Env, TestResult, router};
 
@@ -33,6 +34,21 @@ async fn headline_says_unsaved_only_when_the_router_has_unsaved_configuration() 
     assert_eq!(write.code, 0_i32, "{write:?}");
     assert!(write.stdout.contains(&not_saved), "{write:?}");
     assert!(!write.stdout.contains(&done), "{write:?}");
+    let state = |wanted: (&str, Option<bool>)| -> TestResult {
+        let ran = env.kcc(&["--json", "config", "state"])?;
+        let document: Value = serde_json::from_str(&ran.stdout)?;
+        assert_eq!(
+            document.get("saved_state"),
+            Some(&json!(wanted.0)),
+            "{ran:?}"
+        );
+        assert_eq!(document.get("unsaved"), Some(&json!(wanted.1)), "{ran:?}");
+        Ok(())
+    };
+    state(("unsaved", Some(true)))?;
+    let save = env.kcc(&["config", "save"])?;
+    assert_eq!(save.code, 0_i32, "{save:?}");
+    state(("saved", Some(false)))?;
     handle.shutdown().await?;
     Ok(())
 }

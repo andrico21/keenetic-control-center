@@ -9,13 +9,7 @@ use serde_json::json;
 use super::*;
 
 fn baseline(fail_safe: Value) -> LastChange {
-    LastChange::new(
-        String::new(),
-        String::new(),
-        String::new(),
-        false,
-        fail_safe,
-    )
+    LastChange::new(String::new(), String::new(), String::new(), fail_safe)
 }
 
 #[test]

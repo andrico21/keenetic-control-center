@@ -25,6 +25,8 @@
 //!   typed) and `POST .../backups/raw-restore?name=` (`Destructive` and `Migrate`, router
 //!   name typed, same hardware only).
 //! - `GET /ui/r/{router}/config/diff?from=&to=&view=`: two configurations compared.
+//! - `GET /ui/r/{router}/config/state`: the header's saved-state indicator of every page
+//!   about the router.
 
 mod backup_rows;
 mod backups;
@@ -34,6 +36,7 @@ mod confirm;
 mod create;
 mod diff;
 mod download;
+mod indicator;
 mod landing;
 mod page;
 mod raw;

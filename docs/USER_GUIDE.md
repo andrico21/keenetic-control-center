@@ -15,11 +15,9 @@ your role: pages and buttons you have no permission for are hidden or answer
 - **Changes.** A change dialog sends one validated request through the change workflow:
   kcc backs up the startup configuration, checks nobody else changed the router in the
   meantime, applies the change, reads it back and audits it. The result appears as a
-  toast: a change is applied on the router now (its running configuration) and is not
-  saved to the startup configuration, so a reboot undoes it until you press Save to
-  startup. The "Applied, not saved to startup" badge in the masthead means the running
-  configuration differs from the startup configuration. A change the router saves at
-  once says "Applied and saved to the startup configuration at once".
+  toast: a change is applied on the router now (its running configuration); see
+  [When are changes saved](#when-are-changes-saved). A change the router saves at once
+  says "Applied and saved to the startup configuration at once".
 - **Risky changes.** Changes that can cut kcc off from the router (disabling or
   re-zoning the interface or access point kcc reaches the router through, its Wi-Fi
   schedule, firewall rules on it, the MTU, identity, password, "connect via" or default
@@ -82,6 +80,30 @@ router that reports no account password at all, as KeeneticOS 5.2.2, cannot be r
 so kcc says the router accepted the password and it was not read back). Reading a stored secret is a separate Reveal action where a page offers one:
   it needs the RevealSecrets permission, is audited whether allowed or not, and shows
   the value only in its own dialog.
+
+## When are changes saved
+
+- **A change applies on the router now, and is lost on reboot until you save it.** This is
+  unlike the router's own web interface, where each Save button saves at once. kcc never
+  saves by itself.
+- **Saving writes the whole running configuration** to the startup configuration,
+  including changes made by others (the router's own interface, its app, another tool).
+- **Where to save.** Save to startup on `/ui/r/<router>/config` (offered to roles with the
+  Save permission whenever no fail-safe timer is armed), the Save to startup button of the
+  dashboard banner, `kcc config save`, or the MCP tool `kcc_config_save`.
+- **How kcc knows.** The header of every page about a router says "All saved", "Applied,
+  not saved to startup" or "Saved state unknown", and links to where Save is.
+  Real routers do not report this, so kcc downloads the running and startup configurations
+  and compares their commands (header and `!` lines are ignored; the files are never
+  logged or kept). "All saved" is shown only when that comparison proved it. "Unknown"
+  means a file could not be read, for example because the login may not download it.
+- A comparison is reused while the router's last-change checksum and date stay the same,
+  for at most five minutes, and is redone after any change or save made through the same
+  kcc process and whenever you open the Configuration page. So a save made elsewhere can
+  take up to five minutes to show in the header and on the dashboard.
+- `kcc config state` and `kcc_config_state` compare anew: `saved_state` is `saved`,
+  `unsaved` or `unknown`, and `unsaved` is `true`, `false` or `null`. The
+  `keenetic_config_unsaved` metric is absent while the state is unknown.
 
 ## Dashboard and fleet
 
@@ -1117,8 +1139,9 @@ output. The same operations over MCP are the `entware-ssh` toolset
 
 ## Configuration and backups
 
-`/ui/r/<router>/config` shows whether changes are applied but not saved to startup ("All changes are saved to the startup configuration" when none are) and the fail-safe timer (Save to startup while the
-timer is not armed, Commit or Roll back while it is; a Save sent while it is armed is
+`/ui/r/<router>/config` shows whether the running configuration is saved ([When are changes
+saved](#when-are-changes-saved)) and the fail-safe timer (Save to startup while the
+timer is not armed, in every saved state, Commit or Roll back while it is; a Save sent while it is armed is
 refused and audited `armed`), names a scheduled action whose change the router has not
 saved, and lists the router's backups. You can
 back up the startup configuration, upload a configuration file as a backup, download a

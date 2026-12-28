@@ -10,6 +10,7 @@
 #[expect(clippy::panic_in_result_fn, reason = "a test fails by panicking")]
 mod tests {
     use axum::http::StatusCode;
+    use kcc_app::saved_state::{self, SavedState};
     use kcc_i18n::{bundle::tr, keys, locale::Locale};
     use kcc_testkit::FaultInjection;
     use serde_json::{Value, json};
@@ -126,7 +127,8 @@ mod tests {
             Some(&Value::String(String::new())),
             "the fail-safe timer is disarmed: {state}"
         );
-        assert_eq!(state.get("unsaved"), Some(&Value::Bool(true)), "unsaved");
+        let client = fixture.registry().client("lab-1").await?;
+        assert_eq!(saved_state::read(&client).await, SavedState::Unsaved);
         let download = fixture
             .get(&format!("{page}/download/report.json"), &admin)
             .await?;

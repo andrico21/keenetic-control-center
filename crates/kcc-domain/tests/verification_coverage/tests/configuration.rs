@@ -1,9 +1,12 @@
 //! Registry coverage of the configuration domain: saving and committing change state, and
 //! the native fail-safe timer rejecting a no-op.
 
-use kcc_app::workflow::{ChangeResult, WorkflowError};
+use kcc_app::{
+    saved_state::{self, SavedState},
+    workflow::{ChangeResult, WorkflowError},
+};
 use kcc_domain::{
-    configuration::{SafetyMode, SafetyNet, read_last_change},
+    configuration::{SafetyMode, SafetyNet},
     system,
 };
 use kcc_testkit::{FaultInjection, bracket::Recovery, model::Firmware};
@@ -32,8 +35,8 @@ pub(super) async fn check(firmware: Firmware, op: &str) -> TestResult {
                 changes.commit().await?;
             }
             assert_eq!(
-                read_last_change(fixture.context()).await?.unsaved,
-                Some(false),
+                saved_state::read(&fixture.context().client).await,
+                SavedState::Saved,
                 "explicit persistence must clear the unsaved state"
             );
         }

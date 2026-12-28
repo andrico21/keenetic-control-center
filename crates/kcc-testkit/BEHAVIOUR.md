@@ -454,7 +454,7 @@ access-list address <mac>` removes that one address.
   temporary until `kcc-catalog` exposes its generated catalog at runtime.
 - RCI writes for `system hostname`, `system description` and `system clock timezone`
   update the settings tree, running CLI AST, matching `show system` or `show clock date`
-  projection, and `show last-change` unsaved state together. **assumed (R-CLI catalog and
+  projection, and the `show last-change` checksum together. **assumed (R-CLI catalog and
   R-RCI projection shape, not live-verified)**.
 - `parse` accepting `authentication password ns3 <blob>` is **assumed (R-CLI
   documentation, not live-verified - see `spikes/live-router/RESULT.md`)**. The AST parser
@@ -472,8 +472,9 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
   reboot.
 - Injectable-clock expiry restores startup, disarms, and drops every session. The next use
   of an old cookie is 401.
-- `show last-change` returns agent, user, running checksum, unsaved flag and a `fail-safe`
-  object with active/mode/timeout/remaining.
+- `show last-change` returns agent, user, running checksum and a `fail-safe` object. It has
+  no top-level `unsaved`: real routers send none (**captured**, KN-1811 5.1.10 and NC-1812
+  5.2.2). Whether the configuration is saved shows only in the two configuration files.
 
 ## Uploads, processes and injected faults
 
@@ -535,7 +536,7 @@ All semantics in this section are **assumed (R-CLI documentation, not live-verif
   reboot <s>` with `fail-safe armed.` but leaves the timer off, so `show last-change` keeps
   `fail-safe.active: false`. **assumed (models a router that acknowledges without arming)**
 - `system country <code>` (parser) and `POST /rci/system/country` are applied to running and
-  startup configuration at once: no save is needed, the unsaved flag does not change, and
+  startup configuration at once: no save is needed, the two stay as alike as before, and
   fail-safe expiry or rollback cannot undo it. **assumed (R-CLI documentation "permanently
   stored", not live-verified: live probe 9 was not run)**
 - `FaultInjection::route_wipe_on_remove(true)` makes the next single-route `no ip route` or

@@ -192,3 +192,51 @@ async fn the_rollback_dialog_names_the_router_and_asks_for_its_id() -> TestResul
     );
     Ok(())
 }
+
+#[tokio::test]
+async fn the_header_says_whether_the_router_has_unsaved_changes() -> TestResult {
+    let fixture = Fixture::new().await?;
+    let viewer = fixture.login("viewer").await?;
+    let indicator = format!("{PAGE}/state");
+    let page = text(fixture.get(PAGE, &viewer).await?).await?;
+    assert!(page.contains(&format!("hx-get=\"{indicator}\"")), "{page}");
+    let saved = text(fixture.get(&indicator, &viewer).await?).await?;
+    assert!(saved.contains(&en(keys::WEB_CONFIG_SAVED)), "{saved}");
+    let client = fixture.registry().client(ROUTER).await?;
+    drop(
+        client
+            .parse("interface Bridge0 description changed")
+            .await?,
+    );
+    fixture.registry().saved_states().forget(ROUTER);
+    let unsaved = text(fixture.get(&indicator, &viewer).await?).await?;
+    assert!(unsaved.contains(&en(keys::WEB_ROUTER_UNSAVED)), "{unsaved}");
+    assert!(unsaved.contains(&format!("href=\"{PAGE}\"")), "{unsaved}");
+    Ok(())
+}
+
+/// Save is offered whether the router is saved or its state cannot be read, and an
+/// unreadable configuration is never reported as saved.
+#[tokio::test]
+async fn save_is_offered_in_every_state() -> TestResult {
+    let saved = Fixture::new().await?;
+    let unknown = Fixture::with_faults(
+        FaultInjection::default().fail_read_matching("startup-config.txt", usize::MAX),
+    )
+    .await?;
+    for (fixture, shown) in [
+        (saved, keys::WEB_CONFIG_SAVED),
+        (unknown, keys::WEB_SAVED_STATE_UNKNOWN),
+    ] {
+        let operator = fixture.login("operator").await?;
+        let page = text(fixture.get(PAGE, &operator).await?).await?;
+        assert!(page.contains(&en(shown)), "{page}");
+        assert!(
+            page.contains("hx-post=\"/ui/r/home/config/save\""),
+            "{page}"
+        );
+        let indicator = fixture.get(&format!("{PAGE}/state"), &operator).await?;
+        assert!(text(indicator).await?.contains(&en(shown)), "indicator");
+    }
+    Ok(())
+}

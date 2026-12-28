@@ -13,6 +13,7 @@ use axum::{
     response::{IntoResponse as _, Response},
 };
 use fluent_bundle::FluentArgs;
+use kcc_app::saved_state::SavedState;
 use kcc_catalog::Risk;
 use kcc_domain::{
     RouterCtx,
@@ -41,7 +42,7 @@ use crate::{
         outcome::{Failure, Outcome},
         request::{Params, missing},
         respond::{self, Answer},
-        submit::{self, Invalid, Planned, Submission, work::Stopped},
+        submit::{self, Invalid, Planned, Submission},
     },
 };
 
@@ -142,13 +143,9 @@ pub(crate) async fn delete(
                     move |changes, context| {
                         Box::pin(async move {
                             match segments::delete_discovered(changes, context, &view).await {
-                                Ok(_summary) => changes
-                                    .current_last_change()
-                                    .await
-                                    .map(|last| Applied::Done {
-                                        unsaved: last.unsaved,
-                                    })
-                                    .map_err(Stopped::from),
+                                Ok(_summary) => Ok(Applied::Done {
+                                    unsaved: changes.saved_state().await != SavedState::Saved,
+                                }),
                                 Err(error) => Err(step_failure(error, locale)),
                             }
                         })

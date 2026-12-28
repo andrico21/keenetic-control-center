@@ -179,8 +179,9 @@ mod tests {
         );
         let disarmed = json(client.show(&path, &()).await?)?;
         assert_eq!(disarmed.pointer("/fail-safe/action"), Some(&json!("")));
-        assert_eq!(disarmed.get("unsaved"), Some(&Value::Bool(true)));
+        assert_eq!(disarmed.get("unsaved"), None, "no real router sends it");
         assert_eq!(handle.startup_config_text(), startup);
+        assert_ne!(handle.running_config_text(), startup, "not saved");
         handle.shutdown().await?;
         Ok(())
     }

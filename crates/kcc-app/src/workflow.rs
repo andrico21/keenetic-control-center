@@ -70,6 +70,7 @@ use crate::{
     permissions::{Permission, Role},
     persist::{StateError, StateLock, StateStore},
     registry::{RegistryError, RouterRegistry, authorize},
+    saved_state::{self, SavedState},
 };
 
 /// Maximum interval in which one automatic pre-change backup is reused.
@@ -87,8 +88,6 @@ pub struct LastChange {
     pub agent: String,
     /// Last-changing router user.
     pub user: String,
-    /// Whether running differs from startup.
-    pub unsaved: bool,
     /// Raw fail-safe state.
     pub fail_safe: Value,
 }
@@ -97,18 +96,11 @@ impl LastChange {
     /// Creates a last-change identity.
     #[inline]
     #[must_use]
-    pub const fn new(
-        checksum: String,
-        agent: String,
-        user: String,
-        unsaved: bool,
-        fail_safe: Value,
-    ) -> Self {
+    pub const fn new(checksum: String, agent: String, user: String, fail_safe: Value) -> Self {
         Self {
             checksum,
             agent,
             user,
-            unsaved,
             fail_safe,
         }
     }
@@ -1092,6 +1084,8 @@ impl fmt::Debug for ChangeSet {
 impl Drop for ChangeSet {
     #[inline]
     fn drop(&mut self) {
+        // Whatever this set wrote, the next saved-state question compares afresh.
+        self.workflow.registry.saved_states().forget(&self.router);
         drop(self.actor_label.take());
         drop(self.lease.take());
     }
@@ -1547,7 +1541,7 @@ impl ChangeSet {
         })
     }
 
-    /// Explicitly saves running configuration and waits until `unsaved` clears.
+    /// Explicitly saves running configuration and waits until startup no longer differs.
     ///
     /// # Errors
     ///
@@ -1561,7 +1555,7 @@ impl ChangeSet {
         self.wait_saved("router.save").await
     }
 
-    /// Explicitly commits a fail-safe change and waits until `unsaved` clears.
+    /// Explicitly commits a fail-safe change and waits until startup no longer differs.
     ///
     /// # Errors
     ///
@@ -1659,12 +1653,12 @@ impl ChangeSet {
         self.system_mode.as_ref()
     }
 
-    /// Whether the router's running configuration differed from its startup configuration
-    /// when this change set last read it: at its start and after each of its changes.
+    /// Whether the router runs changes not saved to startup, compared now.
+    // NOT cancel-safe: it may sign in first, and a sign-in dropped mid-way can leave an orphaned
+    // router session. Apart from that, reads only.
     #[inline]
-    #[must_use]
-    pub const fn unsaved(&self) -> bool {
-        self.expected.unsaved
+    pub async fn saved_state(&self) -> SavedState {
+        saved_state::read(&self.client).await
     }
 
     /// Reads the current router last-change state while retaining the lease.
@@ -1878,9 +1872,11 @@ impl ChangeSet {
             .checked_add(SAVE_TIMEOUT)
             .ok_or(WorkflowError::SaveTimeout)?;
         loop {
-            let current = read_last_change(&self.client).await?;
-            if !current.unsaved {
-                self.expected = current;
+            // An unreadable configuration proves nothing either way: the router accepted
+            // the command, and every surface reports the state as unknown.
+            if saved_state::read(&self.client).await != SavedState::Unsaved {
+                self.workflow.registry.saved_states().forget(&self.router);
+                self.expected = read_last_change(&self.client).await?;
                 let event = AuditEvent::new(
                     SystemClock.unix_seconds(),
                     self.actor.clone(),
@@ -1928,10 +1924,6 @@ async fn read_last_change(client: &RciClient) -> Result<LastChange, WorkflowErro
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned(),
-        unsaved: value
-            .get("unsaved")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
         fail_safe: value.get("fail-safe").cloned().unwrap_or_else(|| json!({})),
     })
 }

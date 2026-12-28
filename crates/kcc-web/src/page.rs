@@ -1,7 +1,7 @@
 //! The page shell: everything the base layout renders around the page content.
 //!
 //! A [`Shell`] carries the request's locale and theme, the navigation state, the fleet
-//! switcher, the selected router's status and the unsaved-change count. Every handler
+//! switcher, the selected router's status; its header asks for that router's saved state. Every handler
 //! builds one per request and embeds it in its askama template, whose `t(...)` and
 //! `t_count(...)` calls format messages in the shell's locale.
 
@@ -294,8 +294,6 @@ pub struct Shell {
     fleet: Vec<FleetEntry>,
     /// Status of the selected router.
     router_status: Option<RouterStatus>,
-    /// Changes made in the Web UI and not yet saved to the router.
-    unsaved_changes: u32,
     /// Whether the page is for a signed-in user; a visitor's page gets the bare shell.
     signed_in: bool,
 }
@@ -313,14 +311,13 @@ impl fmt::Debug for Shell {
             .field("section", &self.section)
             .field("fleet", &self.fleet)
             .field("router_status", &self.router_status)
-            .field("unsaved_changes", &self.unsaved_changes)
             .field("signed_in", &self.signed_in)
             .finish()
     }
 }
 
 impl Shell {
-    /// A shell in `locale` and `theme` with no section, no fleet and no pending changes.
+    /// A shell in `locale` and `theme` with no section and no fleet.
     #[inline]
     #[must_use]
     pub const fn new(locale: Locale, theme: Theme) -> Self {
@@ -331,7 +328,6 @@ impl Shell {
             section: None,
             fleet: Vec::new(),
             router_status: None,
-            unsaved_changes: 0,
             signed_in: true,
         }
     }
@@ -371,12 +367,14 @@ impl Shell {
         self
     }
 
-    /// Shows the unsaved-changes badge when `count` is not zero.
+    /// The router the page is about, whose saved state the header asks for.
     #[inline]
     #[must_use]
-    pub const fn with_unsaved_changes(mut self, count: u32) -> Self {
-        self.unsaved_changes = count;
-        self
+    pub fn selected_router(&self) -> Option<&str> {
+        self.fleet
+            .iter()
+            .find(|entry| entry.selected)
+            .map(|entry| entry.id.as_str())
     }
 
     /// Locale of every message on the page.
@@ -429,13 +427,6 @@ impl Shell {
     #[must_use]
     pub const fn router_status(&self) -> Option<RouterStatus> {
         self.router_status
-    }
-
-    /// Changes not yet saved to the router.
-    #[inline]
-    #[must_use]
-    pub const fn unsaved_changes(&self) -> u32 {
-        self.unsaved_changes
     }
 
     /// Whether the page is for a signed-in user: the shell then has the navigation and the
@@ -615,14 +606,14 @@ mod tests {
         let page = Page(Shell::new(Locale::De, Theme::System));
         assert_eq!(page.t(keys::WEB_THEME_DARK), "Dunkel", "German");
         assert_eq!(
-            page.t_count(keys::WEB_UNSAVED_CHANGES, 2),
-            "2 \u{c4}nderungen angewendet, nicht in der Startkonfiguration gespeichert",
+            page.t_count(keys::WEB_EXPLORER_MODELS_COUNT, 2),
+            "2 Modelle",
             "German plural"
         );
         let english = Page(Shell::new(Locale::En, Theme::System));
         assert_eq!(
-            english.t_count(keys::WEB_UNSAVED_CHANGES, 1),
-            "1 change applied, not saved to startup",
+            english.t_count(keys::WEB_EXPLORER_MODELS_COUNT, 1),
+            "1 model",
             "English singular"
         );
     }
@@ -634,13 +625,12 @@ mod tests {
             .with_fleet(
                 vec![FleetEntry::new("home".to_owned(), "Home".to_owned(), true)],
                 Some(RouterStatus::Online),
-            )
-            .with_unsaved_changes(3);
+            );
         let debug = format!("{shell:?}");
         assert!(!debug.contains("s3cr3t-token"), "{debug}");
         assert!(debug.contains("[REDACTED]"), "{debug}");
         assert_eq!(shell.csrf_token(), Some("s3cr3t-token"), "template value");
-        assert_eq!(shell.unsaved_changes(), 3, "badge count");
+        assert_eq!(shell.selected_router(), Some("home"), "asked about");
         assert_eq!(
             shell.fleet().first().map(FleetEntry::name),
             Some("Home"),

@@ -144,6 +144,10 @@ never its value.
   the LAN in clear text over HTTP. Anyone on that network path can read them and can
   hijack the session. kcc keeps one session per login and signs the read-only polling
   sessions and background-operation sessions out of the router when they end.
+  To tell whether changes are saved, the pages, the poller, the CLI and MCP also download the
+  running and startup configuration files (they hold secrets), when `show last-change` moved
+  and at most every five minutes otherwise; kcc compares their commands in memory and neither
+  stores nor logs them.
   Automatic selection prefers ndw4 whenever the router offers it with an endpoint, with or without a
   realm (KeeneticOS 5.2.2 sends none). An ndw4 header without an endpoint is passed over for ndw2
   when ndw2 is advertised, with one warning per client (a router has up to three). That weakens nothing an attacker lacks: the

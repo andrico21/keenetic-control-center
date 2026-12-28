@@ -29,11 +29,6 @@ web-fleet-label = Router
 web-fleet-open = Open
 web-fleet-empty = No routers configured
 web-router-unknown = Status unknown
-web-unsaved-changes =
-    { $count ->
-        [one] { $count } change applied, not saved to startup
-       *[other] { $count } changes applied, not saved to startup
-    }
 web-theme-label = Theme
 web-theme-system = Match system
 web-theme-light = Light
@@ -89,7 +84,7 @@ web-tier-unsupported = Unsupported firmware
 web-tier-unsupported-text = kcc supports KeeneticOS and NetcrazeOS 4.3 and newer. Values may be incomplete.
 web-tier-verified = Verified on hardware
 web-tier-link = Supported firmware lines
-web-unsaved-text = The changes applied on this router are not saved to its startup configuration. A reboot undoes them until you save.
+web-unsaved-text = These changes are applied on the router now, but they are lost on reboot until you save. Saving writes the whole running configuration to the startup configuration.
 web-unsaved-save = Save to startup
 web-unsaved-backups = Backups
 web-save-done = Saved to the startup configuration. It survives a reboot.
@@ -1189,7 +1184,7 @@ web-config-title = Configuration and backups
 web-config-changes-title = Changes
 web-config-saved = All saved
 web-config-saved-text = All changes are saved to the startup configuration.
-web-config-unsaved-text = The router runs changes that are not saved to the startup configuration. A reboot undoes them until you save.
+web-config-unsaved-text = These changes are applied on the router now, but they are lost on reboot until you save. Saving writes the whole running configuration to the startup configuration.
 web-config-changed-by = Last changed by { $user }.
 web-config-save = Save to startup
 web-config-timer-title = Fail-safe timer
@@ -3650,3 +3645,5 @@ web-system-schedules-action-remove-text = The schedule keeps its other actions. 
 web-mesh-remove = Remove member
 
 web-wizard-rollback-unverified = The fail-safe timer's window passed, but kcc could not verify that the router rolled back and turned its fail-safe mode off. Run on the router: no system configuration fail-safe timer, then check its settings.
+web-saved-state-unknown = Saved state unknown
+web-config-unknown-text = kcc could not compare the running and startup configurations, so it cannot say whether everything is saved. Changes apply on the router now but are lost on reboot until you save. Saving writes the whole running configuration to startup.

@@ -9,7 +9,9 @@
 //! succeeds with a note and `audit_pending` in its document: its entry stays queued, and
 //! is lost if this process exits before the lock is free.
 
-use kcc_app::{audit::Attempt, permissions::Permission, workflow::ChangeSet};
+use kcc_app::{
+    audit::Attempt, permissions::Permission, saved_state::SavedState, workflow::ChangeSet,
+};
 use kcc_catalog::Risk;
 use kcc_domain::{
     ChangeOp, RouterCtx,
@@ -108,7 +110,7 @@ impl Gate {
 
     /// The headline of the finished command: its stated outcome, else the change stored by
     /// the router already, else whether the router still holds configuration waiting for a
-    /// save (`unsaved`, read after the change).
+    /// save (`unsaved`, compared after the change; true when that is unknown).
     pub(crate) const fn headline(self, unsaved: bool) -> MessageKey {
         match self.outcome {
             Some(outcome) => outcome,
@@ -249,7 +251,11 @@ where
                 .map_err(Failure::recovery)?
             }
         };
-        let unsaved = changes.unsaved();
+        // Only the default headline depends on it: an outcome or a persisted change states
+        // its own, and then nothing is downloaded.
+        let unsaved = gate.outcome.is_none()
+            && !gate.persists
+            && changes.saved_state().await != SavedState::Saved;
         if !changes.audit_pending() {
             return Ok((document, unsaved));
         }

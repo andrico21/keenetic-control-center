@@ -100,10 +100,8 @@ mod tests {
         let path = RciPath::from_segments(["show", "last-change"])?;
         assert!(client.get(&path, &()).await.is_err());
         clock.advance(Duration::from_secs(301));
-        assert_eq!(
-            value(client.get(&path, &()).await?)?.get("unsaved"),
-            Some(&Value::Bool(false))
-        );
+        drop(value(client.get(&path, &()).await?)?);
+        assert_eq!(handle.running_config_text(), handle.startup_config_text());
         assert!(!handle.running_config_text().contains("temporary"));
         handle.shutdown().await?;
         Ok(())

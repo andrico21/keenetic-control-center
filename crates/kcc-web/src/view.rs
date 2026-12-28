@@ -5,6 +5,7 @@ use kcc_app::{
     permissions::{Permission, Role},
     poller::Snapshot,
     registry::{ProfileSource, RegistryEntry},
+    saved_state::SavedState,
 };
 use kcc_i18n::{bundle::MessageKey, format, keys, locale::Locale};
 use kcc_rci::capabilities::{Brand, RouterInfo, SupportTier};
@@ -175,7 +176,7 @@ impl RouterView {
         self.radios = radios(info);
         self.access_points = access_points(&snapshot.interfaces_summary);
         self.cards = Cards::new(&self.id, snapshot, locale);
-        self.unsaved = snapshot.last_change.get("unsaved").and_then(Value::as_bool) == Some(true);
+        self.unsaved = snapshot.saved == SavedState::Unsaved;
     }
 
     /// Profile id.

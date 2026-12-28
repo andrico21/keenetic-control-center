@@ -12,7 +12,7 @@ use axum::{
     response::Response,
 };
 use fluent_bundle::FluentArgs;
-use kcc_app::workflow::WorkflowError;
+use kcc_app::{saved_state::SavedState, workflow::WorkflowError};
 use kcc_domain::{ChangeOp, DomainError, routing::change};
 use kcc_i18n::{bundle::tr, keys};
 use serde::Deserialize;
@@ -144,12 +144,9 @@ fn removal(operation: &ChangeOp, route: StaticRoute) -> Planned {
                         responses: result.responses,
                     });
                 }
-                Err(DomainError::SafetyAbort) => {
-                    let last = changes.current_last_change().await;
-                    Report::RoutesWiped {
-                        unsaved: last.map_or(true, |found| found.unsaved),
-                    }
-                }
+                Err(DomainError::SafetyAbort) => Report::RoutesWiped {
+                    unsaved: changes.saved_state().await != SavedState::Saved,
+                },
                 Err(DomainError::RouteCountMismatch) => Report::RouteCountMismatch,
                 Err(other) => return Err(Stopped::from(WorkflowError::from(other))),
             };

@@ -30,7 +30,7 @@ fn live_system_fail_safe_state() -> TestResult {
     if fail_safe::armed(&object) != Some(timer.armed()) {
         return Err("the timer's state is not readable from the captured answer".into());
     }
-    let baseline = LastChange::new(String::new(), String::new(), String::new(), false, object);
+    let baseline = LastChange::new(String::new(), String::new(), String::new(), object);
     if SafetyMode::decide(None, &baseline) != Ok(SafetyMode::Router) {
         return Err("the captured timer does not select the fail-safe timer".into());
     }

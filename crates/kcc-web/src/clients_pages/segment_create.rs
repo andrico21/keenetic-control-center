@@ -11,6 +11,7 @@ use axum::{
     extract::{Path, RawQuery, State},
     response::{IntoResponse as _, Response},
 };
+use kcc_app::saved_state::SavedState;
 use kcc_domain::segments;
 use kcc_i18n::locale::Locale;
 
@@ -30,7 +31,7 @@ use crate::{
         outcome::{Failure, Outcome},
         request::Params,
         respond::Answer,
-        submit::{self, Invalid, Planned, Submission, work::Stopped},
+        submit::{self, Invalid, Planned, Submission},
     },
     system_pages::shared::merged,
 };
@@ -81,13 +82,9 @@ pub(crate) async fn create(
                     move |changes, context| {
                         Box::pin(async move {
                             match segments::create(changes, context, &spec).await {
-                                Ok(_created) => changes
-                                    .current_last_change()
-                                    .await
-                                    .map(|last| Applied::Done {
-                                        unsaved: last.unsaved,
-                                    })
-                                    .map_err(Stopped::from),
+                                Ok(_created) => Ok(Applied::Done {
+                                    unsaved: changes.saved_state().await != SavedState::Saved,
+                                }),
                                 Err(error) => Err(step_failure(error, locale)),
                             }
                         })

@@ -1,6 +1,6 @@
 //! `kcc_config_state` and `kcc_config_save`.
 
-use kcc_app::permissions::Permission;
+use kcc_app::{permissions::Permission, saved_state};
 use kcc_domain::configuration::read_last_change;
 use serde_json::{Value, json};
 
@@ -26,9 +26,11 @@ pub(crate) async fn config_state(server: &KccMcp, arguments: Value) -> Result<Va
     let ctx = server.router_ctx(&router).await?;
     let state = read_last_change(&ctx).await.map_err(map_domain)?;
     let fail_safe = state.fail_safe.unwrap_or_default();
+    let saved = saved_state::read(&ctx.client).await;
     Ok(json!({
         "host": router.as_str(),
-        "unsaved": state.unsaved,
+        "unsaved": saved.unsaved(),
+        "saved_state": saved,
         "fail_safe": {
             "active": fail_safe.armed(),
             "remaining_seconds": fail_safe.seconds_left()

@@ -50,9 +50,10 @@ async fn each_role_sees_the_state_and_only_the_controls_it_may_use() -> TestResu
             page.contains(&en(keys::WEB_CONFIG_DOWNLOAD_REDACTED)),
             "{account} downloads without secrets"
         );
-        assert!(
-            !page.contains("/config/save\""),
-            "{account}: nothing unsaved, no Save"
+        assert_eq!(
+            page.contains("/config/save\""),
+            writes,
+            "{account}: Save is offered in every state"
         );
     }
     Ok(())

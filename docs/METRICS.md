@@ -56,7 +56,7 @@ ports below 1024 are refused.
 | `keenetic_storage_total_bytes` | gauge | `router`, `label` | when reported | Size of a storage partition. |
 | `keenetic_storage_free_bytes` | gauge | `router`, `label` | when reported | Free space of a storage partition. |
 | `keenetic_firmware_update_available` | gauge | `router` | when reported | 1 when a firmware update is available (cached flag). |
-| `keenetic_config_unsaved` | gauge | `router` | always | 1 when the running configuration differs from the saved one. |
+| `keenetic_config_unsaved` | gauge | `router` | when reported | 1 when the running configuration differs from the saved one; absent while they cannot be compared. |
 | `keenetic_failsafe_armed` | gauge | `router` | always | 1 while the configuration fail-safe timer is armed. |
 | `keenetic_client_receive_bytes_total` | counter | `router`, `client` | `per_client = true` | Bytes received from one client. |
 | `keenetic_client_transmit_bytes_total` | counter | `router`, `client` | `per_client = true` | Bytes transmitted to one client. |

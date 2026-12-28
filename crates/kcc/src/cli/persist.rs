@@ -3,7 +3,7 @@
 use core::str;
 use std::path::Path;
 
-use kcc_app::permissions::Permission;
+use kcc_app::{permissions::Permission, saved_state};
 use kcc_catalog::Risk;
 use kcc_domain::configuration::{
     self, SafetyMode, SafetyNet, TIMER_RANGE,
@@ -38,7 +38,12 @@ pub(crate) async fn config_state(ctx: &Ctx) -> Outcome {
     let out = ctx.out();
     let target = ctx.target(&services, &[Permission::Read]).await?;
     let state = configuration::read_last_change(target.router()).await?;
-    let document = serde_json::to_value(&state)?;
+    let saved = saved_state::read(&target.router().client).await;
+    let mut document = serde_json::to_value(&state)?;
+    if let Some(object) = document.as_object_mut() {
+        drop(object.insert("unsaved".to_owned(), json!(saved.unsaved())));
+        drop(object.insert("saved_state".to_owned(), json!(saved)));
+    }
     let fail_safe = state
         .fail_safe
         .as_ref()
@@ -48,7 +53,13 @@ pub(crate) async fn config_state(ctx: &Ctx) -> Outcome {
             keys::CLI_CONFIG_UNSAVED,
             &[(
                 "value",
-                yes_no(out, state.unsaved.unwrap_or(false)).as_str(),
+                saved
+                    .unsaved()
+                    .map_or_else(
+                        || out.tr(keys::COMMON_UNKNOWN, &[]),
+                        |unsaved| yes_no(out, unsaved),
+                    )
+                    .as_str(),
             )],
         ),
         out.tr(

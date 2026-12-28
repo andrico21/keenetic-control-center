@@ -74,7 +74,6 @@ mod tests {
     use core::error::Error;
 
     use askama::Template;
-    use fluent_bundle::FluentArgs;
     use kcc_i18n::{bundle::tr, keys, locale::Locale};
 
     use crate::{
@@ -167,12 +166,8 @@ mod tests {
                     FleetEntry::new("cottage".to_owned(), "Cottage".to_owned(), false),
                 ],
                 Some(RouterStatus::Offline),
-            )
-            .with_unsaved_changes(3);
+            );
         let html = ShellOnly { shell }.render()?;
-        let mut args = FluentArgs::new();
-        args.set("count", 3_u32);
-        let badge = tr(Locale::Ru, keys::WEB_UNSAVED_CHANGES, Some(&args));
         for expected in [
             "<html lang=\"ru\" dir=\"ltr\" class=\"theme-light\">".to_owned(),
             "<meta name=\"csrf-token\" content=\"token-123\">".to_owned(),
@@ -182,7 +177,7 @@ mod tests {
                 "<span class=\"status\" data-status=\"offline\">{}</span>",
                 tr(Locale::Ru, keys::WEB_ROUTER_OFFLINE, None)
             ),
-            format!("<a class=\"badge\" href=\"/ui/configuration\">{badge}</a>"),
+            "hx-get=\"/ui/r/home/config/state\"".to_owned(),
             "href=\"/ui/r/home/wifi\" aria-current=\"page\"".to_owned(),
         ] {
             assert!(html.contains(&expected), "missing {expected}");

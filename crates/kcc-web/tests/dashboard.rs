@@ -145,15 +145,14 @@ mod tests {
     use futures_util::StreamExt as _;
     use kcc_app::{
         permissions::{Permission, Role, built_in_roles},
+        saved_state::{self, SavedState},
         settings::OutboundConfig,
     };
     use kcc_i18n::{bundle::tr, keys, locale::Locale};
-    use kcc_rci::{RciBody, RciPath};
     use kcc_testkit::{
         DEFAULT_LOGIN, DEFAULT_PASSWORD, FakeRouter,
         model::{Firmware, Model, Profile},
     };
-    use serde_json::Value;
     use tokio::time::{Instant, sleep, timeout_at};
 
     use crate::support::{
@@ -431,16 +430,10 @@ mod tests {
         let denied = fixture.post("/ui/r/home/save", &viewer, "").await?;
         assert_eq!(denied.status(), StatusCode::FORBIDDEN, "viewer cannot save");
         let client = fixture.registry().client("home").await?;
-        let last_change = client
-            .show(&RciPath::from_segments(["show", "last-change"])?, &())
-            .await?;
-        assert!(
-            matches!(
-                &last_change,
-                RciBody::Json(response)
-                    if response.value.get("unsaved") == Some(&Value::Bool(false))
-            ),
-            "the router has no unsaved changes: {last_change:?}"
+        assert_eq!(
+            saved_state::read(&client).await,
+            SavedState::Saved,
+            "the router has no unsaved changes"
         );
         Ok(())
     }

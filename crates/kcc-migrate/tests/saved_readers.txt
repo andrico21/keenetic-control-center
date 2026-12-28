@@ -7,6 +7,7 @@
 #   <path below crates/> | not a reader: <reason>
 # The saved_readers test fails on a source this table lacks, on a row whose source reads
 # nothing, and on a named test that does not exist or does not use that shape.
+kcc-app/src/saved_state.rs | kcc-app | a_header_that_differs_is_not_an_unsaved_change
 kcc-app/src/workflow.rs | kcc-app | the_pre_change_backup_keeps_the_saved_file_exactly
 kcc-mcp/src/config_tools/backups.rs | kcc-mcp | a_backup_made_by_the_tool_keeps_the_saved_file_exactly
 kcc-mcp/src/migration_tools/plan.rs | kcc-mcp | a_source_file_with_another_digest_is_refused_with_one_warning

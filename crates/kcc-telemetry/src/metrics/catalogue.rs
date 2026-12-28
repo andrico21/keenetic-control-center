@@ -319,9 +319,9 @@ pub const FAMILIES: &[Family] = &[
     family(
         "keenetic_config_unsaved",
         Gauge,
-        "1 when the running configuration differs from the saved one.",
+        "1 when the running configuration differs from the saved one; absent while they cannot be compared.",
         ROUTER,
-        Always,
+        WhenReported,
     ),
     family(
         "keenetic_failsafe_armed",

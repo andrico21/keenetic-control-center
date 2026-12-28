@@ -1,0 +1,7 @@
+{#- The header's saved-state indicator: always a link to the page where Save is. -#}
+<span id="unsaved-badge">
+{%- if unsaved() %}<a class="badge" href="/ui/r/{{ router }}/config">{{ t(keys::WEB_ROUTER_UNSAVED) }}</a>
+{%- else if saved() %}<a class="status" data-status="online" href="/ui/r/{{ router }}/config">{{ t(keys::WEB_CONFIG_SAVED) }}</a>
+{%- else %}<a class="status" data-status="unknown" href="/ui/r/{{ router }}/config">{{ t(keys::WEB_SAVED_STATE_UNKNOWN) }}</a>
+{%- endif %}
+</span>
